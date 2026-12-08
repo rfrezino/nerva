@@ -1,0 +1,38 @@
+class Main {
+  fn count_down(n: integer, acc: integer) -> integer {
+    if n == 0 {
+      acc
+    } else {
+      Main.count_down(n - 1, acc + 1)
+    }
+  }
+
+  fn is_even(n: integer) -> bool {
+    if n == 0 { true } else { Main.is_odd(n - 1) }
+  }
+
+  fn is_odd(n: integer) -> bool {
+    if n == 0 { false } else { Main.is_even(n - 1) }
+  }
+
+  fn via_let(n: integer) -> integer {
+    let m = n - 1
+    if n == 0 { 7 } else { Main.via_let(m) }
+  }
+
+  fn via_match(n: integer, flag: bool) -> integer {
+    match flag {
+      true => if n == 0 { 9 } else { Main.via_match(n - 1, true) },
+      false => 0,
+    }
+  }
+
+  fn fails_in_tail(n: integer) -> Result<integer, text> {
+    if n == 0 { Err("boom") } else { Main.fails_in_tail(n - 1) }
+  }
+
+  fn early(n: integer) -> Result<integer, text> {
+    let v = Main.fails_in_tail(n)?
+    Ok(v)
+  }
+}

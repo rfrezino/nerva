@@ -8,7 +8,7 @@ pub enum Value {
     Bool(bool),
     Dec(i128, u32), // mantissa and decimal places, trailing zeros stripped
     Rec(String, Vec<(String, Value)>),
-    List(Vec<Value>),
+    List(Arc<Vec<Value>>), // shared, so passing or reading a list is cheap; build with `Value::list`
     Unit,
     SomeV(Box<Value>),
     NoneV,
@@ -50,5 +50,12 @@ impl PartialEq for TaskRef {
 pub(crate) enum Ctl {
     Ret(Value), // early return from `?`
     Fail(String),
+    Tail(String, Vec<Value>), // a call in tail position; only `call` consumes it
 }
 pub(crate) type R = Result<Value, Ctl>;
+
+impl Value {
+    pub(crate) fn list(items: Vec<Value>) -> Value {
+        Value::List(Arc::new(items))
+    }
+}

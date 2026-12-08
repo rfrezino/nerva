@@ -1,0 +1,21 @@
+import utils.tac
+
+test for Tac {
+  test reverses_lines {
+    assert Tac.reverse("a\nb\nc\n") == "c\nb\na\n"
+    assert Tac.reverse("") == ""
+  }
+
+  test last_line_without_newline_sticks_to_the_previous {
+    assert Tac.reverse("a\nb") == "ba\n"
+    assert Tac.reverse("a") == "a"
+  }
+
+  test reads_files {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/a", "1\n2\n") == Ok(())
+    assert Tac.run(split_words("/mem/a")) == 0
+    assert Tac.run(split_words("/mem/none")) == 1
+  }
+}

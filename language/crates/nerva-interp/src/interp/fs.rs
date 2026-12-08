@@ -1,0 +1,205 @@
+//! Filesystem built-ins. With `MemFs` bound everything lives in the in-memory store (files are keys, an
+//! explicit directory is a key with a trailing `/`, directories also exist implicitly above any file);
+//! on the real machine they use the disk; otherwise Filesystem is not available.
+use super::*;
+use std::collections::{BTreeSet, HashMap};
+
+type Store = HashMap<String, String>;
+type Out = Result<Value, String>;
+
+const NOENT: &str = "No such file or directory";
+
+/// An OS error as the bare message a utility prints (`No such file or directory`, no `(os error 2)`).
+pub(super) fn oserr(e: std::io::Error) -> String {
+    let t = e.to_string();
+    match t.find(" (os error") {
+        Some(i) => t[..i].to_string(),
+        None => t,
+    }
+}
+
+fn norm(p: &str) -> &str {
+    if p.len() > 1 { p.trim_end_matches('/') } else { p }
+}
+fn unit() -> Out {
+    Ok(Value::Unit)
+}
+fn text(s: impl Into<String>) -> Out {
+    Ok(Value::Str(s.into()))
+}
+
+fn mem_is_dir(m: &Store, p: &str) -> bool {
+    let pre = format!("{p}/");
+    p == "/mem" || p == "/" || m.keys().any(|k| k.starts_with(&pre))
+}
+fn mem_kind(m: &Store, p: &str) -> &'static str {
+    if m.contains_key(p) { "file" } else if mem_is_dir(m, p) { "dir" } else { "none" }
+}
+fn parent(p: &str) -> &str {
+    match p.rfind('/') {
+        Some(0) | None => "/",
+        Some(i) => &p[..i],
+    }
+}
+
+fn mem(m: &mut Store, name: &str, p: &str, q: &str) -> Out {
+    let (p, qn) = (norm(p), norm(q));
+    let kind = mem_kind(m, p);
+    match name {
+        "append_file" => {
+            m.entry(p.to_string()).or_default().push_str(q);
+            unit()
+        }
+        "remove_file" => match kind {
+            "file" => {
+                m.remove(p);
+                unit()
+            }
+            "dir" => Err("Is a directory".into()),
+            _ => Err(NOENT.into()),
+        },
+        "remove_dir" => match kind {
+            "none" => Err(NOENT.into()),
+            "file" => Err("Not a directory".into()),
+            _ if m.keys().any(|k| k.starts_with(&format!("{p}/")) && *k != format!("{p}/")) => Err("Directory not empty".into()),
+            _ => {
+                m.remove(&format!("{p}/"));
+                unit()
+            }
+        },
+        "create_dir" => {
+            if kind != "none" {
+                return Err("File exists".into());
+            }
+            if mem_kind(m, parent(p)) != "dir" {
+                return Err(NOENT.into());
+            }
+            m.insert(format!("{p}/"), String::new());
+            unit()
+        }
+        "create_dir_all" => {
+            if kind == "file" {
+                return Err("File exists".into());
+            }
+            let mut cur = String::new();
+            for part in p.split('/').filter(|s| !s.is_empty()) {
+                cur = format!("{cur}/{part}");
+                if cur != "/mem" && !m.contains_key(&cur) {
+                    m.insert(format!("{cur}/"), String::new());
+                }
+            }
+            unit()
+        }
+        "rename" => {
+            if kind == "none" {
+                return Err(NOENT.into());
+            }
+            if kind == "file" {
+                let c = m.remove(p).unwrap_or_default();
+                m.remove(&format!("{qn}/"));
+                m.insert(qn.to_string(), c);
+            } else {
+                let pre = format!("{p}/");
+                let moved: Vec<String> = m.keys().filter(|k| k.starts_with(&pre)).cloned().collect();
+                for k in moved {
+                    let c = m.remove(&k).unwrap_or_default();
+                    m.insert(format!("{qn}/{}", &k[pre.len()..]), c);
+                }
+                m.entry(format!("{qn}/")).or_default();
+            }
+            unit()
+        }
+        "copy_file" => match m.get(p).cloned() {
+            Some(c) => {
+                m.insert(qn.to_string(), c);
+                unit()
+            }
+            None if kind == "dir" => Err("Is a directory".into()),
+            None => Err(NOENT.into()),
+        },
+        "list_dir" => match kind {
+            "none" => Err(NOENT.into()),
+            "file" => Err("Not a directory".into()),
+            _ => {
+                let pre = format!("{p}/");
+                let names: BTreeSet<&str> = m.keys().filter_map(|k| k.strip_prefix(&pre)).filter_map(|r| r.split('/').next()).filter(|n| !n.is_empty()).collect();
+                Ok(Value::list(names.into_iter().map(|n| Value::Str(n.into())).collect()))
+            }
+        },
+        "path_kind" => text(kind),
+        "file_size" => match m.get(p) {
+            Some(c) => Ok(Value::Int(c.len() as i64)),
+            None if kind == "dir" => Ok(Value::Int(0)),
+            None => Err(NOENT.into()),
+        },
+        "read_link" => Err(if kind == "none" { NOENT } else { "Invalid argument" }.into()),
+        "canonicalize" => if kind == "none" { Err(NOENT.into()) } else { text(p) },
+        "current_dir" => text("/mem"),
+        "make_link" => Err("not supported in memory".into()),
+        "touch" => {
+            if kind == "none" {
+                m.insert(p.to_string(), String::new());
+            }
+            unit()
+        }
+        _ => Err(format!("unknown fs built-in {name}")),
+    }
+}
+
+fn real(name: &str, p: &str, q: &str) -> Out {
+    use std::fs;
+    let io = |r: std::io::Result<()>| r.map(|_| Value::Unit).map_err(oserr);
+    match name {
+        "append_file" => {
+            use std::io::Write;
+            io(fs::OpenOptions::new().append(true).create(true).open(p).and_then(|mut f| f.write_all(q.as_bytes())))
+        }
+        "remove_file" => io(fs::remove_file(p)),
+        "remove_dir" => io(fs::remove_dir(p)),
+        "create_dir" => io(fs::create_dir(p)),
+        "create_dir_all" => io(fs::create_dir_all(p)),
+        "rename" => io(fs::rename(p, q)),
+        "copy_file" => io(fs::copy(p, q).map(|_| ())),
+        "list_dir" => fs::read_dir(p).map_err(oserr).and_then(|rd| {
+            let mut v = rd.map(|e| e.map(|e| e.file_name().to_string_lossy().into_owned())).collect::<Result<Vec<_>, _>>().map_err(oserr)?;
+            v.sort();
+            Ok(Value::list(v.into_iter().map(Value::Str).collect()))
+        }),
+        "path_kind" => text(match fs::symlink_metadata(p) {
+            Ok(m) if m.file_type().is_symlink() => "symlink",
+            Ok(m) if m.is_dir() => "dir",
+            Ok(_) => "file",
+            Err(_) => "none",
+        }),
+        "file_size" => fs::metadata(p).map(|m| Value::Int(m.len() as i64)).map_err(oserr),
+        "read_link" => fs::read_link(p).map(|t| Value::Str(t.to_string_lossy().into_owned())).map_err(oserr),
+        "canonicalize" => fs::canonicalize(p).map(|t| Value::Str(t.to_string_lossy().into_owned())).map_err(oserr),
+        "current_dir" => std::env::current_dir().map(|t| Value::Str(t.to_string_lossy().into_owned())).map_err(oserr),
+        "make_link" => io(fs::hard_link(p, q)),
+        "touch" => io(match fs::File::open(p) {
+            Ok(f) => f.set_modified(std::time::SystemTime::now()),
+            Err(_) => fs::File::create(p).map(|_| ()),
+        }),
+        _ => Err(format!("unknown fs built-in {name}")),
+    }
+}
+
+impl Interp<'_> {
+    pub(super) fn fs(&self, name: &str, a: &[Value]) -> R {
+        let t = |i: usize| match a.get(i) {
+            Some(Value::Str(s)) => Ok(s.as_str()),
+            _ => Err(Ctl::Fail(format!("{name} needs text"))),
+        };
+        let (p, q) = (if a.is_empty() { "" } else { t(0)? }, if a.len() > 1 { t(1)? } else { "" });
+        let r = match (&self.caps.fs, self.caps.host) {
+            (Some(m), _) => mem(&mut m.lock().unwrap_or_else(|e| e.into_inner()), name, p, q),
+            (None, true) => real(name, p, q),
+            _ => return Err(Ctl::Fail("Filesystem is not available".into())),
+        };
+        Ok(match (r, name) {
+            (Ok(v), "path_kind") => v,
+            (Ok(v), _) => Value::OkV(Box::new(v)),
+            (Err(e), _) => Value::ErrV(Box::new(Value::Str(e))),
+        })
+    }
+}

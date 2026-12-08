@@ -10,12 +10,17 @@ use std::sync::{Arc, Mutex, RwLock};
 
 mod call;
 mod eval;
+mod fs;
+pub(crate) mod io;
 mod serve;
+mod text;
 
 #[derive(Default, Clone)]
 struct Caps {
     clock: Option<i64>,
     fs: Option<Arc<Mutex<HashMap<String, String>>>>, // in-memory filesystem when a test binds MemFs; shared by tasks
+    args: Option<Vec<String>>, // FixedArgs
+    stdin: Option<String>,     // FixedStdin
     host: bool, // `run` uses the real machine; tests only see what they bind
 }
 
@@ -28,6 +33,7 @@ pub(crate) struct Interp<'a> {
     env: Vec<HashMap<String, Value>>,
     caps: Caps,
     depth: usize,
+    pub(crate) max_depth: usize, // call-depth cap; the real stack behind it is sized by `run::on_big_stack`
     pub(crate) prog: Option<Arc<Program>>, // set so `spawn` can hand the program to a new thread
     scopes: Vec<Vec<TaskRef>>,  // tasks started in each open `scope`
 }
@@ -59,7 +65,7 @@ impl<'a> Interp<'a> {
                 Item::Test(_) | Item::Import(_) | Item::Contract(_) | Item::Application(_) | Item::Class(_) | Item::TestFor(_) => {}
             }
         }
-        Interp { fns, newtypes, impls, records, bindings: HashMap::new(), env: vec![HashMap::new()], caps: Caps { host, ..Caps::default() }, depth: 0, prog: None, scopes: vec![] }
+        Interp { fns, newtypes, impls, records, bindings: HashMap::new(), env: vec![HashMap::new()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![] }
     }
 
     pub(super) fn block(&mut self, b: &Block) -> R {
@@ -79,6 +85,22 @@ impl<'a> Interp<'a> {
         }
     }
 
+    /// `block`, but the tail expression may come back as `Ctl::Tail` (see `eval_tail`).
+    pub(super) fn block_tail(&mut self, b: &Block) -> R {
+        self.env.push(HashMap::new());
+        let r = (|| {
+            for s in &b.stmts {
+                self.stmt(s)?;
+            }
+            match &b.tail {
+                Some(e) => self.eval_tail(e),
+                None => Ok(Value::Unit),
+            }
+        })();
+        self.env.pop();
+        r
+    }
+
     pub(super) fn stmt(&mut self, s: &Stmt) -> Result<(), Ctl> {
         match s {
             Stmt::Let { name, value, .. } => {
@@ -95,7 +117,7 @@ impl<'a> Interp<'a> {
             }
             Stmt::For { var, iter, body, .. } => {
                 let Value::List(items) = self.eval(iter)? else { return Err(Ctl::Fail("`for` needs a list".into())) };
-                for item in items {
+                for item in items.iter().cloned() {
                     self.env.push(HashMap::from([(var.clone(), item)]));
                     let r = self.block(body);
                     self.env.pop();
@@ -109,6 +131,8 @@ impl<'a> Interp<'a> {
                 let vs = args.iter().map(|a| self.eval(a)).collect::<Result<Vec<_>, _>>()?;
                 match (provider.as_str(), vs.first()) {
                     ("FixedClock", Some(Value::Int(n))) => self.caps.clock = Some(*n),
+                    ("FixedArgs", Some(Value::Str(a))) => self.caps.args = Some(a.split_whitespace().map(String::from).collect()),
+                    ("FixedStdin", Some(Value::Str(t))) => self.caps.stdin = Some(t.clone()),
                     ("MemFs", _) => self.caps.fs = Some(Arc::new(Mutex::new(HashMap::new()))),
                     _ => {}
                 }

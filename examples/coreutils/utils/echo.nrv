@@ -1,0 +1,135 @@
+// How `echo` reads its leading options: -n (no newline), -e (escapes on), -E (escapes off), and how many it used.
+type EchoOpts { newline: bool, escapes: bool, used: integer }
+
+// A piece of output and whether `\c` ended it.
+type Esc { text: text, stop: bool }
+
+// A number read from escape digits and how many characters it took.
+type Num { value: integer, len: integer, base: integer }
+
+class Echo {
+  fn run(args: List<text>) -> integer needs Console {
+    let o = Echo.options(args, 0, EchoOpts(true, false, 0))
+    let rest = slice(args, o.used, count(args))
+    let body = Echo.render(rest, o.escapes)
+    out(body.text + Echo.ending(o.newline && !body.stop))
+    0
+  }
+
+  fn ending(newline: bool) -> text { if newline { "\n" } else { "" } }
+
+  fn render(rest: List<text>, escapes: bool) -> Esc {
+    let joined = join_text(rest, " ")
+    if escapes { Echo.unescape(chars(joined), 0, "") } else { Esc(joined, false) }
+  }
+
+  // Leading arguments made only of n, e, E after a dash are options; the first other argument ends them.
+  fn options(args: List<text>, i: integer, o: EchoOpts) -> EchoOpts {
+    match get(args, i) {
+      None => o,
+      Some(a) => if Echo.is_option(a) {
+        Echo.options(args, i + 1, Echo.apply(substring(a, 1, length(a)), o, i + 1))
+      } else {
+        o
+      },
+    }
+  }
+
+  fn is_option(a: text) -> bool {
+    starts_with(a, "-") && length(a) > 1 && replace(replace(replace(substring(a, 1, length(a)), "n", ""), "e", ""), "E", "") == ""
+  }
+
+  fn apply(letters: text, o: EchoOpts, used: integer) -> EchoOpts {
+    EchoOpts(o.newline && !contains_text(letters, "n"), Echo.last_e(letters, o.escapes), used)
+  }
+
+  // The last of -e / -E in the argument wins.
+  fn last_e(letters: text, before: bool) -> bool {
+    let e = Echo.last_index(letters, "e")
+    let big = Echo.last_index(letters, "E")
+    if e < 0 && big < 0 { before } else { e > big }
+  }
+
+  fn last_index(t: text, c: text) -> integer {
+    match find(join_text(reverse(chars(t)), ""), c) {
+      Some(i) => length(t) - 1 - i,
+      None => 0 - 1,
+    }
+  }
+
+  fn unescape(cs: List<text>, i: integer, acc: text) -> Esc {
+    match get(cs, i) {
+      None => Esc(acc, false),
+      Some(c) => if c == "\\" {
+        Echo.escape(cs, i + 1, acc)
+      } else {
+        Echo.unescape(cs, i + 1, acc + c)
+      },
+    }
+  }
+
+  fn escape(cs: List<text>, i: integer, acc: text) -> Esc {
+    match get(cs, i) {
+      None => Esc(acc + "\\", false),
+      Some(c) => if c == "c" { Esc(acc, true) } else { Echo.escape_char(cs, i, acc, c) },
+    }
+  }
+
+  fn escape_char(cs: List<text>, i: integer, acc: text, c: text) -> Esc {
+    if c == "0" {
+      Echo.number_escape(cs, i + 1, acc, Num(0, 0, 8), 3)
+    } else if c == "x" {
+      Echo.number_escape(cs, i + 1, acc, Num(0, 0, 16), 2)
+    } else {
+      Echo.unescape(cs, i + 1, acc + Echo.simple(c))
+    }
+  }
+
+  fn simple(c: text) -> text {
+    match find("ntrabefv", c) {
+      Some(k) => Echo.code_text(join_text(slice(split_words("10 9 13 7 8 27 12 11"), k, 1), "")),
+      None => if c == "\\" { "\\" } else { "\\" + c },
+    }
+  }
+
+  fn code_text(code: text) -> text {
+    match to_integer(code) {
+      Some(n) => char_from(n),
+      None => "",
+    }
+  }
+
+  fn number_escape(cs: List<text>, i: integer, acc: text, seed: Num, width: integer) -> Esc {
+    let n = Echo.digits(cs, i, width, seed)
+    if n.len == 0 && n.base == 16 {
+      Echo.unescape(cs, i, acc + "\\x")
+    } else {
+      Echo.unescape(cs, i + n.len, acc + char_from(n.value))
+    }
+  }
+
+  fn digits(cs: List<text>, i: integer, left: integer, n: Num) -> Num {
+    match get(cs, i) {
+      None => n,
+      Some(c) => Echo.digit_step(i, left, n, Echo.digit(c, n.base), cs),
+    }
+  }
+
+  fn digit_step(i: integer, left: integer, n: Num, d: Option<integer>, cs: List<text>) -> Num {
+    match d {
+      Some(v) => Echo.more(cs, i, left, Num(n.value * n.base + v, n.len + 1, n.base)),
+      None => n,
+    }
+  }
+
+  fn more(cs: List<text>, i: integer, left: integer, n: Num) -> Num {
+    if left > 1 { Echo.digits(cs, i + 1, left - 1, n) } else { n }
+  }
+
+  fn digit(c: text, base: integer) -> Option<integer> {
+    match find("0123456789abcdef", lower(c)) {
+      Some(v) => if v < base { Some(v) } else { None },
+      None => None,
+    }
+  }
+}

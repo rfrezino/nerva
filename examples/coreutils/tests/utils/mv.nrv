@@ -1,0 +1,47 @@
+import utils.mv
+
+test for Mv {
+  test renames {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/a", "data") == Ok(())
+    assert Mv.run(split_words("/mem/a /mem/b")) == 0
+    assert path_kind("/mem/a") == "none"
+    assert read_file("/mem/b") == Ok("data")
+    assert Mv.run(split_words("-v /mem/b /mem/c")) == 0
+  }
+
+  test moves_into_a_directory {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/a", "1") == Ok(())
+    assert write_file("/mem/b", "2") == Ok(())
+    assert create_dir("/mem/d") == Ok(())
+    assert Mv.run(split_words("/mem/a /mem/b /mem/d")) == 0
+    assert list_dir("/mem/d") == Ok(split_words("a b"))
+    assert Mv.run(split_words("/mem/d/a /mem/d/b /mem/d/a")) == 1
+  }
+
+  test moves_directories {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert create_dir("/mem/s") == Ok(())
+    assert write_file("/mem/s/f", "x") == Ok(())
+    assert Mv.run(split_words("/mem/s /mem/t")) == 0
+    assert read_file("/mem/t/f") == Ok("x")
+    assert path_kind("/mem/s") == "none"
+  }
+
+  test no_clobber_and_errors {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/a", "new") == Ok(())
+    assert write_file("/mem/b", "old") == Ok(())
+    assert Mv.run(split_words("-n /mem/a /mem/b")) == 0
+    assert read_file("/mem/b") == Ok("old")
+    assert Mv.run(split_words("/mem/none /mem/x")) == 1
+    assert Mv.run(split_words("/mem/a")) == 1
+    assert Mv.run(split_words("")) == 1
+    assert Mv.run(split_words("-z a b")) == 1
+  }
+}

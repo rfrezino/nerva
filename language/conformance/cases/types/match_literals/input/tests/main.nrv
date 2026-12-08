@@ -1,0 +1,14 @@
+import main
+
+test for Main {
+  test literal_arms_first_last_and_wildcard {
+    assert Main.sign(0) == "zero"
+    assert Main.sign(-1) == "minus one"
+    assert Main.sign(7) == "seven"
+    assert Main.sign(8) == "other"
+    assert Main.kind("cat") == 1
+    assert Main.kind("tab\there") == 2
+    assert Main.kind("say \"hi\"") == 3
+    assert Main.kind("dog") == 0
+  }
+}

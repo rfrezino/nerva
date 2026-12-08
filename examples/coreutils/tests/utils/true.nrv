@@ -1,0 +1,8 @@
+import utils.true
+
+test for True {
+  test succeeds_whatever_it_is_given {
+    assert True.run(split_words("")) == 0
+    assert True.run(split_words("a b")) == 0
+  }
+}

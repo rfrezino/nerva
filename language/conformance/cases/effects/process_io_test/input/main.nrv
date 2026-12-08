@@ -1,0 +1,13 @@
+class Main {
+  fn first() -> text needs Env { join_text(args(), ",") }
+  fn input() -> text needs Console {
+    match read_stdin() {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+  }
+  fn say(t: text) -> unit needs Console {
+    out(t)
+    err(t)
+  }
+}

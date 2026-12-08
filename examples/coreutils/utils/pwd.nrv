@@ -1,0 +1,22 @@
+import utils.flags
+import utils.inputs
+
+class Pwd {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("pwd", p, "L P logical physical")
+    if bad != 0 { bad } else { Pwd.show(current_dir()) }
+  }
+
+  fn show(dir: Result<text, text>) -> integer needs Console {
+    match dir {
+      Ok(d) => Pwd.print(d),
+      Err(e) => Inputs.failed("pwd", "failed to get current directory: " + e),
+    }
+  }
+
+  fn print(d: text) -> integer needs Console {
+    out(d + "\n")
+    0
+  }
+}

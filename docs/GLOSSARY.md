@@ -123,3 +123,15 @@ The instances a file may import: the app's roots, or for a package instance the 
 
 **Versioned import**:
 `import <module> from <owner.name> version "<req>" as <alias>`: selects one instance in scope; used as `<alias>.<Name>`.
+
+**Program arguments (argv)**:
+The texts after `--` in `nerva run <dir> -- a b`, or after the program name of a built binary; read with `args()`, which needs `Env` (RFC-024).
+_Avoid_: Command-line flags (an option is just an argument the program parses)
+
+**Exit status**:
+The integer `main` returns, bare or inside `Ok`, becomes the process exit code; `Err` and runtime errors exit 1. There is no `exit` function (RFC-024).
+_Avoid_: Return code, errno
+
+**Multicall program**:
+One executable that holds several tools and picks one by its first argument, like `coreutils <utility>` in `examples/coreutils`.
+_Avoid_: Busybox-style, symlink dispatch

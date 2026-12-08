@@ -8,7 +8,7 @@ An agent-native, strongly typed language. This repository holds everything aroun
 | `language/crates/` | the Rust seed compiler: lexer, parser, checker, interpreter, formatter, `nerva` CLI |
 | `language/conformance/` | the language-neutral conformance suite and its runner; any compiler must pass it |
 | `docs/` | RFCs (`docs/rfcs`), decisions (`docs/adr`), experiments, and the glossary (`docs/GLOSSARY.md`) |
-| `examples/` | runnable Nerva projects: `hello`, `words`, `billing`, `shared_log`, `native`, `items_api` |
+| `examples/` | runnable Nerva projects: `hello`, `words`, `billing`, `shared_log`, `native`, `items_api`, `coreutils` (33 Unix utilities, one multicall program) |
 | `packages/` | reusable Nerva packages (`mysql`, `postgres`), used from a project through `nerva.toml` |
 | `services/` | deployable services: `registry`, the package registry (Nerva API, Postgres, TypeScript web app) |
 

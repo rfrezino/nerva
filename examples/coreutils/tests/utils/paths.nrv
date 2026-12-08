@@ -1,0 +1,27 @@
+import utils.paths
+
+test for Paths {
+  test base_names {
+    assert Paths.base("/usr/lib/x.rs") == "x.rs"
+    assert Paths.base("/usr/lib/") == "lib"
+    assert Paths.base("x") == "x"
+    assert Paths.base("//") == "/"
+    assert Paths.base("") == ""
+  }
+
+  test dir_names {
+    assert Paths.dir("/usr/lib/x.rs") == "/usr/lib"
+    assert Paths.dir("/usr/lib/") == "/usr"
+    assert Paths.dir("x") == "."
+    assert Paths.dir("/x") == "/"
+    assert Paths.dir("a//b") == "a"
+    assert Paths.dir("/") == "/"
+    assert Paths.dir("") == "."
+  }
+
+  test suffix_is_dropped_unless_it_is_the_whole_name {
+    assert Paths.drop_suffix("x.rs", ".rs") == "x"
+    assert Paths.drop_suffix(".rs", ".rs") == ".rs"
+    assert Paths.drop_suffix("x", "") == "x"
+  }
+}

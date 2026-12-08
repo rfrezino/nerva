@@ -1,0 +1,76 @@
+import utils.flags
+import utils.fsx
+import utils.inputs
+
+// What `mv` was asked: say what it moves, never overwrite.
+type MvOpts { verbose: bool, keep: bool }
+
+class Mv {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("mv", p, "f v n verbose force no-clobber")
+    let o = MvOpts(Flags.has(p, "v verbose"), Flags.has(p, "n no-clobber"))
+    if bad != 0 {
+      bad
+    } else if count(p.operands) < 2 {
+      Inputs.failed("mv", Mv.missing(count(p.operands)))
+    } else {
+      Mv.many(p.operands, o)
+    }
+  }
+
+  fn missing(n: integer) -> text {
+    if n == 0 { "missing file operand" } else { "missing destination file operand" }
+  }
+
+  fn many(operands: List<text>, o: MvOpts) -> integer needs Filesystem, Console {
+    let target = Fsx.last(operands)
+    if count(operands) > 2 && !Fsx.is_dir(target) {
+      Inputs.failed("mv", "target '" + target + "': Not a directory")
+    } else {
+      Mv.each(Fsx.sources(operands), 0, target, o, 0)
+    }
+  }
+
+  fn each(sources: List<text>, i: integer, target: text, o: MvOpts, status: integer) -> integer needs Filesystem, Console {
+    match get(sources, i) {
+      None => status,
+      Some(s) => Mv.each(sources, i + 1, target, o, Inputs.to_status(status, Mv.place(s, target, o))),
+    }
+  }
+
+  fn place(src: text, target: text, o: MvOpts) -> integer needs Filesystem, Console {
+    if Fsx.is_dir(target) {
+      Mv.move(src, Fsx.into_dir(target, src), o)
+    } else {
+      Mv.move(src, target, o)
+    }
+  }
+
+  fn move(src: text, dst: text, o: MvOpts) -> integer needs Filesystem, Console {
+    if path_kind(src) == "none" {
+      Inputs.failed("mv", "cannot stat '" + src + "': No such file or directory")
+    } else if o.keep && Fsx.exists(dst) { 0 } else { Mv.renamed(src, dst, rename(src, dst), o) }
+  }
+
+  // A rename can fail across devices; a plain file is then copied and removed.
+  fn renamed(src: text, dst: text, result: Result<unit, text>, o: MvOpts) -> integer needs Filesystem, Console {
+    match result {
+      Ok(_) => Mv.said(src, dst, o),
+      Err(e) => Mv.fallback(src, dst, e, o),
+    }
+  }
+
+  fn fallback(src: text, dst: text, e: text, o: MvOpts) -> integer needs Filesystem, Console {
+    if path_kind(src) == "file" && copy_file(src, dst) == Ok(()) && remove_file(src) == Ok(()) {
+      Mv.said(src, dst, o)
+    } else {
+      Inputs.failed("mv", "cannot move '" + src + "' to '" + dst + "': " + e)
+    }
+  }
+
+  fn said(src: text, dst: text, o: MvOpts) -> integer needs Console {
+    if o.verbose { out("renamed '" + src + "' -> '" + dst + "'\n") } else { () }
+    0
+  }
+}

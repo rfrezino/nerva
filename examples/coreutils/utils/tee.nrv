@@ -1,0 +1,37 @@
+import utils.flags
+import utils.inputs
+
+class Tee {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("tee", p, "a i append ignore-interrupts")
+    if bad != 0 { bad } else { Tee.copy(p) }
+  }
+
+  fn copy(p: Parsed) -> integer needs Filesystem, Console {
+    match read_stdin() {
+      Ok(t) => Tee.write(p, t),
+      Err(e) => Inputs.failed("tee", e),
+    }
+  }
+
+  fn write(p: Parsed, t: text) -> integer needs Filesystem, Console {
+    out(t)
+    Tee.files(p.operands, 0, t, Flags.has(p, "a append"), 0)
+  }
+
+  fn files(names: List<text>, i: integer, t: text, append_mode: bool, status: integer) -> integer needs Filesystem, Console {
+    match get(names, i) {
+      None => status,
+      Some(f) => Tee.files(names, i + 1, t, append_mode, Inputs.to_status(status, Tee.one(f, t, append_mode))),
+    }
+  }
+
+  fn one(path: text, t: text, append_mode: bool) -> integer needs Filesystem, Console {
+    let result = if append_mode { append_file(path, t) } else { write_file(path, t) }
+    match result {
+      Ok(_) => 0,
+      Err(e) => Inputs.failed_on("tee", path, e),
+    }
+  }
+}

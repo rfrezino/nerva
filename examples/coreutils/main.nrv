@@ -1,0 +1,32 @@
+import utils.files
+import utils.filters
+import utils.inputs
+import utils.readers
+import utils.registry
+import utils.simple
+
+// The multicall entry, like uutils' `coreutils <utility> [args...]`: the first argument names the utility.
+class Main {
+  fn main() -> integer needs Env, Console, Filesystem, Clock {
+    let a = args()
+    match get(a, 0) {
+      None => Main.list(),
+      Some(name) => Main.dispatch(name, slice(a, 1, count(a))),
+    }
+  }
+
+  fn list() -> integer needs Console {
+    out("Available utilities:\n" + join_text(Registry.all(), "\n") + "\n")
+    0
+  }
+
+  fn dispatch(name: text, rest: List<text>) -> integer needs Env, Console, Filesystem, Clock {
+    match Registry.group(name) {
+      "simple" => Simple.run(name, rest),
+      "readers" => Readers.run(name, rest),
+      "filters" => Filters.run(name, rest),
+      "files" => Files.run(name, rest),
+      _ => Inputs.failed("coreutils", "unknown utility '" + name + "'"),
+    }
+  }
+}

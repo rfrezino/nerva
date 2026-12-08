@@ -59,7 +59,7 @@ impl<'a> Interp<'a> {
                     },
                     _ => malformed(),
                 },
-                Ok(_) | Err(Ctl::Ret(_)) => (500, "application/json".into(), String::new(), b"{\"error\":\"handler must return an HttpResponse\"}".to_vec()),
+                Ok(_) | Err(Ctl::Ret(_) | Ctl::Tail(..)) => (500, "application/json".into(), String::new(), b"{\"error\":\"handler must return an HttpResponse\"}".to_vec()),
                 Err(Ctl::Fail(m)) => {
                     eprintln!("handler failed: {m}");
                     (500, "application/json".into(), String::new(), b"{\"error\":\"internal error\"}".to_vec())

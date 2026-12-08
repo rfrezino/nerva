@@ -1,0 +1,8 @@
+[
+ {
+  "category": "unpure",
+  "name": "args_and_stdin_come_from_doubles",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

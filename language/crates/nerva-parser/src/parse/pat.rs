@@ -12,6 +12,23 @@ impl P {
             self.bump();
             return Ok(Pat::Bool { value });
         }
+        match self.cur().tok.clone() {
+            Tok::Int(value) => {
+                self.bump();
+                return Ok(Pat::Int { value });
+            }
+            Tok::Str(value) => {
+                self.bump();
+                return Ok(Pat::Str { value });
+            }
+            Tok::Sym("-") => {
+                self.bump();
+                let Tok::Int(value) = self.cur().tok.clone() else { return self.fail("an integer after `-`") };
+                self.bump();
+                return Ok(Pat::Int { value: -value });
+            }
+            _ => {}
+        }
         let (name, _) = self.name()?;
         if name == "_" {
             return Ok(Pat::Wild);

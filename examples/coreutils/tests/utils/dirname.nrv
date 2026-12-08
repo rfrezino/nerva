@@ -1,0 +1,13 @@
+import utils.dirname
+
+test for Dirname {
+  test several_names {
+    assert Dirname.each(split_words("/a/b/ x /y")) == "/a\n.\n/\n"
+  }
+
+  test dirname_command_line {
+    bind Console to MemConsole
+    assert Dirname.run(split_words("/a/b")) == 0
+    assert Dirname.run(split_words("")) == 1
+  }
+}

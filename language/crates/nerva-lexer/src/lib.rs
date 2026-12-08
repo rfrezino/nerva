@@ -125,6 +125,8 @@ pub fn lex_with_comments(file: &str, src: &str) -> (Vec<Token>, Vec<Diagnostic>,
                     }
                     Some('\\') => match cur.bump() {
                         Some('n') => s.push('\n'),
+                        Some('t') => s.push('\t'),
+                        Some('r') => s.push('\r'),
                         Some(e) => s.push(e),
                         None => {}
                     },

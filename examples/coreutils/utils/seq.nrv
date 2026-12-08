@@ -1,0 +1,99 @@
+import utils.flags
+import utils.inputs
+import utils.lines
+
+class Seq {
+  fn run(args: List<text>) -> integer needs Console {
+    let p = Flags.parse(args, "s", "separator", "")
+    let bad = Flags.status("seq", p, "s separator w equal-width")
+    let n = count(p.operands)
+    if bad != 0 {
+      bad
+    } else if n == 0 {
+      Inputs.failed("seq", "missing operand")
+    } else if n > 3 {
+      Inputs.failed("seq", "extra operand '" + join_text(slice(p.operands, 3, 1), "") + "'")
+    } else {
+      Seq.numbers(p, Seq.parse_all(p.operands, 0, range(0)))
+    }
+  }
+
+  // Every operand as an integer, or the first one that is not.
+  fn parse_all(operands: List<text>, i: integer, done: List<integer>) -> Result<List<integer>, text> {
+    match get(operands, i) {
+      None => Ok(done),
+      Some(t) => Seq.parse_next(operands, i, done, to_integer(t)),
+    }
+  }
+
+  fn parse_next(operands: List<text>, i: integer, done: List<integer>, n: Option<integer>) -> Result<List<integer>, text> {
+    match n {
+      Some(v) => Seq.parse_all(operands, i + 1, append(done, v)),
+      None => Err(join_text(slice(operands, i, 1), "")),
+    }
+  }
+
+  fn numbers(p: Parsed, nums: Result<List<integer>, text>) -> integer needs Console {
+    match nums {
+      Ok(v) => Seq.bounds(p, v),
+      Err(t) => Inputs.failed("seq", "invalid integer argument: '" + t + "'"),
+    }
+  }
+
+  fn at(v: List<integer>, i: integer, fallback: integer) -> integer {
+    match get(v, i) {
+      Some(n) => n,
+      None => fallback,
+    }
+  }
+
+  fn bounds(p: Parsed, v: List<integer>) -> integer needs Console {
+    let last = Seq.at(v, count(v) - 1, 1)
+    let first = if count(v) > 1 { Seq.at(v, 0, 1) } else { 1 }
+    let step = if count(v) > 2 { Seq.at(v, 1, 1) } else { 1 }
+    if step == 0 {
+      Inputs.failed("seq", "invalid Zero increment value: '0'")
+    } else {
+      Seq.print(first, step, last, Flags.value(p, "s separator", "\n"), Flags.has(p, "w equal-width"))
+    }
+  }
+
+  fn quotient(a: integer, b: integer) -> integer {
+    match div(a, b) {
+      Ok(n) => n,
+      Err(_) => 0,
+    }
+  }
+
+  // How many numbers lie between `first` and `last` stepping by `step`.
+  fn size(first: integer, step: integer, last: integer) -> integer {
+    if step > 0 && first <= last {
+      Seq.quotient(last - first, step) + 1
+    } else if step < 0 && first >= last { Seq.quotient(first - last, 0 - step) + 1 } else { 0 }
+  }
+
+  fn print(first: integer, step: integer, last: integer, sep: text, equal: bool) -> integer needs Console {
+    let n = Seq.size(first, step, last)
+    let width = if equal {
+      max(length(to_text(first)), length(to_text(first + (n - 1) * step)))
+    } else {
+      0
+    }
+    for i in range(n) {
+      out(Seq.term(first + i * step, sep, i == n - 1, width))
+    }
+    0
+  }
+
+  fn term(value: integer, sep: text, final: bool, width: integer) -> text {
+    if final { Seq.format(value, width) + "\n" } else { Seq.format(value, width) + sep }
+  }
+
+  fn format(value: integer, width: integer) -> text {
+    if value < 0 {
+      "-" + Lines.pad_zero(to_text(0 - value), width - 1)
+    } else {
+      Lines.pad_zero(to_text(value), width)
+    }
+  }
+}

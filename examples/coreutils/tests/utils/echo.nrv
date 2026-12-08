@@ -1,0 +1,36 @@
+import utils.echo
+
+test for Echo {
+  test leading_options {
+    let o = Echo.options(split_words("-n -e hi"), 0, EchoOpts(true, false, 0))
+    assert !o.newline
+    assert o.escapes
+    assert o.used == 2
+    assert Echo.options(split_words("-x hi"), 0, EchoOpts(true, false, 0)).used == 0
+    assert !Echo.options(split_words("-eE a"), 0, EchoOpts(true, true, 0)).escapes
+    assert Echo.options(split_words("-Ee a"), 0, EchoOpts(true, false, 0)).escapes
+  }
+
+  test plain_text_is_joined_with_spaces {
+    assert Echo.render(split_words("a b  c"), false) == Esc("a b c", false)
+  }
+
+  test escapes {
+    assert Echo.render(split_words("a\\tb"), true) == Esc("a\tb", false)
+    assert Echo.render(split_words("a\\nb"), true) == Esc("a\nb", false)
+    assert Echo.render(split_words("a\\\\b"), true) == Esc("a\\b", false)
+    assert Echo.render(split_words("a\\qb"), true) == Esc("a\\qb", false)
+    assert Echo.render(split_words("x\\cy"), true) == Esc("x", true)
+  }
+
+  test numeric_escapes {
+    assert Echo.render(split_words("\\0101"), true) == Esc("A", false)
+    assert Echo.render(split_words("\\x41"), true) == Esc("A", false)
+    assert Echo.render(split_words("\\xZ"), true) == Esc("\\xZ", false)
+  }
+
+  test runs_and_prints_through_the_console {
+    bind Console to MemConsole
+    assert Echo.run(split_words("hi")) == 0
+  }
+}

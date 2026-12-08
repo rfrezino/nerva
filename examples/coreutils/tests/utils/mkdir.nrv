@@ -1,0 +1,18 @@
+import utils.mkdir
+
+test for Mkdir {
+  test makes_directories {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert Mkdir.run(split_words("/mem/a")) == 0
+    assert path_kind("/mem/a") == "dir"
+    assert Mkdir.run(split_words("/mem/a")) == 1
+    assert Mkdir.run(split_words("/mem/x/y")) == 1
+    assert Mkdir.run(split_words("-p /mem/x/y/z")) == 0
+    assert path_kind("/mem/x/y/z") == "dir"
+    assert Mkdir.run(split_words("-p /mem/x/y/z")) == 0
+    assert Mkdir.run(split_words("-v /mem/v")) == 0
+    assert Mkdir.run(split_words("")) == 1
+    assert Mkdir.run(split_words("-z a")) == 1
+  }
+}

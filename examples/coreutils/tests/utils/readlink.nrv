@@ -1,0 +1,16 @@
+import utils.readlink
+
+test for Readlink {
+  test links_are_not_modelled_in_memory {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/f", "") == Ok(())
+    assert Readlink.run(split_words("/mem/f")) == 1
+    assert Readlink.run(split_words("-v /mem/f")) == 1
+    assert Readlink.run(split_words("-f /mem/f")) == 0
+    assert Readlink.run(split_words("-fn /mem/f")) == 0
+    assert Readlink.run(split_words("-f /mem/none")) == 1
+    assert Readlink.run(split_words("")) == 1
+    assert Readlink.run(split_words("-y a")) == 1
+  }
+}

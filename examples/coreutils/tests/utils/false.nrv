@@ -1,0 +1,8 @@
+import utils.false
+
+test for False {
+  test fails_whatever_it_is_given {
+    assert False.run(split_words("")) == 1
+    assert False.run(split_words("a b")) == 1
+  }
+}

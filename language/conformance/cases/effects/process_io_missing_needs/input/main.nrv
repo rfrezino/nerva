@@ -1,0 +1,5 @@
+class Main {
+  fn t() -> integer { count(args()) }
+
+  fn u() -> unit { out("x") }
+}

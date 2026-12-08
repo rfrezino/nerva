@@ -1,0 +1,34 @@
+import utils.flags
+import utils.inputs
+
+class Touch {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("touch", p, "c a m no-create")
+    if bad != 0 {
+      bad
+    } else if count(p.operands) == 0 {
+      Inputs.failed("touch", "missing file operand")
+    } else {
+      Touch.each(p, 0, 0)
+    }
+  }
+
+  fn each(p: Parsed, i: integer, status: integer) -> integer needs Filesystem, Console {
+    match get(p.operands, i) {
+      None => status,
+      Some(f) => Touch.each(p, i + 1, Inputs.to_status(status, Touch.one(f, Flags.has(p, "c no-create")))),
+    }
+  }
+
+  fn one(path: text, no_create: bool) -> integer needs Filesystem, Console {
+    if no_create && path_kind(path) == "none" { 0 } else { Touch.touched(path, touch(path)) }
+  }
+
+  fn touched(path: text, result: Result<unit, text>) -> integer needs Console {
+    match result {
+      Ok(_) => 0,
+      Err(e) => Inputs.failed("touch", "cannot touch '" + path + "': " + e),
+    }
+  }
+}

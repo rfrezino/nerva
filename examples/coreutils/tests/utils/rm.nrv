@@ -1,0 +1,45 @@
+import utils.rm
+
+test for Rm {
+  test removes_files {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/f", "x") == Ok(())
+    assert Rm.run(split_words("-v /mem/f")) == 0
+    assert path_kind("/mem/f") == "none"
+    assert Rm.run(split_words("/mem/f")) == 1
+    assert Rm.run(split_words("-f /mem/f")) == 0
+    assert Rm.run(split_words("")) == 1
+    assert Rm.run(split_words("-f")) == 0
+  }
+
+  test directories_need_r {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert create_dir_all("/mem/d/e") == Ok(())
+    assert write_file("/mem/d/e/f", "x") == Ok(())
+    assert write_file("/mem/d/g", "y") == Ok(())
+    assert Rm.run(split_words("/mem/d")) == 1
+    assert Rm.run(split_words("-r /mem/d")) == 0
+    assert path_kind("/mem/d") == "none"
+    assert path_kind("/mem/d/e/f") == "none"
+  }
+
+  test dir_flag_removes_only_empty_directories {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert create_dir("/mem/d") == Ok(())
+    assert Rm.run(split_words("-d /mem/d")) == 0
+    assert create_dir_all("/mem/d2/x") == Ok(())
+    assert Rm.run(split_words("-d /mem/d2")) == 1
+  }
+
+  test refuses_dangerous_paths {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert Rm.run(split_words("-r /")) == 1
+    assert Rm.run(split_words("-r .")) == 1
+    assert Rm.run(split_words("-r a/..")) == 1
+    assert Rm.run(split_words("-z x")) == 1
+  }
+}

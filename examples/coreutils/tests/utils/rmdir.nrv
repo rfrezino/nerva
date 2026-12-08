@@ -1,0 +1,25 @@
+import utils.rmdir
+
+test for Rmdir {
+  test removes_empty_directories {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert create_dir_all("/mem/a/b") == Ok(())
+    assert Rmdir.run(split_words("/mem/a")) == 1
+    assert Rmdir.run(split_words("/mem/a/b")) == 0
+    assert path_kind("/mem/a/b") == "none"
+    assert Rmdir.run(split_words("/mem/none")) == 1
+    assert Rmdir.run(split_words("")) == 1
+  }
+
+  test removes_parents_too {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert create_dir_all("/mem/p/q/r") == Ok(())
+    assert Rmdir.run(split_words("-pv /mem/p/q/r")) == 0
+    assert path_kind("/mem/p") == "none"
+    assert !Rmdir.has_parent("a")
+    assert !Rmdir.has_parent("/a")
+    assert Rmdir.has_parent("a/b")
+  }
+}

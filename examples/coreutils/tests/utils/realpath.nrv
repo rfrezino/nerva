@@ -1,0 +1,15 @@
+import utils.realpath
+
+test for Realpath {
+  test resolves_existing_paths {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/f", "") == Ok(())
+    assert Realpath.run(split_words("/mem/f")) == 0
+    assert Realpath.run(split_words("-z /mem/f /mem/f")) == 0
+    assert Realpath.run(split_words("/mem/none")) == 1
+    assert Realpath.run(split_words("-q /mem/none")) == 1
+    assert Realpath.run(split_words("")) == 1
+    assert Realpath.run(split_words("-y a")) == 1
+  }
+}

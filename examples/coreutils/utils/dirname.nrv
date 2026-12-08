@@ -1,0 +1,25 @@
+import utils.flags
+import utils.paths
+
+class Dirname {
+  fn run(args: List<text>) -> integer needs Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("dirname", p, "")
+    if bad != 0 {
+      bad
+    } else if count(p.operands) == 0 {
+      err("dirname: missing operand\n")
+      1
+    } else {
+      out(Dirname.each(p.operands))
+      0
+    }
+  }
+
+  fn each(names: List<text>) -> text {
+    match get(names, 0) {
+      None => "",
+      Some(n) => Paths.dir(n) + "\n" + Dirname.each(slice(names, 1, count(names))),
+    }
+  }
+}

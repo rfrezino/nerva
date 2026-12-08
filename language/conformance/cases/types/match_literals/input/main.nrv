@@ -1,0 +1,19 @@
+class Main {
+  fn sign(n: integer) -> text {
+    match n {
+      0 => "zero",
+      -1 => "minus one",
+      7 => "seven",
+      _ => "other",
+    }
+  }
+
+  fn kind(name: text) -> integer {
+    match name {
+      "cat" => 1,
+      "tab\there" => 2,
+      "say \"hi\"" => 3,
+      _ => 0,
+    }
+  }
+}

@@ -1,0 +1,98 @@
+import utils.flags
+import utils.inputs
+
+class Sleep {
+  fn run(args: List<text>) -> integer needs Console, Clock {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("sleep", p, "")
+    if bad != 0 {
+      bad
+    } else if count(p.operands) == 0 {
+      err("sleep: missing operand\n")
+      1
+    } else {
+      Sleep.wait(p.operands)
+    }
+  }
+
+  fn wait(operands: List<text>) -> integer needs Console, Clock {
+    match Sleep.total(operands, 0, 0) {
+      Ok(ms) => Sleep.nap(ms),
+      Err(bad) => Inputs.failed("sleep", "invalid time interval '" + bad + "'"),
+    }
+  }
+
+  fn nap(ms: integer) -> integer needs Clock {
+    pause(ms)
+    0
+  }
+
+  fn total(operands: List<text>, i: integer, sum: integer) -> Result<integer, text> {
+    match get(operands, i) {
+      None => Ok(sum),
+      Some(t) => Sleep.add(operands, i, sum, Sleep.millis(t)),
+    }
+  }
+
+  fn add(operands: List<text>, i: integer, sum: integer, ms: Option<integer>) -> Result<integer, text> {
+    match ms {
+      Some(n) => Sleep.total(operands, i + 1, sum + n),
+      None => Err(join_text(slice(operands, i, 1), "")),
+    }
+  }
+
+  // Milliseconds in `5`, `0.5`, `2m`, `1.5h`; suffixes s, m, h, d.
+  fn millis(t: text) -> Option<integer> {
+    let unit = Sleep.unit(substring(t, length(t) - 1, 1))
+    let number = if unit > 0 { substring(t, 0, length(t) - 1) } else { t }
+    match Sleep.thousandths(number) {
+      Some(thousandths) => Some(thousandths * Sleep.scale(unit)),
+      None => None,
+    }
+  }
+
+  fn unit(c: text) -> integer {
+    if c == "s" { 1 } else if c == "m" { 60 } else { Sleep.long_unit(c) }
+  }
+
+  fn long_unit(c: text) -> integer { if c == "h" { 3600 } else if c == "d" { 86400 } else { 0 } }
+
+  fn scale(unit: integer) -> integer { max(unit, 1) }
+
+  // The thousandths of a decimal number: `1.5` is 1500.
+  fn thousandths(number: text) -> Option<integer> {
+    let parts = split_text(number, ".")
+    if count(parts) > 2 || number == "" || number == "." {
+      None
+    } else {
+      Sleep.join_parts(Sleep.digits(Sleep.part(parts, 0)), Sleep.digits(substring(Sleep.part(parts, 1) + "000", 0, 3)))
+    }
+  }
+
+  fn join_parts(whole: Option<integer>, fraction: Option<integer>) -> Option<integer> {
+    match whole {
+      Some(w) => Sleep.with_fraction(w, fraction),
+      None => None,
+    }
+  }
+
+  fn with_fraction(w: integer, fraction: Option<integer>) -> Option<integer> {
+    match fraction {
+      Some(f) => Some(w * 1000 + f),
+      None => None,
+    }
+  }
+
+  fn part(parts: List<text>, i: integer) -> text {
+    match get(parts, i) {
+      Some(t) => t,
+      None => "",
+    }
+  }
+
+  fn digits(t: text) -> Option<integer> {
+    if t == "" {
+      Some(0)
+    } else if starts_with(t, "-") || starts_with(t, "+") { None } else { to_integer(t) }
+  }
+}

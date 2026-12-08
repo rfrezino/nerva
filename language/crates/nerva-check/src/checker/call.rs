@@ -110,6 +110,13 @@ impl Ck {
                 self.want(t, p, a.pos);
             }
         }
-        sig.ret
+        // list built-ins return the element type of their argument, which a signature cannot say
+        match (name, ats.first(), ats.get(1)) {
+            ("append", Some(Ty::List(e)), Some(x)) => Ty::List(Box::new(join((**e).clone(), x.clone()))),
+            ("concat", Some(Ty::List(a)), Some(Ty::List(b))) => Ty::List(Box::new(join((**a).clone(), (**b).clone()))),
+            ("slice" | "reverse", Some(t @ Ty::List(_)), _) => t.clone(),
+            ("get", Some(Ty::List(e)), _) => Ty::Opt(e.clone()),
+            _ => sig.ret,
+        }
     }
 }

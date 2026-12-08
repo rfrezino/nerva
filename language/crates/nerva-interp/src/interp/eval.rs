@@ -1,6 +1,39 @@
 use super::*;
 
 impl<'a> Interp<'a> {
+    /// The first arm matching `v`, with its bindings pushed as a scope the caller must pop.
+    fn select_arm<'e>(&mut self, arms: &'e [Arm], v: &Value) -> Result<&'e Arm, Ctl> {
+        for arm in arms {
+            let mut bound = vec![];
+            if pat_match(&arm.pat, v, &mut bound) {
+                self.env.push(bound.into_iter().collect());
+                return Ok(arm);
+            }
+        }
+        Err(Ctl::Fail("no match arm matched".into()))
+    }
+
+    /// `eval` for an expression in tail position: a call to a user function becomes `Ctl::Tail`.
+    pub(super) fn eval_tail(&mut self, e: &Expr) -> R {
+        match &e.kind {
+            ExprKind::If { cond, then, els } => {
+                if self.eval(cond)? == Value::Bool(true) { self.block_tail(then) } else { self.block_tail(els) }
+            }
+            ExprKind::Match { scrutinee, arms } => {
+                let v = self.eval(scrutinee)?;
+                let arm = self.select_arm(arms, &v)?;
+                let r = self.eval_tail(&arm.body);
+                self.env.pop();
+                r
+            }
+            ExprKind::Call { callee, args } => {
+                let vs = args.iter().map(|a| self.eval(a)).collect::<Result<Vec<_>, _>>()?;
+                self.call_tail(callee, vs)
+            }
+            _ => self.eval(e),
+        }
+    }
+
     pub(super) fn eval(&mut self, e: &Expr) -> R {
         match &e.kind {
             ExprKind::Unit => Ok(Value::Unit),
@@ -88,16 +121,10 @@ impl<'a> Interp<'a> {
             }
             ExprKind::Match { scrutinee, arms } => {
                 let v = self.eval(scrutinee)?;
-                for arm in arms {
-                    let mut bound = vec![];
-                    if pat_match(&arm.pat, &v, &mut bound) {
-                        self.env.push(bound.into_iter().collect());
-                        let r = self.eval(&arm.body);
-                        self.env.pop();
-                        return r;
-                    }
-                }
-                Err(Ctl::Fail("no match arm matched".into()))
+                let arm = self.select_arm(arms, &v)?;
+                let r = self.eval(&arm.body);
+                self.env.pop();
+                r
             }
             ExprKind::Neg { operand } => match self.eval(operand)? {
                 Value::Int(n) => n.checked_neg().map(Value::Int).ok_or_else(|| Ctl::Fail("integer overflow".into())),

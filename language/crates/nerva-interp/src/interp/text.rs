@@ -1,0 +1,145 @@
+//! Pure text, integer and list built-ins (no capability). A character is a Unicode scalar value;
+//! `text_bytes` gives the UTF-8 length. Out-of-range positions are clamped, never an error.
+use crate::value::*;
+
+fn s<'a>(v: &'a Value, f: &str) -> Result<&'a str, Ctl> {
+    if let Value::Str(t) = v { Ok(t) } else { Err(Ctl::Fail(format!("{f} needs text"))) }
+}
+fn n(v: &Value, f: &str) -> Result<i64, Ctl> {
+    if let Value::Int(i) = v { Ok(*i) } else { Err(Ctl::Fail(format!("{f} needs an integer"))) }
+}
+fn l<'a>(v: &'a Value, f: &str) -> Result<&'a Vec<Value>, Ctl> {
+    if let Value::List(x) = v { Ok(x) } else { Err(Ctl::Fail(format!("{f} needs a list"))) }
+}
+fn st(x: impl Into<String>) -> R {
+    Ok(Value::Str(x.into()))
+}
+fn int(x: usize) -> R {
+    Ok(Value::Int(x as i64))
+}
+fn checked(r: Option<i64>, what: &str) -> R {
+    Ok(match r {
+        Some(v) => Value::OkV(Box::new(Value::Int(v))),
+        None => Value::ErrV(Box::new(Value::Str(what.into()))),
+    })
+}
+fn window(len: usize, start: i64, count: i64) -> std::ops::Range<usize> {
+    let a = start.clamp(0, len as i64) as usize;
+    a..(a as i64).saturating_add(count.max(0)).min(len as i64) as usize
+}
+
+/// The leading number of a line as `sort -n` reads it: blanks, an optional sign, digits, an optional fraction;
+/// anything else counts as 0. Shortcut: no exponents, no thousands separators.
+fn leading_number(line: &str) -> f64 {
+    let t = line.trim_start();
+    let end = t.char_indices().take_while(|(i, c)| c.is_ascii_digit() || *c == '.' || (*i == 0 && (*c == '-' || *c == '+'))).last().map_or(0, |(i, c)| i + c.len_utf8());
+    (1..=end).rev().find_map(|n| t.get(..n).and_then(|p| p.parse::<f64>().ok())).unwrap_or(0.0)
+}
+
+/// `None` when `name` is not one of these built-ins.
+pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
+    Some(match name {
+        "length" => s(&a[0], name).and_then(|t| int(t.chars().count())),
+        "text_bytes" => s(&a[0], name).and_then(|t| int(t.len())),
+        "trim" => s(&a[0], name).and_then(|t| st(t.trim())),
+        "upper" => s(&a[0], name).and_then(|t| st(t.to_uppercase())),
+        "lower" => s(&a[0], name).and_then(|t| st(t.to_lowercase())),
+        "ends_with" => (|| Ok(Value::Bool(s(&a[0], name)?.ends_with(s(&a[1], name)?))))(),
+        "contains_text" => (|| Ok(Value::Bool(s(&a[0], name)?.contains(s(&a[1], name)?))))(),
+        "find" => (|| {
+            let (t, p) = (s(&a[0], name)?, s(&a[1], name)?);
+            Ok(t.find(p).map_or(Value::NoneV, |b| Value::SomeV(Box::new(Value::Int(t[..b].chars().count() as i64)))))
+        })(),
+        "substring" => (|| {
+            let t = s(&a[0], name)?;
+            let w = window(t.chars().count(), n(&a[1], name)?, n(&a[2], name)?);
+            st(t.chars().skip(w.start).take(w.len()).collect::<String>())
+        })(),
+        "replace" => (|| st(s(&a[0], name)?.replace(s(&a[1], name)?, s(&a[2], name)?)))(),
+        "chars" => s(&a[0], name).map(|t| Value::list(t.chars().map(|c| Value::Str(c.to_string())).collect())),
+        "repeat" => (|| st(s(&a[0], name)?.repeat(n(&a[1], name)?.max(0) as usize)))(),
+        "char_code" => s(&a[0], name).map(|t| Value::Int(t.chars().next().map_or(0, |c| c as i64))),
+        "char_from" => n(&a[0], name).map(|c| Value::Str(u32::try_from(c).ok().and_then(char::from_u32).map(String::from).unwrap_or_default())),
+        // `tr`: `to` is padded with its last character when shorter than `from`
+        "translate" => (|| {
+            let (t, from, to) = (s(&a[0], name)?, s(&a[1], name)?, s(&a[2], name)?);
+            let (from, to): (Vec<char>, Vec<char>) = (from.chars().collect(), to.chars().collect());
+            st(t.chars().map(|c| from.iter().rposition(|f| *f == c).map_or(c, |i| to.get(i).or(to.last()).copied().unwrap_or(c))).collect::<String>())
+        })(),
+        "delete_chars" => (|| {
+            let (t, set) = (s(&a[0], name)?, s(&a[1], name)?);
+            st(t.chars().filter(|c| !set.contains(*c)).collect::<String>())
+        })(),
+        "squeeze_chars" => (|| {
+            let (t, set) = (s(&a[0], name)?, s(&a[1], name)?);
+            let mut out = String::new();
+            let mut last = None;
+            for c in t.chars() {
+                if !(set.contains(c) && last == Some(c)) {
+                    out.push(c);
+                }
+                last = Some(c);
+            }
+            st(out)
+        })(),
+        // `paste`: line k of `a` and of `b` joined by `sep`; the shorter list counts as empty lines
+        "zip_text" => (|| {
+            let (x, y, sep) = (l(&a[0], name)?, l(&a[1], name)?, s(&a[2], name)?);
+            let at = |v: &Vec<Value>, i: usize| if let Some(Value::Str(t)) = v.get(i) { t.clone() } else { String::new() };
+            Ok(Value::list((0..x.len().max(y.len())).map(|i| Value::Str(format!("{}{sep}{}", at(x, i), at(y, i)))).collect()))
+        })(),
+        // `sort`: stable; ties on the key fall back to the whole line unless `unique`, which keeps the first of equal keys
+        "sort_lines" => (|| {
+            let (x, flags) = (l(&a[0], name)?, [&a[1], &a[2], &a[3]].map(|v| matches!(v, Value::Bool(true))));
+            let [numeric, fold, unique] = flags;
+            let mut lines: Vec<String> = x.iter().map(|v| s(v, name).map(String::from)).collect::<Result<_, _>>()?;
+            let cmp_key = |p: &String, q: &String| {
+                if numeric {
+                    leading_number(p).total_cmp(&leading_number(q))
+                } else if fold {
+                    p.to_uppercase().cmp(&q.to_uppercase())
+                } else {
+                    p.cmp(q)
+                }
+            };
+            lines.sort_by(|p, q| cmp_key(p, q).then_with(|| if unique { std::cmp::Ordering::Equal } else { p.cmp(q) }));
+            if unique {
+                lines.dedup_by(|q, p| cmp_key(p, q).is_eq());
+            }
+            Ok(Value::list(lines.into_iter().map(Value::Str).collect()))
+        })(),
+        // `ls`: names without those starting with `prefix` (the hidden files for `.`)
+        "reject_prefix" => (|| {
+            let (x, p) = (l(&a[0], name)?, s(&a[1], name)?);
+            Ok(Value::list(x.iter().filter(|v| !matches!(v, Value::Str(t) if t.starts_with(p))).cloned().collect()))
+        })(),
+        "compare" => (|| Ok(Value::Int(s(&a[0], name)?.cmp(s(&a[1], name)?) as i64)))(),
+        "div" => (|| checked(n(&a[0], name)?.checked_div(n(&a[1], name)?), "division by zero or overflow"))(),
+        "rem" => (|| checked(n(&a[0], name)?.checked_rem(n(&a[1], name)?), "division by zero or overflow"))(),
+        "abs" => n(&a[0], name).and_then(|x| x.checked_abs().map(Value::Int).ok_or_else(|| Ctl::Fail("integer overflow".into()))),
+        "min" => (|| Ok(Value::Int(n(&a[0], name)?.min(n(&a[1], name)?))))(),
+        "max" => (|| Ok(Value::Int(n(&a[0], name)?.max(n(&a[1], name)?))))(),
+        "append" => l(&a[0], name).map(|x| Value::list(x.iter().cloned().chain([a[1].clone()]).collect())),
+        "concat" => (|| Ok(Value::list(l(&a[0], name)?.iter().chain(l(&a[1], name)?).cloned().collect())))(),
+        "get" => (|| {
+            let (x, i) = (l(&a[0], name)?, n(&a[1], name)?);
+            Ok(usize::try_from(i).ok().and_then(|i| x.get(i)).map_or(Value::NoneV, |v| Value::SomeV(Box::new(v.clone()))))
+        })(),
+        "slice" => (|| {
+            let x = l(&a[0], name)?;
+            Ok(Value::list(x[window(x.len(), n(&a[1], name)?, n(&a[2], name)?)].to_vec()))
+        })(),
+        "reverse" => l(&a[0], name).map(|x| Value::list(x.iter().rev().cloned().collect())),
+        "sort_text" => (|| {
+            let mut x: Vec<String> = l(&a[0], name)?.iter().map(|v| s(v, name).map(String::from)).collect::<Result<_, _>>()?;
+            x.sort();
+            Ok(Value::list(x.into_iter().map(Value::Str).collect()))
+        })(),
+        "sort_integer" => (|| {
+            let mut x: Vec<i64> = l(&a[0], name)?.iter().map(|v| n(v, name)).collect::<Result<_, _>>()?;
+            x.sort();
+            Ok(Value::list(x.into_iter().map(Value::Int).collect()))
+        })(),
+        _ => return None,
+    })
+}

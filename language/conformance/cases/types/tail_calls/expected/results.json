@@ -1,0 +1,8 @@
+[
+ {
+  "category": "pure",
+  "name": "tail_calls_run_in_constant_stack",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

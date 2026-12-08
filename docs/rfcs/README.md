@@ -26,5 +26,6 @@
 | [RFC-021](RFC-021-prototype-syntax.md) | Prototype syntax (provisional) | Draft | |
 | [RFC-022](RFC-022-philosophy-and-rejected-features.md) | Philosophy, principles and rejected features | Draft | |
 | [RFC-023](RFC-023-structural-limits-and-recommendations.md) | Structural limits, diagnostics levels and recommendations | Draft | |
+| [RFC-024](RFC-024-process-io-and-stdlib-builtins.md) | Process I/O and standard built-ins | Draft | |
 
 New RFCs follow [TEMPLATE.md](TEMPLATE.md) (adds Security and performance, Acceptance criteria). RFC-001 to RFC-004, RFC-009 to RFC-011, RFC-013, RFC-014 and RFC-021 predate it and lack those two sections. See [COVERAGE.md](COVERAGE.md) for how the original proposal maps to these RFCs.

@@ -1,0 +1,8 @@
+class Main {
+  fn f(n: integer) -> integer {
+    match n {
+      0 => 1,
+      1 => 2,
+    }
+  }
+}

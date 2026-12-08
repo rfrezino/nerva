@@ -1,0 +1,12 @@
+import utils.pwd
+
+test for Pwd {
+  test prints_the_current_directory {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert Pwd.run(split_words("")) == 0
+    assert Pwd.run(split_words("-P")) == 0
+    assert Pwd.run(split_words("-z")) == 1
+    assert Pwd.show(Err("gone")) == 1
+  }
+}

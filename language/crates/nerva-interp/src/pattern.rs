@@ -10,6 +10,8 @@ pub(crate) fn pat_match(p: &Pat, v: &Value, out: &mut Vec<(String, Value)>) -> b
             true
         }
         (Pat::Bool { value }, Value::Bool(b)) => value == b,
+        (Pat::Int { value }, Value::Int(n)) => value == n,
+        (Pat::Str { value }, Value::Str(s)) => value == s,
         (Pat::Ctor { name, binding }, v) => {
             let inner = match (name.as_str(), v) {
                 ("Some", Value::SomeV(x)) | ("Ok", Value::OkV(x)) | ("Err", Value::ErrV(x)) => Some(&**x),

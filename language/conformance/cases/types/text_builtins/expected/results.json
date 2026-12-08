@@ -1,0 +1,6 @@
+[
+ {"category": "pure", "name": "text_functions", "scope": "unit", "status": "pass"},
+ {"category": "pure", "name": "integer_functions", "scope": "unit", "status": "pass"},
+ {"category": "pure", "name": "list_functions", "scope": "unit", "status": "pass"},
+ {"category": "pure", "name": "coreutils_helpers", "scope": "unit", "status": "pass"}
+]

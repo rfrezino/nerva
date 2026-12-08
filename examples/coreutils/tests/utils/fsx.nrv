@@ -1,0 +1,23 @@
+import utils.fsx
+
+test for Fsx {
+  test joins_and_places {
+    assert Fsx.child("/d", "x") == "/d/x"
+    assert Fsx.child("/d/", "x") == "/d/x"
+    assert Fsx.into_dir("/d", "a/b.txt") == "/d/b.txt"
+    assert Fsx.sources(split_words("a b c")) == split_words("a b")
+    assert Fsx.last(split_words("a b c")) == "c"
+  }
+
+  test looks_at_the_filesystem {
+    bind Filesystem to MemFs
+    assert create_dir("/mem/d") == Ok(())
+    assert write_file("/mem/d/f", "x") == Ok(())
+    assert Fsx.is_dir("/mem/d")
+    assert !Fsx.is_dir("/mem/d/f")
+    assert Fsx.exists("/mem/d/f")
+    assert !Fsx.exists("/mem/none")
+    assert Fsx.entries("/mem/d") == split_words("f")
+    assert count(Fsx.entries("/mem/none")) == 0
+  }
+}

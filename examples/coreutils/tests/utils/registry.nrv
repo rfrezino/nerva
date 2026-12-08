@@ -1,0 +1,17 @@
+import utils.registry
+
+test for Registry {
+  test groups {
+    assert Registry.group("echo") == "simple"
+    assert Registry.group("cat") == "readers"
+    assert Registry.group("sort") == "filters"
+    assert Registry.group("pwd") == "files"
+    assert Registry.group("[") == "files"
+    assert Registry.group("nothing") == ""
+  }
+
+  test every_utility_is_listed_once_in_order {
+    assert contains(Registry.all(), "wc")
+    assert Registry.all() == sort_text(Registry.all())
+  }
+}

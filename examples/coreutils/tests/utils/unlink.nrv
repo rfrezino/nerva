@@ -1,0 +1,15 @@
+import utils.unlink
+
+test for Unlink {
+  test removes_one_file {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/f", "") == Ok(())
+    assert Unlink.run(split_words("/mem/f")) == 0
+    assert path_kind("/mem/f") == "none"
+    assert Unlink.run(split_words("/mem/f")) == 1
+    assert Unlink.run(split_words("")) == 1
+    assert Unlink.run(split_words("a b")) == 1
+    assert Unlink.run(split_words("-z")) == 1
+  }
+}

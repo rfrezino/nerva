@@ -1,0 +1,113 @@
+import utils.flags
+import utils.inputs
+import utils.lines
+
+// How `nl` numbers: which lines (a all, t non-empty, n none), the format (ln, rn, rz), field width,
+// separator and the step between numbers.
+type NlOpts { style: text, format: text, width: integer, sep: text, step: integer }
+
+// The number the next numbered line gets, and the exit status so far.
+type NlAcc { next: integer, status: integer }
+
+// The lines to number, how, and whether the last one ended with a newline.
+type NlRun { lines: List<text>, o: NlOpts, end: bool }
+
+class Nl {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "bnwsvi", "body-numbering number-format number-width number-separator starting-line-number line-increment", "")
+    let bad = Flags.status("nl", p, "b n w s v i body-numbering number-format number-width number-separator starting-line-number line-increment")
+    let o = NlOpts(Flags.value(p, "b body-numbering", "t"), Flags.value(p, "n number-format", "rn"), Nl.int(p, "w number-width", 6), Flags.value(p, "s number-separator", "\t"), Nl.int(p, "i line-increment", 1))
+    if bad != 0 {
+      bad
+    } else if !contains(split_words("a t n"), o.style) {
+      Inputs.failed("nl", "invalid body numbering style: '" + o.style + "'")
+    } else if !contains(split_words("ln rn rz"), o.format) {
+      Inputs.failed("nl", "invalid line numbering format: '" + o.format + "'")
+    } else {
+      Nl.files(Inputs.files_or_stdin(p.operands), 0, o, NlAcc(Nl.int(p, "v starting-line-number", 1), 0))
+    }
+  }
+
+  fn int(p: Parsed, names: text, fallback: integer) -> integer {
+    match to_integer(Flags.value(p, names, "")) {
+      Some(n) => n,
+      None => fallback,
+    }
+  }
+
+  // Numbering carries on from one file to the next.
+  fn files(names: List<text>, i: integer, o: NlOpts, acc: NlAcc) -> integer needs Filesystem, Console {
+    match get(names, i) {
+      None => acc.status,
+      Some(f) => Nl.after(names, i, o, acc, Inputs.read(f)),
+    }
+  }
+
+  fn after(names: List<text>, i: integer, o: NlOpts, acc: NlAcc, read: Result<text, text>) -> integer needs Filesystem, Console {
+    match read {
+      Ok(t) => Nl.files(names, i + 1, o, NlAcc(Nl.numbered(NlRun(Lines.of(t), o, Lines.terminated(t)), acc.next), acc.status)),
+      Err(e) => Nl.files(names, i + 1, o, NlAcc(acc.next, Inputs.failed_on("nl", join_text(slice(names, i, 1), ""), e))),
+    }
+  }
+
+  // Numbering every line, or none, needs no state: loop instead of recursing, so any file size works.
+  fn stateless(o: NlOpts) -> bool { o.style == "a" || o.style == "n" }
+
+  fn each_line(r: NlRun, first: integer) -> integer needs Console {
+    for i in range(count(r.lines)) {
+      out(Nl.row(Nl.line_at(r, i), r.o.style == "a", first + i * r.o.step, r.o) + Nl.newline(r, i))
+    }
+    first + Nl.advance(r.o.style == "a", r.o.step) * count(r.lines)
+  }
+
+  fn line_at(r: NlRun, i: integer) -> text {
+    match get(r.lines, i) {
+      Some(line) => line,
+      None => "",
+    }
+  }
+
+  // Prints line `i` onwards; `num` is the number the next numbered line gets, which is returned at the end.
+  fn emit(r: NlRun, i: integer, num: integer) -> integer needs Console {
+    match get(r.lines, i) {
+      None => num,
+      Some(line) => Nl.emit_line(r, i, num, line),
+    }
+  }
+
+  fn emit_line(r: NlRun, i: integer, num: integer, line: text) -> integer needs Console {
+    let numbered = Nl.is_numbered(r.o.style, line)
+    out(Nl.row(line, numbered, num, r.o) + Nl.newline(r, i))
+    Nl.emit(r, i + 1, num + Nl.advance(numbered, r.o.step))
+  }
+
+  fn numbered(r: NlRun, first: integer) -> integer needs Console {
+    if Nl.stateless(r.o) { Nl.each_line(r, first) } else { Nl.emit(r, 0, first) }
+  }
+
+  fn advance(numbered: bool, step: integer) -> integer { if numbered { step } else { 0 } }
+
+  fn newline(r: NlRun, i: integer) -> text {
+    if i < count(r.lines) - 1 || r.end { "\n" } else { "" }
+  }
+
+  fn is_numbered(style: text, line: text) -> bool { style == "a" || style == "t" && line != "" }
+
+  fn row(line: text, numbered: bool, num: integer, o: NlOpts) -> text {
+    if numbered {
+      Nl.cell(to_text(num), o.format, o.width) + o.sep + line
+    } else {
+      repeat(" ", o.width + length(o.sep)) + line
+    }
+  }
+
+  fn cell(number: text, format: text, width: integer) -> text {
+    if format == "ln" {
+      number + repeat(" ", max(width - length(number), 0))
+    } else if format == "rz" {
+      Lines.pad_zero(number, width)
+    } else {
+      Lines.pad_left(number, width)
+    }
+  }
+}

@@ -1,0 +1,12 @@
+import utils.files
+
+test for Files {
+  test dispatches_to_file_utilities {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert Files.run("pwd", split_words("")) == 0
+    assert Files.run("test", split_words("a = a")) == 0
+    assert Files.run("[", split_words("a = b ]")) == 1
+    assert Files.run("nothing", split_words("")) == 1
+  }
+}

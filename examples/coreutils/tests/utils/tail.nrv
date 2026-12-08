@@ -1,0 +1,46 @@
+import utils.flags
+import utils.tail
+
+test for Tail {
+  test last_lines {
+    assert Tail.take("a\nb\nc\n", "2", false) == "b\nc\n"
+    assert Tail.take("a\nb\nc\n", "-2", false) == "b\nc\n"
+    assert Tail.take("a\nb\nc", "2", false) == "b\nc"
+    assert Tail.take("a\nb\nc\n", "0", false) == ""
+    assert Tail.take("a\nb\n", "10", false) == "a\nb\n"
+  }
+
+  test starting_at_a_line {
+    assert Tail.take("a\nb\nc\n", "+2", false) == "b\nc\n"
+    assert Tail.take("a\nb\nc\n", "+1", false) == "a\nb\nc\n"
+    assert Tail.take("a\nb\nc\n", "+9", false) == ""
+  }
+
+  test tail_characters {
+    assert Tail.take("hello", "2", true) == "lo"
+    assert Tail.take("hello", "+3", true) == "llo"
+  }
+
+  test tail_numbers {
+    assert Tail.amount("+3") == Some(3)
+    assert Tail.amount("-3") == Some(3)
+    assert Tail.amount("x") == None
+    assert Tail.from_start("+3")
+    assert !Tail.from_start("3")
+  }
+
+  test tail_headers {
+    assert Tail.title("a", 1, TailOpts("1", false, true)) == "\n==> a <==\n"
+    assert Tail.headers(Flags.parse(split_words("-v"), "", "", ""), split_words("a"))
+  }
+
+  test tail_command_line {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/a", "1\n2\n3\n") == Ok(())
+    assert Tail.run(split_words("-n 2 /mem/a")) == 0
+    assert Tail.run(split_words("-n +2 /mem/a /mem/a")) == 0
+    assert Tail.run(split_words("-n x /mem/a")) == 1
+    assert Tail.run(split_words("/mem/none")) == 1
+  }
+}

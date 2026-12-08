@@ -1,0 +1,40 @@
+import utils.flags
+import utils.inputs
+import utils.lines
+
+class Tac {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("tac", p, "")
+    if bad != 0 { bad } else { Tac.files(Inputs.files_or_stdin(p.operands), 0, 0) }
+  }
+
+  fn files(names: List<text>, i: integer, status: integer) -> integer needs Filesystem, Console {
+    match get(names, i) {
+      None => status,
+      Some(f) => Tac.files(names, i + 1, Inputs.to_status(status, Tac.one(f))),
+    }
+  }
+
+  fn one(path: text) -> integer needs Filesystem, Console {
+    match Inputs.read(path) {
+      Ok(t) => Tac.show(Tac.reverse(t)),
+      Err(e) => Inputs.failed_on("tac", path, e),
+    }
+  }
+
+  fn show(t: text) -> integer needs Console {
+    out(t)
+    0
+  }
+
+  // Lines in reverse order; a last line without a newline stays glued to the one before it, as in GNU tac.
+  fn reverse(content: text) -> text {
+    let lines = Lines.of(content)
+    if Lines.terminated(content) {
+      Lines.join(reverse(lines), true)
+    } else {
+      join_text(slice(lines, count(lines) - 1, 1), "") + Lines.join(reverse(slice(lines, 0, count(lines) - 1)), true)
+    }
+  }
+}

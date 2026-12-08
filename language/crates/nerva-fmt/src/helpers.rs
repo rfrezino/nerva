@@ -53,6 +53,8 @@ pub(crate) fn quote(s: &str) -> String {
             '"' => o.push_str("\\\""),
             '\\' => o.push_str("\\\\"),
             '\n' => o.push_str("\\n"),
+            '\t' => o.push_str("\\t"),
+            '\r' => o.push_str("\\r"),
             c => o.push(c),
         }
     }
@@ -64,6 +66,8 @@ pub(crate) fn pat(p: &Pat) -> String {
     match p {
         Pat::Wild => "_".into(),
         Pat::Bool { value } => value.to_string(),
+        Pat::Int { value } => value.to_string(),
+        Pat::Str { value } => quote(value),
         Pat::Ctor { name, binding: None } => name.clone(),
         Pat::Var { name } => name.clone(),
         Pat::Ctor { name, binding: Some(b) } => format!("{name}({})", pat(b)),

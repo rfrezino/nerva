@@ -1,0 +1,39 @@
+import utils.cat
+
+test for Cat {
+  test rows_are_numbered_and_decorated {
+    let none = CatOpts(false, false, false, false, false)
+    assert Cat.row("a\tb", 0, none) == "a\tb"
+    assert Cat.row("a", 3, none) == "     3\ta"
+    assert Cat.row("a\tb", 0, CatOpts(false, false, false, true, true)) == "a^Ib$"
+  }
+
+  test which_lines_get_numbers {
+    assert Cat.number_for(CatOpts(true, false, false, false, false), true, 4) == 4
+    assert Cat.number_for(CatOpts(true, true, false, false, false), true, 4) == 0
+    assert Cat.number_for(CatOpts(true, true, false, false, false), false, 4) == 4
+    assert Cat.number_for(CatOpts(false, false, true, false, false), false, 4) == 0
+  }
+
+  test no_options_means_plain {
+    assert Cat.plain(CatOpts(false, false, false, false, false))
+    assert !Cat.plain(CatOpts(false, false, true, false, false))
+  }
+
+  test reads_files_and_standard_input {
+    bind Filesystem to MemFs
+    bind Console to FixedStdin("in\n")
+    assert write_file("/mem/a", "one\n") == Ok(())
+    assert Cat.slurp(split_words("/mem/a - /mem/a"), 0, Slurp("", 0)) == Slurp("one\nin\none\n", 0)
+    assert Cat.run(split_words("-n /mem/a")) == 0
+    assert Cat.run(split_words("-bs /mem/a")) == 0
+  }
+
+  test missing_file_is_reported {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert Cat.run(split_words("/mem/none")) == 1
+    assert Cat.slurp(split_words("/mem/none"), 0, Slurp("", 0)).status == 1
+    assert Cat.run(split_words("-q")) == 1
+  }
+}

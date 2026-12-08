@@ -22,6 +22,7 @@ Maps "Designing a Programming Language for the AI Era" (the long proposal) to th
 | 19, 22 Objections, success measures | `../experiments/success-measures.md`, `baseline-go-typescript.md` | Design only |
 | 20 Technical foundation (LLVM) | RFC-013, RFC-014 | Draft |
 | 21 Roadmap | `.claude/thoughts/plans/` | Phases 0 to 5 and the RFC base implementation (A to H) built |
+| 7, 16 (extension) Process I/O, standard built-ins | RFC-024 | Draft; Built (`args`, `read_stdin`, `out`, `err`, exit status, text/list/filesystem built-ins; `examples/coreutils`) |
 | 24 Open questions | the Unresolved section of each RFC | Spread out |
 | Appendix A Vocabulary | `../GLOSSARY.md` | Done |
 

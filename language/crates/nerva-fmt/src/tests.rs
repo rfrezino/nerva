@@ -73,3 +73,12 @@ fn import_words_stay_identifiers_and_partial_forms_fail() {
     let e = parse("import a.b from acme.x").unwrap_err();
     assert!(e.message.contains("needs `version` and `as`"), "{}", e.message);
 }
+
+#[test]
+fn literal_patterns_round_trip() {
+    let src = "fn f(n:integer,t:text)->integer{match n{0=>1,-2=>3,_=>match t{\"a\\tb \\\"q\\\"\"=>4,_=>5}}}";
+    let once = fmt(src);
+    assert!(once.contains("-2 => 3") && once.contains("\"a\\tb \\\"q\\\"\" => 4"), "{once}");
+    assert_eq!(fmt(&once), once);
+    assert_eq!(shape(&items(src)), shape(&items(&once)));
+}

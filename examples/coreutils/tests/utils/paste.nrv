@@ -1,0 +1,33 @@
+import utils.paste
+
+test for Paste {
+  test side_by_side {
+    let files = split_text("1\n2\n3\n#x\ny\n", "#")
+    assert Paste.parallel(files, chars("\t"), 1, split_words("1 2 3")) == split_text("1\tx;2\ty;3\t", ";")
+  }
+
+  test one_after_the_other {
+    let files = split_text("1\n2\n3\n#x\ny\n", "#")
+    assert Paste.serial(files, chars("\t"), 0) == "1\t2\t3\nx\ty\n"
+    assert Paste.serial(files, chars(","), 0) == "1,2,3\nx,y\n"
+  }
+
+  test delimiters_are_used_in_turn {
+    assert Paste.join_in_turn(split_words("a b c d"), chars(",;")) == "a,b;c,d"
+    assert Paste.delim(chars(",;"), 3) == ";"
+    assert Paste.unescape("\\t\\\\") == "\t\\"
+  }
+
+  test paste_command_line {
+    bind Filesystem to MemFs
+    bind Console to FixedStdin("s\n")
+    assert write_file("/mem/a", "1\n2\n") == Ok(())
+    assert write_file("/mem/b", "x\n") == Ok(())
+    assert Paste.run(split_words("/mem/a /mem/b")) == 0
+    assert Paste.run(split_words("-s -d, /mem/a /mem/b")) == 0
+    assert Paste.run(split_words("/mem/a -")) == 0
+    assert Paste.run(split_words("/mem/none")) == 1
+    assert Paste.run(split_words("-d \\")) == 1
+    assert Paste.run(split_words("-z")) == 1
+  }
+}

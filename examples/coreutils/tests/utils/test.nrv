@@ -1,0 +1,73 @@
+import utils.test
+
+test for Test {
+  test strings {
+    bind Filesystem to MemFs
+    assert Test.expression(split_words("")).ok == false
+    assert Test.expression(split_words("x")).ok
+    assert Test.expression(split_text("", "x")).ok == false
+    assert Test.expression(split_words("-n abc")).ok
+    assert Test.expression(split_words("-z abc")).ok == false
+    assert Test.expression(split_words("a = a")).ok
+    assert Test.expression(split_words("a == b")).ok == false
+    assert Test.expression(split_words("a != b")).ok
+  }
+
+  test integers {
+    bind Filesystem to MemFs
+    assert Test.expression(split_words("3 -eq 3")).ok
+    assert Test.expression(split_words("3 -ne 3")).ok == false
+    assert Test.expression(split_words("2 -lt 3")).ok
+    assert Test.expression(split_words("2 -gt 3")).ok == false
+    assert Test.expression(split_words("3 -le 3")).ok
+    assert Test.expression(split_words("3 -ge 4")).ok == false
+    assert Test.expression(split_words("x -eq 3")).error == "x: integer expression expected"
+    assert Test.expression(split_words("3 -eq y")).error == "y: integer expression expected"
+  }
+
+  test files {
+    bind Filesystem to MemFs
+    assert write_file("/mem/f", "abc") == Ok(())
+    assert write_file("/mem/e", "") == Ok(())
+    assert create_dir("/mem/d") == Ok(())
+    assert Test.expression(split_words("-e /mem/f")).ok
+    assert Test.expression(split_words("-f /mem/f")).ok
+    assert Test.expression(split_words("-f /mem/d")).ok == false
+    assert Test.expression(split_words("-d /mem/d")).ok
+    assert Test.expression(split_words("-s /mem/f")).ok
+    assert Test.expression(split_words("-s /mem/e")).ok == false
+    assert Test.expression(split_words("-e /mem/none")).ok == false
+    assert Test.expression(split_words("-L /mem/f")).ok == false
+    assert Test.expression(split_words("-r /mem/f")).ok
+  }
+
+  test connectives {
+    bind Filesystem to MemFs
+    assert Test.expression(split_words("! -z x")).ok
+    assert Test.expression(split_words("!")).ok
+    assert Test.expression(split_words("a = a -a b = b")).ok
+    assert Test.expression(split_words("a = b -o b = b")).ok
+    assert Test.expression(split_words("a = b -a b = b")).ok == false
+    assert Test.expression(split_words("( a = b -o b = b ) -a x")).ok
+    assert Test.expression(split_words("! ( a = a )")).ok == false
+  }
+
+  test malformed {
+    bind Filesystem to MemFs
+    assert Test.expression(split_words("a b")).error == "extra argument 'b'"
+    assert Test.expression(split_words("( a")).error == "')' expected"
+    assert Test.expression(split_words("a = a -a")).error == "argument expected"
+  }
+
+  test statuses {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert Test.run(split_words("a = a")) == 0
+    assert Test.run(split_words("a = b")) == 1
+    assert Test.run(split_words("x -eq 1")) == 2
+    assert Test.bracket(split_words("a = a ]")) == 0
+    assert Test.bracket(split_words("a = b ]")) == 1
+    assert Test.bracket(split_words("a = a")) == 2
+    assert Test.bracket(split_words("]")) == 1
+  }
+}

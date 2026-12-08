@@ -1,0 +1,170 @@
+import utils.flags
+import utils.inputs
+import utils.lines
+
+// How `cut` selects: the ranges as `lo:hi` texts, by fields or by characters, the field delimiter and
+// the output delimiter, and whether lines without a delimiter are dropped.
+type CutOpts { ranges: List<text>, fields: bool, delim: text, joiner: text, only_delimited: bool }
+
+class Cut {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "fdcb", "fields delimiter characters bytes output-delimiter", "")
+    let bad = Flags.status("cut", p, "f d c b s fields delimiter characters bytes only-delimited output-delimiter")
+    let by_fields = Flags.has(p, "f fields")
+    let list = Flags.value(p, "f fields c characters b bytes", "")
+    if bad != 0 {
+      bad
+    } else if list == "" {
+      Inputs.failed("cut", "you must specify a list of bytes, characters, or fields")
+    } else if length(Flags.value(p, "d delimiter", "\t")) != 1 {
+      Inputs.failed("cut", "the delimiter must be a single character")
+    } else {
+      Cut.begin(p, by_fields, Cut.parse_list(list))
+    }
+  }
+
+  fn begin(p: Parsed, by_fields: bool, ranges: Result<List<text>, text>) -> integer needs Filesystem, Console {
+    let delim = Flags.value(p, "d delimiter", "\t")
+    match ranges {
+      Ok(r) => Cut.files(Inputs.files_or_stdin(p.operands), 0, CutOpts(r, by_fields, delim, Flags.value(p, "output-delimiter", Cut.default_joiner(by_fields, delim)), Flags.has(p, "s only-delimited")), 0),
+      Err(e) => Inputs.failed("cut", e),
+    }
+  }
+
+  fn default_joiner(by_fields: bool, delim: text) -> text { if by_fields { delim } else { "" } }
+
+  // `1,3-5,7-,-2` as `lo:hi` texts (open ends are 1 and a huge number).
+  fn parse_list(list: text) -> Result<List<text>, text> {
+    Cut.parse_parts(split_text(list, ","), 0, split_words(""))
+  }
+
+  fn parse_parts(parts: List<text>, i: integer, done: List<text>) -> Result<List<text>, text> {
+    match get(parts, i) {
+      None => Ok(done),
+      Some(part) => Cut.parse_next(parts, i, done, Cut.parse_range(part)),
+    }
+  }
+
+  fn parse_next(parts: List<text>, i: integer, done: List<text>, range: Result<text, text>) -> Result<List<text>, text> {
+    match range {
+      Ok(r) => Cut.parse_parts(parts, i + 1, append(done, r)),
+      Err(e) => Err(e),
+    }
+  }
+
+  fn parse_range(part: text) -> Result<text, text> {
+    let ends = split_text(part, "-")
+    if part == "" || count(ends) > 2 {
+      Err("invalid field range")
+    } else if count(ends) == 1 {
+      Cut.bounds(Cut.number(part), Cut.number(part))
+    } else {
+      Cut.bounds(Cut.edge(join_text(slice(ends, 0, 1), ""), 1), Cut.edge(join_text(slice(ends, 1, 1), ""), 999999999))
+    }
+  }
+
+  fn edge(t: text, open: integer) -> Option<integer> {
+    if t == "" { Some(open) } else { Cut.number(t) }
+  }
+
+  fn number(t: text) -> Option<integer> {
+    match to_integer(t) {
+      Some(n) => if n >= 1 && !starts_with(t, "+") { Some(n) } else { None },
+      None => None,
+    }
+  }
+
+  fn bounds(lo: Option<integer>, hi: Option<integer>) -> Result<text, text> {
+    match lo {
+      Some(a) => Cut.with_high(a, hi),
+      None => Err("invalid byte, character or field list"),
+    }
+  }
+
+  fn with_high(a: integer, hi: Option<integer>) -> Result<text, text> {
+    match hi {
+      Some(b) => if a <= b {
+        Ok(to_text(a) + ":" + to_text(b))
+      } else {
+        Err("invalid decreasing range")
+      },
+      None => Err("invalid byte, character or field list"),
+    }
+  }
+
+  fn files(names: List<text>, i: integer, o: CutOpts, status: integer) -> integer needs Filesystem, Console {
+    match get(names, i) {
+      None => status,
+      Some(f) => Cut.files(names, i + 1, o, Inputs.to_status(status, Cut.one(f, o))),
+    }
+  }
+
+  fn one(path: text, o: CutOpts) -> integer needs Filesystem, Console {
+    match Inputs.read(path) {
+      Ok(t) => Cut.each(Lines.of(t), o),
+      Err(e) => Inputs.failed_on("cut", path, e),
+    }
+  }
+
+  fn each(lines: List<text>, o: CutOpts) -> integer needs Console {
+    for line in lines {
+      out(Cut.line(line, o))
+    }
+    0
+  }
+
+  // What one input line becomes, newline included (nothing for a dropped line).
+  fn line(line: text, o: CutOpts) -> text {
+    if o.fields {
+      Cut.field_line(line, o)
+    } else {
+      join_text(Cut.select(chars(line), o.ranges, 0, split_words("")), o.joiner) + "\n"
+    }
+  }
+
+  fn field_line(line: text, o: CutOpts) -> text {
+    if !contains_text(line, o.delim) {
+      if o.only_delimited { "" } else { line + "\n" }
+    } else {
+      join_text(Cut.select(split_text(line, o.delim), o.ranges, 0, split_words("")), o.joiner) + "\n"
+    }
+  }
+
+  fn select(items: List<text>, ranges: List<text>, i: integer, picked: List<text>) -> List<text> {
+    match get(items, i) {
+      None => picked,
+      Some(item) => Cut.select(items, ranges, i + 1, Cut.keep(picked, item, Cut.chosen(i + 1, ranges, 0))),
+    }
+  }
+
+  fn keep(picked: List<text>, item: text, chosen: bool) -> List<text> {
+    if chosen { append(picked, item) } else { picked }
+  }
+
+  // Is item number `n` (counting from 1) inside one of the `lo:hi` ranges?
+  fn chosen(n: integer, ranges: List<text>, i: integer) -> bool {
+    match get(ranges, i) {
+      None => false,
+      Some(r) => Cut.within(n, r) || Cut.chosen(n, ranges, i + 1),
+    }
+  }
+
+  fn within(n: integer, r: text) -> bool {
+    let ends = split_text(r, ":")
+    Cut.at(ends, 0) <= n && n <= Cut.at(ends, 1)
+  }
+
+  fn at(parts: List<text>, i: integer) -> integer {
+    match get(parts, i) {
+      Some(t) => Cut.number_or_zero(t),
+      None => 0,
+    }
+  }
+
+  fn number_or_zero(t: text) -> integer {
+    match to_integer(t) {
+      Some(n) => n,
+      None => 0,
+    }
+  }
+}

@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 2;
+pub const AST_VERSION: u32 = 3;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -266,6 +266,9 @@ pub struct Arm {
 pub enum Pat {
     Wild,
     Bool { value: bool },
+    /// A `text` or `integer` literal (`"cat"`, `0`, `-1`): matches an equal value and covers nothing for exhaustiveness.
+    Str { value: String },
+    Int { value: i64 },
     /// A lowercase name inside a constructor pattern: binds the matched value.
     Var { name: String },
     /// `Some(p)`, `Ok(p)`, `Err(p)`, `None`; the inner pattern may be nested: `Ok(Some(x))`, `Ok(true)`.

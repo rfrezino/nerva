@@ -17,7 +17,7 @@ A parser and the conformance suite need real syntax. `RFC-000` keeps syntax illu
 - Source files use the `.nrv` extension, UTF-8, no tabs.
 - One way per construct: one loop form (`for x in xs { ... }` over a `List<T>`), one conditional form (`if ... { } else { }`, chained as `else if`), one propagation operator (`?`). The unit value is `()`. The formatter writes an `else` block holding only an `if` as `else if`, so both spellings are the same program.
 - Expressions: `a && b` and `a || b` short-circuit and need `bool` operands; `!a` negates a `bool`. Precedence, loosest first: `||`, `&&`, comparisons (not chainable), `+ -`, `*`, unary `- !`, postfix `?` and `.field`. A field can be read from any expression: `make().x`.
-- Patterns nest: `Ok(Some(n))`, `Ok(true)`, `Err(_)`. A lowercase name inside a constructor binds the value. Exhaustiveness is checked through the nesting: `Ok(Some(n))` and `Err(_)` alone is missing `Ok(None)` (E0203). The AST shape for patterns changed, so `ast_version` is 2.
+- Patterns nest: `Ok(Some(n))`, `Ok(true)`, `Err(_)`. A lowercase name inside a constructor binds the value. Exhaustiveness is checked through the nesting: `Ok(Some(n))` and `Err(_)` alone is missing `Ok(None)` (E0203). The AST shape for patterns changed, so `ast_version` is 2. RFC-024 adds `text` and `integer` literal patterns, so `ast_version` is 3.
 - The prototype's built-in functions are `now`, `print`, `read_file`, `write_file`, `temp_path`, `to_text`, `to_decimal`, `decimal_to_text`, `split_words`, `count`; those touching the outside world need a capability (`Clock`, `Console`, `Filesystem`). They are placeholders for the standard environment (RFC-001).
 
 ## Examples

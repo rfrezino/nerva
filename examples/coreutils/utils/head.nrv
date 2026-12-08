@@ -1,0 +1,84 @@
+import utils.flags
+import utils.inputs
+import utils.lines
+
+// What `head` shows from each file: a count (`3`, or `-3` for all but the last 3), whether it counts
+// characters instead of lines, and whether each file gets a `==> name <==` header.
+type HeadOpts { count: text, chars: bool, header: bool }
+
+class Head {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "nc", "lines bytes", "n")
+    let bad = Flags.status("head", p, "n c q v lines bytes quiet silent verbose")
+    let names = Inputs.files_or_stdin(p.operands)
+    let chars = Flags.has(p, "c bytes") && !Flags.has(p, "n lines")
+    let spec = if chars { Flags.value(p, "c bytes", "10") } else { Flags.value(p, "n lines", "10") }
+    if bad != 0 {
+      bad
+    } else if to_integer(spec) == None {
+      Inputs.failed("head", "invalid number of " + Head.unit_name(chars) + ": '" + spec + "'")
+    } else {
+      Head.files(names, 0, HeadOpts(spec, chars, Head.headers(p, names)), 0)
+    }
+  }
+
+  fn unit_name(chars: bool) -> text { if chars { "bytes" } else { "lines" } }
+
+  fn headers(p: Parsed, names: List<text>) -> bool {
+    Flags.has(p, "v verbose") || count(names) > 1 && !Flags.has(p, "q quiet silent")
+  }
+
+  fn files(names: List<text>, i: integer, o: HeadOpts, status: integer) -> integer needs Filesystem, Console {
+    match get(names, i) {
+      None => status,
+      Some(f) => Head.files(names, i + 1, o, Inputs.to_status(status, Head.one(f, i, o))),
+    }
+  }
+
+  fn one(path: text, i: integer, o: HeadOpts) -> integer needs Filesystem, Console {
+    match Inputs.read(path) {
+      Ok(t) => Head.show(Head.title(path, i, o) + Head.take(t, o.count, o.chars)),
+      Err(e) => Inputs.failed_on("head", path, e),
+    }
+  }
+
+  fn show(t: text) -> integer needs Console {
+    out(t)
+    0
+  }
+
+  fn title(path: text, i: integer, o: HeadOpts) -> text {
+    if !o.header {
+      ""
+    } else if i == 0 {
+      "==> " + Inputs.name(path) + " <==\n"
+    } else {
+      "\n==> " + Inputs.name(path) + " <==\n"
+    }
+  }
+
+  fn take(content: text, spec: text, chars: bool) -> text {
+    let n = match to_integer(spec) {
+      Some(v) => v,
+      None => 0,
+    }
+    if chars { Head.take_chars(content, n) } else { Head.take_lines(content, n) }
+  }
+
+  fn take_chars(content: text, n: integer) -> text {
+    if n < 0 {
+      substring(content, 0, max(length(content) + n, 0))
+    } else {
+      substring(content, 0, n)
+    }
+  }
+
+  fn take_lines(content: text, n: integer) -> text {
+    let lines = Lines.of(content)
+    if n < 0 {
+      Lines.join(slice(lines, 0, max(count(lines) + n, 0)), true)
+    } else {
+      Lines.join(slice(lines, 0, n), n < count(lines) || Lines.terminated(content))
+    }
+  }
+}

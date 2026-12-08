@@ -1,0 +1,8 @@
+import main
+
+test for Main {
+  test needs_a_double {
+    assert Main.tag() == "ok"
+    assert path_kind("/x") == "none"
+  }
+}

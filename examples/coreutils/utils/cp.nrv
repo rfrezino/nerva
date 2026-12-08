@@ -1,0 +1,99 @@
+import utils.flags
+import utils.fsx
+import utils.inputs
+
+// What `cp` was asked: copy directories too, say what it copies, never overwrite.
+type CpOpts { recursive: bool, verbose: bool, keep: bool }
+
+class Cp {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("cp", p, "r R f v n recursive force verbose no-clobber")
+    let o = CpOpts(Flags.has(p, "r R recursive"), Flags.has(p, "v verbose"), Flags.has(p, "n no-clobber"))
+    if bad != 0 {
+      bad
+    } else if count(p.operands) < 2 {
+      Inputs.failed("cp", Cp.missing(p.operands))
+    } else {
+      Cp.many(p.operands, o)
+    }
+  }
+
+  fn missing(operands: List<text>) -> text {
+    if count(operands) == 0 {
+      "missing file operand"
+    } else {
+      "missing destination file operand after '" + join_text(operands, "") + "'"
+    }
+  }
+
+  // `cp A B` copies to B (into it when it is a directory); `cp A B ... DIR` needs DIR to be a directory.
+  fn many(operands: List<text>, o: CpOpts) -> integer needs Filesystem, Console {
+    let target = Fsx.last(operands)
+    if count(operands) > 2 && !Fsx.is_dir(target) {
+      Inputs.failed("cp", "target '" + target + "': Not a directory")
+    } else {
+      Cp.each(Fsx.sources(operands), 0, target, o, 0)
+    }
+  }
+
+  fn each(sources: List<text>, i: integer, target: text, o: CpOpts, status: integer) -> integer needs Filesystem, Console {
+    match get(sources, i) {
+      None => status,
+      Some(s) => Cp.each(sources, i + 1, target, o, Inputs.to_status(status, Cp.place(s, target, o))),
+    }
+  }
+
+  fn place(src: text, target: text, o: CpOpts) -> integer needs Filesystem, Console {
+    if Fsx.is_dir(target) {
+      Cp.copy(src, Fsx.into_dir(target, src), o)
+    } else {
+      Cp.copy(src, target, o)
+    }
+  }
+
+  fn copy(src: text, dst: text, o: CpOpts) -> integer needs Filesystem, Console {
+    let kind = path_kind(src)
+    if kind == "none" {
+      Inputs.failed("cp", "cannot stat '" + src + "': No such file or directory")
+    } else if o.keep && Fsx.exists(dst) {
+      0
+    } else if kind == "dir" { Cp.directory(src, dst, o) } else { Cp.file(src, dst, o) }
+  }
+
+  fn file(src: text, dst: text, o: CpOpts) -> integer needs Filesystem, Console {
+    match copy_file(src, dst) {
+      Ok(_) => Cp.said(src, dst, o),
+      Err(e) => Inputs.failed("cp", "cannot create regular file '" + dst + "': " + e),
+    }
+  }
+
+  fn directory(src: text, dst: text, o: CpOpts) -> integer needs Filesystem, Console {
+    if !o.recursive {
+      Inputs.failed("cp", "-r not specified; omitting directory '" + src + "'")
+    } else if Fsx.is_dir(dst) {
+      Cp.contents(src, dst, Fsx.entries(src), 0, o)
+    } else {
+      Cp.made(src, dst, create_dir(dst), o)
+    }
+  }
+
+  fn made(src: text, dst: text, result: Result<unit, text>, o: CpOpts) -> integer needs Filesystem, Console {
+    match result {
+      Ok(_) => Cp.contents(src, dst, Fsx.entries(src), 0, o),
+      Err(e) => Inputs.failed("cp", "cannot create directory '" + dst + "': " + e),
+    }
+  }
+
+  fn contents(src: text, dst: text, names: List<text>, i: integer, o: CpOpts) -> integer needs Filesystem, Console {
+    match get(names, i) {
+      None => 0,
+      Some(n) => Inputs.to_status(Cp.copy(Fsx.child(src, n), Fsx.child(dst, n), o), Cp.contents(src, dst, names, i + 1, o)),
+    }
+  }
+
+  fn said(src: text, dst: text, o: CpOpts) -> integer needs Console {
+    if o.verbose { out("'" + src + "' -> '" + dst + "'\n") } else { () }
+    0
+  }
+}

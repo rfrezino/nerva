@@ -1,0 +1,22 @@
+import utils.cat
+import utils.head
+import utils.nl
+import utils.tac
+import utils.tail
+import utils.wc
+import utils.inputs
+
+// A utility is one `match` arm on its name.
+class Readers {
+  fn run(name: text, rest: List<text>) -> integer needs Filesystem, Console {
+    match name {
+      "cat" => Cat.run(rest),
+      "tac" => Tac.run(rest),
+      "head" => Head.run(rest),
+      "tail" => Tail.run(rest),
+      "wc" => Wc.run(rest),
+      "nl" => Nl.run(rest),
+      _ => Inputs.failed("coreutils", "unknown utility '" + name + "'"),
+    }
+  }
+}

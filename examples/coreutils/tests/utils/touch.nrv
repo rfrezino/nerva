@@ -1,0 +1,17 @@
+import utils.touch
+
+test for Touch {
+  test creates_files {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert Touch.run(split_words("/mem/a /mem/b")) == 0
+    assert path_kind("/mem/a") == "file"
+    assert Touch.run(split_words("-c /mem/c")) == 0
+    assert path_kind("/mem/c") == "none"
+    assert write_file("/mem/a", "keep") == Ok(())
+    assert Touch.run(split_words("/mem/a")) == 0
+    assert read_file("/mem/a") == Ok("keep")
+    assert Touch.run(split_words("")) == 1
+    assert Touch.run(split_words("-z a")) == 1
+  }
+}

@@ -1,0 +1,43 @@
+import utils.cp
+import utils.link
+import utils.ls
+import utils.mkdir
+import utils.mv
+import utils.pwd
+import utils.readlink
+import utils.realpath
+import utils.rm
+import utils.rmdir
+import utils.test
+import utils.touch
+import utils.unlink
+import utils.inputs
+
+// A utility is one `match` arm on its name.
+class Files {
+  fn run(name: text, rest: List<text>) -> integer needs Filesystem, Console {
+    match name {
+      "pwd" => Pwd.run(rest),
+      "mkdir" => Mkdir.run(rest),
+      "rmdir" => Rmdir.run(rest),
+      "rm" => Rm.run(rest),
+      "touch" => Touch.run(rest),
+      "cp" => Cp.run(rest),
+      "mv" => Mv.run(rest),
+      _ => Files.more(name, rest),
+    }
+  }
+
+  fn more(name: text, rest: List<text>) -> integer needs Filesystem, Console {
+    match name {
+      "ls" => Ls.run(rest),
+      "realpath" => Realpath.run(rest),
+      "readlink" => Readlink.run(rest),
+      "link" => Link.run(rest),
+      "unlink" => Unlink.run(rest),
+      "test" => Test.run(rest),
+      "[" => Test.bracket(rest),
+      _ => Inputs.failed("coreutils", "unknown utility '" + name + "'"),
+    }
+  }
+}

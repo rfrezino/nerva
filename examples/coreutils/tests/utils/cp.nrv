@@ -1,0 +1,57 @@
+import utils.cp
+
+test for Cp {
+  test copies_a_file {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/a", "data") == Ok(())
+    assert Cp.run(split_words("/mem/a /mem/b")) == 0
+    assert read_file("/mem/b") == Ok("data")
+    assert read_file("/mem/a") == Ok("data")
+    assert Cp.run(split_words("-v /mem/a /mem/c")) == 0
+  }
+
+  test copies_into_a_directory {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/a", "1") == Ok(())
+    assert write_file("/mem/b", "2") == Ok(())
+    assert create_dir("/mem/d") == Ok(())
+    assert Cp.run(split_words("/mem/a /mem/b /mem/d")) == 0
+    assert list_dir("/mem/d") == Ok(split_words("a b"))
+    assert Cp.run(split_words("/mem/a /mem/b /mem/a")) == 1
+  }
+
+  test copies_directories_with_r {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert create_dir_all("/mem/s/t") == Ok(())
+    assert write_file("/mem/s/t/f", "deep") == Ok(())
+    assert write_file("/mem/s/g", "top") == Ok(())
+    assert Cp.run(split_words("/mem/s /mem/n")) == 1
+    assert Cp.run(split_words("-r /mem/s /mem/n")) == 0
+    assert read_file("/mem/n/t/f") == Ok("deep")
+    assert read_file("/mem/n/g") == Ok("top")
+    assert Cp.run(split_words("-r /mem/s /mem/n")) == 0
+    assert read_file("/mem/n/s") == Err("/mem/n/s: not found")
+  }
+
+  test no_clobber_keeps_the_destination {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/a", "new") == Ok(())
+    assert write_file("/mem/b", "old") == Ok(())
+    assert Cp.run(split_words("-n /mem/a /mem/b")) == 0
+    assert read_file("/mem/b") == Ok("old")
+  }
+
+  test errors {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert Cp.run(split_words("/mem/none /mem/x")) == 1
+    assert Cp.run(split_words("/mem/a")) == 1
+    assert Cp.run(split_words("")) == 1
+    assert Cp.run(split_words("-z a b")) == 1
+    assert Cp.missing(split_words("a")) == "missing destination file operand after 'a'"
+  }
+}

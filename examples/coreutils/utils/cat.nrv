@@ -1,0 +1,115 @@
+import utils.flags
+import utils.inputs
+import utils.lines
+
+// What `cat` was asked to do to each line.
+type CatOpts { number: bool, nonblank: bool, squeeze: bool, ends: bool, tabs: bool }
+
+// The lines to show, how, and whether the last one ended with a newline.
+type CatRun { lines: List<text>, o: CatOpts, end: bool }
+
+// All the input read so far and the exit status so far.
+type Slurp { text: text, status: integer }
+
+class Cat {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("cat", p, "n b s E T A e t number number-nonblank squeeze-blank show-ends show-tabs show-all u")
+    if bad != 0 {
+      bad
+    } else {
+      Cat.output(Cat.options(p), Cat.slurp(Inputs.files_or_stdin(p.operands), 0, Slurp("", 0)))
+    }
+  }
+
+  fn options(p: Parsed) -> CatOpts {
+    CatOpts(Flags.has(p, "n number"), Flags.has(p, "b number-nonblank"), Flags.has(p, "s squeeze-blank"), Flags.has(p, "E e A show-ends show-all"), Flags.has(p, "T t A show-tabs show-all"))
+  }
+
+  // Files are one stream: numbering runs on across them and a last line without a newline joins the next file.
+  fn slurp(names: List<text>, i: integer, acc: Slurp) -> Slurp needs Filesystem, Console {
+    match get(names, i) {
+      None => acc,
+      Some(f) => Cat.slurp(names, i + 1, Cat.add(acc, f, Inputs.read(f))),
+    }
+  }
+
+  fn add(acc: Slurp, path: text, read: Result<text, text>) -> Slurp needs Console {
+    match read {
+      Ok(t) => Slurp(acc.text + t, acc.status),
+      Err(e) => Slurp(acc.text, Inputs.failed_on("cat", path, e)),
+    }
+  }
+
+  fn output(o: CatOpts, input: Slurp) -> integer needs Console {
+    if Cat.plain(o) {
+      out(input.text)
+    } else {
+      Cat.render(CatRun(Lines.of(input.text), o, Lines.terminated(input.text)))
+    }
+    input.status
+  }
+
+  // Numbering every line needs no state, so it loops over the lines whatever their count; the other
+  // options track the previous line or the lines numbered so far and recurse (a few thousand lines at most).
+  fn render(r: CatRun) -> unit needs Console {
+    if r.o.number && !r.o.nonblank && !r.o.squeeze {
+      Cat.each_line(r)
+    } else {
+      Cat.emit(r, 0, 1, false)
+    }
+  }
+
+  fn each_line(r: CatRun) -> unit needs Console {
+    for i in range(count(r.lines)) {
+      out(Cat.row(Cat.line_at(r, i), i + 1, r.o) + Cat.newline(r, i))
+    }
+  }
+
+  fn line_at(r: CatRun, i: integer) -> text {
+    match get(r.lines, i) {
+      Some(line) => line,
+      None => "",
+    }
+  }
+
+  fn plain(o: CatOpts) -> bool { !o.number && !o.nonblank && !o.squeeze && !o.ends && !o.tabs }
+
+  // Line `i` onwards; `n` is the next line number and `prev_blank` says the line before was empty.
+  fn emit(r: CatRun, i: integer, n: integer, prev_blank: bool) -> unit needs Console {
+    match get(r.lines, i) {
+      None => (),
+      Some(line) => Cat.emit_line(r, i, n, prev_blank, line),
+    }
+  }
+
+  fn emit_line(r: CatRun, i: integer, n: integer, prev_blank: bool, line: text) -> unit needs Console {
+    let blank = line == ""
+    if r.o.squeeze && blank && prev_blank {
+      Cat.emit(r, i + 1, n, true)
+    } else {
+      out(Cat.row(line, Cat.number_for(r.o, blank, n), r.o) + Cat.newline(r, i))
+      Cat.emit(r, i + 1, n + Cat.step(r.o, blank), blank)
+    }
+  }
+
+  fn newline(r: CatRun, i: integer) -> text {
+    if i < count(r.lines) - 1 || r.end { "\n" } else { "" }
+  }
+
+  fn step(o: CatOpts, blank: bool) -> integer { if Cat.numbered(o, blank) { 1 } else { 0 } }
+
+  fn numbered(o: CatOpts, blank: bool) -> bool { o.nonblank && !blank || o.number && !o.nonblank }
+
+  // The number to print before the line, or 0 for none.
+  fn number_for(o: CatOpts, blank: bool, n: integer) -> integer {
+    if Cat.numbered(o, blank) { n } else { 0 }
+  }
+
+  // One line as `cat` shows it: numbered when `number` > 0, `$` at the end, tabs as ^I.
+  fn row(line: text, number: integer, o: CatOpts) -> text {
+    let body = if o.tabs { replace(line, "\t", "^I") } else { line }
+    let tail = if o.ends { body + "$" } else { body }
+    if number > 0 { Lines.pad_left(to_text(number), 6) + "\t" + tail } else { tail }
+  }
+}

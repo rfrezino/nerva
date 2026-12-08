@@ -1,0 +1,26 @@
+import utils.basename
+import utils.dirname
+import utils.echo
+import utils.false
+import utils.printenv
+import utils.seq
+import utils.sleep
+import utils.true
+import utils.inputs
+
+// A utility is one `match` arm on its name.
+class Simple {
+  fn run(name: text, rest: List<text>) -> integer needs Env, Console, Clock {
+    match name {
+      "true" => True.run(rest),
+      "false" => False.run(rest),
+      "echo" => Echo.run(rest),
+      "printenv" => Printenv.run(rest),
+      "sleep" => Sleep.run(rest),
+      "basename" => Basename.run(rest),
+      "dirname" => Dirname.run(rest),
+      "seq" => Seq.run(rest),
+      _ => Inputs.failed("coreutils", "unknown utility '" + name + "'"),
+    }
+  }
+}

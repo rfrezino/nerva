@@ -38,8 +38,9 @@ pub(crate) fn run_embedded() -> Option<i32> {
         eprintln!("embedded program is invalid: {} {}", d.code, d.message);
         return Some(1);
     }
+    nerva_interp::set_args(std::env::args().skip(1).collect());
     Some(match nerva_interp::run_main(&nerva_parser::lower(&raw)) {
-        Ok(()) => 0,
+        Ok(code) => code,
         Err(m) => {
             eprintln!("runtime error: {m}");
             1

@@ -1,0 +1,13 @@
+import utils.simple
+
+test for Simple {
+  test dispatches_to_simple_utilities {
+    bind Env to FixedArgs("")
+    bind Console to MemConsole
+    bind Clock to FixedClock(0)
+    assert Simple.run("true", split_words("")) == 0
+    assert Simple.run("false", split_words("")) == 1
+    assert Simple.run("seq", split_words("2")) == 0
+    assert Simple.run("nothing", split_words("")) == 1
+  }
+}

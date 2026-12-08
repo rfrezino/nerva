@@ -1,0 +1,45 @@
+import utils.flags
+import utils.paths
+
+class Basename {
+  fn run(args: List<text>) -> integer needs Console {
+    let p = Flags.parse(args, "s", "suffix", "")
+    let bad = Flags.status("basename", p, "a s multiple suffix")
+    if bad != 0 {
+      bad
+    } else if count(p.operands) == 0 {
+      err("basename: missing operand\n")
+      1
+    } else {
+      Basename.names(p)
+    }
+  }
+
+  fn names(p: Parsed) -> integer needs Console {
+    let many = Flags.has(p, "a multiple s suffix")
+    let suffix = Flags.value(p, "s suffix", "")
+    if many {
+      out(Basename.each(p.operands, suffix))
+      0
+    } else if count(p.operands) > 2 {
+      err("basename: extra operand '" + join_text(slice(p.operands, 2, 1), "") + "'\n")
+      1
+    } else {
+      let second = match get(p.operands, 1) {
+        Some(s) => s,
+        None => "",
+      }
+      out(Basename.line(join_text(slice(p.operands, 0, 1), ""), second))
+      0
+    }
+  }
+
+  fn line(name: text, suffix: text) -> text { Paths.drop_suffix(Paths.base(name), suffix) + "\n" }
+
+  fn each(names: List<text>, suffix: text) -> text {
+    match get(names, 0) {
+      None => "",
+      Some(n) => Basename.line(n, suffix) + Basename.each(slice(names, 1, count(names)), suffix),
+    }
+  }
+}

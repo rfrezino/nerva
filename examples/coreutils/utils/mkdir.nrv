@@ -1,0 +1,38 @@
+import utils.flags
+import utils.inputs
+
+class Mkdir {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("mkdir", p, "p v parents verbose")
+    if bad != 0 {
+      bad
+    } else if count(p.operands) == 0 {
+      Inputs.failed("mkdir", "missing operand")
+    } else {
+      Mkdir.each(p, 0, 0)
+    }
+  }
+
+  fn each(p: Parsed, i: integer, status: integer) -> integer needs Filesystem, Console {
+    match get(p.operands, i) {
+      None => status,
+      Some(d) => Mkdir.each(p, i + 1, Inputs.to_status(status, Mkdir.one(d, Flags.has(p, "p parents"), Flags.has(p, "v verbose")))),
+    }
+  }
+
+  fn one(path: text, parents: bool, verbose: bool) -> integer needs Filesystem, Console {
+    let made = if parents && path_kind(path) == "dir" {
+      Ok(())
+    } else if parents { create_dir_all(path) } else { create_dir(path) }
+    match made {
+      Ok(_) => Mkdir.created(path, verbose),
+      Err(e) => Inputs.failed("mkdir", "cannot create directory '" + path + "': " + e),
+    }
+  }
+
+  fn created(path: text, verbose: bool) -> integer needs Console {
+    if verbose { out("mkdir: created directory '" + path + "'\n") } else { () }
+    0
+  }
+}

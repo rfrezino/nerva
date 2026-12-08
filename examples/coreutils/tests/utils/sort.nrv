@@ -1,0 +1,32 @@
+import utils.flags
+import utils.sort
+
+test for Sort {
+  test plain_order {
+    assert Sort.order(split_words("b a c a"), Flags.parse(split_words(""), "", "", "")) == split_words("a a b c")
+    assert Sort.order(split_words("b a c a"), Flags.parse(split_words("-r"), "", "", "")) == split_words("c b a a")
+    assert Sort.order(split_words("b a c a"), Flags.parse(split_words("-u"), "", "", "")) == split_words("a b c")
+  }
+
+  test numeric_order {
+    let lines = split_words("10 9 -3 x 2.5")
+    assert Sort.order(lines, Flags.parse(split_words("-n"), "", "", "")) == split_words("-3 x 2.5 9 10")
+    assert Sort.order(lines, Flags.parse(split_words("-nr"), "", "", "")) == split_words("10 9 2.5 x -3")
+  }
+
+  test case_folded_order {
+    assert Sort.order(split_words("b A a B"), Flags.parse(split_words("-f"), "", "", "")) == split_words("A a B b")
+    assert Sort.order(split_words("b A a B"), Flags.parse(split_words("-fu"), "", "", "")) == split_words("A b")
+  }
+
+  test sort_command_line {
+    bind Filesystem to MemFs
+    bind Console to FixedStdin("z\ny\n")
+    assert write_file("/mem/a", "b\na\n") == Ok(())
+    assert Sort.run(split_words("/mem/a")) == 0
+    assert Sort.run(split_words("-r /mem/a -")) == 0
+    assert Sort.run(split_words("")) == 0
+    assert Sort.run(split_words("/mem/none")) == 1
+    assert Sort.run(split_words("-z")) == 1
+  }
+}

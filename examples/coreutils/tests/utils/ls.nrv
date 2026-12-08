@@ -1,0 +1,48 @@
+import utils.ls
+
+test for Ls {
+  test hidden_entries {
+    let plain = LsOpts(false, false, false)
+    assert Ls.visible(split_words(".a b c"), plain) == split_words("b c")
+    assert Ls.visible(split_words(".a b"), LsOpts(true, false, false)) == split_words(". .. .a b")
+    assert Ls.visible(split_words(".a b"), LsOpts(false, true, false)) == split_words(".a b")
+  }
+
+  test order {
+    assert Ls.arrange(split_words("a b"), LsOpts(false, false, true)) == split_words("b a")
+    assert Ls.arrange(split_words("a b"), LsOpts(false, false, false)) == split_words("a b")
+  }
+
+  test headings {
+    assert Ls.heading("d", false, false) == ""
+    assert Ls.heading("d", true, false) == "d:\n"
+    assert Ls.heading("d", true, true) == "\nd:\n"
+  }
+
+  test lists_directories_and_files {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert create_dir_all("/mem/d") == Ok(())
+    assert write_file("/mem/d/b", "") == Ok(())
+    assert write_file("/mem/d/a", "") == Ok(())
+    assert write_file("/mem/d/.h", "") == Ok(())
+    assert write_file("/mem/f", "") == Ok(())
+    assert Ls.run(split_words("/mem/d")) == 0
+    assert Ls.run(split_words("-a -r /mem/d")) == 0
+    assert Ls.run(split_words("/mem/f /mem/d")) == 0
+    assert Ls.run(split_words("-1 -A /mem/d /mem/d")) == 0
+    assert Ls.run(split_words("/mem/none")) == 2
+    assert Ls.run(split_words("-l /mem/d")) == 1
+  }
+
+  test sorts_operands {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert create_dir("/mem/d") == Ok(())
+    assert write_file("/mem/f", "") == Ok(())
+    let s = Ls.classify(split_words("/mem/f /mem/d /mem/none"), 0, Sorted(split_words(""), split_words(""), 0))
+    assert s.files == split_words("/mem/f")
+    assert s.dirs == split_words("/mem/d")
+    assert s.status == 2
+  }
+}

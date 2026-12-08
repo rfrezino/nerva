@@ -1,0 +1,36 @@
+import main
+
+test for Main {
+  test files_and_directories_in_memory {
+    bind Filesystem to MemFs
+    assert Main.tag() == "ok"
+    assert current_dir() == Ok("/mem")
+    assert create_dir("/mem/d") == Ok(())
+    assert create_dir("/mem/d") == Err("File exists")
+    assert create_dir("/mem/x/y") == Err("No such file or directory")
+    assert create_dir_all("/mem/p/q/r") == Ok(())
+    assert path_kind("/mem/p/q") == "dir"
+    assert write_file("/mem/d/b", "bb") == Ok(())
+    assert append_file("/mem/d/b", "cc") == Ok(())
+    assert write_file("/mem/d/a", "") == Ok(())
+    assert read_file("/mem/d/b") == Ok("bbcc")
+    assert file_size("/mem/d/b") == Ok(4)
+    assert list_dir("/mem/d") == Ok(split_words("a b"))
+    assert list_dir("/mem") == Ok(split_words("d p"))
+    assert path_kind("/mem/d/b") == "file"
+    assert path_kind("/mem/nope") == "none"
+    assert copy_file("/mem/d/b", "/mem/d/c") == Ok(())
+    assert rename("/mem/d/c", "/mem/d/e") == Ok(())
+    assert list_dir("/mem/d") == Ok(split_words("a b e"))
+    assert remove_file("/mem/d/e") == Ok(())
+    assert remove_file("/mem/d/e") == Err("No such file or directory")
+    assert remove_dir("/mem/d") == Err("Directory not empty")
+    assert rename("/mem/d", "/mem/z") == Ok(())
+    assert list_dir("/mem/z") == Ok(split_words("a b"))
+    assert remove_dir("/mem/p/q/r") == Ok(())
+    assert touch("/mem/t") == Ok(())
+    assert file_size("/mem/t") == Ok(0)
+    assert canonicalize("/mem/t/") == Ok("/mem/t")
+    assert make_link("/mem/t", "/mem/u") == Err("not supported in memory")
+  }
+}

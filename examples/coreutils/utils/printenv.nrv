@@ -1,0 +1,42 @@
+import utils.flags
+
+class Printenv {
+  fn run(args: List<text>) -> integer needs Env, Console {
+    let p = Flags.parse(args, "", "", "0")
+    let bad = Flags.status("printenv", p, "0 null")
+    if bad != 0 {
+      bad
+    } else if count(p.operands) == 0 {
+      out(Printenv.join(env_list(), Printenv.end(p)))
+      0
+    } else {
+      Printenv.names(p.operands, 0, Printenv.end(p), 0)
+    }
+  }
+
+  fn end(p: Parsed) -> text { if Flags.has(p, "0 null") { char_from(0) } else { "\n" } }
+
+  fn join(entries: List<text>, end: text) -> text {
+    if count(entries) == 0 { "" } else { join_text(entries, end) + end }
+  }
+
+  // Prints the value of each named variable; the status is 1 when one of them is not set.
+  fn names(names: List<text>, i: integer, end: text, status: integer) -> integer needs Env, Console {
+    match get(names, i) {
+      None => status,
+      Some(n) => Printenv.names(names, i + 1, end, Printenv.one(n, end, status)),
+    }
+  }
+
+  fn one(name: text, end: text, status: integer) -> integer needs Env, Console {
+    match env_get(name) {
+      Some(v) => Printenv.show(v + end, status),
+      None => 1,
+    }
+  }
+
+  fn show(line: text, status: integer) -> integer needs Console {
+    out(line)
+    status
+  }
+}

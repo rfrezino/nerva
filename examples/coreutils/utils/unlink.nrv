@@ -1,0 +1,25 @@
+import utils.flags
+import utils.inputs
+
+class Unlink {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("unlink", p, "")
+    if bad != 0 {
+      bad
+    } else if count(p.operands) != 1 {
+      Inputs.failed("unlink", Unlink.usage(count(p.operands)))
+    } else {
+      Unlink.one(join_text(p.operands, ""))
+    }
+  }
+
+  fn usage(n: integer) -> text { if n == 0 { "missing operand" } else { "extra operand" } }
+
+  fn one(path: text) -> integer needs Filesystem, Console {
+    match remove_file(path) {
+      Ok(_) => 0,
+      Err(e) => Inputs.failed("unlink", "cannot unlink '" + path + "': " + e),
+    }
+  }
+}

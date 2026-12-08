@@ -1,0 +1,22 @@
+import utils.cut
+import utils.paste
+import utils.sort
+import utils.tee
+import utils.tr
+import utils.uniq
+import utils.inputs
+
+// A utility is one `match` arm on its name.
+class Filters {
+  fn run(name: text, rest: List<text>) -> integer needs Filesystem, Console {
+    match name {
+      "uniq" => Uniq.run(rest),
+      "cut" => Cut.run(rest),
+      "tr" => Tr.run(rest),
+      "paste" => Paste.run(rest),
+      "sort" => Sort.run(rest),
+      "tee" => Tee.run(rest),
+      _ => Inputs.failed("coreutils", "unknown utility '" + name + "'"),
+    }
+  }
+}

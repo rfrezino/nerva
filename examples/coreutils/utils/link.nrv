@@ -1,0 +1,25 @@
+import utils.flags
+import utils.inputs
+
+class Link {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("link", p, "")
+    if bad != 0 {
+      bad
+    } else if count(p.operands) != 2 {
+      Inputs.failed("link", Link.usage(count(p.operands)))
+    } else {
+      Link.make(join_text(slice(p.operands, 0, 1), ""), join_text(slice(p.operands, 1, 1), ""))
+    }
+  }
+
+  fn usage(n: integer) -> text { if n < 2 { "missing operand" } else { "extra operand" } }
+
+  fn make(target: text, name: text) -> integer needs Filesystem, Console {
+    match make_link(target, name) {
+      Ok(_) => 0,
+      Err(e) => Inputs.failed("link", "cannot create link '" + name + "' to '" + target + "': " + e),
+    }
+  }
+}

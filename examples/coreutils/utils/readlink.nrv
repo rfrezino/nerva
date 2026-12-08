@@ -1,0 +1,50 @@
+import utils.flags
+import utils.inputs
+
+class Readlink {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("readlink", p, "f e m n q s v z canonicalize canonicalize-existing canonicalize-missing no-newline quiet silent verbose zero")
+    if bad != 0 {
+      bad
+    } else if count(p.operands) == 0 {
+      Inputs.failed("readlink", "missing operand")
+    } else {
+      Readlink.each(p, 0, 0)
+    }
+  }
+
+  fn each(p: Parsed, i: integer, status: integer) -> integer needs Filesystem, Console {
+    match get(p.operands, i) {
+      None => status,
+      Some(f) => Readlink.each(p, i + 1, Inputs.to_status(status, Readlink.one(f, Readlink.resolve(f, Flags.has(p, "f e m canonicalize canonicalize-existing canonicalize-missing")), Readlink.end(p), Flags.has(p, "v verbose")))),
+    }
+  }
+
+  fn resolve(path: text, canonical: bool) -> Result<text, text> needs Filesystem {
+    if canonical { canonicalize(path) } else { read_link(path) }
+  }
+
+  fn end(p: Parsed) -> text {
+    if Flags.has(p, "z zero") {
+      char_from(0)
+    } else if Flags.has(p, "n no-newline") { "" } else { "\n" }
+  }
+
+  // Failure is silent unless -v, as in GNU readlink.
+  fn one(path: text, target: Result<text, text>, end: text, verbose: bool) -> integer needs Console {
+    match target {
+      Ok(t) => Readlink.show(t + end),
+      Err(e) => Readlink.failed(path, e, verbose),
+    }
+  }
+
+  fn show(line: text) -> integer needs Console {
+    out(line)
+    0
+  }
+
+  fn failed(path: text, e: text, verbose: bool) -> integer needs Console {
+    if verbose { Inputs.failed("readlink", path + ": " + e) } else { 1 }
+  }
+}

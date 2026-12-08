@@ -11,6 +11,12 @@ impl Ck {
                     self.push(self.d("E0201", pos, format!("pattern `{value}` does not match {t}")));
                 }
             }
+            Pat::Int { .. } | Pat::Str { .. } => {
+                let (lit, ty) = if matches!(p, Pat::Int { .. }) { ("integer", Ty::Int) } else { ("text", Ty::Text) };
+                if !compat(t, &ty) {
+                    self.push(self.d("E0201", pos, format!("a {lit} pattern does not match {t}")));
+                }
+            }
             Pat::Ctor { name, binding } => {
                 let payload = match (name.as_str(), t) {
                     ("Some", Ty::Opt(x)) | ("Ok", Ty::Res(x, _)) | ("Err", Ty::Res(_, x)) => Some(Some((**x).clone())),

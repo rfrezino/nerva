@@ -1,7 +1,25 @@
 use super::*;
 
 impl<'a> Interp<'a> {
-    pub(crate) fn call(&mut self, name: &str, mut args: Vec<Value>) -> R {
+    pub(crate) fn call(&mut self, name: &str, args: Vec<Value>) -> R {
+        self.dispatch(name, args, false)
+    }
+
+    /// Like `call`, but a user function is not run: it comes back as `Ctl::Tail` for the trampoline in `dispatch`.
+    pub(super) fn call_tail(&mut self, name: &str, args: Vec<Value>) -> R {
+        self.dispatch(name, args, true)
+    }
+
+    fn user_fn(&self, name: &str) -> Result<&'a FnDecl, Ctl> {
+        if let Some((contract, op)) = name.split_once('.').filter(|_| !self.fns.contains_key(name)) {
+            let imp = self.bindings.get(contract).ok_or_else(|| Ctl::Fail(format!("no binding for `{contract}`")))?;
+            self.impls[imp.as_str()].fns.iter().find(|f| f.name == op).ok_or_else(|| Ctl::Fail(format!("`{imp}` has no `{op}`")))
+        } else {
+            self.fns.get(name).copied().ok_or_else(|| Ctl::Fail(format!("unknown fn `{name}`")))
+        }
+    }
+
+    fn dispatch(&mut self, name: &str, mut args: Vec<Value>, tail: bool) -> R {
         match name {
             "Some" => return Ok(Value::SomeV(Box::new(args.remove(0)))),
             "Ok" => return Ok(Value::OkV(Box::new(args.remove(0)))),
@@ -41,24 +59,26 @@ impl<'a> Interp<'a> {
                 }
                 return Ok(Value::Unit);
             }
+            "args" | "env_get" | "env_list" | "read_stdin" | "out" | "err" => return self.io(name, &args),
+            "append_file" | "remove_file" | "remove_dir" | "create_dir" | "create_dir_all" | "rename" | "copy_file" | "list_dir" | "path_kind" | "file_size" | "read_link" | "canonicalize" | "current_dir" | "make_link" | "touch" => return self.fs(name, &args),
             "split_words" => {
                 let Value::Str(t) = &args[0] else { return Err(Ctl::Fail("split_words needs text".into())) };
-                return Ok(Value::List(t.split_whitespace().map(|w| Value::Str(w.into())).collect()));
+                return Ok(Value::list(t.split_whitespace().map(|w| Value::Str(w.into())).collect()));
             }
             "split_lines" => {
                 let Value::Str(t) = &args[0] else { return Err(Ctl::Fail("split_lines needs text".into())) };
-                return Ok(Value::List(t.lines().map(|l| Value::Str(l.into())).collect()));
+                return Ok(Value::list(t.lines().map(|l| Value::Str(l.into())).collect()));
             }
             "split_text" => {
                 let (Value::Str(t), Value::Str(sep)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("split_text needs text and a separator".into())) };
                 if sep.is_empty() {
                     return Err(Ctl::Fail("split_text needs a non-empty separator".into()));
                 }
-                return Ok(Value::List(t.split(sep.as_str()).map(|w| Value::Str(w.into())).collect()));
+                return Ok(Value::list(t.split(sep.as_str()).map(|w| Value::Str(w.into())).collect()));
             }
             "range" => {
                 let Value::Int(n) = &args[0] else { return Err(Ctl::Fail("range needs an integer".into())) };
-                return Ok(Value::List((0..*n).map(Value::Int).collect()));
+                return Ok(Value::list((0..*n).map(Value::Int).collect()));
             }
             "contains" => {
                 let (Value::List(l), x) = (&args[0], &args[1]) else { return Err(Ctl::Fail("contains needs a list".into())) };
@@ -150,7 +170,7 @@ impl<'a> Interp<'a> {
                     let p = if *row == 0 { std::ptr::null() } else { *(*row as *const *const std::os::raw::c_char).add(i) };
                     if p.is_null() { Value::NoneV } else { Value::SomeV(Box::new(Value::Str(std::ffi::CStr::from_ptr(p).to_string_lossy().into_owned()))) }
                 });
-                return Ok(Value::List(fields.collect()));
+                return Ok(Value::list(fields.collect()));
             }
             "rwlock" => return Ok(Value::RwLock(RwLockRef(Arc::new(RwLock::new(()))))),
             "pause" => {
@@ -188,12 +208,16 @@ impl<'a> Interp<'a> {
                         Ok(ok(Value::Unit))
                     }
                     (Some(m), _, None) => Ok(m.lock().unwrap_or_else(|e| e.into_inner()).get(path).map_or_else(|| err(format!("{path}: not found")), |c| ok(Value::Str(c.clone())))),
-                    (None, true, Some(c)) => Ok(std::fs::write(path, c).map_or_else(|e| err(e.to_string()), |_| ok(Value::Unit))),
-                    (None, true, None) => Ok(std::fs::read_to_string(path).map_or_else(|e| err(e.to_string()), |s| ok(Value::Str(s)))),
+                    (None, true, Some(c)) => Ok(std::fs::write(path, c).map_or_else(|e| err(fs::oserr(e)), |_| ok(Value::Unit))),
+                    (None, true, None) => Ok(std::fs::read_to_string(path).map_or_else(|e| err(fs::oserr(e)), |s| ok(Value::Str(s)))),
                     _ => Err(Ctl::Fail("Filesystem is not available".into())),
                 };
             }
-            _ => {}
+            _ => {
+                if let Some(r) = text::pure(name, &args) {
+                    return r;
+                }
+            }
         }
         if let Some(r) = self.records.get(name) {
             let fields = r.fields.iter().map(|f| f.name.clone()).zip(args).collect();
@@ -202,26 +226,34 @@ impl<'a> Interp<'a> {
         if self.newtypes.contains(name) {
             return Ok(args.remove(0));
         }
-        let f: &'a FnDecl = if let Some((contract, op)) = name.split_once('.').filter(|_| !self.fns.contains_key(name)) {
-            let imp = self.bindings.get(contract).ok_or_else(|| Ctl::Fail(format!("no binding for `{contract}`")))?;
-            self.impls[imp.as_str()].fns.iter().find(|f| f.name == op).ok_or_else(|| Ctl::Fail(format!("`{imp}` has no `{op}`")))?
-        } else {
-            *self.fns.get(name).ok_or_else(|| Ctl::Fail(format!("unknown fn `{name}`")))?
-        };
+        let mut f = self.user_fn(name)?;
         if let Some(fo) = &f.foreign {
             return call_foreign(f, fo, args);
         }
-        if self.depth >= 1000 {
+        if tail {
+            return Err(Ctl::Tail(name.to_string(), args));
+        }
+        if self.depth >= self.max_depth {
             return Err(Ctl::Fail("stack overflow".into()));
         }
         self.depth += 1;
-        let mut scope = HashMap::new();
-        for (p, v) in f.params.iter().zip(args) {
-            scope.insert(p.name.clone(), v);
-        }
-        let saved = std::mem::replace(&mut self.env, vec![scope]);
-        let r = self.block(&f.body);
-        self.env = saved;
+        // a call in tail position replaces this one: same depth, same Rust frame
+        let r = loop {
+            let mut scope = HashMap::new();
+            for (p, v) in f.params.iter().zip(args) {
+                scope.insert(p.name.clone(), v);
+            }
+            let saved = std::mem::replace(&mut self.env, vec![scope]);
+            let r = self.block_tail(&f.body);
+            self.env = saved;
+            match r {
+                Err(Ctl::Tail(n, a)) => match self.user_fn(&n) {
+                    Ok(next) => (f, args) = (next, a),
+                    Err(e) => break Err(e),
+                },
+                other => break other,
+            }
+        };
         self.depth -= 1;
         match r {
             Err(Ctl::Ret(v)) => Ok(v),

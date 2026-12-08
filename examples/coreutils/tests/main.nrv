@@ -1,0 +1,30 @@
+import main
+
+test for Main {
+  test no_utility_lists_them {
+    bind Env to FixedArgs("")
+    bind Console to MemConsole
+    bind Filesystem to MemFs
+    bind Clock to FixedClock(0)
+    assert Main.main() == 0
+  }
+
+  test dispatches_by_name {
+    bind Console to MemConsole
+    bind Filesystem to MemFs
+    bind Clock to FixedClock(0)
+    bind Env to FixedArgs("")
+    assert Main.dispatch("true", split_words("")) == 0
+    assert Main.dispatch("false", split_words("")) == 1
+    assert Main.dispatch("echo", split_words("hi")) == 0
+    assert Main.dispatch("nope", split_words("")) == 1
+  }
+
+  test arguments_come_from_the_environment_double {
+    bind Console to MemConsole
+    bind Filesystem to MemFs
+    bind Clock to FixedClock(0)
+    bind Env to FixedArgs("false")
+    assert Main.main() == 1
+  }
+}

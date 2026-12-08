@@ -1,0 +1,94 @@
+import utils.flags
+import utils.inputs
+import utils.lines
+
+// What `tail` shows: a count (`3`, or `+3` to start at line 3), whether it counts characters, and headers.
+type TailOpts { count: text, chars: bool, header: bool }
+
+class Tail {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "nc", "lines bytes", "n")
+    let bad = Flags.status("tail", p, "n c q v lines bytes quiet silent verbose")
+    let names = Inputs.files_or_stdin(p.operands)
+    let chars = Flags.has(p, "c bytes") && !Flags.has(p, "n lines")
+    let spec = if chars { Flags.value(p, "c bytes", "10") } else { Flags.value(p, "n lines", "10") }
+    if bad != 0 {
+      bad
+    } else if Tail.amount(spec) == None {
+      Inputs.failed("tail", "invalid number of " + Tail.unit_name(chars) + ": '" + spec + "'")
+    } else {
+      Tail.files(names, 0, TailOpts(spec, chars, Tail.headers(p, names)), 0)
+    }
+  }
+
+  fn unit_name(chars: bool) -> text { if chars { "bytes" } else { "lines" } }
+
+  // `5`, `-5` and `+5` as an integer (the sign says from-the-start for +, which `from_start` reads).
+  fn amount(spec: text) -> Option<integer> {
+    to_integer(strip_prefix(strip_prefix(spec, "+"), "-"))
+  }
+
+  fn from_start(spec: text) -> bool { starts_with(spec, "+") }
+
+  fn headers(p: Parsed, names: List<text>) -> bool {
+    Flags.has(p, "v verbose") || count(names) > 1 && !Flags.has(p, "q quiet silent")
+  }
+
+  fn files(names: List<text>, i: integer, o: TailOpts, status: integer) -> integer needs Filesystem, Console {
+    match get(names, i) {
+      None => status,
+      Some(f) => Tail.files(names, i + 1, o, Inputs.to_status(status, Tail.one(f, i, o))),
+    }
+  }
+
+  fn one(path: text, i: integer, o: TailOpts) -> integer needs Filesystem, Console {
+    match Inputs.read(path) {
+      Ok(t) => Tail.show(Tail.title(path, i, o) + Tail.take(t, o.count, o.chars)),
+      Err(e) => Inputs.failed_on("tail", path, e),
+    }
+  }
+
+  fn show(t: text) -> integer needs Console {
+    out(t)
+    0
+  }
+
+  fn title(path: text, i: integer, o: TailOpts) -> text {
+    if !o.header {
+      ""
+    } else if i == 0 {
+      "==> " + Inputs.name(path) + " <==\n"
+    } else {
+      "\n==> " + Inputs.name(path) + " <==\n"
+    }
+  }
+
+  fn take(content: text, spec: text, chars: bool) -> text {
+    let n = match Tail.amount(spec) {
+      Some(v) => v,
+      None => 0,
+    }
+    if chars {
+      Tail.take_chars(content, n, Tail.from_start(spec))
+    } else {
+      Tail.take_lines(content, n, Tail.from_start(spec))
+    }
+  }
+
+  fn take_chars(content: text, n: integer, from_start: bool) -> text {
+    if from_start {
+      substring(content, max(n - 1, 0), length(content))
+    } else {
+      substring(content, max(length(content) - n, 0), n)
+    }
+  }
+
+  fn take_lines(content: text, n: integer, from_start: bool) -> text {
+    let lines = Lines.of(content)
+    if from_start {
+      Lines.join(slice(lines, max(n - 1, 0), count(lines)), Lines.terminated(content))
+    } else {
+      Lines.join(slice(lines, max(count(lines) - n, 0), n), Lines.terminated(content))
+    }
+  }
+}

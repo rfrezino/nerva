@@ -1,0 +1,35 @@
+import utils.nl
+
+test for Nl {
+  test numbered_rows {
+    let o = NlOpts("t", "rn", 6, "\t", 1)
+    assert Nl.row("a", true, 7, o) == "     7\ta"
+    assert Nl.row("", false, 7, o) == "       "
+    assert Nl.row("a", true, 7, NlOpts("a", "ln", 3, ":", 1)) == "7  :a"
+    assert Nl.row("a", true, 7, NlOpts("a", "rz", 3, " ", 1)) == "007 a"
+  }
+
+  test which_lines_are_numbered {
+    assert Nl.is_numbered("a", "")
+    assert !Nl.is_numbered("t", "")
+    assert Nl.is_numbered("t", "x")
+    assert !Nl.is_numbered("n", "x")
+  }
+
+  test numbering_carries_on_through_a_stream {
+    bind Console to MemConsole
+    let run = NlRun(split_words("a b"), NlOpts("t", "rn", 6, "\t", 5), true)
+    assert Nl.emit(run, 0, 10) == 20
+  }
+
+  test nl_command_line {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/a", "x\n\ny\n") == Ok(())
+    assert Nl.run(split_words("/mem/a")) == 0
+    assert Nl.run(split_words("-b a -n rz -w 3 -s : -v 5 -i 2 /mem/a /mem/a")) == 0
+    assert Nl.run(split_words("-b q /mem/a")) == 1
+    assert Nl.run(split_words("-n zz /mem/a")) == 1
+    assert Nl.run(split_words("/mem/none")) == 1
+  }
+}

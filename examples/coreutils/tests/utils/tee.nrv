@@ -1,0 +1,23 @@
+import utils.tee
+
+test for Tee {
+  test writes_and_appends {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert Tee.one("/mem/o", "a\n", false) == 0
+    assert Tee.one("/mem/o", "b\n", true) == 0
+    assert read_file("/mem/o") == Ok("a\nb\n")
+    assert Tee.one("/mem/o", "c\n", false) == 0
+    assert read_file("/mem/o") == Ok("c\n")
+  }
+
+  test tee_command_line {
+    bind Filesystem to MemFs
+    bind Console to FixedStdin("data\n")
+    assert Tee.run(split_words("/mem/x /mem/y")) == 0
+    assert read_file("/mem/y") == Ok("data\n")
+    assert Tee.run(split_words("-a /mem/x")) == 0
+    assert read_file("/mem/x") == Ok("data\ndata\n")
+    assert Tee.run(split_words("-z")) == 1
+  }
+}

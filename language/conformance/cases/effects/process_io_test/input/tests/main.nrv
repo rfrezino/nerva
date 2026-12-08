@@ -1,0 +1,11 @@
+import main
+
+test for Main {
+  test args_and_stdin_come_from_doubles {
+    bind Env to FixedArgs("a b")
+    bind Console to FixedStdin("hello")
+    assert Main.first() == "a,b"
+    assert Main.input() == "hello"
+    assert Main.say("x") == ()
+  }
+}

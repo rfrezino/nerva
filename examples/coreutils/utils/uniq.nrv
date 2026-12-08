@@ -1,0 +1,68 @@
+import utils.flags
+import utils.inputs
+import utils.lines
+
+// What `uniq` shows: counts in front, only repeated groups, only unique lines, and case folding for comparison.
+type UniqOpts { counts: bool, repeated: bool, unique: bool, fold: bool }
+
+class Uniq {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("uniq", p, "c d u i count repeated unique ignore-case")
+    if bad != 0 {
+      bad
+    } else if count(p.operands) > 1 {
+      Inputs.failed("uniq", "extra operand '" + join_text(slice(p.operands, 1, 1), "") + "'")
+    } else {
+      Uniq.input(UniqOpts(Flags.has(p, "c count"), Flags.has(p, "d repeated"), Flags.has(p, "u unique"), Flags.has(p, "i ignore-case")), join_text(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
+    }
+  }
+
+  fn input(o: UniqOpts, path: text) -> integer needs Filesystem, Console {
+    match Inputs.read(path) {
+      Ok(t) => Uniq.walk(Lines.of(t), 0, o),
+      Err(e) => Inputs.failed_on("uniq", path, e),
+    }
+  }
+
+  // One output entry per run of equal adjacent lines, starting at line `i`.
+  fn walk(lines: List<text>, i: integer, o: UniqOpts) -> integer needs Console {
+    match get(lines, i) {
+      None => 0,
+      Some(line) => Uniq.step(lines, i, o, line, Uniq.run_length(lines, i, o.fold)),
+    }
+  }
+
+  fn step(lines: List<text>, i: integer, o: UniqOpts, line: text, size: integer) -> integer needs Console {
+    out(Uniq.entry(line, size, o))
+    Uniq.walk(lines, i + size, o)
+  }
+
+  // How many lines from `i` on equal line `i`.
+  fn run_length(lines: List<text>, i: integer, fold: bool) -> integer {
+    match get(lines, i) {
+      None => 0,
+      Some(line) => 1 + Uniq.more(lines, i + 1, Uniq.key(line, fold), fold),
+    }
+  }
+
+  fn more(lines: List<text>, i: integer, key: text, fold: bool) -> integer {
+    match get(lines, i) {
+      None => 0,
+      Some(line) => if Uniq.key(line, fold) == key {
+        1 + Uniq.more(lines, i + 1, key, fold)
+      } else {
+        0
+      },
+    }
+  }
+
+  fn key(line: text, fold: bool) -> text { if fold { lower(line) } else { line } }
+
+  // What a run of `size` lines starting with `line` prints.
+  fn entry(line: text, size: integer, o: UniqOpts) -> text {
+    if o.repeated && size < 2 || o.unique && size > 1 {
+      ""
+    } else if o.counts { Lines.pad_left(to_text(size), 7) + " " + line + "\n" } else { line + "\n" }
+  }
+}

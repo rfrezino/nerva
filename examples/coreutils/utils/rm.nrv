@@ -1,0 +1,92 @@
+import utils.flags
+import utils.fsx
+import utils.inputs
+import utils.paths
+
+// What `rm` was asked: remove directories and their contents, stay quiet about missing files, say what it removes.
+type RmOpts { recursive: bool, force: bool, verbose: bool, dirs: bool }
+
+class Rm {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("rm", p, "r R f v d recursive force verbose dir")
+    let o = RmOpts(Flags.has(p, "r R recursive"), Flags.has(p, "f force"), Flags.has(p, "v verbose"), Flags.has(p, "d dir"))
+    if bad != 0 {
+      bad
+    } else if count(p.operands) == 0 && !o.force {
+      Inputs.failed("rm", "missing operand")
+    } else {
+      Rm.each(p.operands, 0, o, 0)
+    }
+  }
+
+  fn each(names: List<text>, i: integer, o: RmOpts, status: integer) -> integer needs Filesystem, Console {
+    match get(names, i) {
+      None => status,
+      Some(f) => Rm.each(names, i + 1, o, Inputs.to_status(status, Rm.one(f, o))),
+    }
+  }
+
+  fn one(path: text, o: RmOpts) -> integer needs Filesystem, Console {
+    if path == "/" && o.recursive {
+      Inputs.failed("rm", "it is dangerous to operate recursively on '/'")
+    } else if Paths.base(path) == "." || Paths.base(path) == ".." {
+      Inputs.failed("rm", "refusing to remove '.' or '..' directory: skipping '" + path + "'")
+    } else {
+      Rm.by_kind(path, path_kind(path), o)
+    }
+  }
+
+  fn by_kind(path: text, kind: text, o: RmOpts) -> integer needs Filesystem, Console {
+    if kind == "none" {
+      Rm.missing(path, o)
+    } else if kind == "dir" {
+      Rm.directory(path, o)
+    } else {
+      Rm.done(path, remove_file(path), "removed '" + path + "'", o)
+    }
+  }
+
+  fn missing(path: text, o: RmOpts) -> integer needs Console {
+    if o.force {
+      0
+    } else {
+      Inputs.failed("rm", "cannot remove '" + path + "': No such file or directory")
+    }
+  }
+
+  fn directory(path: text, o: RmOpts) -> integer needs Filesystem, Console {
+    if o.recursive {
+      Rm.tree(path, o)
+    } else if o.dirs {
+      Rm.done(path, remove_dir(path), "removed directory '" + path + "'", o)
+    } else {
+      Inputs.failed("rm", "cannot remove '" + path + "': Is a directory")
+    }
+  }
+
+  // Empties the directory, then removes it.
+  fn tree(path: text, o: RmOpts) -> integer needs Filesystem, Console {
+    let inside = Rm.entries(path, Fsx.entries(path), 0, o, 0)
+    Inputs.to_status(inside, Rm.done(path, remove_dir(path), "removed directory '" + path + "'", o))
+  }
+
+  fn entries(dir: text, names: List<text>, i: integer, o: RmOpts, status: integer) -> integer needs Filesystem, Console {
+    match get(names, i) {
+      None => status,
+      Some(n) => Rm.entries(dir, names, i + 1, o, Inputs.to_status(status, Rm.one(Fsx.child(dir, n), o))),
+    }
+  }
+
+  fn done(path: text, result: Result<unit, text>, message: text, o: RmOpts) -> integer needs Console {
+    match result {
+      Ok(_) => Rm.said(message, o),
+      Err(e) => Inputs.failed("rm", "cannot remove '" + path + "': " + e),
+    }
+  }
+
+  fn said(message: text, o: RmOpts) -> integer needs Console {
+    if o.verbose { out(message + "\n") } else { () }
+    0
+  }
+}
