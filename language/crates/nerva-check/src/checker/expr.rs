@@ -1,0 +1,153 @@
+use super::*;
+
+impl Ck {
+    pub(super) fn expr(&mut self, e: &Expr) -> Ty {
+        match &e.kind {
+            ExprKind::Unit => Ty::Unit,
+            ExprKind::Int { .. } => Ty::Int,
+            ExprKind::Dec { .. } => Ty::Dec,
+            ExprKind::Str { .. } => Ty::Text,
+            ExprKind::Bool { .. } => Ty::Bool,
+            ExprKind::Var { name } if name.contains('.') => self.field_path(name, e.pos),
+            ExprKind::Var { name } => match self.lookup(name) {
+                Some(t) => t,
+                None if name == "None" => Ty::Opt(Box::new(Ty::Any)),
+                None => {
+                    self.push(self.d("E0101", e.pos, format!("unknown name `{name}`")).symbol(name));
+                    Ty::Any
+                }
+            },
+            ExprKind::Call { callee, args } => self.call(callee, args, e.pos),
+            ExprKind::Spawn { callee, args } => {
+                if self.task_scopes == 0 {
+                    self.push(self.d("E0801", e.pos, "`spawn` is only allowed inside a `scope` block").fix("wrap the spawns in `scope { ... }`, which waits for them"));
+                }
+                Ty::Task(Box::new(self.call(callee, args, e.pos)))
+            }
+            ExprKind::Scope { body } => {
+                self.task_scopes += 1;
+                let t = self.block(body);
+                self.task_scopes -= 1;
+                t
+            }
+            ExprKind::With { mode, lock, body } => {
+                let t = self.expr(lock);
+                let want = if *mode == LockMode::Exclusive { Ty::Mutex } else { Ty::RwLock };
+                self.want(&t, &want, lock.pos);
+                let read = *mode == LockMode::Read;
+                self.read_locks += read as usize;
+                let t = self.block(body);
+                self.read_locks -= read as usize;
+                t
+            }
+            ExprKind::Binary { op, left, right } => {
+                let (l, r) = (self.expr(left), self.expr(right));
+                match op {
+                    BinOp::Add if l == Ty::Text => {
+                        self.want(&r, &Ty::Text, right.pos);
+                        Ty::Text
+                    }
+                    BinOp::Add | BinOp::Sub | BinOp::Mul => {
+                        let num = if l == Ty::Dec || r == Ty::Dec { Ty::Dec } else { Ty::Int };
+                        self.want(&l, &num, left.pos);
+                        self.want(&r, &num, right.pos);
+                        num
+                    }
+                    BinOp::And | BinOp::Or => {
+                        self.want(&l, &Ty::Bool, left.pos);
+                        self.want(&r, &Ty::Bool, right.pos);
+                        Ty::Bool
+                    }
+                    BinOp::Eq | BinOp::Ne => {
+                        if !compat(&l, &r) {
+                            self.push(self.d("E0201", right.pos, format!("cannot compare {l} with {r}")));
+                        }
+                        Ty::Bool
+                    }
+                    _ => {
+                        let num = if l == Ty::Dec || r == Ty::Dec { Ty::Dec } else { Ty::Int };
+                        self.want(&l, &num, left.pos);
+                        self.want(&r, &num, right.pos);
+                        Ty::Bool
+                    }
+                }
+            }
+            ExprKind::If { cond, then, els } => {
+                let c = self.expr(cond);
+                self.want(&c, &Ty::Bool, cond.pos);
+                let (a, b) = (self.block(then), self.block(els));
+                if !compat(&a, &b) {
+                    self.push(self.d("E0201", els.pos, format!("branches differ: {a} and {b}")));
+                }
+                join(a, b)
+            }
+            ExprKind::Match { scrutinee, arms } => self.match_expr(scrutinee, arms, e.pos),
+            ExprKind::Not { operand } => {
+                let t = self.expr(operand);
+                self.want(&t, &Ty::Bool, operand.pos);
+                Ty::Bool
+            }
+            ExprKind::Field { operand, name } => {
+                let t = self.expr(operand);
+                self.field_of(&t, name, e.pos)
+            }
+            ExprKind::Neg { operand } => {
+                let t = self.expr(operand);
+                if !matches!(t, Ty::Int | Ty::Dec | Ty::Any) {
+                    self.push(self.d("E0201", operand.pos, format!("cannot negate {t}")));
+                    return Ty::Any;
+                }
+                t
+            }
+            ExprKind::Try { operand } => {
+                let t = self.expr(operand);
+                let ret = if let Ctx::Fn { ret, .. } = &self.ctx { Some(ret.clone()) } else { None };
+                match t {
+                    Ty::Res(ok, err) => {
+                        if !matches!(&ret, Some(Ty::Res(_, e2)) if compat(&err, e2)) {
+                            self.push(self.d("E0205", e.pos, format!("`?` needs the enclosing fn to return Result<_, {err}>")));
+                        }
+                        *ok
+                    }
+                    Ty::Any => Ty::Any,
+                    other => {
+                        self.push(self.d("E0205", e.pos, format!("`?` applies to a Result, found {other}")));
+                        Ty::Any
+                    }
+                }
+            }
+        }
+    }
+
+    /// `invoice.total.amount`: a variable followed by record fields.
+    pub(super) fn field_path(&mut self, path: &str, pos: Pos) -> Ty {
+        let mut segs = path.split('.');
+        let head = segs.next().unwrap_or("");
+        let Some(mut t) = self.lookup(head) else {
+            self.push(self.d("E0101", pos, format!("unknown name `{head}`")).symbol(head));
+            return Ty::Any;
+        };
+        for field in segs {
+            t = self.field_of(&t, field, pos);
+        }
+        t
+    }
+
+    /// The type of `field` on a value of type `t`.
+    pub(super) fn field_of(&mut self, t: &Ty, field: &str, pos: Pos) -> Ty {
+        match t {
+            Ty::Any => Ty::Any,
+            Ty::Named(n) if self.records.contains_key(n) => match self.records[n].iter().find(|(f, _)| f == field) {
+                Some((_, ft)) => ft.clone(),
+                None => {
+                    self.push(self.d("E0101", pos, format!("`{n}` has no field `{field}`")).symbol(field));
+                    Ty::Any
+                }
+            },
+            other => {
+                self.push(self.d("E0201", pos, format!("`{other}` has no fields")));
+                Ty::Any
+            }
+        }
+    }
+}

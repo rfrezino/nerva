@@ -1,0 +1,9 @@
+import domain.invoice
+
+class InvoiceService {
+  fn create_invoice(customer: CustomerId, cents: integer) -> Result<integer, text> needs InvoiceRepository {
+    InvoiceRepository.save(customer, cents)
+  }
+
+  fn stored_invoices() -> integer needs InvoiceRepository { InvoiceRepository.stored() }
+}

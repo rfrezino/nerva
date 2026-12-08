@@ -1,0 +1,333 @@
+openapi: 3.0.3
+info:
+  title: Nerva registry API
+  version: 0.1.0
+  description: |
+    Accounts publish contracts and implementation packages under their handle. Contract and package versions are
+    immutable. A package's `satisfies` list is a claim; nothing is verified in this prototype.
+    Errors are always `{"error": "<message>"}`. Path segments use only a-z, 0-9, `.`, `_`, `-` (the member email
+    segment of DELETE /accounts/{handle}/members/{email} also allows `@`; send it unencoded).
+servers:
+  - url: http://127.0.0.1:8080/api/v1
+security: []
+paths:
+  /healthz:
+    get:
+      summary: Liveness
+      responses: { '200': { description: ok, content: { application/json: { schema: { type: object, properties: { ok: { type: boolean } } } } } } }
+  /signup:
+    post:
+      summary: Create a user and its person account
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SignupRequest' } } } }
+      responses:
+        '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /login:
+    post:
+      summary: Exchange email and password for a session token
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } } }
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /me:
+    get:
+      summary: The signed-in user and their accounts
+      security: [{ bearer: [] }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /tokens:
+    get:
+      summary: Active API tokens of the user
+      security: [{ bearer: [] }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TokenInfo' } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Create an API token (the secret is shown once)
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } } }
+      responses:
+        '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/NewToken' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /tokens/{id}:
+    delete:
+      summary: Revoke a token (also used to sign out)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '204': { description: revoked }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /orgs:
+    post:
+      summary: Create an organization; the caller becomes its owner
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [handle, name], properties: { handle: { type: string }, name: { type: string } } } } } }
+      responses:
+        '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/Account' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}:
+    get:
+      summary: Public account; `members` only for members (send the token to see it)
+      parameters: [{ $ref: '#/components/parameters/handle' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Account' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/members:
+    put:
+      summary: Add a member or change a role (owner only; organizations only)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/handle' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Member' } } } }
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Member' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/members/{email}:
+    delete:
+      summary: Remove a member (owner only; the last owner cannot be removed)
+      security: [{ bearer: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/handle' }
+        - { name: email, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: removed }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/contracts:
+    get:
+      summary: Contracts of an account
+      parameters: [{ $ref: '#/components/parameters/handle' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ItemSummary' } } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/contracts/{name}:
+    get:
+      summary: A contract with its versions and the packages that claim to satisfy it
+      parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/name' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/ContractDetail' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/contracts/{name}/versions:
+    post:
+      summary: Publish a contract version (owner or publisher)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/name' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PublishRequest' } } } }
+      responses:
+        '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/Published' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/contracts/{name}/versions/{version}:
+    get:
+      summary: One contract version with its files
+      parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/name' }, { $ref: '#/components/parameters/version' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Version' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/packages:
+    get:
+      summary: Packages of an account
+      parameters: [{ $ref: '#/components/parameters/handle' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ItemSummary' } } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/packages/{name}:
+    get:
+      summary: A package with its versions
+      parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/name' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/PackageDetail' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/packages/{name}/versions:
+    post:
+      summary: Publish a package version; `satisfies` lists contract versions it claims (owner or publisher)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/name' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PublishRequest' } } } }
+      responses:
+        '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/Published' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/packages/{name}/versions/{version}:
+    get:
+      summary: One package version with its files and claimed contracts
+      parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/name' }, { $ref: '#/components/parameters/version' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Version' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/{kind}/{name}/versions/{version}/archive:
+    get:
+      summary: >-
+        The stored `.nrvpkg` (tar.gz) bytes, exactly as published (used by `nerva fetch`). Send the bearer token to be counted:
+        a signed-in user counts once per version; anonymous reads are served but not counted. 404 when the version has no archive.
+      parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/kind' }, { $ref: '#/components/parameters/name' }, { $ref: '#/components/parameters/version' }]
+      responses:
+        '200':
+          description: the archive
+          headers:
+            Content-Disposition: { schema: { type: string, example: 'attachment; filename="mysql-0.1.0.nrvpkg"' } }
+          content: { application/gzip: { schema: { type: string, format: binary } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/{kind}/{name}/versions/{version}/yank:
+    post:
+      summary: Yank a version. It stays readable and downloadable by exact version but stops being latest or recent. Owner or publisher only
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/kind' }, { $ref: '#/components/parameters/name' }, { $ref: '#/components/parameters/version' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: object, properties: { yanked: { type: boolean } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/{kind}/{name}/versions/{version}/unyank:
+    post:
+      summary: Undo a yank. Owner or publisher only
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/kind' }, { $ref: '#/components/parameters/name' }, { $ref: '#/components/parameters/version' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: object, properties: { yanked: { type: boolean } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /recent:
+    get:
+      summary: The 20 newest published versions of contracts and packages
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/RecentItem' } } } } }
+  /search/{term}:
+    get:
+      summary: Case-insensitive substring match on `owner/name`
+      parameters: [{ name: term, in: path, required: true, schema: { type: string, pattern: '^[a-z0-9._-]{1,64}$' } }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/SearchResult' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9]+$' } }
+    handle: { name: handle, in: path, required: true, schema: { type: string, pattern: '^[a-z][a-z0-9-]{1,38}$' } }
+    name: { name: name, in: path, required: true, schema: { type: string, pattern: '^[a-z0-9][a-z0-9_-]{0,63}$' } }
+    kind: { name: kind, in: path, required: true, schema: { type: string, enum: [contracts, packages] } }
+    version: { name: version, in: path, required: true, schema: { type: string, pattern: '^[0-9]+(\.[0-9]+){0,2}$' } }
+  responses:
+    Error:
+      description: error
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    Error: { type: object, required: [error], properties: { error: { type: string } } }
+    SignupRequest: { type: object, required: [handle, email, password], properties: { handle: { type: string }, email: { type: string }, password: { type: string, minLength: 10 } } }
+    LoginRequest: { type: object, required: [email, password], properties: { email: { type: string }, password: { type: string } } }
+    Session:
+      type: object
+      required: [token, id]
+      properties:
+        token: { type: string }
+        id: { type: integer, description: 'token id, for sign-out via DELETE /tokens/{id}' }
+        account: { type: object, properties: { handle: { type: string }, kind: { type: string } } }
+    Me:
+      type: object
+      required: [email, accounts]
+      properties:
+        email: { type: string }
+        accounts: { type: array, items: { type: object, required: [handle, kind, role], properties: { handle: { type: string }, kind: { type: string, enum: [person, organization] }, role: { $ref: '#/components/schemas/Role' } } } }
+    Role: { type: string, enum: [owner, publisher, member] }
+    TokenInfo: { type: object, required: [id, name, created_at], properties: { id: { type: integer }, name: { type: string }, created_at: { type: string } } }
+    NewToken: { type: object, required: [id, name, token], properties: { id: { type: integer }, name: { type: string }, token: { type: string } } }
+    Member: { type: object, required: [email, role], properties: { email: { type: string }, role: { $ref: '#/components/schemas/Role' } } }
+    Account:
+      type: object
+      required: [handle, kind, name, verified]
+      properties:
+        handle: { type: string }
+        kind: { type: string, enum: [person, organization] }
+        name: { type: string }
+        verified: { type: boolean }
+        members: { type: array, items: { $ref: '#/components/schemas/Member' } }
+    ItemSummary: { type: object, required: [name, latest, versions], properties: { name: { type: string }, latest: { type: string, nullable: true }, versions: { type: integer } } }
+    ContractDetail:
+      type: object
+      required: [name, owner, versions, satisfied_by]
+      properties:
+        name: { type: string }
+        owner: { type: string }
+        versions: { type: array, items: { type: string }, description: newest first }
+        version_info: { type: array, items: { type: object, properties: { version: { type: string }, created_at: { type: string }, size_bytes: { type: integer }, license: { type: string, nullable: true }, yanked: { type: boolean }, downloads: { type: integer } } }, description: newest first }
+        downloads: { type: integer, description: total over all versions }
+        satisfied_by:
+          type: array
+          items:
+            type: object
+            properties:
+              owner: { type: string }
+              name: { type: string }
+              version: { type: string }
+              contract_version: { type: string }
+              status: { type: string, enum: [claimed] }
+    PackageDetail:
+      type: object
+      required: [name, owner, versions]
+      properties:
+        name: { type: string }
+        owner: { type: string }
+        versions: { type: array, items: { type: string } }
+        version_info: { type: array, items: { type: object, properties: { version: { type: string }, created_at: { type: string }, size_bytes: { type: integer }, license: { type: string, nullable: true }, yanked: { type: boolean }, downloads: { type: integer } } } }
+        downloads: { type: integer }
+        dependents: { type: array, items: { type: object, properties: { owner: { type: string }, name: { type: string } } }, description: packages that depend on any version of this one }
+    File: { type: object, required: [path, content], properties: { path: { type: string, description: 'a-z0-9_./- ending .nrv, or nerva.toml, or README.md; no ..' }, content: { type: string } } }
+    PublishRequest:
+      type: object
+      required: [version, files]
+      properties:
+        version: { type: string, pattern: '^[0-9]+(\.[0-9]+){0,2}$' }
+        description: { type: string, maxLength: 2000 }
+        files: { type: array, minItems: 1, maxItems: 200, items: { $ref: '#/components/schemas/File' }, description: total request limit 1 MiB }
+        satisfies: { type: array, items: { type: string, example: 'acme.billing@1' }, description: packages only; each contract version must exist }
+        dependencies: { type: array, maxItems: 50, items: { type: string, example: 'acme.core@^1.0' }, description: 'packages only; owner.name@requirement, requirement = `*` or comma-separated comparators (`^ ~ >= <= > < =` or a bare exact version) over N, N.N or N.N.N, up to 64 characters of [0-9.,<>=~^* ]; the package must exist, satisfiability is checked by the CLI' }
+        archive: { type: string, description: 'optional hex of the .nrvpkg tar.gz (at most 8 MiB decoded, the server reads up to 4 MiB of request); nerva publish always sends it' }
+        license: { type: string, maxLength: 64, example: MIT OR Apache-2.0 }
+        repository: { type: string, description: http(s) URL up to 200 characters }
+        homepage: { type: string, description: http(s) URL up to 200 characters }
+        keywords: { type: array, maxItems: 5, items: { type: string, pattern: '^[a-z0-9][a-z0-9_-]{0,19}$' } }
+    Published: { type: object, properties: { kind: { type: string }, owner: { type: string }, name: { type: string }, version: { type: string } } }
+    Version:
+      type: object
+      required: [owner, name, version, description, files, created_at]
+      properties:
+        owner: { type: string }
+        name: { type: string }
+        version: { type: string }
+        description: { type: string }
+        files: { type: array, items: { $ref: '#/components/schemas/File' } }
+        source_sha256: { type: string, description: 'SHA-256 hex of the files: sorted by path (bytes), each `path 0x01 content`, joined by 0x02, UTF-8. Computed by the server.' }
+        size_bytes: { type: integer, description: total bytes of file contents; computed by the server }
+        meta: { type: object, properties: { license: { type: string }, repository: { type: string }, homepage: { type: string }, keywords: { type: array, items: { type: string } } } }
+        yanked: { type: boolean }
+        downloads: { type: integer }
+        dependencies: { type: array, items: { type: string }, description: 'packages only; owner.name@requirement as written by the publisher' }
+        archive_sha256: { type: string, nullable: true, description: SHA-256 hex of the stored archive, null without one }
+        has_archive: { type: boolean }
+        created_at: { type: string }
+        published_by: { type: string, description: handle of the person account that published it }
+        satisfies: { type: array, items: { type: object, properties: { ref: { type: string }, status: { type: string, enum: [claimed] } } }, description: packages only }
+    SearchResult:
+      type: object
+      required: [contracts, packages]
+      properties:
+        contracts: { type: array, items: { type: object, properties: { owner: { type: string }, name: { type: string } } } }
+        packages: { type: array, items: { type: object, properties: { owner: { type: string }, name: { type: string } } } }

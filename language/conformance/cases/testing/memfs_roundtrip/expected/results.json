@@ -1,0 +1,15 @@
+[
+ {
+  "category": "unpure",
+  "name": "round_trip",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "unpure",
+  "message": "assertion failed at 13:5",
+  "name": "missing_file",
+  "scope": "unit",
+  "status": "fail"
+ }
+]

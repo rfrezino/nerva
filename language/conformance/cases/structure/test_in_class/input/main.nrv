@@ -1,0 +1,7 @@
+class Calc {
+  fn one() -> integer { 1 }
+
+  test inside {
+    assert Calc.one() == 1
+  }
+}

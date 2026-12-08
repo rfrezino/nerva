@@ -1,0 +1,5 @@
+class Main {
+  fn stamp() -> integer needs Clock { now() }
+
+  fn outer() -> integer needs Clock { Main.stamp() + 1 }
+}

@@ -1,0 +1,33 @@
+import domain.postgres_client
+import application.rows
+
+class PgConnection {
+  // Connection settings from PG_HOST, PG_PORT, PG_USER, PG_PASSWORD, PG_DBNAME; defaults match the Tilt database.
+  fn conninfo() -> text needs Env {
+    "host=" + env_or("PG_HOST", "127.0.0.1") + " port=" + env_or("PG_PORT", "5433") + " user=" + env_or("PG_USER", "postgres") + " password=" + env_or("PG_PASSWORD", "registry") + " dbname=" + env_or("PG_DBNAME", "registry") + " connect_timeout=5"
+  }
+
+  // One connection per call (classes have no fields, so no pool). The connection and the result are released on every path.
+  fn query(sql: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    let conn = PostgresClient.PQconnectdb(PgConnection.conninfo())
+    if PostgresClient.PQstatus(conn) != 0 {
+      PostgresClient.PQfinish(conn)
+      Err("500:database unavailable")
+    } else {
+      let res = PostgresClient.PQexec(conn, sql)
+      let out = PostgresRows.check(res)
+      PostgresClient.PQclear(res)
+      PostgresClient.PQfinish(conn)
+      out
+    }
+  }
+
+  // `select registry.<function>(<args>)::text`, every argument already a SQL literal.
+  fn call(function: text, args: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.query("select registry." + function + "(" + args + ")::text")
+  }
+
+  fn text_arg(value: text) -> text { PostgresRows.literal(value) }
+
+  fn json_arg(value: text) -> text { PostgresRows.literal(value) + "::jsonb" }
+}

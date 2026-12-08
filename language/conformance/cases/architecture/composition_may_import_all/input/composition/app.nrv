@@ -1,0 +1,6 @@
+import domain.invoice
+import infrastructure.postgres
+
+class App {
+  fn main() -> integer { Invoice.total() + Postgres.connect() }
+}

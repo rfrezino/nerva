@@ -1,0 +1,10 @@
+[package]
+name = "nerva-fmt"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+nerva-diagnostics = { path = "../nerva-diagnostics" }
+nerva-lexer = { path = "../nerva-lexer" }
+nerva-parser = { path = "../nerva-parser" }
+serde_json = "1"

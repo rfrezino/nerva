@@ -1,0 +1,7 @@
+class First {
+  fn one() -> integer { 1 }
+}
+
+class Second {
+  fn two() -> integer { 2 }
+}

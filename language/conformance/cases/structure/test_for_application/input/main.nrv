@@ -1,0 +1,7 @@
+application App {
+  start Main.run
+}
+
+class Main {
+  fn run() -> integer { 1 }
+}

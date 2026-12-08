@@ -1,0 +1,17 @@
+import application.invoice_service
+import domain.invoice
+import infrastructure.file_repository
+
+class App {
+  fn main() -> Result<unit, text> needs InvoiceRepository, Console {
+    let cents = InvoiceService.create_invoice(CustomerId(7), 1500)?
+    print("saved invoice, cents: " + to_text(cents))
+    print("stored invoices: " + to_text(InvoiceService.stored_invoices()))
+    Ok(())
+  }
+}
+
+application Billing {
+  bind InvoiceRepository to FileInvoiceRepository
+  start App.main
+}

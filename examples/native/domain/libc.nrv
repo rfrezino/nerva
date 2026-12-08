@@ -1,0 +1,4 @@
+contract Libc {
+  fn strlen(s: text) -> integer
+  fn labs(n: integer) -> integer
+}

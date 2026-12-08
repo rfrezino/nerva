@@ -1,0 +1,3 @@
+class Main {
+  fn stamp(base: integer) -> integer needs Clock { base + now() }
+}

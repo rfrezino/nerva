@@ -1,0 +1,7 @@
+import main
+
+test for Main {
+  test t {
+    assert Main.total() == 1
+  }
+}

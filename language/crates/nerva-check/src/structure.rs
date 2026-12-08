@@ -1,0 +1,121 @@
+use crate::layers::*;
+use nerva_diagnostics::Diagnostic;
+use nerva_parser::*;
+use std::collections::HashMap;
+
+/// Class rules on the program as written (before `lower`): every function lives in a class (E0701),
+/// class names are unique (E0103), and one class per file is advised (W0707).
+/// RFC-003: foreign declarations live only in contract-satisfying classes, declare what they reach,
+/// and use types that cross the C boundary by value (`integer` = C long, `bool`, `text` copied in and out).
+fn foreign_rules(c: &nerva_parser::ClassDecl, d: &FnDecl, file: &str, out: &mut Vec<Diagnostic>) {
+    if d.foreign.is_none() {
+        return;
+    }
+    let sym = format!("{}.{}", c.name, d.name);
+    if c.satisfies.is_none() {
+        out.push(Diagnostic::error("E1001", file, d.pos.line, d.pos.col, format!("`unsafe extern` in `{}`, which does not satisfy a contract", c.name)).symbol(&sym).fix("make the class satisfy a contract, so callers depend on the contract and not on foreign code"));
+    }
+    if d.needs.is_empty() {
+        out.push(Diagnostic::error("E1002", file, d.pos.line, d.pos.col, format!("foreign fn `{sym}` declares no capability")).symbol(&sym).fix("add `needs <Capability>`: foreign code is opaque to effect tracking"));
+    }
+    let bad = |t: &nerva_parser::TypeRef, ret: bool| !t.args.is_empty() || !(["integer", "bool", "text"].contains(&t.name.as_str()) || (ret && t.name == "unit"));
+    let tys = d.params.iter().map(|p| (&p.ty, false, p.pos)).chain(d.ret.iter().map(|t| (t, true, d.pos)));
+    for (t, ret, pos) in tys {
+        if bad(t, ret) {
+            out.push(Diagnostic::error("E1003", file, pos.line, pos.col, format!("type `{}` cannot cross the C boundary in `{sym}`", t.name)).symbol(&sym).fix("use integer, bool or text"));
+        }
+    }
+}
+
+pub fn structure(p: &Program) -> Vec<Diagnostic> {
+    let mut out = vec![];
+    let mut seen: HashMap<&str, ()> = HashMap::new();
+    let targets: std::collections::HashSet<&str> = p
+        .files
+        .iter()
+        .flat_map(|f| &f.items)
+        .filter_map(|i| match i {
+            Item::Class(c) => Some(c.name.as_str()),
+            Item::Application(a) => Some(a.name.as_str()),
+            _ => None,
+        })
+        .collect();
+    let defined_in: HashMap<&str, &str> = p
+        .files
+        .iter()
+        .flat_map(|f| f.items.iter().filter_map(move |i| match i {
+            Item::Class(c) => Some((c.name.as_str(), f.name.as_str())),
+            Item::Application(a) => Some((a.name.as_str(), f.name.as_str())),
+            _ => None,
+        }))
+        .collect();
+    for f in &p.files {
+        let mut classes = 0;
+        let blocks = f.items.iter().filter(|i| matches!(i, Item::TestFor(_))).count();
+        let others = f.items.iter().any(|i| !matches!(i, Item::TestFor(_) | Item::Import(_)));
+        for item in &f.items {
+            match item {
+                Item::Test(t) => out.push(
+                    Diagnostic::error("E0702", &f.name, t.pos.line, t.pos.col, format!("test `{}` is outside a `test for` block", t.name))
+                        .symbol(&t.name)
+                        .fix("move it into `test for <Class> { ... }` in a test file"),
+                ),
+                Item::TestFor(t) => {
+                    if !targets.contains(t.target.as_str()) {
+                        out.push(Diagnostic::error("E0101", &f.name, t.target_pos.line, t.target_pos.col, format!("`{}` is not a class or application", t.target)).symbol(&t.target));
+                    }
+                    if let Some(def) = defined_in.get(t.target.as_str()) {
+                        let want = format!("{TESTS}/{def}");
+                        // the prelude's own classes (std/...) are not ours to mirror
+                        if f.name != want && !def.starts_with("std/") {
+                            out.push(
+                                Diagnostic::error("E0703", &f.name, t.pos.line, t.pos.col, format!("tests for `{}` belong in `{want}`", t.target))
+                                    .symbol(&t.target)
+                                    .fix(format!("move this file to `{want}`")),
+                            );
+                        }
+                    }
+                    if blocks > 1 || others {
+                        out.push(
+                            Diagnostic::warning("W0709", &f.name, t.pos.line, t.pos.col, "a test file holds one `test for` block and nothing but imports")
+                                .symbol(&t.target)
+                                .fix("move it to its own file"),
+                        );
+                    }
+                }
+                Item::Fn(d) => out.push(
+                    Diagnostic::error("E0701", &f.name, d.pos.line, d.pos.col, format!("function `{}` is outside a class", d.name))
+                        .symbol(&d.name)
+                        .fix("move it into a `class` in this file"),
+                ),
+                Item::Class(c) => {
+                    for m in &c.members {
+                        if let nerva_parser::Member::Fn(d) = m {
+                            foreign_rules(c, d, &f.name, &mut out);
+                        }
+                        if let nerva_parser::Member::Test(t) = m {
+                            out.push(
+                                Diagnostic::error("E0702", &f.name, t.pos.line, t.pos.col, format!("test `{}` is inside a class; tests live in `test for {}`", t.name, c.name))
+                                    .symbol(&t.name)
+                                    .fix(format!("move it into `test for {} {{ ... }}` in a test file", c.name)),
+                            );
+                        }
+                    }
+                    classes += 1;
+                    if classes > 1 {
+                        out.push(
+                            Diagnostic::warning("W0707", &f.name, c.pos.line, c.pos.col, format!("`{}` is not the only class in this file", c.name))
+                                .symbol(&c.name)
+                                .fix("move it to its own file"),
+                        );
+                    }
+                    if seen.insert(&c.name, ()).is_some() {
+                        out.push(Diagnostic::error("E0103", &f.name, c.pos.line, c.pos.col, format!("class `{}` is already defined", c.name)).symbol(&c.name));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}

@@ -1,0 +1,12 @@
+import main
+
+test for Main {
+  test binds_clock {
+    bind Clock to FixedClock(1)
+    assert Main.stamp() == 1
+  }
+
+  test forgets_to_bind {
+    assert Main.stamp() == 1
+  }
+}

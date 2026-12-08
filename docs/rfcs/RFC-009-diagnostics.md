@@ -1,0 +1,84 @@
+# RFC-009: Diagnostics format
+
+## Summary
+The compiler reports problems as structured, versioned JSON. Codes are stable identifiers; message text is not part of the contract. Nerva uses its own schema; SARIF export is later work.
+
+## Motivation
+Agents act on diagnostics, and the compiler conformance suite compares them. Both need fields that SARIF has no slot for (a machine-applicable suggested fix tied to a capability) and codes that survive message rewording.
+
+## Design
+Output of `nerva <command> --format=json`:
+```
+{ "schema_version": 1, "diagnostics": [ ... ], "result": <command payload, optional> }
+```
+Each diagnostic: `code`, `severity` (`error` for now; `warning` and `recommendation` reserved), `file`, `line`, `col` (1-based), `message`, optional `symbol`, optional `suggested_fix`. Diagnostics are sorted by file, line, column, code. The compiler conformance suite compares `code`, `file`, `line` and `col` only.
+
+Code ranges: E00xx lexing and parsing, E01xx names and declarations, E02xx types, E03xx effects, E04xx tests. E05xx architecture (RFC-005), E06xx composition (RFC-006), E0701 free function (ADR 0003), E0702 loose test (ADR 0004), E0703 misplaced test file (ADR 0005), E0801 spawn outside a scope and E0802 write under a read lock (RFC-012), W07xx structural warnings and R07xx recommendations (RFC-023), E09xx formatting, E10xx foreign declarations (RFC-003). Only errors fail a build; warnings and recommendations do not.
+
+| Code | Meaning |
+|------|---------|
+| E0001 | Unexpected token (syntax error) |
+| E0002 | Unterminated string literal |
+| E0003 | Unexpected character |
+| E0004 | Integer literal too large |
+| E0005 | File cannot be read |
+| E0101 | Unknown name or function |
+| E0102 | Unknown type, or wrong number of type arguments |
+| E0103 | Duplicate definition |
+| E0201 | Type mismatch |
+| E0202 | Wrong number of arguments |
+| E0203 | Non-exhaustive match |
+| E0204 | A `Result` is ignored |
+| E0205 | Misuse of `?` |
+| E0301 | Call needs a capability the function does not declare |
+| E0302 | Ambient authority (direct access to the outside world) |
+| E0303 | Unknown capability |
+| E0401 | Call needs a capability the test has not bound |
+| E0402 | `bind` target is not a provider of that capability |
+| E0404 | `bind` outside a test |
+| E0501 | Import crosses layers in a forbidden direction |
+| E0502 | Declaration in the wrong layer (contracts: domain or application; implementations: infrastructure or delivery) |
+| E0504 | Module dependency cycle |
+| E0601 | Contract is needed but has no binding |
+| E0602 | Contract is bound twice |
+| E0603 | Implementation or binding does not match its contract (unknown op, signature mismatch, missing op, bad target) |
+| E0604 | Binding cycle |
+| E0605 | `application` outside the composition root |
+| E0701 | Function outside a class |
+| E0702 | Test outside a `test for` block (top level or inside a class) |
+| E0703 | Test file is not at `tests/<source path>` |
+| E0801 | `spawn` outside a `scope` |
+| E0802 | Direct `write_file` inside a `with read` block |
+| E1001 | `unsafe extern` in a class that does not satisfy a contract |
+| E1002 | Foreign fn declares no `needs` |
+| E1003 | Foreign fn uses a type that cannot cross the C boundary |
+| E0901 | File is not in canonical format |
+| W0701 | Nesting too deep |
+| W0702 | Function too long |
+| W0703 | Too many parameters |
+| W0704 | Cyclomatic complexity too high |
+| W0705 | Unused `let` |
+| W0706 | Unused import |
+| W0707 | More than one class in a file |
+| W0709 | Test file holds more than one `test for` block, or other declarations |
+| W0710 | Direct dependency (`[dependencies]`) that no application file imports |
+| R0701 | Recommendation (advisory) |
+
+## Examples
+```
+{ "code": "E0301", "severity": "error", "file": "main.nrv", "line": 3, "col": 3,
+  "message": "`stamp` needs Clock, but fn `total` does not declare it",
+  "symbol": "stamp", "suggested_fix": "add `needs Clock` to fn total" }
+```
+
+## Alternatives considered
+- SARIF as the native format: tool support, but no place for a typed fix.
+- Free-text messages as the contract: breaks every time a message is reworded.
+
+## Agent impact
+An agent can branch on `code` and apply `suggested_fix` without parsing prose.
+
+## Unresolved
+- `warning` and `recommendation` severities and their codes.
+- Multi-location diagnostics (a primary and related spans).
+- Syntax errors stop at the first one per file; whether to recover.

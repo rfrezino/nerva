@@ -1,0 +1,16 @@
+contract MysqlClient {
+  fn mysql_get_client_version() -> integer
+  fn mysql_init(unused: integer) -> integer
+  fn mysql_real_connect(handle: integer, host: text, user: text, password: text, database: text, port: integer, socket: integer, flags: integer) -> integer
+  fn mysql_query(handle: integer, sql: text) -> integer
+  fn mysql_affected_rows(handle: integer) -> integer
+  fn mysql_errno(handle: integer) -> integer
+  fn mysql_error(handle: integer) -> text
+  fn mysql_close(handle: integer) -> unit
+  fn mysql_store_result(handle: integer) -> integer
+  fn mysql_num_rows(result: integer) -> integer
+  fn mysql_num_fields(result: integer) -> integer
+  fn mysql_fetch_row(result: integer) -> integer
+  fn mysql_free_result(result: integer) -> unit
+  fn mysql_insert_id(handle: integer) -> integer
+}

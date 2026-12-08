@@ -1,0 +1,15 @@
+import domain.invoice
+
+class FileInvoiceRepository satisfies InvoiceRepository {
+  fn save(customer: CustomerId, cents: integer) -> Result<integer, text> needs Filesystem {
+    write_file(temp_path("nerva_invoice.txt"), to_text(raw(customer)))?
+    Ok(cents)
+  }
+
+  fn stored() -> integer needs Filesystem {
+    match read_file(temp_path("nerva_invoice.txt")) {
+      Ok(s) => count(split_words(s)),
+      Err(e) => 0,
+    }
+  }
+}

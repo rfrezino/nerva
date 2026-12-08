@@ -1,0 +1,61 @@
+use crate::ast::*;
+use nerva_diagnostics::Diagnostic;
+use nerva_lexer::{Tok, Token};
+
+mod block;
+mod cursor;
+mod decls;
+mod expr;
+mod pat;
+
+const KEYWORDS: &[&str] =
+    &["fn", "type", "test", "let", "bind", "assert", "match", "if", "else", "needs", "to", "true", "false", "for", "in", "import", "contract", "class", "satisfies", "application", "start", "spawn", "scope", "with", "unsafe", "extern"];
+
+type R<T> = Result<T, Diagnostic>;
+
+struct P {
+    toks: Vec<Token>,
+    p: usize,
+    file: String,
+}
+
+fn show(t: &Tok) -> String {
+    match t {
+        Tok::Ident(s) => format!("`{s}`"),
+        Tok::Int(n) => format!("`{n}`"),
+        Tok::Dec(d) => format!("`{d}`"),
+        Tok::Str(_) => "a string".into(),
+        Tok::Sym(s) => format!("`{s}`"),
+        Tok::Eof => "end of input".into(),
+    }
+}
+
+/// Parses one file. Stops at the first syntax error (E0001): one canonical error beats cascades.
+pub fn parse(file: &str, toks: Vec<Token>) -> R<Vec<Item>> {
+    let mut p = P { toks, p: 0, file: file.into() };
+    let mut items = vec![];
+    while !matches!(p.cur().tok, Tok::Eof) {
+        items.push(if p.kw("import") {
+            p.import_decl()?
+        } else if p.kw("contract") {
+            p.contract_decl()?
+        } else if p.kw("class") {
+            p.class_decl()?
+        } else if p.kw("application") {
+            p.app_decl()?
+        } else if p.kw("type") {
+            p.type_decl()?
+        } else if p.kw("fn") {
+            p.fn_decl()?
+        } else if p.kw("test") {
+            if matches!(&p.toks[p.p + 1].tok, Tok::Ident(s) if s == "for") {
+                p.test_for_decl()?
+            } else {
+                p.test_decl()?
+            }
+        } else {
+            return p.fail("`import`, `type`, `class`, `test`, `contract` or `application`");
+        });
+    }
+    Ok(items)
+}

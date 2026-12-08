@@ -1,0 +1,3 @@
+class   Calc{
+fn   add(a:integer,b:integer)->integer{a+b}
+}

@@ -1,0 +1,7 @@
+contract Store {
+  fn count() -> integer
+}
+
+class Main {
+  fn run() -> integer { Store.count() }
+}

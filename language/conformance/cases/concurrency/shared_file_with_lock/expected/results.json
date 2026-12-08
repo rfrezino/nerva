@@ -1,0 +1,26 @@
+[
+ {
+  "category": "unpure",
+  "name": "appends_lines_in_order",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "unpure",
+  "name": "reading_a_missing_file_is_an_error",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "name": "a_spawned_task_returns_its_value",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "unpure",
+  "name": "concurrent_writers_lose_no_lines",
+  "scope": "integration",
+  "status": "pass"
+ }
+]

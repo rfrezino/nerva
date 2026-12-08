@@ -1,0 +1,8 @@
+class Main {
+  fn g() -> Result<integer, text> { Ok(1) }
+
+  fn f() -> integer {
+    Main.g()
+    2
+  }
+}

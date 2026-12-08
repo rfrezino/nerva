@@ -1,0 +1,6 @@
+class Main {
+  fn f() -> decimal {
+    let m = Money(1.0, Currency("USD"))
+    m.amount
+  }
+}

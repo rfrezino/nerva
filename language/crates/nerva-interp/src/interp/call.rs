@@ -1,0 +1,251 @@
+use super::*;
+
+impl<'a> Interp<'a> {
+    pub(crate) fn call(&mut self, name: &str, mut args: Vec<Value>) -> R {
+        match name {
+            "Some" => return Ok(Value::SomeV(Box::new(args.remove(0)))),
+            "Ok" => return Ok(Value::OkV(Box::new(args.remove(0)))),
+            "Err" => return Ok(Value::ErrV(Box::new(args.remove(0)))),
+            "raw" => return Ok(args.remove(0)),
+            "to_decimal" => {
+                return match &args[0] {
+                    Value::Int(n) => Ok(Value::Dec(*n as i128, 0)),
+                    _ => Err(Ctl::Fail("to_decimal needs an integer".into())),
+                };
+            }
+            "decimal_to_text" => {
+                let Value::Dec(m, s) = &args[0] else { return Err(Ctl::Fail("decimal_to_text needs a decimal".into())) };
+                let digits = format!("{:0>width$}", m.unsigned_abs(), width = *s as usize + 1);
+                let (int, frac) = digits.split_at(digits.len() - *s as usize);
+                let sign = if *m < 0 { "-" } else { "" };
+                return Ok(Value::Str(if *s == 0 { format!("{sign}{int}") } else { format!("{sign}{int}.{frac}") }));
+            }
+            "to_text" => {
+                return match &args[0] {
+                    Value::Int(n) => Ok(Value::Str(n.to_string())),
+                    _ => Err(Ctl::Fail("to_text needs an integer".into())),
+                };
+            }
+            "now" => {
+                return match (self.caps.clock, self.caps.host) {
+                    (Some(n), _) => Ok(Value::Int(n)),
+                    (None, true) => Ok(Value::Int(
+                        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64),
+                    )),
+                    _ => Err(Ctl::Fail("Clock is not available".into())),
+                };
+            }
+            "print" => {
+                if let (true, Value::Str(s)) = (self.caps.host, &args[0]) {
+                    println!("{s}");
+                }
+                return Ok(Value::Unit);
+            }
+            "split_words" => {
+                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail("split_words needs text".into())) };
+                return Ok(Value::List(t.split_whitespace().map(|w| Value::Str(w.into())).collect()));
+            }
+            "split_lines" => {
+                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail("split_lines needs text".into())) };
+                return Ok(Value::List(t.lines().map(|l| Value::Str(l.into())).collect()));
+            }
+            "split_text" => {
+                let (Value::Str(t), Value::Str(sep)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("split_text needs text and a separator".into())) };
+                if sep.is_empty() {
+                    return Err(Ctl::Fail("split_text needs a non-empty separator".into()));
+                }
+                return Ok(Value::List(t.split(sep.as_str()).map(|w| Value::Str(w.into())).collect()));
+            }
+            "range" => {
+                let Value::Int(n) = &args[0] else { return Err(Ctl::Fail("range needs an integer".into())) };
+                return Ok(Value::List((0..*n).map(Value::Int).collect()));
+            }
+            "contains" => {
+                let (Value::List(l), x) = (&args[0], &args[1]) else { return Err(Ctl::Fail("contains needs a list".into())) };
+                return Ok(Value::Bool(l.contains(x)));
+            }
+            "to_integer" => {
+                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail("to_integer needs text".into())) };
+                return Ok(t.parse::<i64>().map_or(Value::NoneV, |n| Value::SomeV(Box::new(Value::Int(n)))));
+            }
+            "starts_with" => {
+                let (Value::Str(t), Value::Str(p)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("starts_with needs text".into())) };
+                return Ok(Value::Bool(t.starts_with(p.as_str())));
+            }
+            "strip_prefix" => {
+                let (Value::Str(t), Value::Str(p)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("strip_prefix needs text".into())) };
+                return Ok(Value::Str(t.strip_prefix(p.as_str()).unwrap_or(t).to_string()));
+            }
+            "sql_text" => {
+                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail("sql_text needs text".into())) };
+                return Ok(Value::Str(sql_quote(t)));
+            }
+            "column" => {
+                let (Value::List(l), Value::Int(i)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("column needs a list and an integer".into())) };
+                return Ok(Value::Str(match l.get(*i as usize) {
+                    Some(Value::Str(s)) => s.clone(),
+                    Some(Value::SomeV(x)) => if let Value::Str(s) = &**x { s.clone() } else { String::new() },
+                    _ => String::new(),
+                }));
+            }
+            "env_or" => {
+                let (Value::Str(k), Value::Str(d)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("env_or needs text".into())) };
+                // only the real machine has an environment; a test sees the default
+                return Ok(Value::Str(if self.caps.host { std::env::var(k).unwrap_or_else(|_| d.clone()) } else { d.clone() }));
+            }
+            "http_serve" => {
+                let (Value::Int(port), Value::Str(handler), Value::Int(limit)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail("http_serve needs a port, a handler name and a request limit".into())) };
+                if !self.caps.host {
+                    return Err(Ctl::Fail("http_serve needs the real machine; tests cannot open a port".into()));
+                }
+                return self.serve(*port, handler, *limit);
+            }
+            "json_get" => {
+                let (Value::Str(doc), Value::Str(k)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("json_get needs text".into())) };
+                let found = serde_json::from_str::<serde_json::Value>(doc).ok().and_then(|v| match v.get(k.as_str())? {
+                    serde_json::Value::String(s) => Some(s.clone()),
+                    serde_json::Value::Number(n) => Some(n.to_string()),
+                    serde_json::Value::Bool(b) => Some(b.to_string()),
+                    _ => None,
+                });
+                return Ok(found.map_or(Value::NoneV, |s| Value::SomeV(Box::new(Value::Str(s)))));
+            }
+            "json_set" => {
+                let (Value::Str(doc), Value::Str(k), Value::Str(v)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail("json_set needs text".into())) };
+                let mut j: serde_json::Value = serde_json::from_str(doc).map_err(|_| Ctl::Fail("json_set: not JSON".into()))?;
+                let obj = j.as_object_mut().ok_or_else(|| Ctl::Fail("json_set: not a JSON object".into()))?;
+                obj.insert(k.clone(), serde_json::Value::String(v.clone()));
+                return Ok(Value::Str(j.to_string()));
+            }
+            "s3_presign" => {
+                let (Value::Str(method), Value::Str(key), Value::Int(expires)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail("s3_presign needs a method, a key and a lifetime".into())) };
+                if !self.caps.host {
+                    return Err(Ctl::Fail("s3_presign needs the real machine".into()));
+                }
+                let env = |k: &str| std::env::var(k).map_err(|_| Ctl::Fail(format!("{k} is not set")));
+                let (endpoint, bucket) = (env("S3_ENDPOINT")?, env("S3_BUCKET")?);
+                let (scheme, host) = endpoint.split_once("://").ok_or_else(|| Ctl::Fail("S3_ENDPOINT must look like https://host".into()))?;
+                let region = std::env::var("S3_REGION").unwrap_or_else(|_| "auto".into());
+                let (access, secret) = (env("S3_ACCESS_KEY")?, env("S3_SECRET_KEY")?);
+                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+                let creds = s3::Creds { access: &access, secret: &secret, region: &region };
+                let path = format!("/{bucket}/{key}");
+                return Ok(Value::Str(s3::presign(method, scheme, host.trim_end_matches('/'), &path, &creds, (*expires).clamp(1, 604800) as u64, &s3::amz_date(now))));
+            }
+            "join_text" => {
+                let (Value::List(l), Value::Str(sep)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("join_text needs a list and text".into())) };
+                // an absent value (SQL NULL) is shown as `NULL`
+                let parts: Vec<String> = l.iter().map(|v| match v {
+                    Value::Str(s) => s.clone(),
+                    Value::SomeV(x) => if let Value::Str(s) = &**x { s.clone() } else { String::new() },
+                    Value::NoneV => "NULL".into(),
+                    _ => String::new(),
+                }).collect();
+                return Ok(Value::Str(parts.join(sep)));
+            }
+            "row_fields" => {
+                let (Value::Int(row), Value::Int(n)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("row_fields needs two integers".into())) };
+                // shortcut: trusts the caller that `row` is a C `char**` with `n` entries (e.g. a MYSQL_ROW); a wrong address crashes the process
+                let fields = (0..*n as usize).map(|i| unsafe {
+                    let p = if *row == 0 { std::ptr::null() } else { *(*row as *const *const std::os::raw::c_char).add(i) };
+                    if p.is_null() { Value::NoneV } else { Value::SomeV(Box::new(Value::Str(std::ffi::CStr::from_ptr(p).to_string_lossy().into_owned()))) }
+                });
+                return Ok(Value::List(fields.collect()));
+            }
+            "rwlock" => return Ok(Value::RwLock(RwLockRef(Arc::new(RwLock::new(()))))),
+            "pause" => {
+                // only the real machine waits; a test is deterministic and fast
+                if let (true, Value::Int(ms)) = (self.caps.host, &args[0]) {
+                    std::thread::sleep(std::time::Duration::from_millis((*ms).max(0) as u64));
+                }
+                return Ok(Value::Unit);
+            }
+            "mutex" => return Ok(Value::Lock(LockRef(Arc::new(Mutex::new(()))))),
+            "join" => {
+                let Value::Task(t) = &args[0] else { return Err(Ctl::Fail("join needs a task".into())) };
+                return join_task(t);
+            }
+            "count" => {
+                let Value::List(l) = &args[0] else { return Err(Ctl::Fail("count needs a list".into())) };
+                return Ok(Value::Int(l.len() as i64));
+            }
+            "temp_path" => {
+                let Value::Str(name) = &args[0] else { return Err(Ctl::Fail("bad name".into())) };
+                return match (&self.caps.fs, self.caps.host) {
+                    (Some(_), _) => Ok(Value::Str(format!("/mem/{name}"))),
+                    (None, true) => Ok(Value::Str(std::env::temp_dir().join(name).to_string_lossy().into())),
+                    _ => Err(Ctl::Fail("Filesystem is not available".into())),
+                };
+            }
+            "read_file" | "write_file" => {
+                let Value::Str(path) = &args[0] else { return Err(Ctl::Fail("bad path".into())) };
+                let content = if let Some(Value::Str(c)) = args.get(1) { Some(c.clone()) } else { None };
+                let err = |e: String| Value::ErrV(Box::new(Value::Str(e)));
+                let ok = |v: Value| Value::OkV(Box::new(v));
+                return match (&self.caps.fs, self.caps.host, content) {
+                    (Some(m), _, Some(c)) => {
+                        m.lock().unwrap_or_else(|e| e.into_inner()).insert(path.clone(), c);
+                        Ok(ok(Value::Unit))
+                    }
+                    (Some(m), _, None) => Ok(m.lock().unwrap_or_else(|e| e.into_inner()).get(path).map_or_else(|| err(format!("{path}: not found")), |c| ok(Value::Str(c.clone())))),
+                    (None, true, Some(c)) => Ok(std::fs::write(path, c).map_or_else(|e| err(e.to_string()), |_| ok(Value::Unit))),
+                    (None, true, None) => Ok(std::fs::read_to_string(path).map_or_else(|e| err(e.to_string()), |s| ok(Value::Str(s)))),
+                    _ => Err(Ctl::Fail("Filesystem is not available".into())),
+                };
+            }
+            _ => {}
+        }
+        if let Some(r) = self.records.get(name) {
+            let fields = r.fields.iter().map(|f| f.name.clone()).zip(args).collect();
+            return Ok(Value::Rec(name.to_string(), fields));
+        }
+        if self.newtypes.contains(name) {
+            return Ok(args.remove(0));
+        }
+        let f: &'a FnDecl = if let Some((contract, op)) = name.split_once('.').filter(|_| !self.fns.contains_key(name)) {
+            let imp = self.bindings.get(contract).ok_or_else(|| Ctl::Fail(format!("no binding for `{contract}`")))?;
+            self.impls[imp.as_str()].fns.iter().find(|f| f.name == op).ok_or_else(|| Ctl::Fail(format!("`{imp}` has no `{op}`")))?
+        } else {
+            *self.fns.get(name).ok_or_else(|| Ctl::Fail(format!("unknown fn `{name}`")))?
+        };
+        if let Some(fo) = &f.foreign {
+            return call_foreign(f, fo, args);
+        }
+        if self.depth >= 1000 {
+            return Err(Ctl::Fail("stack overflow".into()));
+        }
+        self.depth += 1;
+        let mut scope = HashMap::new();
+        for (p, v) in f.params.iter().zip(args) {
+            scope.insert(p.name.clone(), v);
+        }
+        let saved = std::mem::replace(&mut self.env, vec![scope]);
+        let r = self.block(&f.body);
+        self.env = saved;
+        self.depth -= 1;
+        match r {
+            Err(Ctl::Ret(v)) => Ok(v),
+            other => other,
+        }
+    }
+}
+
+/// A MySQL string literal: quotes the text and escapes what ends or alters a literal.
+/// Shortcut: correct for utf8/utf8mb4 connections, not for multibyte charsets that reuse the backslash byte (GBK, SJIS).
+pub(crate) fn sql_quote(t: &str) -> String {
+    let mut out = String::from("'");
+    for c in t.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\'' => out.push_str("\\'"),
+            '"' => out.push_str("\\\""),
+            '\0' => out.push_str("\\0"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\x1a' => out.push_str("\\Z"),
+            c => out.push(c),
+        }
+    }
+    out.push('\'');
+    out
+}

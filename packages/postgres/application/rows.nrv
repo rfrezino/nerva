@@ -1,0 +1,28 @@
+import domain.postgres_client
+
+class PostgresRows {
+  // The single cell of a one-row result (every registry function returns one jsonb cell); empty text when no row.
+  fn first_value(res: integer) -> text needs PostgresClient {
+    if PostgresClient.PQntuples(res) == 0 { "" } else { PostgresClient.PQgetvalue(res, 0, 0) }
+  }
+
+  // Ok(cell) for a tuples result. An error raised with SQLSTATE NR### becomes Err("###:message"); SQLSTATE class 22 (a body that is not JSON) Err("400:..."); any other failure Err("500:internal error").
+  fn check(res: integer) -> Result<text, text> needs PostgresClient {
+    if PostgresClient.PQresultStatus(res) == 2 {
+      Ok(PostgresRows.first_value(res))
+    } else {
+      let state = PostgresClient.PQresultErrorField(res, 67)
+      if starts_with(state, "NR") {
+        Err(strip_prefix(state, "NR") + ":" + PostgresClient.PQresultErrorField(res, 77))
+      } else if starts_with(state, "22") {
+        Err("400:the body is not valid JSON")
+      } else {
+        Err("500:internal error")
+      }
+    }
+  }
+
+  // A Postgres string literal for any text. The interpreter's sql_text escapes MySQL-style (backslash doubled,
+  // quote as \'), which is only safe in Postgres when the literal is an E'' string, so the E prefix is required.
+  fn literal(value: text) -> text { "E" + sql_text(value) }
+}

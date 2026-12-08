@@ -1,0 +1,20 @@
+import main
+
+test for Main {
+  test words_round_trip_through_a_file {
+    bind Filesystem to MemFs
+    let path = temp_path("t.txt")
+    let saved = write_file(path, "one two\nthree")
+    assert saved == Ok(())
+    assert Main.load_words(path) == Ok(split_words("one two three"))
+  }
+
+  test missing_file_is_an_error {
+    bind Filesystem to MemFs
+    assert Main.load_words("/mem/nope.txt") == Err("/mem/nope.txt: not found")
+  }
+
+  test splits_on_any_whitespace {
+    assert count(split_words("a  b\n ct d")) == 4
+  }
+}

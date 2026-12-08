@@ -1,0 +1,2 @@
+command = "impact"
+args = ["--changed=nope"]

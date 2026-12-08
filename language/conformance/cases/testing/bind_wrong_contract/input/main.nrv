@@ -1,0 +1,15 @@
+contract Store {
+  fn size() -> integer
+}
+
+contract Other {
+  fn size() -> integer
+}
+
+class Mem satisfies Store {
+  fn size() -> integer { 1 }
+}
+
+class Main {
+  fn stamp() -> integer needs Clock { now() }
+}

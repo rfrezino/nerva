@@ -1,0 +1,19 @@
+import log_file
+import workers
+
+class Main {
+  fn main() -> Result<unit, text> needs Console, Filesystem {
+    let path = temp_path("nerva_shared.log")
+    let lock = rwlock()
+    write_file(path, "")?
+    scope {
+      for id in range(4) {
+        spawn Workers.writer(lock, path, id, 25)
+      }
+      spawn Workers.reader(lock, path, 50)
+    }
+    let lines = LogFile.read_lines(lock, path)?
+    print("lines written: " + to_text(count(lines)))
+    Ok(())
+  }
+}

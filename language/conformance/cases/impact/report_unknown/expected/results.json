@@ -1,0 +1,15 @@
+{
+ "confidence": "incomplete",
+ "full": 2,
+ "recommended": 2,
+ "scope": {
+  "contract": 0,
+  "direct": 0,
+  "integration": 0,
+  "transitive": 2
+ },
+ "tests": [
+  "uses_add",
+  "uses_stamp"
+ ]
+}

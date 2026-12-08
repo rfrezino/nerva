@@ -1,0 +1,8 @@
+import stamper
+
+test for Stamper {
+  test stamps {
+    bind Clock to FixedClock(5)
+    assert Stamper.stamp() == 5
+  }
+}

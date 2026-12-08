@@ -1,0 +1,115 @@
+use super::*;
+
+impl Ck {
+    pub(super) fn arity(&mut self, name: &str, args: &[Expr], n: usize, pos: Pos) -> bool {
+        let ok = args.len() == n;
+        if !ok {
+            self.push(self.d("E0202", pos, format!("`{name}` takes {n} argument(s), found {}", args.len())).symbol(name));
+        }
+        ok
+    }
+
+    pub(super) fn call(&mut self, name: &str, args: &[Expr], pos: Pos) -> Ty {
+        let ats: Vec<Ty> = args.iter().map(|a| self.expr(a)).collect();
+        if let Some((head, op)) = name.split_once('.').filter(|_| !self.fns.contains_key(name)) {
+            if let Some(ci) = self.contracts.get(head).cloned() {
+                self.visible(head, &ci.module, pos);
+                self.need(head, name, pos);
+                let Some(sig) = ci.ops.get(op) else {
+                    self.push(self.d("E0101", pos, format!("`{head}` has no operation `{op}`")).symbol(name));
+                    return Ty::Any;
+                };
+                if self.arity(name, args, sig.params.len(), pos) {
+                    for ((a, t), p) in args.iter().zip(&ats).zip(&sig.params) {
+                        self.want(t, p, a.pos);
+                    }
+                }
+                return sig.ret.clone();
+            }
+            match ambient(head) {
+                Some(cap) => {
+                    let msg = format!("`{name}` reaches the outside world without a capability");
+                    self.push(self.d("E0302", pos, msg).symbol(name).fix(format!("declare `needs {cap}` and use the {cap} capability's operation")));
+                }
+                None => self.push(self.d("E0101", pos, format!("unknown name `{name}`")).symbol(name)),
+            }
+            return Ty::Any;
+        }
+        if name == "write_file" && self.read_locks > 0 {
+            // shortcut: only a direct call is caught; a function called inside the block may still write
+            self.push(self.d("E0802", pos, "`write_file` inside `with read`: a read lock only allows reading").symbol(name).fix("use `with write` for the block that writes"));
+        }
+        match name {
+            "join" => {
+                if !self.arity(name, args, 1, pos) {
+                    return Ty::Any;
+                }
+                return match &ats[0] {
+                    Ty::Task(t) => (**t).clone(),
+                    Ty::Any => Ty::Any,
+                    t => {
+                        self.push(self.d("E0201", args[0].pos, format!("`join` waits for a Task, found {t}")));
+                        Ty::Any
+                    }
+                };
+            }
+            "Some" | "Ok" | "Err" => {
+                if !self.arity(name, args, 1, pos) {
+                    return Ty::Any;
+                }
+                let a = Box::new(ats[0].clone());
+                return match name {
+                    "Some" => Ty::Opt(a),
+                    "Ok" => Ty::Res(a, Box::new(Ty::Any)),
+                    _ => Ty::Res(Box::new(Ty::Any), a),
+                };
+            }
+            "raw" => {
+                if !self.arity(name, args, 1, pos) {
+                    return Ty::Any;
+                }
+                return match &ats[0] {
+                    Ty::Named(n) => self.types[n].clone(),
+                    Ty::Any => Ty::Any,
+                    t => {
+                        self.push(self.d("E0201", args[0].pos, format!("`raw` unwraps a domain type, found {t}")));
+                        Ty::Any
+                    }
+                };
+            }
+            _ => {}
+        }
+        if let Some(fields) = self.records.get(name).cloned() {
+            let m = self.type_module[name].clone();
+            self.visible(name, &m, pos);
+            if self.arity(name, args, fields.len(), pos) {
+                for ((a, t), (_, ft)) in args.iter().zip(&ats).zip(&fields) {
+                    self.want(t, ft, a.pos);
+                }
+            }
+            return Ty::Named(name.into());
+        }
+        if let Some(inner) = self.types.get(name).cloned() {
+            let m = self.type_module[name].clone();
+            self.visible(name, &m, pos);
+            if self.arity(name, args, 1, pos) {
+                self.want(&ats[0], &inner, args[0].pos);
+            }
+            return Ty::Named(name.into());
+        }
+        let Some(sig) = self.fns.get(name).cloned().or_else(|| builtin(name)) else {
+            self.push(self.d("E0101", pos, format!("unknown function `{name}`")).symbol(name));
+            return Ty::Any;
+        };
+        self.visible(name, &sig.module, pos);
+        for cap in &sig.needs {
+            self.need(cap, name, pos);
+        }
+        if self.arity(name, args, sig.params.len(), pos) {
+            for ((a, t), p) in args.iter().zip(&ats).zip(&sig.params) {
+                self.want(t, p, a.pos);
+            }
+        }
+        sig.ret
+    }
+}

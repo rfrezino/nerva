@@ -1,0 +1,7 @@
+[package]
+name = "nerva-lexer"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+nerva-diagnostics = { path = "../nerva-diagnostics" }

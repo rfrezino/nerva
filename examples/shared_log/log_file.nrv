@@ -1,0 +1,23 @@
+class LogFile {
+  fn append(lock: RwLock, path: text, line: text) -> Result<unit, text> needs Filesystem {
+    with write lock {
+      let current = match read_file(path) {
+        Ok(t) => t,
+        Err(_) => "",
+      }
+      write_file(path, current + line + "\n")
+    }
+  }
+
+  fn read_lines(lock: RwLock, path: text) -> Result<List<text>, text> needs Filesystem {
+    with read lock {
+      let content = read_file(path)?
+      Ok(split_lines(content))
+    }
+  }
+
+  fn has(lock: RwLock, path: text, line: text) -> Result<bool, text> needs Filesystem {
+    let lines = LogFile.read_lines(lock, path)?
+    Ok(contains(lines, line))
+  }
+}

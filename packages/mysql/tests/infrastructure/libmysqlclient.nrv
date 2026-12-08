@@ -1,0 +1,25 @@
+import domain.mysql_client
+import infrastructure.libmysqlclient
+
+test for LibMysqlClient {
+  test loads_the_client_library {
+    bind Native to RealNative
+    bind Database to RealDatabase
+    bind MysqlClient to LibMysqlClient
+    assert MysqlClient.mysql_get_client_version() >= 80000
+    let handle = MysqlClient.mysql_init(0)
+    assert handle != 0
+    MysqlClient.mysql_close(handle)
+  }
+
+  test reports_a_refused_connection {
+    bind Native to RealNative
+    bind Database to RealDatabase
+    bind MysqlClient to LibMysqlClient
+    let handle = MysqlClient.mysql_init(0)
+    assert MysqlClient.mysql_real_connect(handle, "127.0.0.1", "nobody", "none", "none", 1, 0, 0) == 0
+    assert MysqlClient.mysql_errno(handle) == 2003
+    assert MysqlClient.mysql_error(handle) != ""
+    MysqlClient.mysql_close(handle)
+  }
+}

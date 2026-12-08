@@ -1,0 +1,8 @@
+import main
+
+test for Main {
+  test uses_bound_store {
+    bind Store to MemStore
+    assert Main.total() == 3
+  }
+}

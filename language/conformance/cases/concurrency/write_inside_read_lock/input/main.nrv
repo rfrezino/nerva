@@ -1,0 +1,7 @@
+class Bad {
+  fn run(lock: RwLock, path: text) -> Result<unit, text> needs Filesystem {
+    with read lock {
+      write_file(path, "x")
+    }
+  }
+}

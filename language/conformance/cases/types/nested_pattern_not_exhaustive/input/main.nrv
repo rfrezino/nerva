@@ -1,0 +1,8 @@
+class Main {
+  fn pick(r: Result<Option<integer>, text>) -> integer {
+    match r {
+      Ok(Some(n)) => n,
+      Err(_) => 0,
+    }
+  }
+}

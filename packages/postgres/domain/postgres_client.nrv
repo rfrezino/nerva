@@ -1,0 +1,13 @@
+contract PostgresClient {
+  fn PQconnectdb(conninfo: text) -> integer
+  fn PQstatus(conn: integer) -> integer
+  fn PQerrorMessage(conn: integer) -> text
+  fn PQexec(conn: integer, sql: text) -> integer
+  fn PQresultStatus(res: integer) -> integer
+  fn PQresultErrorField(res: integer, field: integer) -> text
+  fn PQntuples(res: integer) -> integer
+  fn PQnfields(res: integer) -> integer
+  fn PQgetvalue(res: integer, row: integer, col: integer) -> text
+  fn PQclear(res: integer) -> unit
+  fn PQfinish(conn: integer) -> unit
+}

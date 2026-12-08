@@ -1,0 +1,18 @@
+import log_file
+
+class Workers {
+  fn writer(lock: RwLock, path: text, worker: integer, count: integer) -> Result<unit, text> needs Filesystem {
+    for n in range(count) {
+      LogFile.append(lock, path, "writer " + to_text(worker) + " line " + to_text(n))?
+    }
+    Ok(())
+  }
+
+  fn reader(lock: RwLock, path: text, rounds: integer) -> Result<integer, text> needs Filesystem {
+    for _round in range(rounds) {
+      LogFile.read_lines(lock, path)?
+    }
+    let lines = LogFile.read_lines(lock, path)?
+    Ok(count(lines))
+  }
+}

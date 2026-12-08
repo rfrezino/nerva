@@ -1,0 +1,3 @@
+class Boom {
+  fn fail() -> Result<unit, text> { Err("boom") }
+}

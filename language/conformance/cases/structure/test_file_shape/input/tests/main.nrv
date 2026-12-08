@@ -1,0 +1,13 @@
+import main
+
+test for First {
+  test one {
+    assert First.one() == 1
+  }
+}
+
+test for Second {
+  test two {
+    assert Second.two() == 2
+  }
+}

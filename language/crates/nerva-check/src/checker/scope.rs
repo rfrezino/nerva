@@ -1,0 +1,127 @@
+use super::*;
+
+impl Ck {
+    pub(super) fn set_file(&mut self, f: &SourceFile) {
+        self.file = f.name.clone();
+        self.module = module_of(&f.name);
+        self.imports = f.items.iter().filter_map(|i| if let Item::Import(im) = i { Some(im.path.clone()) } else { None }).collect();
+    }
+
+    /// A name defined in another module is usable only through an explicit `import`.
+    pub(super) fn visible(&mut self, name: &str, def_module: &str, pos: Pos) {
+        if !def_module.is_empty() && def_module != self.module && !self.imports.iter().any(|i| i == def_module) {
+            let msg = format!("`{name}` is defined in module `{def_module}`, which is not imported");
+            self.push(self.d("E0101", pos, msg).symbol(name).fix(format!("add `import {def_module}`")));
+        }
+    }
+
+    pub(super) fn check_imports(&mut self, p: &Program) {
+        let modules: Vec<String> = p.files.iter().map(|f| module_of(&f.name)).collect();
+        for f in &p.files {
+            self.file = f.name.clone();
+            let me = module_of(&f.name);
+            for item in &f.items {
+                let Item::Import(im) = item else { continue };
+                if !modules.contains(&im.path) {
+                    self.push(self.d("E0101", im.pos, format!("unknown module `{}`", im.path)).symbol(&im.path));
+                    continue;
+                }
+                if let (Some(from), Some(to)) = (layer_of(&me), layer_of(&im.path)) {
+                    if rank(to) > rank(from) {
+                        let msg = format!("{from} module `{me}` cannot depend on {to} module `{}`", im.path);
+                        let fix = "declare a contract in the inner layer and bind the implementation in the composition root";
+                        self.push(self.d("E0501", im.pos, msg).symbol(&im.path).fix(fix));
+                    }
+                }
+            }
+        }
+    }
+
+    pub(super) fn d(&self, code: &str, pos: Pos, msg: impl Into<String>) -> Diagnostic {
+        Diagnostic::error(code, &self.file, pos.line, pos.col, msg)
+    }
+
+    pub(super) fn push(&mut self, d: Diagnostic) {
+        self.diags.push(d);
+    }
+
+    pub(super) fn resolve(&mut self, t: &TypeRef) -> Ty {
+        let want = |n: usize, s: &mut Self| {
+            if t.args.len() != n {
+                s.push(s.d("E0102", t.pos, format!("`{}` takes {n} type argument(s)", t.name)));
+            }
+        };
+        match t.name.as_str() {
+            "integer" => Ty::Int,
+            "decimal" => Ty::Dec,
+            "text" => Ty::Text,
+            "bool" => Ty::Bool,
+            "unit" => Ty::Unit,
+            "Mutex" => {
+                want(0, self);
+                Ty::Mutex
+            }
+            "RwLock" => {
+                want(0, self);
+                Ty::RwLock
+            }
+            "Task" => {
+                want(1, self);
+                Ty::Task(Box::new(t.args.first().map_or(Ty::Any, |a| self.resolve(a))))
+            }
+            "List" => {
+                want(1, self);
+                Ty::List(Box::new(t.args.first().map_or(Ty::Any, |a| self.resolve(a))))
+            }
+            "Option" => {
+                want(1, self);
+                Ty::Opt(Box::new(t.args.first().map_or(Ty::Any, |a| self.resolve(a))))
+            }
+            "Result" => {
+                want(2, self);
+                let a = t.args.first().map_or(Ty::Any, |a| self.resolve(a));
+                let b = t.args.get(1).map_or(Ty::Any, |a| self.resolve(a));
+                Ty::Res(Box::new(a), Box::new(b))
+            }
+            n if self.types.contains_key(n) || self.records.contains_key(n) => {
+                let m = self.type_module[n].clone();
+                self.visible(n, &m, t.pos);
+                Ty::Named(n.into())
+            }
+            n => {
+                self.push(self.d("E0102", t.pos, format!("unknown type `{n}`")).symbol(n));
+                Ty::Any
+            }
+        }
+    }
+
+    pub(super) fn lookup(&self, n: &str) -> Option<Ty> {
+        self.scopes.iter().rev().find_map(|s| s.get(n).cloned())
+    }
+
+    pub(super) fn bind(&mut self, n: &str, t: Ty) {
+        self.scopes.last_mut().unwrap().insert(n.into(), t);
+    }
+
+    pub(super) fn want(&mut self, got: &Ty, exp: &Ty, pos: Pos) -> bool {
+        let ok = compat(got, exp);
+        if !ok {
+            self.push(self.d("E0201", pos, format!("expected {exp}, found {got}")));
+        }
+        ok
+    }
+
+    pub(super) fn need(&mut self, cap: &str, callee: &str, pos: Pos) {
+        match self.ctx.clone() {
+            Ctx::Fn { name, needs, .. } if !needs.iter().any(|n| n == cap) => {
+                let msg = format!("`{callee}` needs {cap}, but fn `{name}` does not declare it");
+                self.push(self.d("E0301", pos, msg).symbol(callee).fix(format!("add `needs {cap}` to fn {name}")));
+            }
+            Ctx::Test { bound } if !bound.iter().any(|b| b == cap) => {
+                let msg = format!("`{callee}` needs {cap}, which is not bound in this test");
+                self.push(self.d("E0401", pos, msg).symbol(callee).fix(format!("add `bind {cap} to <provider>(...)` before this call")));
+            }
+            _ => {}
+        }
+    }
+}

@@ -1,0 +1,8 @@
+class Main {
+  fn present(path: text) -> bool needs Filesystem {
+    match read_file(path) {
+      Ok(_) => true,
+      Err(_) => false,
+    }
+  }
+}

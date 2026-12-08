@@ -1,0 +1,8 @@
+import main
+
+test for Main {
+  test t {
+    bind Clock to Nothing
+    assert Main.stamp() == 1
+  }
+}

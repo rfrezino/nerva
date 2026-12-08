@@ -1,0 +1,18 @@
+import log_file
+
+test for LogFile {
+  test appends_lines_in_order {
+    bind Filesystem to MemFs
+    let lock = rwlock()
+    let path = temp_path("a.log")
+    assert LogFile.append(lock, path, "a") == Ok(())
+    assert LogFile.append(lock, path, "b") == Ok(())
+    assert LogFile.read_lines(lock, path) == Ok(split_lines("a\nb"))
+  }
+
+  test reading_a_missing_file_is_an_error {
+    bind Filesystem to MemFs
+    let lock = rwlock()
+    assert LogFile.read_lines(lock, "/mem/none.log") == Err("/mem/none.log: not found")
+  }
+}

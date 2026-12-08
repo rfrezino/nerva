@@ -1,0 +1,6 @@
+class Main {
+  fn load(path: text) -> Result<List<text>, text> needs Filesystem {
+    let content = read_file(path)?
+    Ok(split_words(content))
+  }
+}

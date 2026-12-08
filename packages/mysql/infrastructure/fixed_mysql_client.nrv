@@ -1,0 +1,33 @@
+import domain.mysql_client
+
+class FixedMysqlClient satisfies MysqlClient {
+  fn mysql_get_client_version() -> integer { 90000 }
+
+  fn mysql_init(unused: integer) -> integer { 1 }
+
+  fn mysql_real_connect(handle: integer, host: text, user: text, password: text, database: text, port: integer, socket: integer, flags: integer) -> integer {
+    handle
+  }
+
+  fn mysql_query(handle: integer, sql: text) -> integer { 0 }
+
+  fn mysql_affected_rows(handle: integer) -> integer { 1 }
+
+  fn mysql_errno(handle: integer) -> integer { 0 }
+
+  fn mysql_error(handle: integer) -> text { "" }
+
+  fn mysql_close(handle: integer) -> unit {}
+
+  fn mysql_store_result(handle: integer) -> integer { 0 }
+
+  fn mysql_num_rows(result: integer) -> integer { 0 }
+
+  fn mysql_num_fields(result: integer) -> integer { 0 }
+
+  fn mysql_fetch_row(result: integer) -> integer { 0 }
+
+  fn mysql_free_result(result: integer) -> unit {}
+
+  fn mysql_insert_id(handle: integer) -> integer { 0 }
+}

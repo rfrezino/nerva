@@ -1,0 +1,4 @@
+target/
+.nerva/
+.vscode
+.claude/thoughts

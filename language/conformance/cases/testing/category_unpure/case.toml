@@ -1,0 +1,2 @@
+command = "test"
+args = ["--category=unpure"]

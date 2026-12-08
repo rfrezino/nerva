@@ -1,0 +1,3 @@
+class Main {
+  fn f() -> integer { 1 @ }
+}

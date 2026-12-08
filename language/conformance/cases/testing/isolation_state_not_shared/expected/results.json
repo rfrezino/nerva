@@ -1,0 +1,14 @@
+[
+ {
+  "category": "unpure",
+  "name": "writes_file",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "unpure",
+  "name": "does_not_see_it",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

@@ -1,0 +1,35 @@
+use crate::ir::ir;
+use crate::load::{unused_dependencies, user_files};
+use crate::output::emit;
+use nerva_diagnostics::Diagnostic;
+use nerva_parser::AST_VERSION;
+use serde_json::json;
+use super::Ctx;
+
+pub(super) fn run(c: Ctx) -> i32 {
+    let Ctx { args, path, json, raw, prog, sources, mut diags, .. } = c;
+    let flag = |p: &str| args.iter().find_map(|a| a.strip_prefix(p).map(String::from));
+    // canonical formatting is an error (RFC-023), reported once per file
+    for (name, src) in &sources {
+        if nerva_fmt::format(name, src).is_ok_and(|f| &f != src) {
+            diags.push(Diagnostic::error("E0901", name, 1, 1, "file is not canonically formatted").fix("run `nerva format`"));
+        }
+    }
+    diags.extend(unused_dependencies(std::path::Path::new(path), &prog));
+    if let Some(changed) = flag("--changed=") {
+        // only report on what the change can affect; an unknown symbol widens to everything
+        let changed: Vec<String> = changed.split(',').filter(|s| !s.is_empty()).map(String::from).collect();
+        if let Some(files) = nerva_check::graph::affected_files(&user_files(&prog), &changed) {
+            diags.retain(|d| files.contains(&d.file));
+        }
+    }
+    let failed = diags.iter().any(|d| d.is_error());
+    let dump = flag("--dump=");
+    let result = match (failed, dump.as_deref()) {
+        (false, Some("ast")) => Some(json!({ "ast_version": AST_VERSION, "files": raw.files.iter().filter(|f| !f.external).collect::<Vec<_>>() })),
+        (false, Some("ir")) => Some(ir(&prog.files.iter().filter(|f| !f.external).collect::<Vec<_>>())),
+        _ => None,
+    };
+    emit(json, diags, result);
+    failed as i32
+}

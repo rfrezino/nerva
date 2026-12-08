@@ -1,0 +1,29 @@
+import application.rows
+import domain.postgres_client
+import infrastructure.fixed_postgres_client
+
+test for PostgresRows {
+  test check_returns_the_cell_of_a_tuples_result {
+    bind PostgresClient to FixedPostgresClient
+    assert PostgresRows.check(PostgresClient.PQexec(1, "select 1")) == Ok("{\"ok\":true}")
+  }
+
+  test check_maps_an_nr_state_to_status_and_message {
+    bind PostgresClient to FixedPostgresClient
+    assert PostgresRows.check(PostgresClient.PQexec(1, "deny")) == Err("403:no access to this account")
+  }
+
+  test check_hides_other_failures {
+    bind PostgresClient to FixedPostgresClient
+    assert PostgresRows.check(PostgresClient.PQexec(1, "boom")) == Err("500:internal error")
+  }
+
+  test first_value_of_an_empty_result_is_empty {
+    bind PostgresClient to FixedPostgresClient
+    assert PostgresRows.first_value(2) == ""
+  }
+
+  test literal_is_an_escape_string {
+    assert PostgresRows.literal("it's") == "E'it\\'s'"
+  }
+}

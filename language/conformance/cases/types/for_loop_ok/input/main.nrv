@@ -1,0 +1,9 @@
+class Main {
+  fn sum(xs: List<integer>) -> integer {
+    let n = count(xs)
+    for x in xs {
+      let _y = x + n
+    }
+    n
+  }
+}

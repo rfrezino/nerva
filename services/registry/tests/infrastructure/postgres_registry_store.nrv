@@ -1,0 +1,32 @@
+import domain.registry_store
+import domain.postgres_client
+import infrastructure.libpq
+import infrastructure.postgres_registry_store
+
+// Tests cannot read the environment, so this uses the default connection (the Tilt database on 127.0.0.1:5433).
+// Without that database it passes on the "database unavailable" answer, which also proves the error path.
+test for PostgresRegistryStore {
+  test search_runs_against_the_database_or_reports_it_unavailable {
+    bind Native to RealNative
+    bind Database to RealDatabase
+    bind PostgresClient to LibPq
+    bind RegistryStore to PostgresRegistryStore
+    let answered = match RegistryStore.search("zz-no-such-thing") {
+      Ok(json) => json == "{\"packages\": [], \"contracts\": []}",
+      Err(e) => e == "500:database unavailable",
+    }
+    assert answered
+  }
+
+  test quotes_in_values_do_not_escape_the_literal {
+    bind Native to RealNative
+    bind Database to RealDatabase
+    bind PostgresClient to LibPq
+    bind RegistryStore to PostgresRegistryStore
+    let hostile = match RegistryStore.me("x' or 1=1 --") {
+      Ok(json) => false,
+      Err(e) => e == "401:a valid token is required",
+    }
+    assert hostile
+  }
+}

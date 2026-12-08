@@ -1,0 +1,101 @@
+use super::*;
+
+impl Ck {
+    /// Checks one pattern against the type it matches and binds the names it introduces.
+    pub(super) fn bind_pat(&mut self, p: &Pat, t: &Ty, pos: Pos) {
+        match p {
+            Pat::Wild => {}
+            Pat::Var { name } => self.bind(name, t.clone()),
+            Pat::Bool { value } => {
+                if !compat(t, &Ty::Bool) {
+                    self.push(self.d("E0201", pos, format!("pattern `{value}` does not match {t}")));
+                }
+            }
+            Pat::Ctor { name, binding } => {
+                let payload = match (name.as_str(), t) {
+                    ("Some", Ty::Opt(x)) | ("Ok", Ty::Res(x, _)) | ("Err", Ty::Res(_, x)) => Some(Some((**x).clone())),
+                    ("None", Ty::Opt(_)) => Some(None),
+                    ("Some" | "Ok" | "Err", Ty::Any) => Some(Some(Ty::Any)),
+                    ("None", Ty::Any) => Some(None),
+                    _ => None,
+                };
+                match (payload, binding) {
+                    (None, _) => self.push(self.d("E0201", pos, format!("pattern `{name}` does not match {t}"))),
+                    (Some(Some(inner)), Some(b)) => self.bind_pat(b, &inner, pos),
+                    (Some(None), Some(_)) => self.push(self.d("E0201", pos, format!("`{name}` has no value to match"))),
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    pub(super) fn match_expr(&mut self, scrut: &Expr, arms: &[Arm], pos: Pos) -> Ty {
+        let st = self.expr(scrut);
+        let (mut out, mut first) = (Ty::Any, true);
+        for arm in arms {
+            self.scopes.push(HashMap::new());
+            self.bind_pat(&arm.pat, &st, arm.pos);
+            let bt = self.expr(&arm.body);
+            self.scopes.pop();
+            if first {
+                out = bt;
+                first = false;
+            } else if compat(&out, &bt) {
+                out = join(out, bt);
+            } else {
+                self.push(self.d("E0201", arm.body.pos, format!("match arms differ: {out} and {bt}")));
+            }
+        }
+        let pats: Vec<&Pat> = arms.iter().map(|a| &a.pat).collect();
+        let missing = missing_patterns(&pats, &st);
+        if !missing.is_empty() {
+            self.push(self.d("E0203", pos, format!("match is not exhaustive, missing: {}", missing.join(", "))).fix("add the missing arms or a `_` arm"));
+        }
+        out
+    }
+}
+
+static WILD: Pat = Pat::Wild;
+
+/// What the patterns leave uncovered for a value of type `t`, written as the pattern that would cover it.
+/// A constructor's inner patterns are checked recursively, so `Ok(Some(x))` alone misses `Ok(None)` and `Err`.
+fn missing_patterns(pats: &[&Pat], t: &Ty) -> Vec<String> {
+    if pats.iter().any(|p| matches!(p, Pat::Wild | Pat::Var { .. })) {
+        return vec![];
+    }
+    let inner = |ctor: &str| -> Option<Vec<&Pat>> {
+        let found: Vec<&Pat> = pats
+            .iter()
+            .filter_map(|p| match p {
+                Pat::Ctor { name, binding } if name == ctor => Some(binding.as_deref().unwrap_or(&WILD)),
+                _ => None,
+            })
+            .collect();
+        (!found.is_empty()).then_some(found)
+    };
+    let with_payload = |ctor: &str, payload: &Ty| match inner(ctor) {
+        None => vec![ctor.to_string()],
+        Some(ps) => missing_patterns(&ps, payload).into_iter().map(|m| format!("{ctor}({m})")).collect(),
+    };
+    match t {
+        Ty::Bool => ["true", "false"]
+            .iter()
+            .filter(|v| !pats.iter().any(|p| matches!(p, Pat::Bool { value } if value.to_string() == **v)))
+            .map(|v| v.to_string())
+            .collect(),
+        Ty::Opt(x) => {
+            let mut m = with_payload("Some", x);
+            if inner("None").is_none() {
+                m.push("None".into());
+            }
+            m
+        }
+        Ty::Res(a, b) => {
+            let mut m = with_payload("Ok", a);
+            m.extend(with_payload("Err", b));
+            m
+        }
+        Ty::Any => vec![],
+        _ => vec!["_".into()],
+    }
+}

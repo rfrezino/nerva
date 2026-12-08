@@ -1,0 +1,7 @@
+class Calc {
+  fn one() -> integer { 1 }
+}
+
+class Calc {
+  fn two() -> integer { 2 }
+}

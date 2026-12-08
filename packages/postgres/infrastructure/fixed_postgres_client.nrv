@@ -1,0 +1,33 @@
+import domain.postgres_client
+
+// Canned double. PQexec picks the result by the statement's first word: `deny` gives an NR403 error,
+// `boom` an error without an NR state, anything else a one-cell result.
+class FixedPostgresClient satisfies PostgresClient {
+  fn PQconnectdb(conninfo: text) -> integer { 1 }
+
+  fn PQstatus(conn: integer) -> integer { 0 }
+
+  fn PQerrorMessage(conn: integer) -> text { "" }
+
+  fn PQexec(conn: integer, sql: text) -> integer {
+    if starts_with(sql, "deny") { 2 } else if starts_with(sql, "boom") { 3 } else { 1 }
+  }
+
+  fn PQresultStatus(res: integer) -> integer { if res == 1 { 2 } else { 7 } }
+
+  fn PQresultErrorField(res: integer, field: integer) -> text {
+    if field == 67 {
+      if res == 2 { "NR403" } else { "42P01" }
+    } else if res == 2 { "no access to this account" } else { "relation missing" }
+  }
+
+  fn PQntuples(res: integer) -> integer { if res == 1 { 1 } else { 0 } }
+
+  fn PQnfields(res: integer) -> integer { 1 }
+
+  fn PQgetvalue(res: integer, row: integer, col: integer) -> text { "{\"ok\":true}" }
+
+  fn PQclear(res: integer) -> unit {}
+
+  fn PQfinish(conn: integer) -> unit {}
+}

@@ -1,0 +1,25 @@
+import domain.item_store
+import domain.mysql_client
+import infrastructure.libmysqlclient
+import infrastructure.mysql_item_store
+
+class Main {
+  fn main() -> Result<unit, text> needs ItemStore, Http, Env {
+    ItemStore.migrate()?
+    http_serve(Main.to_port(), "Api.handle", 0)
+    Ok(())
+  }
+
+  fn to_port() -> integer needs Env {
+    match to_integer(env_or("PORT", "8080")) {
+      Some(p) => p,
+      None => 8080,
+    }
+  }
+}
+
+application ItemsApi {
+  bind MysqlClient to LibMysqlClient
+  bind ItemStore to MysqlItemStore
+  start Main.main
+}

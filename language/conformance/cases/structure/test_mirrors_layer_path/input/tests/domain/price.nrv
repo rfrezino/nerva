@@ -1,0 +1,7 @@
+import domain.price
+
+test for Price {
+  test cents {
+    assert Price.cents() == 100
+  }
+}

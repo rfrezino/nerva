@@ -1,0 +1,8 @@
+[
+ {
+  "category": "pure",
+  "name": "a_spawned_task_returns_its_value",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

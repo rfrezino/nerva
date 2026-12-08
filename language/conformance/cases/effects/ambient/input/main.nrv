@@ -1,0 +1,3 @@
+class Main {
+  fn load() -> integer { fs.read("x") }
+}

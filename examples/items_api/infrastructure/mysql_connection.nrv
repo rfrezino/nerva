@@ -1,0 +1,47 @@
+import domain.mysql_client
+import application.rows
+
+class MysqlConnection {
+  fn open() -> Result<integer, text> needs MysqlClient, Env {
+    let handle = MysqlClient.mysql_init(0)
+    let port = match to_integer(env_or("DB_PORT", "3306")) {
+      Some(p) => p,
+      None => 3306,
+    }
+    let connected = MysqlClient.mysql_real_connect(handle, env_or("DB_HOST", "127.0.0.1"), env_or("DB_USER", "root"), env_or("DB_PASSWORD", ""), env_or("DB_NAME", "items_api"), port, 0, 0)
+    if connected == 0 {
+      MysqlClient.mysql_close(handle)
+      Err("database unavailable")
+    } else {
+      Ok(handle)
+    }
+  }
+
+  fn exec(handle: integer, sql: text) -> Result<integer, text> needs MysqlClient {
+    if MysqlClient.mysql_query(handle, sql) == 0 {
+      Ok(MysqlClient.mysql_affected_rows(handle))
+    } else {
+      Err(MysqlConnection.reason(MysqlClient.mysql_errno(handle)))
+    }
+  }
+
+  fn scalar(handle: integer, sql: text) -> Result<Option<text>, text> needs MysqlClient, Native {
+    if MysqlClient.mysql_query(handle, sql) != 0 {
+      Err(MysqlConnection.reason(MysqlClient.mysql_errno(handle)))
+    } else {
+      let result = MysqlClient.mysql_store_result(handle)
+      let rows = MysqlClient.mysql_num_rows(result)
+      let value = if rows == 0 { None } else { Some(column(MysqlRows.next(result), 0)) }
+      MysqlClient.mysql_free_result(result)
+      Ok(value)
+    }
+  }
+
+  fn reason(code: integer) -> text {
+    if contains(split_words("3140 3141 1048 1406"), to_text(code)) {
+      "bad request: the body must be JSON like {\"name\": \"text up to 100 characters\"}"
+    } else {
+      "internal error"
+    }
+  }
+}

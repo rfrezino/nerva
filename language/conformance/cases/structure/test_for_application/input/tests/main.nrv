@@ -1,0 +1,7 @@
+import main
+
+test for App {
+  test t {
+    assert Main.run() == 1
+  }
+}

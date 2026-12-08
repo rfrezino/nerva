@@ -1,0 +1,23 @@
+import log_file
+import workers
+
+test for Workers {
+  test concurrent_writers_lose_no_lines {
+    bind Filesystem to MemFs
+    let lock = rwlock()
+    let path = temp_path("log.txt")
+    assert write_file(path, "") == Ok(())
+    scope {
+      for id in range(4) {
+        spawn Workers.writer(lock, path, id, 25)
+      }
+      spawn Workers.reader(lock, path, 20)
+    }
+    assert Workers.reader(lock, path, 0) == Ok(100)
+    for id in range(4) {
+      for n in range(25) {
+        assert LogFile.has(lock, path, "writer " + to_text(id) + " line " + to_text(n)) == Ok(true)
+      }
+    }
+  }
+}

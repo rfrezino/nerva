@@ -1,0 +1,32 @@
+[
+ {
+  "category": "pure",
+  "name": "else_if_chain",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "name": "logical_operators",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "name": "the_right_side_is_skipped_when_the_left_decides",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "name": "field_of_a_call",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "name": "nested_patterns",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

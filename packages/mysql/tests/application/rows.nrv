@@ -1,0 +1,16 @@
+import application.rows
+import domain.mysql_client
+import infrastructure.fixed_mysql_client
+
+test for MysqlRows {
+  test select_returns_the_result_handle {
+    bind MysqlClient to FixedMysqlClient
+    assert MysqlRows.select(1, "SELECT 1") == Ok(0)
+  }
+
+  test next_on_an_exhausted_result_is_empty {
+    bind Native to RealNative
+    bind MysqlClient to FixedMysqlClient
+    assert count(MysqlRows.next(0)) == 0
+  }
+}

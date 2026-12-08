@@ -1,0 +1,3 @@
+class Main {
+  fn run() -> integer { Util.helper() }
+}

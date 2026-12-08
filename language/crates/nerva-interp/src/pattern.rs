@@ -1,0 +1,26 @@
+use crate::value::*;
+use nerva_parser::*;
+
+/// True when the pattern matches; the names it binds are appended to `out`.
+pub(crate) fn pat_match(p: &Pat, v: &Value, out: &mut Vec<(String, Value)>) -> bool {
+    match (p, v) {
+        (Pat::Wild, _) => true,
+        (Pat::Var { name }, v) => {
+            out.push((name.clone(), v.clone()));
+            true
+        }
+        (Pat::Bool { value }, Value::Bool(b)) => value == b,
+        (Pat::Ctor { name, binding }, v) => {
+            let inner = match (name.as_str(), v) {
+                ("Some", Value::SomeV(x)) | ("Ok", Value::OkV(x)) | ("Err", Value::ErrV(x)) => Some(&**x),
+                ("None", Value::NoneV) => None,
+                _ => return false,
+            };
+            match (binding, inner) {
+                (Some(b), Some(x)) => pat_match(b, x, out),
+                _ => true,
+            }
+        }
+        _ => false,
+    }
+}

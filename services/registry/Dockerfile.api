@@ -1,0 +1,21 @@
+# Build context is the repository root (see compose.yaml). The registry is a Nerva program run by the `nerva`
+# interpreter, so the image holds the compiler binary, the service sources and the packages it uses.
+FROM rust:1-bookworm AS build
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY language ./language
+RUN cargo build --release -p nerva-cli
+
+FROM debian:bookworm-slim
+# libpq5 is the Postgres client library the packages/postgres FFI binding loads; curl serves the health check.
+RUN apt-get update && apt-get install -y --no-install-recommends libpq5 curl ca-certificates && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 nerva
+WORKDIR /app
+COPY --from=build /src/target/release/nerva /usr/local/bin/nerva
+# nerva.toml points at ../../packages/postgres, so the layout under /app mirrors the repository
+COPY services/registry ./services/registry
+COPY packages/postgres ./packages/postgres
+USER nerva
+ENV PORT=8080 HTTP_BIND=0.0.0.0
+EXPOSE 8080
+CMD ["nerva", "run", "services/registry"]

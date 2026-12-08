@@ -1,0 +1,15 @@
+import main
+
+test for Main {
+  test round_trip {
+    bind Filesystem to MemFs
+    let saved = write_file("/mem/a", "one two\nthree")
+    assert saved == Ok(())
+    assert Main.load("/mem/a") == Ok(split_words("one two three"))
+  }
+
+  test missing_file {
+    bind Filesystem to MemFs
+    assert Main.load("/mem/none") == Ok(split_words(""))
+  }
+}

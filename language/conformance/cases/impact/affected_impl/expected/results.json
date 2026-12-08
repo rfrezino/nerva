@@ -1,0 +1,8 @@
+[
+ {
+  "category": "unpure",
+  "name": "uses_stamp",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

@@ -1,0 +1,191 @@
+use super::*;
+
+impl P {
+    pub(super) fn binary(pos: Pos, op: BinOp, l: Expr, r: Expr) -> Expr {
+        Expr { pos, kind: ExprKind::Binary { op, left: Box::new(l), right: Box::new(r) } }
+    }
+
+    pub(super) fn expr(&mut self) -> R<Expr> {
+        let mut l = self.and_expr()?;
+        while self.eat("||") {
+            let r = self.and_expr()?;
+            l = Self::binary(l.pos, BinOp::Or, l, r);
+        }
+        Ok(l)
+    }
+
+    pub(super) fn and_expr(&mut self) -> R<Expr> {
+        let mut l = self.cmp()?;
+        while self.eat("&&") {
+            let r = self.cmp()?;
+            l = Self::binary(l.pos, BinOp::And, l, r);
+        }
+        Ok(l)
+    }
+
+    pub(super) fn cmp(&mut self) -> R<Expr> {
+        let l = self.add()?;
+        let op = [("==", BinOp::Eq), ("!=", BinOp::Ne), ("<=", BinOp::Le), (">=", BinOp::Ge), ("<", BinOp::Lt), (">", BinOp::Gt)]
+            .into_iter()
+            .find(|(s, _)| self.sym(s))
+            .map(|(_, o)| o);
+        match op {
+            Some(op) => {
+                self.bump();
+                let r = self.add()?;
+                Ok(Self::binary(l.pos, op, l, r))
+            }
+            None => Ok(l),
+        }
+    }
+
+    pub(super) fn add(&mut self) -> R<Expr> {
+        let mut l = self.mul()?;
+        loop {
+            let op = if self.sym("+") { BinOp::Add } else if self.sym("-") { BinOp::Sub } else { return Ok(l) };
+            self.bump();
+            let r = self.mul()?;
+            l = Self::binary(l.pos, op, l, r);
+        }
+    }
+
+    pub(super) fn mul(&mut self) -> R<Expr> {
+        let mut l = self.postfix()?;
+        while self.eat("*") {
+            let r = self.postfix()?;
+            l = Self::binary(l.pos, BinOp::Mul, l, r);
+        }
+        Ok(l)
+    }
+
+    pub(super) fn postfix(&mut self) -> R<Expr> {
+        let mut e = self.primary()?;
+        loop {
+            if self.eat("?") {
+                e = Expr { pos: e.pos, kind: ExprKind::Try { operand: Box::new(e) } };
+            } else if self.sym(".") {
+                self.bump();
+                let (name, _) = self.name()?;
+                e = Expr { pos: e.pos, kind: ExprKind::Field { operand: Box::new(e), name } };
+            } else {
+                return Ok(e);
+            }
+        }
+    }
+
+    pub(super) fn primary(&mut self) -> R<Expr> {
+        let pos = self.pos();
+        let kind = match self.cur().tok.clone() {
+            Tok::Int(value) => {
+                self.bump();
+                ExprKind::Int { value }
+            }
+            Tok::Str(value) => {
+                self.bump();
+                ExprKind::Str { value }
+            }
+            Tok::Dec(value) => {
+                self.bump();
+                ExprKind::Dec { value }
+            }
+            Tok::Sym("(") => {
+                self.bump();
+                if self.eat(")") {
+                    return Ok(Expr { pos, kind: ExprKind::Unit });
+                }
+                let e = self.expr()?;
+                self.want(")")?;
+                return Ok(e);
+            }
+            Tok::Sym("-") => {
+                self.bump();
+                let e = self.postfix()?;
+                return Ok(Expr { pos, kind: ExprKind::Neg { operand: Box::new(e) } });
+            }
+            Tok::Sym("!") => {
+                self.bump();
+                let e = self.postfix()?;
+                return Ok(Expr { pos, kind: ExprKind::Not { operand: Box::new(e) } });
+            }
+            Tok::Ident(s) if s == "true" || s == "false" => {
+                self.bump();
+                ExprKind::Bool { value: s == "true" }
+            }
+            Tok::Ident(s) if s == "if" => {
+                self.bump();
+                let cond = Box::new(self.expr()?);
+                let then = self.block()?;
+                self.want_kw("else")?;
+                // `else if` is sugar for an `else` block holding one `if`
+                let els = if self.kw("if") {
+                    let at = self.pos();
+                    let nested = self.primary()?;
+                    Block { pos: at, end: at, stmts: vec![], tail: Some(Box::new(nested)) }
+                } else {
+                    self.block()?
+                };
+                ExprKind::If { cond, then, els }
+            }
+            Tok::Ident(s) if s == "scope" => {
+                self.bump();
+                ExprKind::Scope { body: self.block()? }
+            }
+            Tok::Ident(s) if s == "with" => {
+                self.bump();
+                // `read` and `write` are only modes when a lock expression follows; `with read {` locks a variable named read
+                let next_is_block = matches!(self.toks[self.p + 1].tok, Tok::Sym("{"));
+                let mode = match &self.cur().tok {
+                    Tok::Ident(m) if m == "read" && !next_is_block => LockMode::Read,
+                    Tok::Ident(m) if m == "write" && !next_is_block => LockMode::Write,
+                    _ => LockMode::Exclusive,
+                };
+                if mode != LockMode::Exclusive {
+                    self.bump();
+                }
+                let lock = Box::new(self.expr()?);
+                ExprKind::With { mode, lock, body: self.block()? }
+            }
+            Tok::Ident(s) if s == "spawn" => {
+                self.bump();
+                let call = self.postfix()?;
+                match call.kind {
+                    ExprKind::Call { callee, args } => ExprKind::Spawn { callee, args },
+                    _ => return Err(Diagnostic::error("E0001", &self.file, call.pos.line, call.pos.col, "`spawn` needs a function call, like `spawn Class.fn(x)`")),
+                }
+            }
+            Tok::Ident(s) if s == "match" => {
+                self.bump();
+                let scrutinee = Box::new(self.expr()?);
+                self.want("{")?;
+                let mut arms = vec![];
+                while !self.eat("}") {
+                    let apos = self.pos();
+                    let pat = self.pat()?;
+                    self.want("=>")?;
+                    let body = self.expr()?;
+                    arms.push(Arm { pos: apos, pat, body });
+                    self.eat(",");
+                }
+                ExprKind::Match { scrutinee, arms }
+            }
+            Tok::Ident(s) if !KEYWORDS.contains(&s.as_str()) => {
+                self.bump();
+                if self.eat("(") {
+                    let mut args = vec![];
+                    while !self.sym(")") {
+                        args.push(self.expr()?);
+                        if !self.eat(",") {
+                            break;
+                        }
+                    }
+                    self.want(")")?;
+                    ExprKind::Call { callee: s, args }
+                } else {
+                    ExprKind::Var { name: s }
+                }
+            }
+            _ => return self.fail("an expression"),
+        };
+        Ok(Expr { pos, kind })
+    }
+}

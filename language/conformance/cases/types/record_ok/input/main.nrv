@@ -1,0 +1,7 @@
+type Point { x: integer, y: integer }
+
+class Main {
+  fn sum(p: Point) -> integer { p.x + p.y }
+
+  fn origin() -> Point { Point(0, 0) }
+}

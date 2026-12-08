@@ -1,0 +1,14 @@
+//! Type and effect checker. Effects (RFC-001): a fn may only call what its `needs` grants;
+//! a test may only call capabilities it has `bind`-ed. Capability granularity is provisional:
+//! one capability per name in `CAPS` (see RFC-001 Unresolved).
+pub mod graph;
+mod checker;
+mod layers;
+mod lint;
+mod structure;
+mod ty;
+
+pub use checker::check;
+pub use layers::{layer_of, module_of, COMPOSITION, LAYERS, TESTS};
+pub use structure::structure;
+pub use ty::{provider, Sig, Ty, CAPS};

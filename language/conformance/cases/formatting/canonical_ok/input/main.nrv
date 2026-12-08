@@ -1,0 +1,4 @@
+// adds two numbers
+class Calc {
+  fn add(a: integer, b: integer) -> integer { a + b }
+}

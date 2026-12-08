@@ -1,0 +1,15 @@
+import domain.mysql_client
+
+class MysqlRows {
+  fn select(handle: integer, sql: text) -> Result<integer, text> needs MysqlClient {
+    if MysqlClient.mysql_query(handle, sql) != 0 {
+      Err(MysqlClient.mysql_error(handle))
+    } else {
+      Ok(MysqlClient.mysql_store_result(handle))
+    }
+  }
+
+  fn next(result: integer) -> List<Option<text>> needs MysqlClient, Native {
+    row_fields(MysqlClient.mysql_fetch_row(result), MysqlClient.mysql_num_fields(result))
+  }
+}

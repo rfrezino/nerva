@@ -1,0 +1,10 @@
+type ItemId = integer
+
+contract ItemStore {
+  fn migrate() -> Result<unit, text>
+  fn create(body: text) -> Result<text, text>
+  fn list() -> Result<text, text>
+  fn get(id: ItemId) -> Result<Option<text>, text>
+  fn update(id: ItemId, body: text) -> Result<Option<text>, text>
+  fn delete(id: ItemId) -> Result<bool, text>
+}

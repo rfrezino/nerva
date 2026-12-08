@@ -1,0 +1,5 @@
+test for Noop {
+  test trivial {
+    assert 1 == 1
+  }
+}

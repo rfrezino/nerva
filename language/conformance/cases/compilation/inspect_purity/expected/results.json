@@ -1,0 +1,45 @@
+[
+ {
+  "class": {
+   "external": [
+    "Filesystem"
+   ],
+   "name": "FileInvoiceRepository",
+   "pure": false,
+   "satisfies": "InvoiceRepository"
+  },
+  "functions": [
+   {
+    "name": "save",
+    "needs": [
+     "Filesystem"
+    ],
+    "params": [
+     {
+      "name": "customer",
+      "type": "CustomerId"
+     },
+     {
+      "name": "cents",
+      "type": "integer"
+     }
+    ],
+    "pure": false,
+    "returns": "Result<integer, text>",
+    "unsafe": false
+   },
+   {
+    "name": "stored",
+    "needs": [
+     "Filesystem"
+    ],
+    "params": [],
+    "pure": false,
+    "returns": "integer",
+    "unsafe": false
+   }
+  ],
+  "layer": null,
+  "module": "infrastructure.file_repository"
+ }
+]

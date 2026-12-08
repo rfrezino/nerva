@@ -1,0 +1,244 @@
+use super::*;
+
+impl P {
+    pub(super) fn import_decl(&mut self) -> R<Item> {
+        self.want_kw("import")?;
+        let pos = self.pos();
+        match &self.cur().tok {
+            Tok::Ident(s) if !KEYWORDS.contains(&s.as_str()) => {
+                let path = s.clone();
+                self.bump();
+                let mut im = ImportDecl { path, pos, from: None, version: None, alias: None };
+                if self.kw("from") {
+                    self.bump();
+                    im.from = Some(self.import_word("a package `owner.name`", true)?);
+                    if !self.kw("version") {
+                        return self.import_partial();
+                    }
+                    self.bump();
+                    let Tok::Str(v) = &self.cur().tok else { return self.fail("a version requirement string") };
+                    im.version = Some(v.clone());
+                    self.bump();
+                    if !self.kw("as") {
+                        return self.import_partial();
+                    }
+                    self.bump();
+                    im.alias = Some(self.name()?.0);
+                } else if self.kw("version") || self.kw("as") {
+                    return self.import_partial();
+                }
+                Ok(Item::Import(im))
+            }
+            _ => self.fail("a module path"),
+        }
+    }
+
+    fn import_word(&mut self, want: &str, dotted: bool) -> R<String> {
+        match &self.cur().tok {
+            Tok::Ident(s) if s.contains('.') == dotted && !KEYWORDS.contains(&s.as_str()) => {
+                let s = s.clone();
+                self.bump();
+                Ok(s)
+            }
+            _ => self.fail(want),
+        }
+    }
+
+    fn import_partial<T>(&self) -> R<T> {
+        self.fail("`from <owner.name> version \"<req>\" as <alias>` (an import with `from` needs `version` and `as`)")
+    }
+
+    pub(super) fn type_ref(&mut self) -> R<TypeRef> {
+        let (name, pos) = self.ref_name()?;
+        let mut args = vec![];
+        if self.eat("<") {
+            loop {
+                args.push(self.type_ref()?);
+                if !self.eat(",") {
+                    break;
+                }
+            }
+            self.want(">")?;
+        }
+        Ok(TypeRef { name, args, pos })
+    }
+
+    pub(super) fn type_decl(&mut self) -> R<Item> {
+        self.want_kw("type")?;
+        let (name, pos) = self.name()?;
+        if self.eat("{") {
+            let mut fields = vec![];
+            while !self.eat("}") {
+                let (fname, fpos) = self.name()?;
+                self.want(":")?;
+                fields.push(Param { name: fname, pos: fpos, ty: self.type_ref()? });
+                if !self.eat(",") {
+                    self.want("}")?;
+                    break;
+                }
+            }
+            return Ok(Item::Record(RecordDecl { name, pos, fields }));
+        }
+        self.want("=")?;
+        Ok(Item::Type(TypeDecl { name, pos, inner: self.type_ref()? }))
+    }
+
+    pub(super) fn fn_header(&mut self) -> R<(String, Pos, Vec<Param>, Option<TypeRef>, Vec<Need>)> {
+        self.want_kw("fn")?;
+        let (name, pos) = self.name()?;
+        self.want("(")?;
+        let mut params = vec![];
+        while !self.sym(")") {
+            let (pname, ppos) = self.name()?;
+            self.want(":")?;
+            params.push(Param { name: pname, pos: ppos, ty: self.type_ref()? });
+            if !self.eat(",") {
+                break;
+            }
+        }
+        self.want(")")?;
+        let ret = if self.eat("->") { Some(self.type_ref()?) } else { None };
+        let mut needs = vec![];
+        if self.kw("needs") {
+            self.bump();
+            loop {
+                let (name, pos) = self.ref_name()?;
+                needs.push(Need { name, pos });
+                if !self.eat(",") {
+                    break;
+                }
+            }
+        }
+        Ok((name, pos, params, ret, needs))
+    }
+
+    pub(super) fn fn_decl_inner(&mut self) -> R<FnDecl> {
+        let (name, pos, params, ret, needs) = self.fn_header()?;
+        Ok(FnDecl { name, pos, params, ret, needs, body: self.block()?, foreign: None })
+    }
+
+    /// `unsafe extern "C" ["lib"] fn name(...) -> T needs X` — a declaration without a body.
+    pub(super) fn foreign_decl(&mut self) -> R<FnDecl> {
+        self.want_kw("unsafe")?;
+        self.want_kw("extern")?;
+        match &self.cur().tok {
+            Tok::Str(s) if s == "C" => self.bump(),
+            _ => return self.fail("\"C\" (only the C ABI is supported)"),
+        }
+        let lib = match &self.cur().tok {
+            Tok::Str(s) => {
+                let s = s.clone();
+                self.bump();
+                Some(s)
+            }
+            _ => None,
+        };
+        let (name, pos, params, ret, needs) = self.fn_header()?;
+        let body = Block { pos, end: pos, stmts: vec![], tail: None };
+        Ok(FnDecl { name, pos, params, ret, needs, body, foreign: Some(Foreign { lib }) })
+    }
+
+    pub(super) fn fn_decl(&mut self) -> R<Item> {
+        Ok(Item::Fn(self.fn_decl_inner()?))
+    }
+
+    pub(super) fn contract_decl(&mut self) -> R<Item> {
+        self.want_kw("contract")?;
+        let (name, pos) = self.name()?;
+        self.want("{")?;
+        let mut ops = vec![];
+        while !self.eat("}") {
+            let (name, pos, params, ret, _) = self.fn_header()?;
+            ops.push(OpSig { name, pos, params, ret });
+        }
+        Ok(Item::Contract(ContractDecl { name, pos, ops }))
+    }
+
+    pub(super) fn class_decl(&mut self) -> R<Item> {
+        self.want_kw("class")?;
+        let (name, pos) = self.name()?;
+        let (satisfies, contract_pos) = if self.kw("satisfies") {
+            self.bump();
+            let (c, p) = self.ref_name()?;
+            (Some(c), Some(p))
+        } else {
+            (None, None)
+        };
+        let lib = if self.kw("from") {
+            self.bump();
+            match &self.cur().tok {
+                Tok::Str(l) => {
+                    let l = l.clone();
+                    self.bump();
+                    Some(l)
+                }
+                _ => return self.fail("a library name in quotes"),
+            }
+        } else {
+            None
+        };
+        self.want("{")?;
+        let mut members = vec![];
+        while !self.eat("}") {
+            if self.kw("test") {
+                let Item::Test(t) = self.test_decl()? else { unreachable!() };
+                members.push(Member::Test(t));
+            } else if self.kw("fn") {
+                members.push(Member::Fn(self.fn_decl_inner()?));
+            } else if self.kw("unsafe") {
+                members.push(Member::Fn(self.foreign_decl()?));
+            } else {
+                return self.fail("`fn`, `unsafe`, `test` or `}`");
+            }
+        }
+        Ok(Item::Class(ClassDecl { name, pos, satisfies, contract_pos, lib, members }))
+    }
+
+    pub(super) fn app_decl(&mut self) -> R<Item> {
+        self.want_kw("application")?;
+        let (name, pos) = self.name()?;
+        self.want("{")?;
+        let (mut binds, mut start) = (vec![], None);
+        while !self.eat("}") {
+            if self.kw("bind") {
+                self.bump();
+                let (contract, contract_pos) = self.ref_name()?;
+                self.want_kw("to")?;
+                let (implementation, impl_pos) = self.ref_name()?;
+                binds.push(BindDecl { contract, contract_pos, implementation, impl_pos });
+            } else if self.kw("start") {
+                self.bump();
+                // the start function is qualified: `Class.fn`
+                let pos = self.pos();
+                let name = match &self.cur().tok {
+                    Tok::Ident(s) if s.contains('.') && !KEYWORDS.contains(&s.as_str()) => s.clone(),
+                    _ => return self.fail("a qualified function name like `Class.fn`"),
+                };
+                self.bump();
+                start = Some(Need { name, pos });
+            } else {
+                return self.fail("`bind`, `start` or `}`");
+            }
+        }
+        Ok(Item::Application(AppDecl { name, pos, binds, start }))
+    }
+
+    pub(super) fn test_for_decl(&mut self) -> R<Item> {
+        let pos = self.want_kw("test")?;
+        self.want_kw("for")?;
+        let (target, target_pos) = self.ref_name()?;
+        self.want("{")?;
+        let mut tests = vec![];
+        while !self.eat("}") {
+            let Item::Test(t) = self.test_decl()? else { unreachable!() };
+            tests.push(t);
+        }
+        Ok(Item::TestFor(TestForDecl { target, pos, target_pos, tests }))
+    }
+
+    pub(super) fn test_decl(&mut self) -> R<Item> {
+        self.want_kw("test")?;
+        let (name, pos) = self.name()?;
+        Ok(Item::Test(TestDecl { name, pos, body: self.block()? }))
+    }
+}

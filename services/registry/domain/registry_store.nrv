@@ -1,0 +1,23 @@
+// One operation per kind of API call. `token` is the bearer token (empty when absent), `kind` is "contract" or "package".
+// Ok carries the JSON text of the result; Err carries "<status>:<message>".
+contract RegistryStore {
+  fn signup(body: text) -> Result<text, text>
+  fn login(body: text) -> Result<text, text>
+  fn me(token: text) -> Result<text, text>
+  fn create_token(token: text, body: text) -> Result<text, text>
+  fn list_tokens(token: text) -> Result<text, text>
+  fn revoke_token(token: text, token_id: text) -> Result<text, text>
+  fn create_org(token: text, body: text) -> Result<text, text>
+  fn get_account(token: text, handle: text) -> Result<text, text>
+  fn put_member(token: text, handle: text, body: text) -> Result<text, text>
+  fn remove_member(token: text, handle: text, email: text) -> Result<text, text>
+  fn list_items(kind: text, handle: text) -> Result<text, text>
+  fn get_item(kind: text, handle: text, name: text) -> Result<text, text>
+  fn get_version(kind: text, handle: text, name: text, version: text) -> Result<text, text>
+  fn publish(token: text, kind: text, handle: text, name: text, body: text) -> Result<text, text>
+  fn yank(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text>
+  fn unyank(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text>
+  fn archive(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text>
+  fn search(term: text) -> Result<text, text>
+  fn recent() -> Result<text, text>
+}

@@ -1,0 +1,103 @@
+use super::*;
+
+impl Ck {
+    /// Composition checks (RFC-006): bindings are valid, complete for what `start` reaches, and acyclic.
+    pub(super) fn check_app(&mut self, a: &AppDecl, p: &Program) {
+        if layer_of(&self.module).is_some_and(|l| l != COMPOSITION) {
+            self.push(self.d("E0605", a.pos, "`application` belongs in the composition root").symbol(&a.name));
+        }
+        let mut bound: HashMap<String, String> = HashMap::new();
+        for b in &a.binds {
+            let Some(ci) = self.contracts.get(&b.contract).cloned() else {
+                self.push(self.d("E0102", b.contract_pos, format!("unknown contract `{}`", b.contract)).symbol(&b.contract));
+                continue;
+            };
+            self.visible(&b.contract, &ci.module, b.contract_pos);
+            match self.impls.get(&b.implementation).cloned() {
+                None => self.push(self.d("E0102", b.impl_pos, format!("unknown implementation `{}`", b.implementation)).symbol(&b.implementation)),
+                Some(ii) if ii.contract != b.contract => {
+                    self.visible(&b.implementation, &ii.module, b.impl_pos);
+                    let msg = format!("`{}` satisfies `{}`, not `{}`", b.implementation, ii.contract, b.contract);
+                    self.push(self.d("E0603", b.impl_pos, msg).symbol(&b.implementation));
+                }
+                Some(ii) => {
+                    self.visible(&b.implementation, &ii.module, b.impl_pos);
+                    if bound.insert(b.contract.clone(), b.implementation.clone()).is_some() {
+                        self.push(self.d("E0602", b.contract_pos, format!("`{}` is bound twice", b.contract)).symbol(&b.contract));
+                    }
+                }
+            }
+        }
+        let fns: HashMap<&str, &FnDecl> = p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Fn(f) = i { Some((f.name.as_str(), f)) } else { None }).collect();
+        let impl_fns: HashMap<&str, &ImplDecl> = p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Implementation(m) = i { Some((m.name.as_str(), m)) } else { None }).collect();
+        let at = a.start.as_ref().map_or(a.pos, |s| s.pos);
+        if let Some(s) = &a.start {
+            match fns.get(s.name.as_str()) {
+                None => self.push(self.d("E0101", s.pos, format!("unknown function `{}`", s.name)).symbol(&s.name)),
+                Some(f) if !f.params.is_empty() => self.push(self.d("E0202", s.pos, "the start function takes no arguments").symbol(&s.name)),
+                Some(_) => {}
+            }
+        }
+        // everything `start` can reach: declared needs of reached fns must be bound
+        let mut missing = std::collections::BTreeSet::new();
+        let (mut seen, mut stack): (std::collections::HashSet<String>, Vec<&FnDecl>) = (Default::default(), vec![]);
+        if let Some(f) = a.start.as_ref().and_then(|s| fns.get(s.name.as_str())) {
+            stack.push(f);
+        }
+        while let Some(f) = stack.pop() {
+            for n in &f.needs {
+                if self.contracts.contains_key(&n.name) && !bound.contains_key(&n.name) {
+                    missing.insert(n.name.clone());
+                }
+            }
+            let mut calls = vec![];
+            graph::calls_block(&f.body, &mut calls);
+            for c in calls {
+                if !seen.insert(c.clone()) {
+                    continue;
+                }
+                if let Some((head, op)) = c.split_once('.').filter(|_| !fns.contains_key(c.as_str())) {
+                    if let Some(m) = bound.get(head).and_then(|i| impl_fns.get(i.as_str())).and_then(|m| m.fns.iter().find(|f| f.name == op)) {
+                        stack.push(m);
+                    }
+                } else if let Some(g) = fns.get(c.as_str()) {
+                    stack.push(g);
+                }
+            }
+        }
+        for c in missing {
+            self.push(self.d("E0601", at, format!("no binding for contract `{c}`")).symbol(&c).fix(format!("add `bind {c} to <implementation>`")));
+        }
+        // binding cycles: contract -> contracts its bound implementation needs
+        let deps = |c: &String| -> Vec<String> {
+            let Some(m) = bound.get(c).and_then(|i| impl_fns.get(i.as_str())) else { return vec![] };
+            let mut d: Vec<String> = m.fns.iter().flat_map(|f| f.needs.iter().map(|n| n.name.clone())).filter(|n| bound.contains_key(n)).collect();
+            d.sort();
+            d.dedup();
+            d
+        };
+        let mut names: Vec<&String> = bound.keys().collect();
+        names.sort();
+        for start in names {
+            let (mut path, mut stack) = (vec![start.clone()], vec![deps(start)]);
+            while let Some(top) = stack.last_mut() {
+                match top.pop() {
+                    None => {
+                        stack.pop();
+                        path.pop();
+                    }
+                    Some(n) if &n == start => {
+                        let cyc = format!("{} -> {}", path.join(" -> "), start);
+                        self.push(self.d("E0604", a.pos, format!("binding cycle: {cyc}")).symbol(start));
+                        return;
+                    }
+                    Some(n) if !path.contains(&n) => {
+                        stack.push(deps(&n));
+                        path.push(n);
+                    }
+                    Some(_) => {}
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,3 @@
+class App {
+  fn wire() -> integer { 1 }
+}

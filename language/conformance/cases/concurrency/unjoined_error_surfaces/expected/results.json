@@ -1,0 +1,9 @@
+[
+ {
+  "category": "pure",
+  "message": "a task failed: task returned an error: Str(\"boom\")",
+  "name": "scope_reports_an_unjoined_error",
+  "scope": "unit",
+  "status": "fail"
+ }
+]

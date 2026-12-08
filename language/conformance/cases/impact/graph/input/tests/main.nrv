@@ -1,0 +1,12 @@
+import main
+
+test for Main {
+  test uses_stamp {
+    bind Clock to FixedClock(1)
+    assert Main.stamp() == 1
+  }
+
+  test uses_add {
+    assert Main.pure_add(1, 2) == 3
+  }
+}

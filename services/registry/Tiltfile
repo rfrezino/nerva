@@ -1,0 +1,17 @@
+# Run from anywhere: `tilt up -f services/registry/Tiltfile`. Needs Docker, psql, cargo and npm.
+registry = os.path.dirname(config.main_path)
+root = os.path.abspath(registry + '/../..')
+db_env = {'PGHOST': '127.0.0.1', 'PGPORT': '5433', 'PGUSER': 'postgres', 'PGPASSWORD': 'registry', 'PGDATABASE': 'registry'}
+api_env = {'PG_HOST': '127.0.0.1', 'PG_PORT': '5433', 'PG_USER': 'postgres', 'PG_PASSWORD': 'registry', 'PG_DBNAME': 'registry', 'PORT': '8080'}
+
+local_resource('db', cmd='make -C %s db-up' % registry, labels=['registry'])
+
+local_resource('migrate', cmd='%s/db/apply.sh' % registry, env=db_env, resource_deps=['db'],
+               deps=[registry + '/db/migrations'], labels=['registry'])
+
+local_resource('api', serve_cmd='cargo run -q -p nerva-cli -- run services/registry', serve_dir=root, serve_env=api_env,
+               resource_deps=['migrate'], deps=[registry + '/domain', registry + '/application', registry + '/infrastructure', registry + '/composition'],
+               links=['http://127.0.0.1:8080/api/v1/healthz'], labels=['registry'])
+
+local_resource('web', serve_cmd='npm install --no-audit --no-fund && npm run dev', serve_dir=registry + '/web',
+               resource_deps=['api'], links=['http://localhost:5173'], labels=['registry'])

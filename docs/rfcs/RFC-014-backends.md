@@ -1,0 +1,37 @@
+# RFC-014: Backends (interpreter, dev, release)
+
+## Summary
+Execution targets, in order of arrival: a tree-walking interpreter (prototype and bootstrap), a fast dev backend (Cranelift-like), and an optimizing release backend (LLVM).
+
+## Motivation
+The effects and diagnostics thesis does not depend on native code. Building native backends before the memory model (RFC-011) is accepted would let an undecided model shape the IR (ADR 0001).
+
+## Design
+- **Interpreter:** written in Rust, runs typed IR from RFC-013. It is the stage-0 executor for bootstrap: the seed compiler's interpreter runs the Nerva-written compiler. Capabilities are implemented as host-provided interfaces.
+- **Dev backend:** fast compile, modest code; dynamic dispatch allowed where it saves time.
+- **Release backend:** LLVM with whole-program optimization and devirtualization of statically bound capabilities (zero-cost abstractions via composition).
+- **Backend contract:** all backends consume the same typed IR and must pass the same compiler conformance suite for `run` and `test`; observable behavior is identical, only speed differs.
+- Native backends start after RFC-011 is accepted.
+- **Two modes, both required (RFC-000 decision 27):** `nerva run` stays an interpreter for development (instant reload, no artifact), and `nerva build` always produces a single executable for delivery. A backend never removes either mode.
+- **Prototype `nerva build`:** copies the `nerva` runtime and appends the checked program's sources plus a trailer (`NERVAPK1`); a binary that finds the trailer runs that program. It is portable and needs no Nerva install, but it is the interpreter inside, not native code. Native backends swap the payload and keep the container.
+
+## Examples
+Illustrative CLI.
+```
+nerva run app.nrv                  # interpreter in the prototype
+nerva build app --out=app          # prototype: self-contained executable (runtime + program)
+nerva build --release              # LLVM, after the memory model is accepted
+```
+
+## Alternatives considered
+- LLVM first: best performance, slowest path to testing the thesis.
+- Transpile to Rust or C: reuses toolchains, loses error mapping and diagnostics control.
+- Bytecode VM instead of a tree-walker: faster, more design before the language settles.
+
+## Agent impact
+The same program behaves the same on every backend, so an agent need not know which one runs it.
+
+## Unresolved
+- Dev backend choice (Cranelift or a purpose-built one).
+- Plugin dynamic dispatch under whole-program optimization.
+- Targets and platforms for the first native release.

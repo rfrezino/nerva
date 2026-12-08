@@ -1,0 +1,5 @@
+import nope.x
+
+class Main {
+  fn run() -> integer { 1 }
+}

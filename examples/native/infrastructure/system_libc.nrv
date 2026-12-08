@@ -1,0 +1,7 @@
+import domain.libc
+
+class SystemLibc satisfies Libc {
+  unsafe extern "C" fn strlen(s: text) -> integer needs Native
+
+  unsafe extern "C" fn labs(n: integer) -> integer needs Native
+}

@@ -1,0 +1,21 @@
+class Main {
+  // Writes a text to a temp file, loads it back, splits it into words and prints one word per line.
+  fn load_words(path: text) -> Result<List<text>, text> needs Filesystem {
+    let content = read_file(path)?
+    Ok(split_words(content))
+  }
+
+  fn print_all(words: List<text>) needs Console {
+    for w in words {
+      print(w)
+    }
+  }
+
+  fn main() -> Result<unit, text> needs Console, Filesystem {
+    let path = temp_path("nerva_words.txt")
+    write_file(path, "the quick brown fox\njumps over the lazy dog")?
+    let words = Main.load_words(path)?
+    Main.print_all(words)
+    Ok(())
+  }
+}

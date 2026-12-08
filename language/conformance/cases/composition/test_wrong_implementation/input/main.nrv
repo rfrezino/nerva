@@ -1,0 +1,11 @@
+contract A {
+  fn a() -> integer
+}
+
+contract B {
+  fn b() -> integer
+}
+
+class IB satisfies B {
+  fn b() -> integer { 1 }
+}

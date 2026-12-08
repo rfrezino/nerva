@@ -1,0 +1,258 @@
+import std.http
+import domain.registry_store
+
+// Routing and status mapping only. Data rules (validation, roles, hashing) live in the database functions;
+// every path segment still reaches SQL only as an escaped literal (see infrastructure/pg_connection.nrv).
+class Api {
+  fn handle(method: text, path: text, body: text, auth: text) -> HttpResponse needs RegistryStore {
+    if path == "/healthz" {
+      HttpResponse(200, "{\"ok\": true}")
+    } else if starts_with(path, "/api/v1/") {
+      Api.route(method, split_text(strip_prefix(path, "/api/v1/"), "/"), body, strip_prefix(auth, "Bearer "))
+    } else {
+      Api.not_found()
+    }
+  }
+
+  // Pure routing first: the path and verb give the name of one store operation (or "404" / "405"); only then is the
+  // store called, so a wrong verb never reaches it.
+  fn route(method: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+    if contains(p, "") {
+      HttpResponse(400, "{\"error\": \"empty path segment\"}")
+    } else {
+      Api.dispatch(Api.op(method, p), p, body, token)
+    }
+  }
+
+  fn dispatch(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+    if op == "404" {
+      Api.not_found()
+    } else if op == "405" {
+      HttpResponse(405, "{\"error\": \"method not allowed here\"}")
+    } else {
+      Api.run_account(op, p, body, token)
+    }
+  }
+
+  fn op(method: text, p: List<text>) -> text {
+    let n = count(p)
+    let root = column(p, 0)
+    if root == "accounts" {
+      Api.account_op(method, p, n)
+    } else if n == 1 { Api.root_op(method, root) } else { Api.pair_op(method, root, n) }
+  }
+
+  fn verb(method: text, want: text, name: text) -> text {
+    if method == want { name } else { "405" }
+  }
+
+  fn root_op(method: text, root: text) -> text {
+    if root == "signup" {
+      Api.verb(method, "POST", "signup")
+    } else if root == "login" {
+      Api.verb(method, "POST", "login")
+    } else if root == "me" { Api.verb(method, "GET", "me") } else { Api.root_op_more(method, root) }
+  }
+
+  fn root_op_more(method: text, root: text) -> text {
+    if root == "orgs" {
+      Api.verb(method, "POST", "create_org")
+    } else if root == "tokens" {
+      if method == "GET" { "list_tokens" } else { Api.verb(method, "POST", "create_token") }
+    } else if root == "healthz" {
+      Api.verb(method, "GET", "healthz")
+    } else if root == "recent" { Api.verb(method, "GET", "recent") } else { "404" }
+  }
+
+  fn pair_op(method: text, root: text, n: integer) -> text {
+    if n == 2 {
+      if root == "tokens" {
+        Api.verb(method, "DELETE", "revoke_token")
+      } else if root == "search" { Api.verb(method, "GET", "search") } else { "404" }
+    } else {
+      "404"
+    }
+  }
+
+  fn account_op(method: text, p: List<text>, n: integer) -> text {
+    if n == 2 {
+      Api.verb(method, "GET", "get_account")
+    } else if column(p, 2) == "members" {
+      Api.member_op(method, n)
+    } else {
+      Api.item_op(method, Api.kind(column(p, 2)), p, n)
+    }
+  }
+
+  fn member_op(method: text, n: integer) -> text {
+    if n == 3 {
+      Api.verb(method, "PUT", "put_member")
+    } else if n == 4 { Api.verb(method, "DELETE", "remove_member") } else { "404" }
+  }
+
+  fn item_op(method: text, kind: text, p: List<text>, n: integer) -> text {
+    if kind == "" {
+      "404"
+    } else if n == 3 {
+      Api.verb(method, "GET", "list_items")
+    } else if n == 4 { Api.verb(method, "GET", "get_item") } else { Api.version_op(method, p, n) }
+  }
+
+  fn version_op(method: text, p: List<text>, n: integer) -> text {
+    if column(p, 4) != "versions" {
+      "404"
+    } else if n == 5 {
+      Api.verb(method, "POST", "publish")
+    } else if n == 6 {
+      Api.verb(method, "GET", "get_version")
+    } else {
+      Api.version_tail(method, p, n)
+    }
+  }
+
+  fn version_tail(method: text, p: List<text>, n: integer) -> text {
+    if n == 7 { Api.version_action_op(method, column(p, 6)) } else { "404" }
+  }
+
+  fn version_action_op(method: text, action: text) -> text {
+    if action == "archive" {
+      Api.verb(method, "GET", "archive")
+    } else if action == "yank" {
+      Api.verb(method, "POST", "yank")
+    } else if action == "unyank" { Api.verb(method, "POST", "unyank") } else { "404" }
+  }
+
+  fn run_account(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+    let handle = column(p, 1)
+    let kind = Api.kind(column(p, 2))
+    if op == "get_account" {
+      Api.reply(200, RegistryStore.get_account(token, handle))
+    } else if op == "put_member" {
+      Api.reply(200, RegistryStore.put_member(token, handle, body))
+    } else if op == "remove_member" {
+      Api.reply(204, RegistryStore.remove_member(token, handle, column(p, 3)))
+    } else {
+      Api.run_item(op, kind, p, body, token)
+    }
+  }
+
+  fn run_item(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+    let handle = column(p, 1)
+    let name = column(p, 3)
+    if op == "list_items" {
+      Api.reply(200, RegistryStore.list_items(kind, handle))
+    } else if op == "get_item" {
+      Api.reply(200, RegistryStore.get_item(kind, handle, name))
+    } else {
+      Api.run_version(op, kind, p, body, token)
+    }
+  }
+
+  fn run_version(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+    if op == "get_version" {
+      Api.reply(200, RegistryStore.get_version(kind, column(p, 1), column(p, 3), column(p, 5)))
+    } else if op == "publish" {
+      Api.reply(201, RegistryStore.publish(token, kind, column(p, 1), column(p, 3), body))
+    } else {
+      Api.run_action(op, kind, p, body, token)
+    }
+  }
+
+  fn run_action(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+    if op == "archive" {
+      Api.archive_reply(RegistryStore.archive(token, kind, column(p, 1), column(p, 3), column(p, 5)), column(p, 3), column(p, 5))
+    } else if op == "yank" {
+      Api.reply(200, RegistryStore.yank(token, kind, column(p, 1), column(p, 3), column(p, 5)))
+    } else if op == "unyank" {
+      Api.reply(200, RegistryStore.unyank(token, kind, column(p, 1), column(p, 3), column(p, 5)))
+    } else {
+      Api.run_root(op, p, body, token)
+    }
+  }
+
+  fn run_root(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+    if op == "signup" {
+      Api.reply(201, RegistryStore.signup(body))
+    } else if op == "login" {
+      Api.reply(200, RegistryStore.login(body))
+    } else if op == "me" {
+      Api.reply(200, RegistryStore.me(token))
+    } else {
+      Api.run_misc(op, p, body, token)
+    }
+  }
+
+  fn run_misc(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+    if op == "create_org" {
+      Api.reply(201, RegistryStore.create_org(token, body))
+    } else if op == "list_tokens" {
+      Api.reply(200, RegistryStore.list_tokens(token))
+    } else if op == "create_token" {
+      Api.reply(201, RegistryStore.create_token(token, body))
+    } else {
+      Api.run_last(op, p, token)
+    }
+  }
+
+  fn run_last(op: text, p: List<text>, token: text) -> HttpResponse needs RegistryStore {
+    if op == "revoke_token" {
+      Api.reply(204, RegistryStore.revoke_token(token, column(p, 1)))
+    } else if op == "search" {
+      Api.reply(200, RegistryStore.search(column(p, 1)))
+    } else if op == "recent" {
+      Api.reply(200, RegistryStore.recent())
+    } else if op == "healthz" { HttpResponse(200, "{\"ok\": true}") } else { Api.not_found() }
+  }
+
+  // The archive as bytes; the name and version are echoed into a header, so refuse a quote or newline in them.
+  fn archive_reply(result: Result<text, text>, name: text, version: text) -> HttpResponse {
+    if count(split_text(name + version, "\"")) > 1 || count(split_text(name + version, "\n")) > 1 {
+      Api.not_found()
+    } else {
+      Api.archive_bytes(result, "attachment; filename=\"" + name + "-" + version + ".nrvpkg\"")
+    }
+  }
+
+  fn archive_bytes(result: Result<text, text>, disposition: text) -> HttpResponse {
+    match result {
+      Ok(hex) => HttpReply.bytes(200, "application/gzip", disposition, hex),
+      Err(e) => Api.failure(e),
+    }
+  }
+
+  fn kind(plural: text) -> text {
+    if plural == "contracts" { "contract" } else if plural == "packages" { "package" } else { "" }
+  }
+
+  fn not_found() -> HttpResponse { HttpResponse(404, "{\"error\": \"not found\"}") }
+
+  fn reply(status: integer, result: Result<text, text>) -> HttpResponse {
+    match result {
+      Ok(value) => if status == 204 { HttpResponse(204, "") } else { HttpResponse(status, value) },
+      Err(e) => Api.failure(e),
+    }
+  }
+
+  // "<status>:<message>" from the store becomes that status with {"error": message}; anything else is a 500.
+  fn failure(reason: text) -> HttpResponse {
+    let parts = split_text(reason, ":")
+    let code = column(parts, 0)
+    match to_integer(code) {
+      Some(status) => if Api.known(status) {
+        HttpResponse(status, "{\"error\": \"" + Api.escape(strip_prefix(reason, code + ":")) + "\"}")
+      } else {
+        HttpResponse(500, "{\"error\": \"internal error\"}")
+      },
+      None => HttpResponse(500, "{\"error\": \"internal error\"}"),
+    }
+  }
+
+  fn known(status: integer) -> bool {
+    contains(split_words("400 401 403 404 409 422"), to_text(status))
+  }
+
+  // JSON string escaping for backslash, quote and newline (the messages can echo a few user-supplied characters).
+  fn escape(message: text) -> text {
+    join_text(split_text(join_text(split_text(join_text(split_text(message, "\\"), "\\\\"), "\""), "\\\""), "\n"), "\\n")
+  }
+}

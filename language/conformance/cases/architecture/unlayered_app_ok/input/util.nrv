@@ -1,0 +1,3 @@
+class Util {
+  fn helper() -> integer { 1 }
+}

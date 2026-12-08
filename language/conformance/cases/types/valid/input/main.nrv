@@ -1,0 +1,15 @@
+type CustomerId = integer
+
+class Main {
+  fn load(n: integer) -> Result<integer, text> { if n > 0 { Ok(n) } else { Err("bad") } }
+
+  fn twice(n: integer) -> Result<integer, text> {
+    let a = Main.load(n)?
+    match Main.load(a) {
+      Ok(x) => Ok(x + a),
+      Err(e) => Err(e),
+    }
+  }
+
+  fn id(c: CustomerId) -> integer { raw(c) }
+}

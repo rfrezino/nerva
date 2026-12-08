@@ -1,0 +1,6 @@
+target
+.git
+.claude
+**/node_modules
+**/dist
+**/.smoke-api.log

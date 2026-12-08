@@ -1,0 +1,7 @@
+import main
+
+test for IB {
+  test t {
+    bind A to IB
+  }
+}

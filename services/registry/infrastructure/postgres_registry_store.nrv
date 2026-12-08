@@ -1,0 +1,81 @@
+import domain.registry_store
+import domain.postgres_client
+import infrastructure.pg_connection
+
+class PostgresRegistryStore satisfies RegistryStore {
+  fn signup(body: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("signup", PgConnection.json_arg(body))
+  }
+
+  fn login(body: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("login", PgConnection.json_arg(body))
+  }
+
+  fn me(token: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("me", PgConnection.text_arg(token))
+  }
+
+  fn create_token(token: text, body: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("create_token", PgConnection.text_arg(token) + ", " + PgConnection.json_arg(body))
+  }
+
+  fn list_tokens(token: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("list_tokens", PgConnection.text_arg(token))
+  }
+
+  fn revoke_token(token: text, token_id: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("revoke_token", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(token_id))
+  }
+
+  fn create_org(token: text, body: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("create_org", PgConnection.text_arg(token) + ", " + PgConnection.json_arg(body))
+  }
+
+  fn get_account(token: text, handle: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("get_account", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(handle))
+  }
+
+  fn put_member(token: text, handle: text, body: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("put_member", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.json_arg(body))
+  }
+
+  fn remove_member(token: text, handle: text, email: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("remove_member", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(email))
+  }
+
+  fn list_items(kind: text, handle: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("list_items", PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle))
+  }
+
+  fn get_item(kind: text, handle: text, name: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("get_item", PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name))
+  }
+
+  fn get_version(kind: text, handle: text, name: text, version: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("get_version", PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.text_arg(version))
+  }
+
+  fn yank(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("yank", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.text_arg(version) + ", true")
+  }
+
+  fn unyank(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("yank", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.text_arg(version) + ", false")
+  }
+
+  fn archive(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("archive", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.text_arg(version))
+  }
+
+  fn publish(token: text, kind: text, handle: text, name: text, body: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("publish", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.json_arg(body))
+  }
+
+  fn search(term: text) -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("search", PgConnection.text_arg(term))
+  }
+
+  fn recent() -> Result<text, text> needs PostgresClient, Env, Native {
+    PgConnection.call("recent", "")
+  }
+}

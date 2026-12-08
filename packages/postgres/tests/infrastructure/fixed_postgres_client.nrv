@@ -1,0 +1,11 @@
+import domain.postgres_client
+import infrastructure.fixed_postgres_client
+
+test for FixedPostgresClient {
+  test connects_and_runs_a_statement {
+    bind PostgresClient to FixedPostgresClient
+    let conn = PostgresClient.PQconnectdb("host=localhost")
+    assert PostgresClient.PQstatus(conn) == 0
+    assert PostgresClient.PQresultStatus(PostgresClient.PQexec(conn, "select 1")) == 2
+  }
+}

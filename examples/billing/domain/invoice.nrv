@@ -1,0 +1,6 @@
+type CustomerId = integer
+
+contract InvoiceRepository {
+  fn save(customer: CustomerId, cents: integer) -> Result<integer, text>
+  fn stored() -> integer
+}

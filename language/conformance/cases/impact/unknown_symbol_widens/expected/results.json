@@ -1,0 +1,14 @@
+[
+ {
+  "category": "unpure",
+  "name": "uses_stamp",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "name": "uses_add",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

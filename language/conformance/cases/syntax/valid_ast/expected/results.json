@@ -1,0 +1,106 @@
+{
+ "ast_version": 2,
+ "files": [
+  {
+   "items": [
+    {
+     "contract_pos": null,
+     "kind": "class",
+     "members": [
+      {
+       "body": {
+        "end": {
+         "col": 53,
+         "line": 2
+        },
+        "pos": {
+         "col": 45,
+         "line": 2
+        },
+        "stmts": [],
+        "tail": {
+         "kind": "binary",
+         "left": {
+          "kind": "var",
+          "name": "a",
+          "pos": {
+           "col": 47,
+           "line": 2
+          }
+         },
+         "op": "add",
+         "pos": {
+          "col": 47,
+          "line": 2
+         },
+         "right": {
+          "kind": "var",
+          "name": "b",
+          "pos": {
+           "col": 51,
+           "line": 2
+          }
+         }
+        }
+       },
+       "kind": "fn",
+       "name": "add",
+       "needs": [],
+       "params": [
+        {
+         "name": "a",
+         "pos": {
+          "col": 10,
+          "line": 2
+         },
+         "ty": {
+          "args": [],
+          "name": "integer",
+          "pos": {
+           "col": 13,
+           "line": 2
+          }
+         }
+        },
+        {
+         "name": "b",
+         "pos": {
+          "col": 22,
+          "line": 2
+         },
+         "ty": {
+          "args": [],
+          "name": "integer",
+          "pos": {
+           "col": 25,
+           "line": 2
+          }
+         }
+        }
+       ],
+       "pos": {
+        "col": 6,
+        "line": 2
+       },
+       "ret": {
+        "args": [],
+        "name": "integer",
+        "pos": {
+         "col": 37,
+         "line": 2
+        }
+       }
+      }
+     ],
+     "name": "Main",
+     "pos": {
+      "col": 7,
+      "line": 1
+     },
+     "satisfies": null
+    }
+   ],
+   "name": "main.nrv"
+  }
+ ]
+}

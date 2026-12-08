@@ -1,0 +1,7 @@
+[package]
+name = "postgres"
+version = "0.1.0"
+kind = "package"
+description = "PostgreSQL over libpq (FFI), with an in-memory fake for tests."
+license = "MIT"
+keywords = ["postgres", "database", "ffi"]

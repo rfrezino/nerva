@@ -1,0 +1,5 @@
+import domain.store
+
+class Mem satisfies Store {
+  fn count() -> integer { 1 }
+}

@@ -1,0 +1,9 @@
+class Main {
+  fn g() -> Result<integer, text> { Ok(1) }
+
+  fn f(xs: List<integer>) {
+    for x in xs {
+      Main.g()
+    }
+  }
+}

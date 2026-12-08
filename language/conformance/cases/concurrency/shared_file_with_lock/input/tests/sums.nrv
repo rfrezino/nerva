@@ -1,0 +1,10 @@
+import sums
+
+test for Sums {
+  test a_spawned_task_returns_its_value {
+    scope {
+      let task = spawn Sums.square(7)
+      assert join(task) == 49
+    }
+  }
+}

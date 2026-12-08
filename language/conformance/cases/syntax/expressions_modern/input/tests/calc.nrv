@@ -1,0 +1,33 @@
+import calc
+
+test for Calc {
+  test else_if_chain {
+    assert Calc.sign(-3) == "negative"
+    assert Calc.sign(0) == "zero"
+    assert Calc.sign(9) == "positive"
+  }
+
+  test logical_operators {
+    assert Calc.in_range(5)
+    assert Calc.outside(11)
+    assert Calc.either(false, true)
+    assert !Calc.either(false, false)
+  }
+
+  test the_right_side_is_skipped_when_the_left_decides {
+    assert (false && Calc.forever()) == false
+    assert (true || Calc.forever()) == true
+  }
+
+  test field_of_a_call {
+    assert Calc.origin().y == 7
+  }
+
+  test nested_patterns {
+    assert Calc.describe(Calc.lookup(true)) == "found 5"
+    assert Calc.describe(Calc.lookup(false)) == "empty"
+    assert Calc.describe(Err("bad")) == "bad"
+    assert Calc.flag(Ok(true)) == "yes"
+    assert Calc.flag(Ok(false)) == "no"
+  }
+}

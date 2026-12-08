@@ -1,0 +1,11 @@
+contract Store {
+  fn count() -> integer
+}
+
+class MemStore satisfies Store {
+  fn count() -> integer { 3 }
+}
+
+class Main {
+  fn total() -> integer needs Store { Store.count() }
+}

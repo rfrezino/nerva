@@ -1,0 +1,96 @@
+# Runs the whole registry: Postgres, the Nerva API and the web app.
+#   docker compose -f services/registry/compose.yaml watch      # run it and rebuild on change (Compose Watch)
+#   docker compose -f services/registry/compose.yaml up --build # run it without watching
+# Web: http://localhost:5173   API: http://localhost:8080/api/v1/healthz
+# Ports are published on the host's loopback only (REGISTRY_API_PORT, REGISTRY_WEB_PORT change them).
+# Change the database password (REGISTRY_DB_PASSWORD) before exposing anything.
+name: nerva-registry
+
+x-db: &db
+  PGHOST: db
+  PGUSER: postgres
+  PGPASSWORD: ${REGISTRY_DB_PASSWORD:-registry}
+  PGDATABASE: registry
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${REGISTRY_DB_PASSWORD:-registry}
+      POSTGRES_DB: registry
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d registry"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    image: postgres:16
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *db
+    volumes:
+      - ./db:/db:ro
+    command: ["sh", "/db/apply.sh"]
+    restart: "no"
+
+  api:
+    build:
+      context: ../..
+      dockerfile: services/registry/Dockerfile.api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PG_HOST: db
+      PG_PORT: "5432"
+      PG_USER: postgres
+      PG_PASSWORD: ${REGISTRY_DB_PASSWORD:-registry}
+      PG_DBNAME: registry
+      PORT: "8080"
+      HTTP_BIND: 0.0.0.0
+    # Compose Watch (`docker compose watch`): Nerva sources are interpreted, so a changed .nrv file is copied into the
+    # running container and the API restarts, with no image build. Only the Rust compiler needs a rebuild.
+    develop:
+      watch:
+        - { action: sync+restart, path: ./domain, target: /app/services/registry/domain }
+        - { action: sync+restart, path: ./application, target: /app/services/registry/application }
+        - { action: sync+restart, path: ./infrastructure, target: /app/services/registry/infrastructure }
+        - { action: sync+restart, path: ./composition, target: /app/services/registry/composition }
+        - { action: sync+restart, path: ./nerva.toml, target: /app/services/registry/nerva.toml }
+        - { action: sync+restart, path: ../../packages/postgres, target: /app/packages/postgres }
+        - { action: rebuild, path: ../../language }
+        - { action: rebuild, path: ../../Cargo.toml }
+        - { action: rebuild, path: ../../Cargo.lock }
+    ports:
+      - "127.0.0.1:${REGISTRY_API_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/v1/healthz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build:
+      context: ./web
+    depends_on:
+      api:
+        condition: service_healthy
+    # The app is built into the image, so a change to its sources rebuilds the image (about 20 seconds).
+    develop:
+      watch:
+        - { action: rebuild, path: ./web/src }
+        - { action: rebuild, path: ./web/index.html }
+        - { action: rebuild, path: ./web/package.json }
+        - { action: rebuild, path: ./web/package-lock.json }
+        - { action: rebuild, path: ./web/tsconfig.json }
+        - { action: rebuild, path: ./web/vite.config.ts }
+        - { action: rebuild, path: ./web/nginx.conf }
+    ports:
+      - "127.0.0.1:${REGISTRY_WEB_PORT:-5173}:80"
+
+volumes:
+  pgdata:

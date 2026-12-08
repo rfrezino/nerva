@@ -1,0 +1,2 @@
+command = "test"
+args = ["--affected", "--changed=Clock"]

@@ -1,0 +1,37 @@
+{
+ "edges": [
+  {
+   "from": "fn:Main.stamp",
+   "kind": "needs",
+   "to": "cap:Clock"
+  },
+  {
+   "from": "test:uses_add",
+   "kind": "calls",
+   "to": "fn:Main.pure_add"
+  },
+  {
+   "from": "test:uses_stamp",
+   "kind": "binds",
+   "to": "cap:Clock"
+  },
+  {
+   "from": "test:uses_stamp",
+   "kind": "calls",
+   "to": "fn:Main.stamp"
+  },
+  {
+   "from": "test:uses_stamp",
+   "kind": "uses",
+   "to": "impl:FixedClock"
+  }
+ ],
+ "nodes": [
+  "cap:Clock",
+  "fn:Main.pure_add",
+  "fn:Main.stamp",
+  "impl:FixedClock",
+  "test:uses_add",
+  "test:uses_stamp"
+ ]
+}

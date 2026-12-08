@@ -1,0 +1,9 @@
+[package]
+name = "nerva-check"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+nerva-diagnostics = { path = "../nerva-diagnostics" }
+nerva-parser = { path = "../nerva-parser" }
+serde = { version = "1", features = ["derive"] }

@@ -1,0 +1,7 @@
+[package]
+name = "mysql"
+version = "0.1.0"
+kind = "package"
+description = "MySQL over libmysqlclient (FFI), with an in-memory fake for tests."
+license = "MIT"
+keywords = ["mysql", "database", "ffi"]

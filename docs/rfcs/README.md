@@ -1,0 +1,30 @@
+# Nerva RFC index
+
+| RFC | Title | Status | Owner |
+|-----|-------|--------|-------|
+| [RFC-000](RFC-000-decisions.md) | Decisions record | Draft | |
+| [RFC-001](RFC-001-effects-and-capabilities.md) | Effects and capabilities | Draft | |
+| [RFC-002](RFC-002-two-registry-contracts.md) | Two-registry contract model | Draft | |
+| [RFC-003](RFC-003-interop-ffi.md) | Interop and FFI | Draft | Prototype: C calls by name |
+| [RFC-004](RFC-004-type-system.md) | Type system and domain types | Draft | |
+| [RFC-005](RFC-005-architecture-profiles.md) | Architecture profiles | Draft | |
+| [RFC-006](RFC-006-dependency-injection-and-composition.md) | Dependency injection and composition | Draft | |
+| [RFC-007](RFC-007-native-testing.md) | Native testing | Draft | |
+| [RFC-008](RFC-008-test-impact-and-caching.md) | Test impact analysis and caching | Draft | |
+| [RFC-009](RFC-009-diagnostics.md) | Diagnostics format | Draft | |
+| [RFC-010](RFC-010-error-model.md) | Error model (Result) | Draft | |
+| [RFC-011](RFC-011-memory-model.md) | Memory model and ownership | Outline | |
+| RFC-012 | Concurrency and structured tasks | Draft (prototype subset built) | |
+| [RFC-013](RFC-013-compilation-model.md) | Compilation model and speed | Draft | |
+| [RFC-014](RFC-014-backends.md) | Backends (interpreter, dev, release) | Draft | |
+| [RFC-015](RFC-015-packaging-and-distribution.md) | Packaging and distribution (source, checksum, binaries) | Draft | |
+| RFC-016 | Package signing and supply-chain (title provisional) | Reserved | |
+| RFC-017 | Embedded documentation (title provisional) | Reserved | |
+| RFC-018 | Registry governance (title provisional) | Reserved | |
+| [RFC-019](RFC-019-toolchain-resolution.md) | Toolchain resolution (the `nerva` launcher; CLI surface still reserved) | Draft | |
+| RFC-020 | Agent workflow and conformance pipeline (title provisional) | Reserved | |
+| [RFC-021](RFC-021-prototype-syntax.md) | Prototype syntax (provisional) | Draft | |
+| [RFC-022](RFC-022-philosophy-and-rejected-features.md) | Philosophy, principles and rejected features | Draft | |
+| [RFC-023](RFC-023-structural-limits-and-recommendations.md) | Structural limits, diagnostics levels and recommendations | Draft | |
+
+New RFCs follow [TEMPLATE.md](TEMPLATE.md) (adds Security and performance, Acceptance criteria). RFC-001 to RFC-004, RFC-009 to RFC-011, RFC-013, RFC-014 and RFC-021 predate it and lack those two sections. See [COVERAGE.md](COVERAGE.md) for how the original proposal maps to these RFCs.

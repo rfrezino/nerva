@@ -1,0 +1,149 @@
+import application.api
+import domain.registry_store
+import infrastructure.fixed_registry_store
+
+test for Api {
+  test healthz_answers_on_both_paths {
+    bind RegistryStore to FixedRegistryStore
+    let r1 = Api.handle("GET", "/healthz", "", "")
+    assert r1.status == 200
+    let r2 = Api.handle("GET", "/api/v1/healthz", "", "")
+    assert r2.status == 200
+  }
+
+  test signup_is_201 {
+    bind RegistryStore to FixedRegistryStore
+    let r = Api.handle("POST", "/api/v1/signup", "{}", "")
+    assert r.status == 201
+    assert r.body == "{\"token\": \"t\", \"id\": 1}"
+  }
+
+  test unknown_paths_are_404 {
+    bind RegistryStore to FixedRegistryStore
+    let r3 = Api.handle("GET", "/other", "", "")
+    assert r3.status == 404
+    let r4 = Api.handle("GET", "/api/v1/nope", "", "")
+    assert r4.status == 404
+    let r5 = Api.handle("GET", "/api/v1/accounts/alice/widgets", "", "")
+    assert r5.status == 404
+    let r6 = Api.handle("GET", "/api/v1/accounts/alice/contracts/x/files", "", "")
+    assert r6.status == 404
+  }
+
+  test a_missing_token_becomes_401_from_the_store {
+    bind RegistryStore to FixedRegistryStore
+    let r7 = Api.handle("GET", "/api/v1/me", "", "")
+    assert r7.status == 401
+  }
+
+  test the_bearer_prefix_is_stripped {
+    bind RegistryStore to FixedRegistryStore
+    let r8 = Api.handle("GET", "/api/v1/me", "", "Bearer good")
+    assert r8.status == 200
+    let r9 = Api.handle("GET", "/api/v1/me", "", "good")
+    assert r9.status == 200
+    let r10 = Api.handle("GET", "/api/v1/me", "", "Bearer other")
+    assert r10.status == 401
+  }
+
+  test store_errors_keep_their_status_and_message {
+    bind RegistryStore to FixedRegistryStore
+    let forbidden = Api.handle("PUT", "/api/v1/accounts/acme/members", "{}", "Bearer reader")
+    assert forbidden.status == 403
+    assert forbidden.body == "{\"error\": \"you may not do this in acme\"}"
+    let r11 = Api.handle("PUT", "/api/v1/accounts/acme/members", "{}", "Bearer owner")
+    assert r11.status == 200
+    let r12 = Api.handle("POST", "/api/v1/accounts/a/contracts/dup/versions", "{}", "Bearer good")
+    assert r12.status == 409
+    let r13 = Api.handle("POST", "/api/v1/accounts/a/packages/ok/versions", "{}", "Bearer good")
+    assert r13.status == 201
+    let r14 = Api.handle("GET", "/api/v1/accounts/missing", "", "")
+    assert r14.status == 404
+  }
+
+  test error_messages_are_json_escaped {
+    bind RegistryStore to FixedRegistryStore
+    let r = Api.handle("POST", "/api/v1/accounts/a/contracts/bad/versions", "{}", "Bearer good")
+    assert r.status == 422
+    assert r.body == "{\"error\": \"file path not allowed: \\\"x\\\"\"}"
+  }
+
+  test a_wrong_verb_is_405_and_never_reaches_the_store {
+    bind RegistryStore to FixedRegistryStore
+    let r15 = Api.handle("GET", "/api/v1/signup", "", "")
+    assert r15.status == 405
+    let r16 = Api.handle("POST", "/api/v1/me", "", "Bearer good")
+    assert r16.status == 405
+    let r17 = Api.handle("GET", "/api/v1/accounts/acme/members/b@x.io", "", "Bearer owner")
+    assert r17.status == 405
+    let r18 = Api.handle("PUT", "/api/v1/accounts/a/contracts/x/versions/1", "", "")
+    assert r18.status == 405
+  }
+
+  test empty_segments_are_400 {
+    bind RegistryStore to FixedRegistryStore
+    let r19 = Api.handle("GET", "/api/v1/accounts//contracts", "", "")
+    assert r19.status == 400
+  }
+
+  test search_errors_come_from_the_store {
+    bind RegistryStore to FixedRegistryStore
+    let r20 = Api.handle("GET", "/api/v1/search/bad", "", "")
+    assert r20.status == 400
+    let r21 = Api.handle("GET", "/api/v1/search/ledger", "", "")
+    assert r21.status == 200
+  }
+
+  test recent_lists_the_newest_versions {
+    bind RegistryStore to FixedRegistryStore
+    let r = Api.handle("GET", "/api/v1/recent", "", "")
+    assert r.status == 200
+    let wrong = Api.handle("POST", "/api/v1/recent", "", "")
+    assert wrong.status == 405
+  }
+
+  test delete_routes_answer_204_without_a_body {
+    bind RegistryStore to FixedRegistryStore
+    let r = Api.handle("DELETE", "/api/v1/tokens/7", "", "Bearer good")
+    assert r.status == 204
+    assert r.body == ""
+    let r22 = Api.handle("DELETE", "/api/v1/accounts/acme/members/b@x.io", "", "Bearer owner")
+    assert r22.status == 204
+  }
+
+  test contract_and_package_routes_pick_the_kind {
+    bind RegistryStore to FixedRegistryStore
+    let r23 = Api.handle("GET", "/api/v1/accounts/a/contracts", "", "")
+    assert r23.body == "[\"contract\"]"
+    let r24 = Api.handle("GET", "/api/v1/accounts/a/packages", "", "")
+    assert r24.body == "[\"package\"]"
+    let r25 = Api.handle("GET", "/api/v1/accounts/a/packages/p/versions/1.2", "", "")
+    assert r25.body == "{\"version\": \"1.2\"}"
+    let r26 = Api.handle("GET", "/api/v1/accounts/a/contracts/missing", "", "")
+    assert r26.status == 404
+  }
+
+  test version_actions_route_to_the_store {
+    bind RegistryStore to FixedRegistryStore
+    let d = Api.handle("GET", "/api/v1/accounts/a/packages/p/versions/1/archive", "", "tok")
+    assert d.status == 200
+    assert d.body == "@bytes\napplication/gzip\nattachment; filename=\"p-1.nrvpkg\"\n1f8b0800"
+    let anon = Api.handle("GET", "/api/v1/accounts/a/packages/p/versions/1/archive", "", "")
+    assert anon.status == 200
+    let none = Api.handle("GET", "/api/v1/accounts/a/packages/p/versions/0/archive", "", "")
+    assert none.status == 404
+    let post = Api.handle("POST", "/api/v1/accounts/a/packages/p/versions/1/archive", "", "tok")
+    assert post.status == 405
+    let gone = Api.handle("GET", "/api/v1/accounts/a/packages/p/versions/1/download", "", "")
+    assert gone.status == 404
+    let y = Api.handle("POST", "/api/v1/accounts/a/packages/p/versions/1/yank", "", "tok")
+    assert y.status == 200
+    assert y.body == "{\"yanked\": true}"
+    let u = Api.handle("POST", "/api/v1/accounts/a/packages/p/versions/1/unyank", "", "tok")
+    assert u.body == "{\"yanked\": false}"
+    let wrong = Api.handle("GET", "/api/v1/accounts/a/packages/p/versions/1/yank", "", "tok")
+    assert wrong.status == 405
+    let other = Api.handle("GET", "/api/v1/accounts/a/packages/p/versions/1/zip", "", "")
+    assert other.status == 404
+  }
+}

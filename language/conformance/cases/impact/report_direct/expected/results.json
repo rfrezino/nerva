@@ -1,0 +1,14 @@
+{
+ "confidence": "complete",
+ "full": 2,
+ "recommended": 1,
+ "scope": {
+  "contract": 0,
+  "direct": 1,
+  "integration": 0,
+  "transitive": 0
+ },
+ "tests": [
+  "uses_add"
+ ]
+}

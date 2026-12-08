@@ -1,0 +1,107 @@
+use super::*;
+
+impl Ck {
+    pub(super) fn check_fn(&mut self, d: &FnDecl) {
+        if let Some(sig) = self.fns.get(&d.name).cloned() {
+            self.check_fn_sig(d, sig);
+        }
+    }
+
+    pub(super) fn check_fn_sig(&mut self, d: &FnDecl, sig: Sig) {
+        if d.foreign.is_some() {
+            return; // no body to check; `structure` validates the declaration
+        }
+        self.ctx = Ctx::Fn { name: d.name.clone(), needs: sig.needs.clone(), ret: sig.ret.clone() };
+        let mut scope = HashMap::new();
+        for (p, t) in d.params.iter().zip(&sig.params) {
+            scope.insert(p.name.clone(), t.clone());
+        }
+        self.scopes = vec![scope];
+        let got = self.block(&d.body);
+        let pos = d.body.tail.as_ref().map_or(d.pos, |t| t.pos);
+        self.want(&got, &sig.ret, pos);
+    }
+
+    pub(super) fn block(&mut self, b: &Block) -> Ty {
+        self.scopes.push(HashMap::new());
+        for s in &b.stmts {
+            self.stmt(s);
+        }
+        let t = b.tail.as_ref().map_or(Ty::Unit, |e| self.expr(e));
+        self.scopes.pop();
+        t
+    }
+
+    pub(super) fn stmt(&mut self, s: &Stmt) {
+        match s {
+            Stmt::Let { name, value, .. } => {
+                let t = self.expr(value);
+                self.bind(name, t);
+            }
+            Stmt::Expr { expr } => {
+                if matches!(self.expr(expr), Ty::Res(..)) {
+                    self.push(self.d("E0204", expr.pos, "a Result must be handled, not ignored").fix("match on it, or propagate with `?`"));
+                }
+            }
+            Stmt::For { var, iter, body, .. } => {
+                let elem = match self.expr(iter) {
+                    Ty::List(e) => *e,
+                    Ty::Any => Ty::Any,
+                    other => {
+                        self.push(self.d("E0201", iter.pos, format!("expected a List, found {other}")));
+                        Ty::Any
+                    }
+                };
+                self.scopes.push(HashMap::new());
+                self.bind(var, elem);
+                if matches!(self.block(body), Ty::Res(..)) {
+                    let pos = body.tail.as_ref().map_or(body.pos, |t| t.pos);
+                    self.push(self.d("E0204", pos, "a Result must be handled, not ignored").fix("match on it, or propagate with `?`"));
+                }
+                self.scopes.pop();
+            }
+            Stmt::Assert { expr, .. } => {
+                let t = self.expr(expr);
+                self.want(&t, &Ty::Bool, expr.pos);
+            }
+            Stmt::Bind { pos, cap, cap_pos, provider: prov, args } => {
+                let ats: Vec<Ty> = args.iter().map(|a| self.expr(a)).collect();
+                if !matches!(self.ctx, Ctx::Test { .. }) {
+                    self.push(self.d("E0404", *pos, "`bind` is only allowed inside a test"));
+                    return;
+                }
+                if !self.known_need(cap) {
+                    self.push(self.d("E0303", *cap_pos, format!("unknown capability or contract `{cap}`")).symbol(cap));
+                    return;
+                }
+                if let Some(ii) = self.impls.get(prov).cloned() {
+                    self.visible(prov, &ii.module, *pos);
+                    if &ii.contract != cap {
+                        self.push(self.d("E0402", *pos, format!("`{prov}` satisfies `{}`, not `{cap}`", ii.contract)).symbol(prov));
+                    } else if !args.is_empty() {
+                        self.push(self.d("E0202", *pos, format!("`{prov}` takes no arguments")));
+                    }
+                    if let Ctx::Test { bound } = &mut self.ctx {
+                        bound.push(cap.clone());
+                    }
+                    return;
+                }
+                match provider(prov) {
+                    Some((c, params)) if c == cap => {
+                        if params.len() != args.len() {
+                            self.push(self.d("E0202", *pos, format!("`{prov}` takes {} argument(s)", params.len())));
+                        } else {
+                            for ((a, t), p) in args.iter().zip(&ats).zip(&params) {
+                                self.want(t, p, a.pos);
+                            }
+                        }
+                    }
+                    _ => self.push(self.d("E0402", *pos, format!("`{prov}` is not a provider of {cap}")).symbol(prov)),
+                }
+                if let Ctx::Test { bound } = &mut self.ctx {
+                    bound.push(cap.clone());
+                }
+            }
+        }
+    }
+}

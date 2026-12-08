@@ -1,0 +1,273 @@
+use serde::Serialize;
+
+pub const AST_VERSION: u32 = 2;
+
+#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+pub struct Pos {
+    pub line: u32,
+    pub col: u32,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct Program {
+    pub files: Vec<SourceFile>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct SourceFile {
+    pub name: String,
+    pub items: Vec<Item>,
+    /// Prelude or package file: checked and run with the program, but not the user's to format, graph or lint.
+    #[serde(skip)]
+    pub external: bool,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Item {
+    Type(TypeDecl),
+    Fn(FnDecl),
+    Test(TestDecl),
+    Import(ImportDecl),
+    Record(RecordDecl),
+    Contract(ContractDecl),
+    /// Only produced by `lower`; the parser never yields it. `class X satisfies C` lowers to this.
+    Implementation(ImplDecl),
+    Class(ClassDecl),
+    /// `test for Target { test name { ... } }`: the tests of one class or application. `lower` flattens it.
+    TestFor(TestForDecl),
+    Application(AppDecl),
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct TestForDecl {
+    pub target: String,
+    pub pos: Pos,
+    pub target_pos: Pos,
+    pub tests: Vec<TestDecl>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Member {
+    Fn(FnDecl),
+    Test(TestDecl),
+}
+
+/// The home of every function: `class Name { ... }` or `class Name satisfies Contract { ... }`.
+/// shortcut: no fields yet (a class is stateless); add them with the memory model (RFC-011).
+#[derive(Serialize, Clone, Debug)]
+pub struct ClassDecl {
+    pub name: String,
+    pub pos: Pos,
+    pub satisfies: Option<String>,
+    pub contract_pos: Option<Pos>,
+    /// `from "a|b"`: libraries (tried in order) for the class's foreign fns that name none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lib: Option<String>,
+    pub members: Vec<Member>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct RecordDecl {
+    pub name: String,
+    pub pos: Pos,
+    pub fields: Vec<Param>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct OpSig {
+    pub name: String,
+    pub pos: Pos,
+    pub params: Vec<Param>,
+    pub ret: Option<TypeRef>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct ContractDecl {
+    pub name: String,
+    pub pos: Pos,
+    pub ops: Vec<OpSig>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct ImplDecl {
+    pub name: String,
+    pub pos: Pos,
+    pub contract: String,
+    pub contract_pos: Pos,
+    pub fns: Vec<FnDecl>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct BindDecl {
+    pub contract: String,
+    pub contract_pos: Pos,
+    pub implementation: String,
+    pub impl_pos: Pos,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct AppDecl {
+    pub name: String,
+    pub pos: Pos,
+    pub binds: Vec<BindDecl>,
+    pub start: Option<Need>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct ImportDecl {
+    pub path: String,
+    pub pos: Pos,
+    pub from: Option<String>,
+    pub version: Option<String>,
+    pub alias: Option<String>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct TypeRef {
+    pub name: String,
+    pub args: Vec<TypeRef>,
+    pub pos: Pos,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct TypeDecl {
+    pub name: String,
+    pub pos: Pos,
+    pub inner: TypeRef,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct Param {
+    pub name: String,
+    pub pos: Pos,
+    pub ty: TypeRef,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct Need {
+    pub name: String,
+    pub pos: Pos,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct FnDecl {
+    pub name: String,
+    pub pos: Pos,
+    pub params: Vec<Param>,
+    pub ret: Option<TypeRef>,
+    pub needs: Vec<Need>,
+    pub body: Block,
+    /// `unsafe extern "C"` declaration: no body, resolved by name at run time (RFC-003).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub foreign: Option<Foreign>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct Foreign {
+    /// Shared library to load; `None` means the symbols already in the process (libc).
+    pub lib: Option<String>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct TestDecl {
+    pub name: String,
+    pub pos: Pos,
+    pub body: Block,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct Block {
+    pub pos: Pos,
+    pub end: Pos,
+    pub stmts: Vec<Stmt>,
+    pub tail: Option<Box<Expr>>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Stmt {
+    Let { name: String, pos: Pos, value: Expr },
+    Expr { expr: Expr },
+    Assert { pos: Pos, expr: Expr },
+    For { pos: Pos, var: String, iter: Expr, body: Block },
+    Bind { pos: Pos, cap: String, cap_pos: Pos, provider: String, args: Vec<Expr> },
+}
+
+#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum BinOp {
+    Add,
+    Sub,
+    Mul,
+    Eq,
+    Ne,
+    Lt,
+    Gt,
+    Le,
+    Ge,
+    /// `a && b` and `a || b` short-circuit: the right side runs only when it can change the result.
+    And,
+    Or,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct Expr {
+    pub pos: Pos,
+    #[serde(flatten)]
+    pub kind: ExprKind,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ExprKind {
+    Unit,
+    Int { value: i64 },
+    Dec { value: String },
+    Str { value: String },
+    Bool { value: bool },
+    Var { name: String },
+    Call { callee: String, args: Vec<Expr> },
+    Binary { op: BinOp, left: Box<Expr>, right: Box<Expr> },
+    If { cond: Box<Expr>, then: Block, els: Block },
+    Match { scrutinee: Box<Expr>, arms: Vec<Arm> },
+    Try { operand: Box<Expr> },
+    Neg { operand: Box<Expr> },
+    Not { operand: Box<Expr> },
+    /// `call(x).name`: a record field of any expression (a plain variable's fields are `var.name`).
+    Field { operand: Box<Expr>, name: String },
+    /// `spawn Class.fn(args)`: starts a task and yields its handle. Only legal inside a `scope`.
+    Spawn { callee: String, args: Vec<Expr> },
+    /// `scope { ... }`: tasks spawned inside finish before the scope ends (structured concurrency).
+    Scope { body: Block },
+    /// `with lock { ... }`: holds the mutex for the block and releases it on every way out.
+    With { mode: LockMode, lock: Box<Expr>, body: Block },
+}
+
+/// `with m` holds a Mutex; `with read rw` and `with write rw` hold a RwLock for reading (shared) or writing (exclusive).
+#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum LockMode {
+    Exclusive,
+    Read,
+    Write,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct Arm {
+    pub pos: Pos,
+    pub pat: Pat,
+    pub body: Expr,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Pat {
+    Wild,
+    Bool { value: bool },
+    /// A lowercase name inside a constructor pattern: binds the matched value.
+    Var { name: String },
+    /// `Some(p)`, `Ok(p)`, `Err(p)`, `None`; the inner pattern may be nested: `Ok(Some(x))`, `Ok(true)`.
+    Ctor { name: String, binding: Option<Box<Pat>> },
+}

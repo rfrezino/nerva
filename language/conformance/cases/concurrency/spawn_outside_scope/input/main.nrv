@@ -1,0 +1,8 @@
+class Bad {
+  fn one() -> integer { 1 }
+
+  fn run() -> integer {
+    let task = spawn Bad.one()
+    join(task)
+  }
+}

@@ -1,0 +1,5 @@
+class Main {
+  fn both(n: integer) -> bool { n && true }
+
+  fn flip(n: integer) -> bool { !n }
+}

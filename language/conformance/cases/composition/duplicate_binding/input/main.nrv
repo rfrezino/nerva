@@ -1,0 +1,12 @@
+contract Store {
+  fn count() -> integer
+}
+
+class MemStore satisfies Store {
+  fn count() -> integer { 3 }
+}
+
+application App {
+  bind Store to MemStore
+  bind Store to MemStore
+}

@@ -1,0 +1,2 @@
+command = "inspect"
+args = ["--symbol=FileInvoiceRepository"]

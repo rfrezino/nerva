@@ -1,0 +1,13 @@
+import main
+
+test for Main {
+  test stamps_order {
+    bind Clock to FixedClock(100)
+    assert Main.stamp(1) == 101
+  }
+
+  test fails_on_purpose {
+    bind Clock to FixedClock(100)
+    assert Main.stamp(1) == 5
+  }
+}

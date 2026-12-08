@@ -1,0 +1,73 @@
+import domain.item_store
+import domain.mysql_client
+import infrastructure.mysql_connection
+
+class MysqlItemStore satisfies ItemStore {
+  fn migrate() -> Result<unit, text> needs MysqlClient, Env {
+    let db = MysqlConnection.open()?
+    let done = MysqlConnection.exec(db, "CREATE TABLE IF NOT EXISTS items (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL)")
+    MysqlClient.mysql_close(db)
+    match done {
+      Ok(_) => Ok(()),
+      Err(e) => Err(e),
+    }
+  }
+
+  fn create(body: text) -> Result<text, text> needs MysqlClient, Env, Native {
+    let db = MysqlConnection.open()?
+    let inserted = MysqlConnection.exec(db, "INSERT INTO items (name) VALUES (JSON_UNQUOTE(JSON_EXTRACT(" + sql_text(body) + ", '$.name')))")
+    let created = match inserted {
+      Ok(_) => MysqlConnection.scalar(db, "SELECT JSON_OBJECT('id', id, 'name', name) FROM items WHERE id = " + to_text(MysqlClient.mysql_insert_id(db))),
+      Err(e) => Err(e),
+    }
+    MysqlClient.mysql_close(db)
+    match created {
+      Ok(found) => match found {
+        Some(item) => Ok(item),
+        None => Err("internal error"),
+      },
+      Err(e) => Err(e),
+    }
+  }
+
+  fn list() -> Result<text, text> needs MysqlClient, Env, Native {
+    let db = MysqlConnection.open()?
+    let listed = MysqlConnection.scalar(db, "SELECT COALESCE(JSON_ARRAYAGG(JSON_OBJECT('id', id, 'name', name)), JSON_ARRAY()) FROM (SELECT id, name FROM items ORDER BY id) AS ordered")
+    MysqlClient.mysql_close(db)
+    match listed {
+      Ok(found) => match found {
+        Some(items) => Ok(items),
+        None => Ok("[]"),
+      },
+      Err(e) => Err(e),
+    }
+  }
+
+  fn get(id: ItemId) -> Result<Option<text>, text> needs MysqlClient, Env, Native {
+    let db = MysqlConnection.open()?
+    let found = MysqlConnection.scalar(db, "SELECT JSON_OBJECT('id', id, 'name', name) FROM items WHERE id = " + to_text(raw(id)))
+    MysqlClient.mysql_close(db)
+    found
+  }
+
+  fn update(id: ItemId, body: text) -> Result<Option<text>, text> needs MysqlClient, Env, Native {
+    let db = MysqlConnection.open()?
+    let changed = MysqlConnection.exec(db, "UPDATE items SET name = JSON_UNQUOTE(JSON_EXTRACT(" + sql_text(body) + ", '$.name')) WHERE id = " + to_text(raw(id)))
+    let found = match changed {
+      Ok(_) => MysqlConnection.scalar(db, "SELECT JSON_OBJECT('id', id, 'name', name) FROM items WHERE id = " + to_text(raw(id))),
+      Err(e) => Err(e),
+    }
+    MysqlClient.mysql_close(db)
+    found
+  }
+
+  fn delete(id: ItemId) -> Result<bool, text> needs MysqlClient, Env {
+    let db = MysqlConnection.open()?
+    let removed = MysqlConnection.exec(db, "DELETE FROM items WHERE id = " + to_text(raw(id)))
+    MysqlClient.mysql_close(db)
+    match removed {
+      Ok(n) => Ok(n == 1),
+      Err(e) => Err(e),
+    }
+  }
+}

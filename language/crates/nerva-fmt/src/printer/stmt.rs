@@ -1,0 +1,93 @@
+use super::*;
+
+impl Printer {
+    pub(super) fn fn_decl(&mut self, f: &FnDecl, ind: usize) {
+        if let Some(fo) = &f.foreign {
+            let lib = fo.lib.as_ref().map_or(String::new(), |l| format!(" \"{l}\""));
+            self.out.push_str(&format!("unsafe extern \"C\"{lib} {}", signature("fn", &f.name, &f.params, &f.ret, &f.needs)));
+            return;
+        }
+        self.out.push_str(&signature("fn", &f.name, &f.params, &f.ret, &f.needs));
+        self.out.push(' ');
+        self.block(&f.body, ind, true);
+    }
+
+    /// A block starting right after the caller's text; ends after `}` (no newline).
+    pub(super) fn block(&mut self, b: &Block, ind: usize, allow_inline: bool) {
+        let commented = self.comments_within(b);
+        if b.stmts.is_empty() && !commented {
+            match &b.tail {
+                None => {
+                    self.out.push_str("{}");
+                    return;
+                }
+                Some(t) if allow_inline => {
+                    if let Some(s) = self.inline(t, 0) {
+                        if self.col() + s.len() + 4 <= WIDTH {
+                            self.out.push_str(&format!("{{ {s} }}"));
+                            return;
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        self.out.push_str("{\n");
+        for s in &b.stmts {
+            self.stmt(s, ind + 1);
+        }
+        if let Some(t) = &b.tail {
+            self.flush(t.pos.line, ind + 1);
+            self.pad(ind + 1);
+            self.expr(t, 0, ind + 1);
+            self.out.push('\n');
+        }
+        self.flush(b.end.line, ind + 1);
+        self.pad(ind);
+        self.out.push('}');
+    }
+
+    pub(super) fn stmt(&mut self, s: &Stmt, ind: usize) {
+        let line = match s {
+            Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } => pos.line,
+            Stmt::Expr { expr } => expr.pos.line,
+        };
+        self.flush(line, ind);
+        self.pad(ind);
+        match s {
+            Stmt::Let { name, value, .. } => {
+                self.out.push_str(&format!("let {name} = "));
+                self.expr(value, 0, ind);
+            }
+            Stmt::Expr { expr } => self.expr(expr, 0, ind),
+            Stmt::Assert { expr, .. } => {
+                self.out.push_str("assert ");
+                self.expr(expr, 0, ind);
+            }
+            Stmt::Bind { cap, provider, args, .. } => {
+                self.out.push_str(&format!("bind {cap} to {provider}"));
+                if !args.is_empty() {
+                    self.out.push('(');
+                    self.list(args, ind);
+                    self.out.push(')');
+                }
+            }
+            Stmt::For { var, iter, body, .. } => {
+                self.out.push_str(&format!("for {var} in "));
+                self.expr(iter, 0, ind);
+                self.out.push(' ');
+                self.block(body, ind, false);
+            }
+        }
+        self.out.push('\n');
+    }
+
+    pub(super) fn list(&mut self, es: &[Expr], ind: usize) {
+        for (k, e) in es.iter().enumerate() {
+            if k > 0 {
+                self.out.push_str(", ");
+            }
+            self.expr(e, 0, ind);
+        }
+    }
+}

@@ -1,0 +1,3 @@
+class Main {
+  fn add(a: integer, b: integer) -> integer { a + b }
+}

@@ -1,0 +1,101 @@
+-- Run after the migrations. Everything happens in one transaction that is rolled back, so it leaves no data.
+begin;
+do $$
+declare
+  a jsonb; b jsonb; ta text; tb text; r jsonb; v text;
+  files jsonb := '[{"path":"domain/x.nrv","content":"contract X {}"}]';
+begin
+  a := registry.signup('{"handle":"alice","email":"a@x.io","password":"correct horse"}');
+  ta := a ->> 'token';
+  b := registry.signup('{"handle":"bob","email":"b@x.io","password":"battery staple"}');
+  tb := b ->> 'token';
+  assert registry.login('{"email":"a@x.io","password":"correct horse"}') ? 'token', 'login gives a token';
+  assert registry.me(ta) -> 'accounts' -> 0 ->> 'role' = 'owner', 'signup makes an owner';
+
+  -- failures carry NR codes
+  begin perform registry.login('{"email":"a@x.io","password":"nope nope nope"}'); assert false; exception when sqlstate 'NR401' then null; end;
+  begin perform registry.signup('{"handle":"alice","email":"c@x.io","password":"correct horse"}'); assert false; exception when sqlstate 'NR409' then null; end;
+  begin perform registry.signup('{"handle":"c","email":"c@x.io","password":"correct horse"}'); assert false; exception when sqlstate 'NR422' then null; end;
+  begin perform registry.signup('[1]'); assert false; exception when sqlstate 'NR400' then null; end;
+  begin perform registry.me(''); assert false; exception when sqlstate 'NR401' then null; end;
+
+  -- role denial: bob cannot publish into alice's namespace
+  begin perform registry.publish(tb, 'contract', 'alice', 'ledger', jsonb_build_object('version', '1', 'files', files)); assert false; exception when sqlstate 'NR403' then null; end;
+  begin perform registry.publish('', 'contract', 'alice', 'ledger', jsonb_build_object('version', '1', 'files', files)); assert false; exception when sqlstate 'NR401' then null; end;
+
+  -- publish, duplicate, bad version, bad path
+  r := registry.publish(ta, 'contract', 'alice', 'ledger', jsonb_build_object('version', '1', 'description', 'd', 'files', files));
+  assert r ->> 'version' = '1', 'publish contract';
+  begin perform registry.publish(ta, 'contract', 'alice', 'ledger', jsonb_build_object('version', '1', 'files', files)); assert false; exception when sqlstate 'NR409' then null; end;
+  begin perform registry.publish(ta, 'contract', 'alice', 'ledger', jsonb_build_object('version', 'v2', 'files', files)); assert false; exception when sqlstate 'NR422' then null; end;
+  begin perform registry.publish(ta, 'contract', 'alice', 'ledger', jsonb_build_object('version', '2', 'files', '[{"path":"../x.nrv","content":""}]'::jsonb)); assert false; exception when sqlstate 'NR422' then null; end;
+
+  -- satisfies must exist
+  begin perform registry.publish(ta, 'package', 'alice', 'pg', jsonb_build_object('version', '1', 'files', files, 'satisfies', jsonb_build_array('alice.nope@1'))); assert false; exception when sqlstate 'NR422' then null; end;
+  perform registry.publish(ta, 'package', 'alice', 'pg', jsonb_build_object('version', '1.0', 'files', files, 'satisfies', jsonb_build_array('alice.ledger@1')));
+  assert registry.get_version('package', 'alice', 'pg', '1.0') -> 'satisfies' -> 0 ->> 'status' = 'claimed', 'claimed status';
+  assert registry.get_item('contract', 'alice', 'ledger') -> 'satisfied_by' -> 0 ->> 'name' = 'pg', 'satisfied_by lists the package';
+  perform registry.publish(ta, 'contract', 'alice', 'ledger', jsonb_build_object('version', '1.10', 'files', files));
+  perform registry.publish(ta, 'contract', 'alice', 'ledger', jsonb_build_object('version', '1.9', 'files', files));
+  assert registry.list_items('contract', 'alice') -> 0 ->> 'latest' = '1.10', 'versions order numerically';
+
+  -- pre-release versions: semver order, rejected forms, never "latest" while a stable release exists
+  foreach v in array array['1.0.0-rc.1', '1.0.0-beta.11', '1.0.0-alpha', '1.0.0-beta.2', '1.0.0-alpha.1', '1.0.0-beta', '0.9.0'] loop
+    perform registry.publish(ta, 'contract', 'alice', 'pre', jsonb_build_object('version', v, 'files', files));
+  end loop;
+  assert (select x ->> 'latest' from jsonb_array_elements(registry.list_items('contract', 'alice')) x where x ->> 'name' = 'pre') = '0.9.0', 'a pre-release of 1.0.0 is not latest while 0.9.0 is the only stable';
+  perform registry.publish(ta, 'contract', 'alice', 'pre', jsonb_build_object('version', '1.0.0', 'files', files));
+  assert (select x ->> 'latest' from jsonb_array_elements(registry.list_items('contract', 'alice')) x where x ->> 'name' = 'pre') = '1.0.0', 'the release is latest';
+  assert (select jsonb_agg(x) from jsonb_array_elements_text(registry.get_item('contract', 'alice', 'pre') -> 'versions') x)
+       = '["1.0.0", "1.0.0-rc.1", "1.0.0-beta.11", "1.0.0-beta.2", "1.0.0-beta", "1.0.0-alpha.1", "1.0.0-alpha", "0.9.0"]'::jsonb, 'semver precedence';
+  foreach v in array array['1.2-rc.1', '1.0.0+build', '1.0.0-', '1.0.0-01', '1.0.0-a..b', '1.0.0-a_b'] loop
+    begin perform registry.publish(ta, 'contract', 'alice', 'pre', jsonb_build_object('version', v, 'files', files)); assert false, v; exception when sqlstate 'NR422' then null; end;
+  end loop;
+  perform registry.publish(ta, 'contract', 'alice', 'onlypre', jsonb_build_object('version', '1.0.0-rc.1', 'files', files));
+  assert (select x ->> 'latest' from jsonb_array_elements(registry.list_items('contract', 'alice')) x where x ->> 'name' = 'onlypre') = '1.0.0-rc.1', 'with no stable release the highest pre-release is latest';
+
+  -- archives, requirements, per-user download counting
+  r := registry.publish(ta, 'package', 'alice', 'arch', jsonb_build_object('version', '1.0.0', 'files', files, 'archive', '1f8b0800ff00',
+        'dependencies', jsonb_build_array('alice.pg@^1.0,<2')));
+  assert registry.get_version('package', 'alice', 'arch', '1.0.0') ->> 'has_archive' = 'true', 'has_archive';
+  assert registry.get_version('package', 'alice', 'arch', '1.0.0') ->> 'archive_sha256' = encode(sha256('\x1f8b0800ff00'::bytea), 'hex'), 'archive sha';
+  assert registry.get_version('package', 'alice', 'arch', '1.0.0') -> 'dependencies' ->> 0 = 'alice.pg@^1.0,<2', 'range requirement returned';
+  assert registry.get_version('package', 'alice', 'pg', '1.0') ->> 'has_archive' = 'false', 'no archive';
+  assert registry.archive('', 'package', 'alice', 'arch', '1.0.0') = '1f8b0800ff00', 'anonymous gets the bytes';
+  assert (registry.get_version('package', 'alice', 'arch', '1.0.0') ->> 'downloads')::int = 0, 'anonymous is not counted';
+  perform registry.archive(ta, 'package', 'alice', 'arch', '1.0.0');
+  perform registry.archive(ta, 'package', 'alice', 'arch', '1.0.0');
+  assert (registry.get_version('package', 'alice', 'arch', '1.0.0') ->> 'downloads')::int = 1, 'same user counts once';
+  perform registry.archive(tb, 'package', 'alice', 'arch', '1.0.0');
+  assert (registry.get_version('package', 'alice', 'arch', '1.0.0') ->> 'downloads')::int = 2, 'second user counts';
+  begin perform registry.archive(ta, 'package', 'alice', 'pg', '1.0'); assert false; exception when sqlstate 'NR404' then null; end;
+  begin perform registry.archive(ta, 'package', 'alice', 'arch', '9'); assert false; exception when sqlstate 'NR404' then null; end;
+  begin perform registry.publish(ta, 'package', 'alice', 'bad', jsonb_build_object('version', '1', 'files', files, 'dependencies', jsonb_build_array('alice.nope@1'))); assert false; exception when sqlstate 'NR422' then null; end;
+  begin perform registry.publish(ta, 'package', 'alice', 'bad', jsonb_build_object('version', '1', 'files', files, 'archive', 'xyz')); assert false; exception when sqlstate 'NR422' then null; end;
+
+  -- immutability trigger
+  begin update registry.contract_versions set description = 'x'; assert false; exception when sqlstate 'NR409' then null; end;
+  begin delete from registry.package_versions; assert false; exception when sqlstate 'NR409' then null; end;
+
+  -- search and public read
+  assert jsonb_array_length(registry.search('LEDG') -> 'contracts') = 1, 'search is case-insensitive';
+  assert jsonb_array_length(registry.search('pg') -> 'packages') = 1, 'search packages';
+  begin perform registry.search('a b'); assert false; exception when sqlstate 'NR400' then null; end;
+  assert not (registry.get_account('', 'alice') ? 'members'), 'anonymous sees no members';
+  assert registry.get_account(ta, 'alice') ? 'members', 'a member sees members';
+
+  -- organizations, members, last owner, tokens
+  perform registry.create_org(ta, '{"handle":"acme","name":"Acme Inc"}');
+  perform registry.put_member(ta, 'acme', '{"email":"b@x.io","role":"publisher"}');
+  perform registry.publish(tb, 'contract', 'acme', 'billing', jsonb_build_object('version', '1', 'files', files));
+  begin perform registry.put_member(tb, 'acme', '{"email":"b@x.io","role":"owner"}'); assert false; exception when sqlstate 'NR403' then null; end;
+  begin perform registry.remove_member(ta, 'acme', 'a@x.io'); assert false; exception when sqlstate 'NR409' then null; end;
+  perform registry.remove_member(ta, 'acme', 'b@x.io');
+  begin perform registry.publish(tb, 'contract', 'acme', 'billing', jsonb_build_object('version', '2', 'files', files)); assert false; exception when sqlstate 'NR403' then null; end;
+  r := registry.create_token(ta, '{"name":"ci"}');
+  perform registry.me(r ->> 'token');
+  perform registry.revoke_token(ta, r ->> 'id');
+  begin perform registry.me(r ->> 'token'); assert false; exception when sqlstate 'NR401' then null; end;
+end $$;
+rollback;
+select 'sql tests passed';

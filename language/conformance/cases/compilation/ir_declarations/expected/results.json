@@ -1,0 +1,259 @@
+{
+ "bodies": "omitted",
+ "ir_version": 1,
+ "modules": [
+  {
+   "classes": [
+    {
+     "external": [
+      "InvoiceRepository"
+     ],
+     "name": "InvoiceService",
+     "pure": false,
+     "satisfies": null
+    }
+   ],
+   "declarations": [
+    {
+     "kind": "fn",
+     "name": "InvoiceService.create_invoice",
+     "needs": [
+      "InvoiceRepository"
+     ],
+     "params": [
+      {
+       "name": "customer",
+       "type": "CustomerId"
+      },
+      {
+       "name": "cents",
+       "type": "integer"
+      }
+     ],
+     "pure": false,
+     "returns": "Result<integer, text>",
+     "unsafe": false
+    },
+    {
+     "kind": "fn",
+     "name": "InvoiceService.stored_invoices",
+     "needs": [
+      "InvoiceRepository"
+     ],
+     "params": [],
+     "pure": false,
+     "returns": "integer",
+     "unsafe": false
+    }
+   ],
+   "imports": [
+    "domain.invoice"
+   ],
+   "layer": null,
+   "module": "application.invoice_service"
+  },
+  {
+   "classes": [
+    {
+     "external": [
+      "Console",
+      "InvoiceRepository"
+     ],
+     "name": "App",
+     "pure": false,
+     "satisfies": null
+    }
+   ],
+   "declarations": [
+    {
+     "kind": "fn",
+     "name": "App.main",
+     "needs": [
+      "InvoiceRepository",
+      "Console"
+     ],
+     "params": [],
+     "pure": false,
+     "returns": "Result<unit, text>",
+     "unsafe": false
+    },
+    {
+     "binds": [
+      {
+       "contract": "InvoiceRepository",
+       "implementation": "FileInvoiceRepository"
+      }
+     ],
+     "kind": "application",
+     "name": "Billing",
+     "start": "App.main"
+    }
+   ],
+   "imports": [
+    "application.invoice_service",
+    "domain.invoice",
+    "infrastructure.file_repository"
+   ],
+   "layer": null,
+   "module": "composition.app"
+  },
+  {
+   "classes": [],
+   "declarations": [
+    {
+     "inner": "integer",
+     "kind": "newtype",
+     "name": "CustomerId"
+    },
+    {
+     "kind": "contract",
+     "name": "InvoiceRepository",
+     "ops": [
+      {
+       "name": "save",
+       "params": [
+        {
+         "name": "customer",
+         "type": "CustomerId"
+        },
+        {
+         "name": "cents",
+         "type": "integer"
+        }
+       ],
+       "returns": "Result<integer, text>"
+      },
+      {
+       "name": "stored",
+       "params": [],
+       "returns": "integer"
+      }
+     ]
+    }
+   ],
+   "imports": [],
+   "layer": null,
+   "module": "domain.invoice"
+  },
+  {
+   "classes": [
+    {
+     "external": [
+      "Filesystem"
+     ],
+     "name": "FileInvoiceRepository",
+     "pure": false,
+     "satisfies": "InvoiceRepository"
+    }
+   ],
+   "declarations": [
+    {
+     "fns": [
+      {
+       "name": "save",
+       "needs": [
+        "Filesystem"
+       ],
+       "params": [
+        {
+         "name": "customer",
+         "type": "CustomerId"
+        },
+        {
+         "name": "cents",
+         "type": "integer"
+        }
+       ],
+       "pure": false,
+       "returns": "Result<integer, text>",
+       "unsafe": false
+      },
+      {
+       "name": "stored",
+       "needs": [
+        "Filesystem"
+       ],
+       "params": [],
+       "pure": false,
+       "returns": "integer",
+       "unsafe": false
+      }
+     ],
+     "kind": "implementation",
+     "name": "FileInvoiceRepository",
+     "satisfies": "InvoiceRepository"
+    }
+   ],
+   "imports": [
+    "domain.invoice"
+   ],
+   "layer": null,
+   "module": "infrastructure.file_repository"
+  },
+  {
+   "classes": [
+    {
+     "external": [],
+     "name": "FixedInvoiceRepository",
+     "pure": true,
+     "satisfies": "InvoiceRepository"
+    }
+   ],
+   "declarations": [
+    {
+     "fns": [
+      {
+       "name": "save",
+       "needs": [],
+       "params": [
+        {
+         "name": "customer",
+         "type": "CustomerId"
+        },
+        {
+         "name": "cents",
+         "type": "integer"
+        }
+       ],
+       "pure": true,
+       "returns": "Result<integer, text>",
+       "unsafe": false
+      },
+      {
+       "name": "stored",
+       "needs": [],
+       "params": [],
+       "pure": true,
+       "returns": "integer",
+       "unsafe": false
+      }
+     ],
+     "kind": "implementation",
+     "name": "FixedInvoiceRepository",
+     "satisfies": "InvoiceRepository"
+    }
+   ],
+   "imports": [
+    "domain.invoice"
+   ],
+   "layer": null,
+   "module": "infrastructure.fixed_repository"
+  },
+  {
+   "classes": [],
+   "declarations": [
+    {
+     "kind": "test",
+     "name": "creates_invoice_with_the_fixed_repository"
+    }
+   ],
+   "imports": [
+    "application.invoice_service",
+    "domain.invoice",
+    "infrastructure.fixed_repository"
+   ],
+   "layer": null,
+   "module": "tests.composition.app"
+  }
+ ]
+}

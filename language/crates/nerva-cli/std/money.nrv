@@ -1,0 +1,13 @@
+type Currency = text
+
+type Money { amount: decimal, currency: Currency }
+
+class MoneyOps {
+  fn add(a: Money, b: Money) -> Result<Money, text> {
+    if a.currency == b.currency {
+      Ok(Money(a.amount + b.amount, a.currency))
+    } else {
+      Err("currency mismatch")
+    }
+  }
+}

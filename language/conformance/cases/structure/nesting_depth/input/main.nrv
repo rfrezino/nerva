@@ -1,0 +1,5 @@
+class Main {
+  fn deep(a: bool) -> integer {
+    if a { if a { if a { if a { 1 } else { 2 } } else { 3 } } else { 4 } } else { 5 }
+  }
+}

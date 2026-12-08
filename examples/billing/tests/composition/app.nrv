@@ -1,0 +1,11 @@
+import application.invoice_service
+import domain.invoice
+import infrastructure.fixed_repository
+
+test for Billing {
+  test creates_invoice_with_the_fixed_repository {
+    bind InvoiceRepository to FixedInvoiceRepository
+    assert InvoiceService.create_invoice(CustomerId(1), 500) == Ok(500)
+    assert InvoiceService.stored_invoices() == 1
+  }
+}

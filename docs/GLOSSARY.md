@@ -1,0 +1,125 @@
+# Nerva
+
+An agent-native, natively compiled language whose compiler understands architecture, dependencies, tests and external effects.
+
+## Language
+
+**Task**:
+A function running concurrently, started with `spawn` inside a `scope`. The scope waits for all of its tasks, so none outlives it.
+_Avoid_: Thread, goroutine, async call
+
+**Mutex**:
+A lock that tasks share, held with `with lock { ... }` and released when the block ends. It guards things outside the language, such as a file.
+_Avoid_: Lock and unlock calls, semaphore
+
+**Read/write lock**:
+A lock (`RwLock`) that lets many tasks read at once but only one write, held with `with read lock` or `with write lock`. Faster than a Mutex when reads far outnumber writes.
+_Avoid_: Shared lock, reader-writer mutex
+
+**Unpure**:
+Said of a function (or a class) that depends on something it does not control: disk, network, clock, a database. Shown by its `needs` list; a function with no `needs` is pure.
+_Avoid_: Impure, side-effecting
+
+**Pure test**:
+A test that reaches no function with `needs`. It needs no doubles, runs fast, and can run on every change. The others are unpure tests.
+_Avoid_: Unit test, fast test
+
+**Test file**:
+A file under `tests/`, at the path of the source file it tests, with one `test for` block holding the tests of one class or application, so tests and the code they check are never edited in the same file.
+_Avoid_: Test class, spec
+
+**Class**:
+The home of every function: a named group of functions, one per file. A class that satisfies a contract provides that contract's operations. It has no inheritance and, for now, no state.
+_Avoid_: Module (a module is a file), object, service
+
+**Contract**:
+A versioned, immutable set of typed operations and behavioral rules, with a conformance suite and no implementation code. The only way code depends on behavior it does not define.
+_Avoid_: Interface, interface package, API, spec
+
+**Capability**:
+A contract from the standard environment that reaches outside the program (clock, filesystem, network, console). Not a separate mechanism from contracts.
+_Avoid_: Permission, effect handler, service
+
+**Need**:
+A contract a function declares it uses, written `needs X`. Capabilities and application contracts (such as an invoice repository) are needed the same way.
+_Avoid_: Requirement, dependency (for functions), injection
+
+**Effectful function**:
+A function that declares at least one need; a pure function has none and cannot call one that does.
+_Avoid_: Impure function, side-effecting function
+
+**Binding**:
+The choice of an implementation for a contract, made in an application or in a test.
+_Avoid_: Registration, wiring, mock
+
+**Implementation**:
+A package that declares which contract versions it satisfies and passes their conformance suites.
+_Avoid_: Provider, driver, adapter
+
+**Conformance suite**:
+The executable behavioral tests that ship with a contract version and decide whether an implementation satisfies it.
+_Avoid_: Test kit, TCK
+
+**Architecture profile**:
+A declarative, publishable set of layer and dependency rules; one per application, fully enforced. Onion is the default.
+_Avoid_: Layering config, lint rules
+
+**Contract registry / Implementation registry**:
+The two registries: one holds contracts only, the other holds implementations verified against them.
+_Avoid_: Package index, single registry
+
+**Domain type**:
+A nominal type for a business concept (CustomerId, Money), distinct from the primitive it wraps.
+_Avoid_: Value object, newtype, alias
+
+**Composition root**:
+The one place, outside the architecture layers, where implementations are bound to contracts for an application.
+_Avoid_: Container, registry, wiring module
+
+**Test dependency graph**:
+The compiler's graph of symbols, contracts, implementations, bindings and tests, used to select the tests a change can affect.
+_Avoid_: Coverage map
+
+**Confidence**:
+How complete an impact analysis is: complete, conservative or incomplete. Incomplete widens the test scope.
+_Avoid_: Accuracy
+
+**Complexity budget**:
+The threshold a structural metric may reach before the compiler reports it; advisory unless promoted by experiment.
+_Avoid_: Complexity limit, lint rule
+
+**Recommendation**:
+A diagnostic level below warning: valid code the compiler suggests improving.
+_Avoid_: Hint, suggestion
+
+## Compiler
+
+**Compiler conformance suite**:
+Language-neutral data files (source, expected diagnostics, expected test results) that every Nerva compiler must pass. Not the same as a contract's conformance suite.
+_Avoid_: Compiler tests, spec tests
+
+**Seed compiler**:
+The pinned Rust compiler kept in the repo after bootstrap, used to build new Nerva compilers.
+_Avoid_: Stage-0 compiler, legacy compiler
+
+**Bootstrap**:
+The milestone where a compiler written in Nerva passes the compiler conformance suite, run by the seed compiler's interpreter.
+_Avoid_: Self-hosting (until it compiles itself natively)
+
+**Toolchain**:
+One installed `nerva` binary of an exact version, kept under `~/.nerva/toolchains/<version>/` (RFC-019).
+
+**Launcher**:
+The `nerva` binary in its role of finding the toolchain a project pins, installing it when missing and running it instead of itself.
+
+**Pin**:
+`[project] nerva = "N.N.N"` in `nerva.toml`: the exact toolchain version a project runs with.
+
+**Instance**:
+One installed version of a package, `owner.name@version`, in `.nerva/deps/<owner>.<name>@<version>/`; a project may hold several of the same package (RFC-015).
+
+**Dependency scope**:
+The instances a file may import: the app's roots, or for a package instance the dependencies it declares in `nerva.lock`.
+
+**Versioned import**:
+`import <module> from <owner.name> version "<req>" as <alias>`: selects one instance in scope; used as `<alias>.<Name>`.

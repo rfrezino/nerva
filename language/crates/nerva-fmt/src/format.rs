@@ -1,0 +1,34 @@
+use nerva_diagnostics::Diagnostic;
+use nerva_lexer::lex_with_comments;
+use nerva_parser::*;
+use crate::printer::Printer;
+
+pub(crate) const WIDTH: usize = 100;
+
+pub fn format(file: &str, src: &str) -> Result<String, Diagnostic> {
+    let (toks, errs, comments) = lex_with_comments(file, src);
+    if let Some(e) = errs.into_iter().next() {
+        return Err(e);
+    }
+    let items = nerva_parser::parse(file, toks)?;
+    let mut p = Printer { out: String::new(), comments: comments.into() };
+    p.items(&items);
+    Ok(p.out)
+}
+
+/// The AST with every position removed, to compare programs regardless of layout.
+pub fn shape(items: &[Item]) -> String {
+    fn strip(v: &mut serde_json::Value) {
+        match v {
+            serde_json::Value::Object(m) => {
+                m.retain(|k, _| !matches!(k.as_str(), "pos" | "end" | "cap_pos" | "impl_pos" | "contract_pos"));
+                m.values_mut().for_each(strip);
+            }
+            serde_json::Value::Array(a) => a.iter_mut().for_each(strip),
+            _ => {}
+        }
+    }
+    let mut v = serde_json::to_value(items).unwrap();
+    strip(&mut v);
+    v.to_string()
+}

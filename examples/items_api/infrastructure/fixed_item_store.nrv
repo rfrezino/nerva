@@ -1,0 +1,25 @@
+import domain.item_store
+
+class FixedItemStore satisfies ItemStore {
+  fn migrate() -> Result<unit, text> { Ok(()) }
+
+  fn create(body: text) -> Result<text, text> {
+    if body == "" {
+      Err("bad request: the body must be JSON like {\"name\": \"text up to 100 characters\"}")
+    } else {
+      Ok("{\"id\": 1, \"name\": \"apple\"}")
+    }
+  }
+
+  fn list() -> Result<text, text> { Ok("[{\"id\": 1, \"name\": \"apple\"}]") }
+
+  fn get(id: ItemId) -> Result<Option<text>, text> {
+    if raw(id) == 1 { Ok(Some("{\"id\": 1, \"name\": \"apple\"}")) } else { Ok(None) }
+  }
+
+  fn update(id: ItemId, body: text) -> Result<Option<text>, text> {
+    if raw(id) == 1 { Ok(Some("{\"id\": 1, \"name\": \"pear\"}")) } else { Ok(None) }
+  }
+
+  fn delete(id: ItemId) -> Result<bool, text> { Ok(raw(id) == 1) }
+}

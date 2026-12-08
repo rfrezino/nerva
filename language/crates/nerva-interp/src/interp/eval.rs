@@ -1,0 +1,114 @@
+use super::*;
+
+impl<'a> Interp<'a> {
+    pub(super) fn eval(&mut self, e: &Expr) -> R {
+        match &e.kind {
+            ExprKind::Unit => Ok(Value::Unit),
+            ExprKind::Dec { value } => {
+                let (whole, frac) = value.split_once('.').unwrap_or((value, ""));
+                let m: i128 = format!("{whole}{frac}").parse().map_err(|_| Ctl::Fail("decimal literal too large".into()))?;
+                Ok(dec_norm(m, frac.len() as u32))
+            }
+            ExprKind::Var { name } if name.contains('.') => {
+                let mut segs = name.split('.');
+                let head = segs.next().unwrap_or("");
+                let mut v = self.env.iter().rev().find_map(|s| s.get(head).cloned()).ok_or_else(|| Ctl::Fail(format!("unbound `{name}`")))?;
+                for field in segs {
+                    v = match v {
+                        Value::Rec(_, fs) => fs.into_iter().find(|(f, _)| f == field).map(|(_, x)| x).ok_or_else(|| Ctl::Fail(format!("no field `{field}`")))?,
+                        _ => return Err(Ctl::Fail(format!("`{field}` on a non-record"))),
+                    };
+                }
+                Ok(v)
+            }
+            ExprKind::Int { value } => Ok(Value::Int(*value)),
+            ExprKind::Str { value } => Ok(Value::Str(value.clone())),
+            ExprKind::Bool { value } => Ok(Value::Bool(*value)),
+            ExprKind::Var { name } if name == "None" => Ok(Value::NoneV),
+            ExprKind::Var { name } => self.env.iter().rev().find_map(|s| s.get(name).cloned()).ok_or_else(|| Ctl::Fail(format!("unbound `{name}`"))),
+            ExprKind::Call { callee, args } => {
+                let vs = args.iter().map(|a| self.eval(a)).collect::<Result<Vec<_>, _>>()?;
+                self.call(callee, vs)
+            }
+            ExprKind::Spawn { callee, args } => {
+                let vs = args.iter().map(|a| self.eval(a)).collect::<Result<Vec<_>, _>>()?;
+                self.spawn(callee, vs)
+            }
+            ExprKind::Scope { body } => {
+                self.scopes.push(vec![]);
+                let r = self.block(body);
+                // the scope ends only when every task started in it has finished
+                let tasks = self.scopes.pop().unwrap_or_default();
+                let mut failure = None;
+                for t in tasks {
+                    if let Err(Ctl::Fail(m)) = join_task_if_running(&t) {
+                        failure.get_or_insert(m);
+                    }
+                }
+                match (r, failure) {
+                    (Err(e), _) => Err(e),
+                    (Ok(_), Some(m)) => Err(Ctl::Fail(format!("a task failed: {m}"))),
+                    (Ok(v), None) => Ok(v),
+                }
+            }
+            ExprKind::With { mode, lock, body } => {
+                // the guard is held for the whole block and dropped on every way out, including `?`
+                match (self.eval(lock)?, mode) {
+                    (Value::Lock(l), LockMode::Exclusive) => {
+                        let _guard = l.0.lock().unwrap_or_else(|e| e.into_inner());
+                        self.block(body)
+                    }
+                    (Value::RwLock(l), LockMode::Read) => {
+                        let _guard = l.0.read().unwrap_or_else(|e| e.into_inner());
+                        self.block(body)
+                    }
+                    (Value::RwLock(l), LockMode::Write) => {
+                        let _guard = l.0.write().unwrap_or_else(|e| e.into_inner());
+                        self.block(body)
+                    }
+                    _ => Err(Ctl::Fail("`with` needs a Mutex, or a RwLock with `read` or `write`".into())),
+                }
+            }
+            ExprKind::Binary { op: op @ (BinOp::And | BinOp::Or), left, right } => {
+                // short-circuit: the right side runs only when the left does not decide the result
+                let l = self.eval(left)? == Value::Bool(true);
+                if (*op == BinOp::And) == l { self.eval(right) } else { Ok(Value::Bool(l)) }
+            }
+            ExprKind::Binary { op, left, right } => {
+                let (l, r) = (self.eval(left)?, self.eval(right)?);
+                binary(*op, l, r)
+            }
+            ExprKind::Not { operand } => Ok(Value::Bool(self.eval(operand)? != Value::Bool(true))),
+            ExprKind::Field { operand, name } => match self.eval(operand)? {
+                Value::Rec(_, fs) => fs.into_iter().find(|(f, _)| f == name).map(|(_, x)| x).ok_or_else(|| Ctl::Fail(format!("no field `{name}`"))),
+                _ => Err(Ctl::Fail(format!("`{name}` on a non-record"))),
+            },
+            ExprKind::If { cond, then, els } => {
+                if self.eval(cond)? == Value::Bool(true) { self.block(then) } else { self.block(els) }
+            }
+            ExprKind::Match { scrutinee, arms } => {
+                let v = self.eval(scrutinee)?;
+                for arm in arms {
+                    let mut bound = vec![];
+                    if pat_match(&arm.pat, &v, &mut bound) {
+                        self.env.push(bound.into_iter().collect());
+                        let r = self.eval(&arm.body);
+                        self.env.pop();
+                        return r;
+                    }
+                }
+                Err(Ctl::Fail("no match arm matched".into()))
+            }
+            ExprKind::Neg { operand } => match self.eval(operand)? {
+                Value::Int(n) => n.checked_neg().map(Value::Int).ok_or_else(|| Ctl::Fail("integer overflow".into())),
+                Value::Dec(m, s) => Ok(Value::Dec(-m, s)),
+                _ => Err(Ctl::Fail("cannot negate".into())),
+            },
+            ExprKind::Try { operand } => match self.eval(operand)? {
+                Value::OkV(v) => Ok(*v),
+                e @ Value::ErrV(_) => Err(Ctl::Ret(e)),
+                _ => Err(Ctl::Fail("`?` on a non-Result".into())),
+            },
+        }
+    }
+}
