@@ -1,13 +1,13 @@
 import std.money
 
 test for MoneyOps {
-  test adds_same_currency {
+  test "Adds same currency" {
     let a = Money(10.5, Currency("USD"))
     let b = Money(2.25, Currency("USD"))
     assert MoneyOps.add(a, b) == Ok(Money(12.75, Currency("USD")))
   }
 
-  test rejects_mixed_currency {
+  test "Rejects mixed currency" {
     assert MoneyOps.add(Money(1.0, Currency("USD")), Money(1.0, Currency("CAD"))) == Err("currency mismatch")
   }
 }

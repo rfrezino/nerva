@@ -2,7 +2,7 @@ import domain.libc
 import infrastructure.system_libc
 
 test for SystemLibc {
-  test calls_the_c_library {
+  test "Calls the c library" {
     bind Native to RealNative
     bind Libc to SystemLibc
     assert Libc.strlen("hello") == 5

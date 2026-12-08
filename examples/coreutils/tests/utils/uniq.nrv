@@ -1,7 +1,7 @@
 import utils.uniq
 
 test for Uniq {
-  test run_lengths {
+  test "Run lengths" {
     let lines = split_words("a a b A")
     assert Uniq.run_length(lines, 0, false) == 2
     assert Uniq.run_length(lines, 2, false) == 1
@@ -9,7 +9,7 @@ test for Uniq {
     assert Uniq.run_length(lines, 9, false) == 0
   }
 
-  test uniq_entries {
+  test "Uniq entries" {
     assert Uniq.entry("a", 3, UniqOpts(false, false, false, false)) == "a\n"
     assert Uniq.entry("a", 3, UniqOpts(true, false, false, false)) == "      3 a\n"
     assert Uniq.entry("a", 1, UniqOpts(false, true, false, false)) == ""
@@ -18,7 +18,7 @@ test for Uniq {
     assert Uniq.entry("a", 1, UniqOpts(false, false, true, false)) == "a\n"
   }
 
-  test uniq_command_line {
+  test "Uniq command line" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "x\nx\ny\n") == Ok(())

@@ -1,7 +1,7 @@
 import utils.fsx
 
 test for Fsx {
-  test joins_and_places {
+  test "Joins and places" {
     assert Fsx.child("/d", "x") == "/d/x"
     assert Fsx.child("/d/", "x") == "/d/x"
     assert Fsx.into_dir("/d", "a/b.txt") == "/d/b.txt"
@@ -9,7 +9,7 @@ test for Fsx {
     assert Fsx.last(split_words("a b c")) == "c"
   }
 
-  test looks_at_the_filesystem {
+  test "Looks at the filesystem" {
     bind Filesystem to MemFs
     assert create_dir("/mem/d") == Ok(())
     assert write_file("/mem/d/f", "x") == Ok(())

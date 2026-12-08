@@ -2,7 +2,7 @@ import log_file
 import workers
 
 test for Workers {
-  test concurrent_writers_lose_no_lines {
+  test "Concurrent writers lose no lines" {
     bind Filesystem to MemFs
     let lock = rwlock()
     let path = temp_path("log.txt")

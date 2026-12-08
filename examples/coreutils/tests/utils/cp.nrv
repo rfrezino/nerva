@@ -1,7 +1,7 @@
 import utils.cp
 
 test for Cp {
-  test copies_a_file {
+  test "Copies a file" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "data") == Ok(())
@@ -11,7 +11,7 @@ test for Cp {
     assert Cp.run(split_words("-v /mem/a /mem/c")) == 0
   }
 
-  test copies_into_a_directory {
+  test "Copies into a directory" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "1") == Ok(())
@@ -22,7 +22,7 @@ test for Cp {
     assert Cp.run(split_words("/mem/a /mem/b /mem/a")) == 1
   }
 
-  test copies_directories_with_r {
+  test "Copies directories with r" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert create_dir_all("/mem/s/t") == Ok(())
@@ -36,7 +36,7 @@ test for Cp {
     assert read_file("/mem/n/s") == Err("/mem/n/s: not found")
   }
 
-  test no_clobber_keeps_the_destination {
+  test "No clobber keeps the destination" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "new") == Ok(())
@@ -45,7 +45,7 @@ test for Cp {
     assert read_file("/mem/b") == Ok("old")
   }
 
-  test errors {
+  test "Errors" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert Cp.run(split_words("/mem/none /mem/x")) == 1

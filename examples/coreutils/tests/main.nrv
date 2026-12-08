@@ -1,7 +1,7 @@
 import main
 
 test for Main {
-  test no_utility_lists_them {
+  test "No utility lists them" {
     bind Env to FixedArgs("")
     bind Console to MemConsole
     bind Filesystem to MemFs
@@ -9,7 +9,7 @@ test for Main {
     assert Main.main() == 0
   }
 
-  test dispatches_by_name {
+  test "Dispatches by name" {
     bind Console to MemConsole
     bind Filesystem to MemFs
     bind Clock to FixedClock(0)
@@ -20,7 +20,7 @@ test for Main {
     assert Main.dispatch("nope", split_words("")) == 1
   }
 
-  test arguments_come_from_the_environment_double {
+  test "Arguments come from the environment double" {
     bind Console to MemConsole
     bind Filesystem to MemFs
     bind Clock to FixedClock(0)

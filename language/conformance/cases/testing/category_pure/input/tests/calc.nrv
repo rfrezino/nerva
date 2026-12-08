@@ -1,7 +1,7 @@
 import calc
 
 test for Calc {
-  test adds {
+  test "Adds" {
     assert Calc.add(1, 2) == 3
   }
 }

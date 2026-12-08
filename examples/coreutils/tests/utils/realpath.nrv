@@ -1,7 +1,7 @@
 import utils.realpath
 
 test for Realpath {
-  test resolves_existing_paths {
+  test "Resolves existing paths" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/f", "") == Ok(())

@@ -4,7 +4,7 @@ status: accepted
 
 # Tests live in `test for` blocks, one test file per class
 
-Every test is written in a `test for Target { test name { ... } }` block, in a file of its own. `Target` is a class or an application. The target must exist (E0101). A `test` outside such a block, including one inside a class, is a hard error (E0702). A test file holds one `test for` block and nothing but imports; breaking that is the advisory W0709.
+Every test is written in a `test for Target { test "Name" { ... } }` block, in a file of its own. `Target` is a class or an application. The target must exist (E0101). A `test` outside such a block, including one inside a class, is a hard error (E0702). A test file holds one `test for` block and nothing but imports; breaking that is the advisory W0709.
 
 The aim is the same as ADR 0003: an agent working on a class and an agent writing its tests never edit the same file, and "the tests of X" is a thing the compiler knows.
 

@@ -1,0 +1,19 @@
+import main
+
+test for Main {
+  setup {
+    let base = 10
+  }
+
+  test fn inc "Adds one to base plus n" each (n, want) {
+    0, 11;
+    5, 16;
+    -3, 99;
+  } {
+    assert Main.inc(base + n) == want
+  }
+
+  test "Setup values are visible without rows" {
+    assert Main.inc(base) == 11
+  }
+}

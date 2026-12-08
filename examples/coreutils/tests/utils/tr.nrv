@@ -1,7 +1,7 @@
 import utils.tr
 
 test for Tr {
-  test expands_sets {
+  test "Expands sets" {
     assert Tr.expand("a-e") == "abcde"
     assert Tr.expand("a-c0-2") == "abc012"
     assert Tr.expand("[:digit:]") == "0123456789"
@@ -12,27 +12,27 @@ test for Tr {
     assert Tr.expand("-a") == "-a"
   }
 
-  test translates {
+  test "Translates" {
     assert Tr.apply("hello", Tr.expand("a-z"), Tr.expand("A-Z"), false, false) == "HELLO"
     assert Tr.apply("hello", "el", "ip", false, false) == "hippo"
     assert Tr.apply("hello", "elo", "x", false, false) == "hxxxx"
   }
 
-  test deletes_and_squeezes {
+  test "Deletes and squeezes" {
     assert Tr.apply("hello", "l", "", true, false) == "heo"
     assert Tr.apply("aabbcc", "ab", "", false, true) == "abcc"
     assert Tr.apply("aabbcc", "a", "x", false, true) == "xbbcc"
     assert Tr.apply("aaxxbb", "a", "x", true, true) == "xbb"
   }
 
-  test operand_counts {
+  test "Operand counts" {
     assert Tr.operands_needed(false, false) == 2
     assert Tr.operands_needed(true, false) == 1
     assert Tr.operands_needed(false, true) == 1
     assert Tr.operands_needed(true, true) == 2
   }
 
-  test tr_command_line {
+  test "Tr command line" {
     bind Console to FixedStdin("abc\n")
     assert Tr.run(split_words("a-c A-C")) == 0
     assert Tr.run(split_words("-d a")) == 0

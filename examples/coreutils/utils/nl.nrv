@@ -102,12 +102,10 @@ class Nl {
   }
 
   fn cell(number: text, format: text, width: integer) -> text {
-    if format == "ln" {
-      number + repeat(" ", max(width - length(number), 0))
-    } else if format == "rz" {
-      Lines.pad_zero(number, width)
-    } else {
-      Lines.pad_left(number, width)
+    match format {
+      "ln" => number + repeat(" ", max(width - length(number), 0)),
+      "rz" => Lines.pad_zero(number, width),
+      _ => Lines.pad_left(number, width),
     }
   }
 }

@@ -1,7 +1,7 @@
 [
  {
   "category": "pure",
-  "name": "a_spawned_task_returns_its_value",
+  "name": "A spawned task returns its value",
   "scope": "unit",
   "status": "pass"
  }

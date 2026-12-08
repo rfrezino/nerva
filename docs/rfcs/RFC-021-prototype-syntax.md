@@ -9,7 +9,7 @@ A parser and the conformance suite need real syntax. `RFC-000` keeps syntax illu
 ## Design
 - Rust/Go-flavored, to narrow the training-data gap (issue 1): `fn`, `type`, `let`, `match`, braces, `->` for return types.
 - Effects after the return type: `needs Clock, Filesystem`. Pure functions omit `needs`.
-- Declarations: `import`, `type`, `class`, `test`, `contract`, `application { bind C to I; start Class.f }`. Every `fn` lives in a `class` (E0701 otherwise), and a file holds one class (W0707). `class X satisfies C { ... }` replaces the old `implementation` form (ADR 0003). Classes have no fields yet. Calls are always qualified: `Class.fn(x)`. Tests are written in `test for Class { test name { ... } }` blocks, one per file, in `tests/<source path>`, and nowhere else (E0702, E0703, ADR 0004, ADR 0005). `bind` is also a statement inside tests. There is no `module` keyword: a module is a file, named by its path relative to the project root, and its layer is its top-level directory (RFC-005).
+- Declarations: `import`, `type`, `class`, `test`, `contract`, `application { bind C to I; start Class.f }`. Every `fn` lives in a `class` (E0701 otherwise), and a file holds one class (W0707). `class X satisfies C { ... }` replaces the old `implementation` form (ADR 0003). Classes have no fields yet. Calls are always qualified: `Class.fn(x)`. Tests are written in `test for Class { test "Name" { ... } }` blocks, one per file, in `tests/<source path>`, and nowhere else (E0702, E0703, ADR 0004, ADR 0005). `bind` is also a statement inside tests. There is no `module` keyword: a module is a file, named by its path relative to the project root, and its layer is its top-level directory (RFC-005).
 - Concurrency (RFC-012): `scope { ... }`, `spawn Class.fn(x)` (inside a scope), `join(task)`, `mutex()` and `with lock { ... }`, `rwlock()` with `with read lock { ... }` and `with write lock { ... }`. Types `Task<T>`, `Mutex` and `RwLock`. Extra built-ins: `range`, `split_lines`, `contains`, `pause`, `split_text(text, separator)` (list of pieces; used by the registry service to route paths).
 - `import a.b from owner.name version "<req>" as alias` picks a version of a registry package (RFC-015); use sites are `alias.Name` and `alias.Name.fn`. `import a.b` is required to use a name from another module (E0101 otherwise). Contract operations are called qualified: `Contract.op(x)`.
 - Comments are `//` to end of line and are preserved by the formatter. Width 100, 2-space indent.
@@ -31,7 +31,7 @@ class Orders {
 import orders
 
 test for Orders {
-  test stamps_order {
+  test "Stamps order" {
     bind Clock to FixedClock(t0)
     assert Orders.stamp(order).at == t0
   }

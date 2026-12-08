@@ -2,7 +2,7 @@ import domain.mysql_client
 import infrastructure.libmysqlclient
 
 test for LibMysqlClient {
-  test loads_the_client_library {
+  test "Loads the client library" {
     bind Native to RealNative
     bind Database to RealDatabase
     bind MysqlClient to LibMysqlClient
@@ -12,7 +12,7 @@ test for LibMysqlClient {
     MysqlClient.mysql_close(handle)
   }
 
-  test reports_a_refused_connection {
+  test "Reports a refused connection" {
     bind Native to RealNative
     bind Database to RealDatabase
     bind MysqlClient to LibMysqlClient

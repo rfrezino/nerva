@@ -1,7 +1,7 @@
 import utils.files
 
 test for Files {
-  test dispatches_to_file_utilities {
+  test "Dispatches to file utilities" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert Files.run("pwd", split_words("")) == 0

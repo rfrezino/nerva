@@ -2,30 +2,30 @@ import utils.flags
 import utils.wc
 
 test for Wc {
-  test wc_counts {
+  test "Wc counts" {
     assert Wc.measure("a b\nc\n") == Counts(2, 3, 6, 6)
     assert Wc.measure("héllo") == Counts(0, 1, 5, 6)
     assert Wc.measure("") == Counts(0, 0, 0, 0)
   }
 
-  test rows_are_right_aligned {
+  test "Rows are right aligned" {
     let c = Counts(4, 5, 10, 10)
     assert Wc.row(c, "lwc", 2, "f") == " 4  5 10 f\n"
     assert Wc.row(c, "l", 1, "") == "4\n"
     assert Wc.row(c, "mw", 3, "total") == " 10   5 total\n"
   }
 
-  test totals_add_up {
+  test "Totals add up" {
     assert Wc.sum(Counts(1, 2, 3, 4), Counts(10, 20, 30, 40)) == Counts(11, 22, 33, 44)
   }
 
-  test selected_columns {
+  test "Selected columns" {
     assert Wc.columns(Flags.parse(split_words(""), "", "", "")) == "lwc"
     assert Wc.columns(Flags.parse(split_words("-cl"), "", "", "")) == "lc"
     assert Wc.columns(Flags.parse(split_words("--words -m"), "", "", "")) == "wm"
   }
 
-  test field_width {
+  test "Field width" {
     bind Filesystem to MemFs
     assert write_file("/mem/a", "0123456789") == Ok(())
     assert Wc.width(split_words("/mem/a /mem/a"), 3, false) == 2
@@ -34,7 +34,7 @@ test for Wc {
     assert Wc.width(split_words("/mem/none"), 3, false) == 1
   }
 
-  test wc_command_line {
+  test "Wc command line" {
     bind Filesystem to MemFs
     bind Console to FixedStdin("a b\n")
     assert write_file("/mem/a", "x y z\n") == Ok(())

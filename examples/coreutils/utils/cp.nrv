@@ -54,11 +54,15 @@ class Cp {
 
   fn copy(src: text, dst: text, o: CpOpts) -> integer needs Filesystem, Console {
     let kind = path_kind(src)
-    if kind == "none" {
-      Inputs.failed("cp", "cannot stat '" + src + "': No such file or directory")
-    } else if o.keep && Fsx.exists(dst) {
+    if o.keep && kind != "none" && Fsx.exists(dst) {
       0
-    } else if kind == "dir" { Cp.directory(src, dst, o) } else { Cp.file(src, dst, o) }
+    } else {
+      match kind {
+        "none" => Inputs.failed("cp", "cannot stat '" + src + "': No such file or directory"),
+        "dir" => Cp.directory(src, dst, o),
+        _ => Cp.file(src, dst, o),
+      }
+    }
   }
 
   fn file(src: text, dst: text, o: CpOpts) -> integer needs Filesystem, Console {

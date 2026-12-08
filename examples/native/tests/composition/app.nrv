@@ -2,7 +2,7 @@ import domain.libc
 import infrastructure.fixed_libc
 
 test for Native {
-  test runs_against_the_fixed_implementation {
+  test "Runs against the fixed implementation" {
     bind Libc to FixedLibc
     assert Libc.strlen("anything") == 5
     assert Libc.labs(-1) == 7

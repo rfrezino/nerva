@@ -1,0 +1,17 @@
+import main
+
+test for Main {
+  test fn inc "Adds one" {
+    assert Main.inc(1) == 2
+  }
+
+  test "A test with no function named" {
+    assert Main.inc(0) == 1
+  }
+
+  test fn inc """A multiline description
+that explains why the
+case matters""" {
+    assert Main.inc(2) == 3
+  }
+}

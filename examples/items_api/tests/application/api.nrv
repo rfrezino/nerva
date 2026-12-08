@@ -3,26 +3,26 @@ import domain.item_store
 import infrastructure.fixed_item_store
 
 test for Api {
-  test lists_items {
+  test "Lists items" {
     bind ItemStore to FixedItemStore
     let r = Api.handle("GET", "/items", "")
     assert r.status == 200
     assert r.body == "[{\"id\": 1, \"name\": \"apple\"}]"
   }
 
-  test creates_an_item {
+  test "Creates an item" {
     bind ItemStore to FixedItemStore
     let r1 = Api.handle("POST", "/items", "{\"name\": \"apple\"}")
     assert r1.status == 201
   }
 
-  test rejects_a_bad_body_with_400 {
+  test "Rejects a bad body with 400" {
     bind ItemStore to FixedItemStore
     let r2 = Api.handle("POST", "/items", "")
     assert r2.status == 400
   }
 
-  test reads_one_item {
+  test "Reads one item" {
     bind ItemStore to FixedItemStore
     let r3 = Api.handle("GET", "/items/1", "")
     assert r3.status == 200
@@ -30,13 +30,13 @@ test for Api {
     assert r4.status == 404
   }
 
-  test rejects_a_non_numeric_id {
+  test "Rejects a non numeric id" {
     bind ItemStore to FixedItemStore
     let r5 = Api.handle("GET", "/items/abc", "")
     assert r5.status == 400
   }
 
-  test updates_an_item {
+  test "Updates an item" {
     bind ItemStore to FixedItemStore
     let r6 = Api.handle("PUT", "/items/1", "{\"name\": \"pear\"}")
     assert r6.status == 200
@@ -44,7 +44,7 @@ test for Api {
     assert r7.status == 404
   }
 
-  test deletes_an_item {
+  test "Deletes an item" {
     bind ItemStore to FixedItemStore
     let r8 = Api.handle("DELETE", "/items/1", "")
     assert r8.status == 204
@@ -52,7 +52,7 @@ test for Api {
     assert r9.status == 404
   }
 
-  test answers_405_and_404 {
+  test "Answers 405 and 404" {
     bind ItemStore to FixedItemStore
     let r10 = Api.handle("PATCH", "/items", "")
     assert r10.status == 405

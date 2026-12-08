@@ -1,7 +1,7 @@
 import main
 
 test for Main {
-  test tail_calls_run_in_constant_stack {
+  test "Tail calls run in constant stack" {
     assert Main.count_down(100000, 0) == 100000
     assert Main.is_even(100000)
     assert Main.is_odd(100001)

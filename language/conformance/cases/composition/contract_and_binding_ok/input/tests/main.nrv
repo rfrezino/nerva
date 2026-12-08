@@ -1,7 +1,7 @@
 import main
 
 test for Main {
-  test uses_bound_store {
+  test "Uses bound store" {
     bind Store to MemStore
     assert Main.total() == 3
   }

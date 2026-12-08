@@ -25,7 +25,7 @@ fn parentheses_survive_only_where_needed() {
 
 #[test]
 fn idempotent_and_shape_preserving() {
-    let src = "type P{x:integer,y:integer}\nfn f(p:P)->integer{match Some(p.x){Some(v)=>v,None=>if p.y>1{2}else{3}}}\ntest t{bind Clock to FixedClock(1)\nassert f(P(0,2))==0}";
+    let src = "type P{x:integer,y:integer}\nfn f(p:P)->integer{match Some(p.x){Some(v)=>v,None=>if p.y>1{2}else{3}}}\ntest \"t\"{bind Clock to FixedClock(1)\nassert f(P(0,2))==0}";
     let once = fmt(src);
     assert_eq!(fmt(&once), once);
     assert_eq!(shape(&items(src)), shape(&items(&once)));
@@ -39,9 +39,9 @@ fn comments_are_kept() {
 
 #[test]
 fn classes_with_tests_and_comments() {
-    let src = "class   Calc satisfies Math{\n// add\nfn add(a:integer)->integer{a}\ntest t{assert Calc.add(1)==1}\n}";
+    let src = "class   Calc satisfies Math{\n// add\nfn add(a:integer)->integer{a}\ntest \"t\"{assert Calc.add(1)==1}\n}";
     let out = fmt(src);
-    assert_eq!(out, "class Calc satisfies Math {\n  // add\n  fn add(a: integer) -> integer { a }\n\n  test t {\n    assert Calc.add(1) == 1\n  }\n}\n");
+    assert_eq!(out, "class Calc satisfies Math {\n  // add\n  fn add(a: integer) -> integer { a }\n\n  test \"t\" {\n    assert Calc.add(1) == 1\n  }\n}\n");
     assert_eq!(fmt(&out), out);
     assert_eq!(shape(&items(src)), shape(&items(&out)));
 }

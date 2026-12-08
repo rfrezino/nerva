@@ -129,13 +129,14 @@ class Test {
   }
 
   fn compare_numbers(op: text, x: integer, y: integer) -> bool {
-    if op == "-eq" {
-      x == y
-    } else if op == "-ne" { x != y } else if op == "-lt" { x < y } else { Test.more(op, x, y) }
-  }
-
-  fn more(op: text, x: integer, y: integer) -> bool {
-    if op == "-gt" { x > y } else if op == "-le" { x <= y } else { x >= y }
+    match op {
+      "-eq" => x == y,
+      "-ne" => x != y,
+      "-lt" => x < y,
+      "-gt" => x > y,
+      "-le" => x <= y,
+      _ => x >= y,
+    }
   }
 
   fn unary(args: List<text>, i: integer) -> Eval needs Filesystem {
@@ -143,23 +144,16 @@ class Test {
   }
 
   fn holds(op: text, arg: text) -> bool needs Filesystem {
-    if op == "-z" { arg == "" } else if op == "-n" { arg != "" } else { Test.about_file(op, arg) }
-  }
-
-  fn about_file(op: text, path: text) -> bool needs Filesystem {
-    if op == "-f" {
-      path_kind(path) == "file"
-    } else if op == "-d" {
-      path_kind(path) == "dir"
-    } else if op == "-L" || op == "-h" {
-      path_kind(path) == "symlink"
-    } else {
-      Test.exists_or_sized(op, path)
+    match op {
+      "-z" => arg == "",
+      "-n" => arg != "",
+      "-f" => path_kind(arg) == "file",
+      "-d" => path_kind(arg) == "dir",
+      "-L" => path_kind(arg) == "symlink",
+      "-h" => path_kind(arg) == "symlink",
+      "-s" => Test.nonempty(arg),
+      _ => Fsx.exists(arg),
     }
-  }
-
-  fn exists_or_sized(op: text, path: text) -> bool needs Filesystem {
-    if op == "-s" { Test.nonempty(path) } else { Fsx.exists(path) }
   }
 
   fn nonempty(path: text) -> bool needs Filesystem {

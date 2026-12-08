@@ -1,7 +1,7 @@
 import utils.rmdir
 
 test for Rmdir {
-  test removes_empty_directories {
+  test "Removes empty directories" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert create_dir_all("/mem/a/b") == Ok(())
@@ -12,7 +12,7 @@ test for Rmdir {
     assert Rmdir.run(split_words("")) == 1
   }
 
-  test removes_parents_too {
+  test "Removes parents too" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert create_dir_all("/mem/p/q/r") == Ok(())

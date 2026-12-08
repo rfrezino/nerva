@@ -1,7 +1,7 @@
 import utils.inputs
 
 test for Inputs {
-  test reads_files_or_standard_input {
+  test "Reads files or standard input" {
     bind Filesystem to MemFs
     bind Console to FixedStdin("from stdin")
     assert write_file("/mem/f", "from file") == Ok(())
@@ -9,7 +9,7 @@ test for Inputs {
     assert Inputs.read("-") == Ok("from stdin")
   }
 
-  test names_and_defaults {
+  test "Names and defaults" {
     assert Inputs.name("-") == "standard input"
     assert Inputs.name("f") == "f"
     assert Inputs.files_or_stdin(split_words("")) == split_words("-")
@@ -17,7 +17,7 @@ test for Inputs {
     assert Inputs.to_status(0, 1) == 1
   }
 
-  test failures_are_status_one {
+  test "Failures are status one" {
     bind Console to MemConsole
     assert Inputs.failed("x", "bad") == 1
     assert Inputs.failed_on("x", "f", "bad") == 1

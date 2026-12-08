@@ -1,7 +1,7 @@
 import utils.pwd
 
 test for Pwd {
-  test prints_the_current_directory {
+  test "Prints the current directory" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert Pwd.run(split_words("")) == 0

@@ -1,7 +1,7 @@
 import utils.touch
 
 test for Touch {
-  test creates_files {
+  test "Creates files" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert Touch.run(split_words("/mem/a /mem/b")) == 0

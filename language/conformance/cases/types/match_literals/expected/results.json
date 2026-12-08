@@ -1,7 +1,7 @@
 [
  {
   "category": "pure",
-  "name": "literal_arms_first_last_and_wildcard",
+  "name": "Literal arms first last and wildcard",
   "scope": "unit",
   "status": "pass"
  }

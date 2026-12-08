@@ -1,7 +1,7 @@
 import utils.readers
 
 test for Readers {
-  test dispatches_to_readers {
+  test "Dispatches to readers" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert Readers.run("tac", split_words("")) == 0

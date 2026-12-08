@@ -1,7 +1,7 @@
 import utils.readlink
 
 test for Readlink {
-  test links_are_not_modelled_in_memory {
+  test "Links are not modelled in memory" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/f", "") == Ok(())

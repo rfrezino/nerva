@@ -1,25 +1,29 @@
 import utils.paths
 
 test for Paths {
-  test base_names {
-    assert Paths.base("/usr/lib/x.rs") == "x.rs"
-    assert Paths.base("/usr/lib/") == "lib"
-    assert Paths.base("x") == "x"
-    assert Paths.base("//") == "/"
-    assert Paths.base("") == ""
+  test fn base "Base name of a path" each (path, want) {
+    "/usr/lib/x.rs", "x.rs";
+    "/usr/lib/", "lib";
+    "x", "x";
+    "//", "/";
+    "", "";
+  } {
+    assert Paths.base(path) == want
   }
 
-  test dir_names {
-    assert Paths.dir("/usr/lib/x.rs") == "/usr/lib"
-    assert Paths.dir("/usr/lib/") == "/usr"
-    assert Paths.dir("x") == "."
-    assert Paths.dir("/x") == "/"
-    assert Paths.dir("a//b") == "a"
-    assert Paths.dir("/") == "/"
-    assert Paths.dir("") == "."
+  test fn dir "Directory part of a path" each (path, want) {
+    "/usr/lib/x.rs", "/usr/lib";
+    "/usr/lib/", "/usr";
+    "x", ".";
+    "/x", "/";
+    "a//b", "a";
+    "/", "/";
+    "", ".";
+  } {
+    assert Paths.dir(path) == want
   }
 
-  test suffix_is_dropped_unless_it_is_the_whole_name {
+  test "Suffix is dropped unless it is the whole name" {
     assert Paths.drop_suffix("x.rs", ".rs") == "x"
     assert Paths.drop_suffix(".rs", ".rs") == ".rs"
     assert Paths.drop_suffix("x", "") == "x"

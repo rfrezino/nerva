@@ -1,0 +1,20 @@
+[
+ {
+  "category": "pure",
+  "name": "Adds one",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "name": "A test with no function named",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "name": "A multiline description\nthat explains why the\ncase matters",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

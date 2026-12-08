@@ -1,7 +1,7 @@
 import utils.filters
 
 test for Filters {
-  test dispatches_to_filters {
+  test "Dispatches to filters" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert Filters.run("uniq", split_words("")) == 0

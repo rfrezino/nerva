@@ -3,7 +3,7 @@ import domain.invoice
 import infrastructure.fixed_repository
 
 test for Billing {
-  test creates_invoice_with_the_fixed_repository {
+  test "Creates invoice with the fixed repository" {
     bind InvoiceRepository to FixedInvoiceRepository
     assert InvoiceService.create_invoice(CustomerId(1), 500) == Ok(500)
     assert InvoiceService.stored_invoices() == 1

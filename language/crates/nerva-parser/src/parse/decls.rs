@@ -229,16 +229,62 @@ impl P {
         let (target, target_pos) = self.ref_name()?;
         self.want("{")?;
         let mut tests = vec![];
+        let mut setup = None;
         while !self.eat("}") {
+            if self.kw("setup") && setup.is_none() && tests.is_empty() {
+                self.bump();
+                let b = self.block()?;
+                if b.tail.is_some() {
+                    return self.fail("only statements in `setup`");
+                }
+                setup = Some(b);
+                continue;
+            }
             let Item::Test(t) = self.test_decl()? else { unreachable!() };
             tests.push(t);
         }
-        Ok(Item::TestFor(TestForDecl { target, pos, target_pos, tests }))
+        Ok(Item::TestFor(TestForDecl { target, pos, target_pos, setup, tests }))
     }
 
     pub(super) fn test_decl(&mut self) -> R<Item> {
         self.want_kw("test")?;
-        let (name, pos) = self.name()?;
-        Ok(Item::Test(TestDecl { name, pos, body: self.block()? }))
+        let func = if self.kw("fn") {
+            self.bump();
+            Some(self.name()?.0)
+        } else {
+            None
+        };
+        let pos = self.pos();
+        let Tok::Str(name) = &self.cur().tok else { return self.fail("a quoted test description") };
+        let name = name.clone();
+        self.bump();
+        let each = if self.kw("each") { Some(self.each_rows()?) } else { None };
+        Ok(Item::Test(TestDecl { name, func, each, pos, body: self.block()? }))
+    }
+
+    /// `each (a, b) { 1, 2; 3, 4; }`: every row holds one expression per name.
+    fn each_rows(&mut self) -> R<Each> {
+        self.want_kw("each")?;
+        self.want("(")?;
+        let mut names = vec![self.name()?.0];
+        while self.eat(",") {
+            names.push(self.name()?.0);
+        }
+        self.want(")")?;
+        self.want("{")?;
+        let mut rows = vec![];
+        while !self.eat("}") {
+            let mut row = vec![self.expr()?];
+            while row.len() < names.len() {
+                self.want(",")?;
+                row.push(self.expr()?);
+            }
+            self.want(";")?;
+            rows.push(row);
+        }
+        if rows.is_empty() {
+            return self.fail("at least one row");
+        }
+        Ok(Each { names, rows })
     }
 }

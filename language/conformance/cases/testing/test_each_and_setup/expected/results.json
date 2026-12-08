@@ -1,0 +1,27 @@
+[
+ {
+  "category": "pure",
+  "name": "Adds one to base plus n [row 1]",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "name": "Adds one to base plus n [row 2]",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "message": "assertion failed at 13:5",
+  "name": "Adds one to base plus n [row 3]",
+  "scope": "unit",
+  "status": "fail"
+ },
+ {
+  "category": "pure",
+  "name": "Setup values are visible without rows",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

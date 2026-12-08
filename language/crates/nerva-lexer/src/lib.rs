@@ -110,6 +110,28 @@ pub fn lex_with_comments(file: &str, src: &str) -> (Vec<Token>, Vec<Diagnostic>,
                 }
             }
             push(Tok::Ident(s));
+        } else if c == '"' && cur.peek(1) == Some('"') && cur.peek(2) == Some('"') {
+            // `"""..."""`: raw text that may span lines; no escapes.
+            for _ in 0..3 {
+                cur.bump();
+            }
+            let mut s = String::new();
+            loop {
+                if cur.peek(0) == Some('"') && cur.peek(1) == Some('"') && cur.peek(2) == Some('"') {
+                    for _ in 0..3 {
+                        cur.bump();
+                    }
+                    push(Tok::Str(s));
+                    break;
+                }
+                match cur.bump() {
+                    None => {
+                        errs.push(Diagnostic::error("E0002", file, line, col, "unterminated string literal"));
+                        break;
+                    }
+                    Some(ch) => s.push(ch),
+                }
+            }
         } else if c == '"' {
             cur.bump();
             let mut s = String::new();

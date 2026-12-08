@@ -6,7 +6,7 @@ import infrastructure.postgres_registry_store
 // Tests cannot read the environment, so this uses the default connection (the Tilt database on 127.0.0.1:5433).
 // Without that database it passes on the "database unavailable" answer, which also proves the error path.
 test for PostgresRegistryStore {
-  test search_runs_against_the_database_or_reports_it_unavailable {
+  test "Search runs against the database or reports it unavailable" {
     bind Native to RealNative
     bind Database to RealDatabase
     bind PostgresClient to LibPq
@@ -18,7 +18,7 @@ test for PostgresRegistryStore {
     assert answered
   }
 
-  test quotes_in_values_do_not_escape_the_literal {
+  test "Quotes in values do not escape the literal" {
     bind Native to RealNative
     bind Database to RealDatabase
     bind PostgresClient to LibPq

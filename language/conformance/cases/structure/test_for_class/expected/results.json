@@ -1,14 +1,14 @@
 [
  {
   "category": "pure",
-  "name": "adds",
+  "name": "Adds",
   "scope": "unit",
   "status": "pass"
  },
  {
   "category": "pure",
   "message": "assertion failed at 9:5",
-  "name": "fails_on_purpose",
+  "name": "Fails on purpose",
   "scope": "unit",
   "status": "fail"
  }

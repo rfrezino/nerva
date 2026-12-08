@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 3;
+pub const AST_VERSION: u32 = 5;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -34,7 +34,7 @@ pub enum Item {
     /// Only produced by `lower`; the parser never yields it. `class X satisfies C` lowers to this.
     Implementation(ImplDecl),
     Class(ClassDecl),
-    /// `test for Target { test name { ... } }`: the tests of one class or application. `lower` flattens it.
+    /// `test for Target { test "Name" { ... } }`: the tests of one class or application. `lower` flattens it.
     TestFor(TestForDecl),
     Application(AppDecl),
 }
@@ -44,6 +44,8 @@ pub struct TestForDecl {
     pub target: String,
     pub pos: Pos,
     pub target_pos: Pos,
+    /// `setup { ... }`: statements run first in every test of the block (`lower` prepends them).
+    pub setup: Option<Block>,
     pub tests: Vec<TestDecl>,
 }
 
@@ -172,9 +174,20 @@ pub struct Foreign {
 
 #[derive(Serialize, Clone, Debug)]
 pub struct TestDecl {
+    /// The quoted description; it names the test and must be unique in the file.
     pub name: String,
+    /// `test fn run "..."`: the function under test, if the test names one.
+    pub func: Option<String>,
+    /// `each (a, b) { 1, 2; 3, 4; }`: one test per row, with the row's values bound to the names (`lower` expands it).
+    pub each: Option<Each>,
     pub pos: Pos,
     pub body: Block,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct Each {
+    pub names: Vec<String>,
+    pub rows: Vec<Vec<Expr>>,
 }
 
 #[derive(Serialize, Clone, Debug)]

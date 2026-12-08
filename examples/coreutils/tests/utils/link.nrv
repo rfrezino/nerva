@@ -1,7 +1,7 @@
 import utils.link
 
 test for Link {
-  test hard_links_need_the_real_machine {
+  test "Hard links need the real machine" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert Link.run(split_words("/mem/a /mem/b")) == 1

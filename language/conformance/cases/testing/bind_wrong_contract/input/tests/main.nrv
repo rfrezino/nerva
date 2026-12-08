@@ -1,7 +1,7 @@
 import main
 
 test for Main {
-  test t {
+  test "T" {
     bind Clock to Mem
     assert Main.stamp() == 1
   }

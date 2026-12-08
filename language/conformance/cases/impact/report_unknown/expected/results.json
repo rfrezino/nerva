@@ -9,7 +9,7 @@
   "transitive": 2
  },
  "tests": [
-  "uses_add",
-  "uses_stamp"
+  "Uses add",
+  "Uses stamp"
  ]
 }

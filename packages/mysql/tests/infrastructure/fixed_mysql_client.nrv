@@ -2,7 +2,7 @@ import domain.mysql_client
 import infrastructure.fixed_mysql_client
 
 test for FixedMysqlClient {
-  test connects_and_runs_a_statement {
+  test "Connects and runs a statement" {
     bind MysqlClient to FixedMysqlClient
     let handle = MysqlClient.mysql_init(0)
     assert MysqlClient.mysql_real_connect(handle, "localhost", "app", "secret", "billing", 3306, 0, 0) == handle

@@ -1,7 +1,7 @@
 import utils.registry
 
 test for Registry {
-  test groups {
+  test "Groups" {
     assert Registry.group("echo") == "simple"
     assert Registry.group("cat") == "readers"
     assert Registry.group("sort") == "filters"
@@ -10,7 +10,7 @@ test for Registry {
     assert Registry.group("nothing") == ""
   }
 
-  test every_utility_is_listed_once_in_order {
+  test "Every utility is listed once in order" {
     assert contains(Registry.all(), "wc")
     assert Registry.all() == sort_text(Registry.all())
   }

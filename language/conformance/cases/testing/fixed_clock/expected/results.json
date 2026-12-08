@@ -1,14 +1,14 @@
 [
  {
   "category": "unpure",
-  "name": "stamps_order",
+  "name": "Stamps order",
   "scope": "unit",
   "status": "pass"
  },
  {
   "category": "unpure",
   "message": "assertion failed at 11:5",
-  "name": "fails_on_purpose",
+  "name": "Fails on purpose",
   "scope": "unit",
   "status": "fail"
  }

@@ -1,7 +1,7 @@
 [
  {
   "category": "unpure",
-  "name": "uses_stamp",
+  "name": "Uses stamp",
   "scope": "unit",
   "status": "pass"
  }

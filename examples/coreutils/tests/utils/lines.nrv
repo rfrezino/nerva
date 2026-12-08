@@ -1,26 +1,26 @@
 import utils.lines
 
 test for Lines {
-  test splits_without_the_final_newline {
+  test "Splits without the final newline" {
     assert Lines.of("a\nb\n") == split_words("a b")
     assert Lines.of("a\nb") == split_words("a b")
     assert count(Lines.of("")) == 0
     assert Lines.of("\n") == split_text("", "x")
   }
 
-  test knows_whether_the_last_line_ended {
+  test "Knows whether the last line ended" {
     assert Lines.terminated("a\n")
     assert !Lines.terminated("a")
     assert Lines.terminated("")
   }
 
-  test joins_back {
+  test "Joins back" {
     assert Lines.join(split_words("a b"), true) == "a\nb\n"
     assert Lines.join(split_words("a b"), false) == "a\nb"
     assert Lines.join(Lines.of(""), true) == ""
   }
 
-  test pads {
+  test "Pads" {
     assert Lines.pad_left("7", 3) == "  7"
     assert Lines.pad_zero("7", 3) == "007"
     assert Lines.pad_left("1234", 3) == "1234"

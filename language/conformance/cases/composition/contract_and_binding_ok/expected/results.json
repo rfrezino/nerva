@@ -1,7 +1,7 @@
 [
  {
   "category": "pure",
-  "name": "uses_bound_store",
+  "name": "Uses bound store",
   "scope": "unit",
   "status": "pass"
  }

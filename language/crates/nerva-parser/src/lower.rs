@@ -8,7 +8,7 @@ pub fn lower(p: &Program) -> Program {
             let mut items = vec![];
             for item in &f.items {
                 if let Item::TestFor(t) = item {
-                    items.extend(t.tests.iter().cloned().map(Item::Test));
+                    items.extend(t.tests.iter().flat_map(|d| expand(d, t.setup.as_ref())).map(Item::Test));
                     continue;
                 }
                 let Item::Class(c) = item else {
@@ -37,4 +37,26 @@ pub fn lower(p: &Program) -> Program {
         })
         .collect();
     Program { files }
+}
+
+/// A test with `each` rows becomes one test per row; `setup` statements and the row's `let`s go first.
+fn expand(t: &TestDecl, setup: Option<&Block>) -> Vec<TestDecl> {
+    let with = |name: String, lets: Vec<Stmt>| {
+        let mut stmts: Vec<Stmt> = setup.map(|b| b.stmts.clone()).unwrap_or_default();
+        stmts.extend(lets);
+        stmts.extend(t.body.stmts.iter().cloned());
+        TestDecl { name, func: t.func.clone(), each: None, pos: t.pos, body: Block { stmts, ..t.body.clone() } }
+    };
+    match &t.each {
+        None => vec![with(t.name.clone(), vec![])],
+        Some(e) => e
+            .rows
+            .iter()
+            .enumerate()
+            .map(|(i, row)| {
+                let lets = e.names.iter().zip(row).map(|(n, v)| Stmt::Let { name: n.clone(), pos: t.pos, value: v.clone() }).collect();
+                with(format!("{} [row {}]", t.name, i + 1), lets)
+            })
+            .collect(),
+    }
 }

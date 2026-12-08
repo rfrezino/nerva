@@ -2,24 +2,24 @@ import utils.flags
 import utils.head
 
 test for Head {
-  test first_lines {
+  test "First lines" {
     assert Head.take("a\nb\nc\n", "2", false) == "a\nb\n"
     assert Head.take("a\nb\nc\n", "10", false) == "a\nb\nc\n"
     assert Head.take("a\nb", "10", false) == "a\nb"
     assert Head.take("a\nb\nc\n", "0", false) == ""
   }
 
-  test all_but_the_last_lines {
+  test "All but the last lines" {
     assert Head.take("a\nb\nc\n", "-1", false) == "a\nb\n"
     assert Head.take("a\nb\nc\n", "-5", false) == ""
   }
 
-  test head_characters {
+  test "Head characters" {
     assert Head.take("héllo", "2", true) == "hé"
     assert Head.take("hello", "-2", true) == "hel"
   }
 
-  test headers_for_several_files {
+  test "Headers for several files" {
     let o = HeadOpts("1", false, true)
     assert Head.title("a", 0, o) == "==> a <==\n"
     assert Head.title("b", 1, o) == "\n==> b <==\n"
@@ -27,14 +27,14 @@ test for Head {
     assert Head.title("a", 0, HeadOpts("1", false, false)) == ""
   }
 
-  test headers_follow_the_options {
+  test "Headers follow the options" {
     assert !Head.headers(Flags.parse(split_words("-q"), "", "", ""), split_words("a b"))
     assert Head.headers(Flags.parse(split_words("-v"), "", "", ""), split_words("a"))
     assert Head.headers(Flags.parse(split_words(""), "", "", ""), split_words("a b"))
     assert !Head.headers(Flags.parse(split_words(""), "", "", ""), split_words("a"))
   }
 
-  test head_command_line {
+  test "Head command line" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "1\n2\n3\n") == Ok(())

@@ -1,60 +1,60 @@
 import utils.flags
 
 test for Flags {
-  test separates_options_values_and_operands {
+  test "Separates options values and operands" {
     let p = Flags.parse(split_words("-x -n5 --sep=1 a -- -q"), "n", "sep", "n")
     assert p.operands == split_words("a -q")
     assert p.flags == split_words("x n sep")
     assert p.values == split_words("n=5 sep=1")
   }
 
-  test short_option_takes_the_next_argument {
+  test "Short option takes the next argument" {
     let p = Flags.parse(split_words("-xn 3 file"), "n", "", "")
     assert Flags.value(p, "n", "") == "3"
     assert p.operands == split_words("file")
   }
 
-  test long_option_takes_the_next_argument {
+  test "Long option takes the next argument" {
     let p = Flags.parse(split_words("--sep 7 b"), "", "sep", "")
     assert Flags.value(p, "sep", "") == "7"
     assert p.operands == split_words("b")
   }
 
-  test bare_number_is_an_option_only_when_asked {
+  test "Bare number is an option only when asked" {
     assert Flags.value(Flags.parse(split_words("-12 f"), "n", "", "n"), "n", "") == "12"
     assert Flags.parse(split_words("-12 f"), "", "", "").operands == split_words("-12 f")
   }
 
-  test last_value_wins {
+  test "Last value wins" {
     let p = Flags.parse(split_words("-n 1 -n 2"), "n", "", "")
     assert Flags.value(p, "n", "") == "2"
     assert Flags.value(p, "z", "none") == "none"
   }
 
-  test missing_value_is_an_error {
+  test "Missing value is an error" {
     assert Flags.parse(split_words("-n"), "n", "", "").error == "option requires an argument -- 'n'"
     assert Flags.parse(split_words("--sep"), "", "sep", "").error == "option '--sep' requires an argument"
   }
 
-  test dash_is_an_operand_and_double_dash_ends_options {
+  test "Dash is an operand and double dash ends options" {
     assert Flags.parse(split_words("- -a"), "", "", "").operands == split_words("-")
     assert Flags.parse(split_words("-- -a"), "", "", "").operands == split_words("-a")
   }
 
-  test unknown_options_are_reported {
+  test "Unknown options are reported" {
     let p = Flags.parse(split_words("-a -z --long"), "", "", "")
     assert Flags.problem(p, "a") == "invalid option -- 'z'"
     assert Flags.problem(p, "a z") == "unrecognized option '--long'"
     assert Flags.problem(p, "a z long") == ""
   }
 
-  test has_looks_at_every_name {
+  test "Has looks at every name" {
     let p = Flags.parse(split_words("--number"), "", "", "")
     assert Flags.has(p, "n number")
     assert !Flags.has(p, "b")
   }
 
-  test status_reports_on_standard_error {
+  test "Status reports on standard error" {
     bind Console to MemConsole
     let p = Flags.parse(split_words("-z"), "", "", "")
     assert Flags.status("x", p, "a") == 1

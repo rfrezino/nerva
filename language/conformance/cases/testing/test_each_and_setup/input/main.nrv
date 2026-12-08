@@ -1,0 +1,3 @@
+class Main {
+  fn inc(n: integer) -> integer { n + 1 }
+}

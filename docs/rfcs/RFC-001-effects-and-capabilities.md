@@ -23,7 +23,7 @@ Illustrative syntax only.
 ```
 fn total(items: List<Item>) -> Money            // pure
 fn stamp(order: Order) -> Order needs Clock     // effectful
-test stamps_order { bind Clock to FixedClock(t0); assert stamp(o).at == t0 }
+test "Stamps order" { bind Clock to FixedClock(t0); assert stamp(o).at == t0 }
 ```
 
 ## Alternatives considered

@@ -7,9 +7,11 @@ Tests are declarations in the language, with one assertion form, compiler-driven
 Testing libraries differ per project, and the compiler cannot relate tests to code it does not know about. A native model gives agents one way to write tests and the compiler the data for impact analysis (RFC-008).
 
 ## Design
-- `test name { ... }` is a declaration; the compiler discovers tests, no registration or naming convention.
+- `test fn name "Why" { ... }` or `test "Why" { ... }` is a declaration; the compiler discovers tests, no registration or naming convention. The description is quoted text (`"""..."""` may span lines), names the test, and must be unique in the file (E0103). `fn name` records the function under test and is not checked yet.
+- **Setup:** a `setup { ... }` block, first in a `test for` block, holds statements (`bind`, `let`) that `lower` prepends to every test of the block. There is no teardown yet: isolation and the in-memory doubles leave nothing to clean up, and `defer` is the candidate when a test needs a real resource.
+- **Parameterized tests:** `test fn name "Why" each (a, b) { 1, 2; 3, 4; } { ... }` expands at lowering into one independent test per row, named `Why [row N]`, with the row's values `let`-bound to the names. A row with too few values is a parse error (E0001). Each row passes or fails alone and the rows share one body, so the impact graph is unchanged. Names only, no types: they are inferred from the row values.
 - One assertion form: `assert expr`. A failed assertion reports its location.
-- **Placement:** a test is written in `test for Class|Application { test name { ... } }`, one block per file (ADR 0004). A test anywhere else is E0702; an unknown target is E0101.
+- **Placement:** a test is written in `test for Class|Application { test "Name" { ... } }`, one block per file (ADR 0004). A test anywhere else is E0702; an unknown target is E0101.
 - **Location and categories:** test files live at `tests/<source path>` (E0703), and each test is `pure` or `unpure` from the `needs` it reaches; `nerva test --category=pure` runs the fast group alone (ADR 0005).
 - **Scope:** each test is also `unit`, `integration` or `acceptance`, derived from its `test for` target and the classes it calls; `nerva test --scope=...` runs one group (ADR 0007).
 - **Isolation:** a test sees only the capabilities it binds; calling a capability that is not bound is an error (E0401). No state is shared between tests.
@@ -21,7 +23,7 @@ Testing libraries differ per project, and the compiler cannot relate tests to co
 
 ## Examples
 ```
-test stamps_order {
+test "Stamps order" {
   bind Clock to FixedClock(100)
   assert stamp(1) == 101
 }

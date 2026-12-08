@@ -1,7 +1,7 @@
 import utils.test
 
 test for Test {
-  test strings {
+  test "Strings" {
     bind Filesystem to MemFs
     assert Test.expression(split_words("")).ok == false
     assert Test.expression(split_words("x")).ok
@@ -13,7 +13,7 @@ test for Test {
     assert Test.expression(split_words("a != b")).ok
   }
 
-  test integers {
+  test "Integers" {
     bind Filesystem to MemFs
     assert Test.expression(split_words("3 -eq 3")).ok
     assert Test.expression(split_words("3 -ne 3")).ok == false
@@ -25,7 +25,7 @@ test for Test {
     assert Test.expression(split_words("3 -eq y")).error == "y: integer expression expected"
   }
 
-  test files {
+  test "Files" {
     bind Filesystem to MemFs
     assert write_file("/mem/f", "abc") == Ok(())
     assert write_file("/mem/e", "") == Ok(())
@@ -41,7 +41,7 @@ test for Test {
     assert Test.expression(split_words("-r /mem/f")).ok
   }
 
-  test connectives {
+  test "Connectives" {
     bind Filesystem to MemFs
     assert Test.expression(split_words("! -z x")).ok
     assert Test.expression(split_words("!")).ok
@@ -52,14 +52,14 @@ test for Test {
     assert Test.expression(split_words("! ( a = a )")).ok == false
   }
 
-  test malformed {
+  test "Malformed" {
     bind Filesystem to MemFs
     assert Test.expression(split_words("a b")).error == "extra argument 'b'"
     assert Test.expression(split_words("( a")).error == "')' expected"
     assert Test.expression(split_words("a = a -a")).error == "argument expected"
   }
 
-  test statuses {
+  test "Statuses" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert Test.run(split_words("a = a")) == 0

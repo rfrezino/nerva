@@ -2,7 +2,7 @@ import domain.postgres_client
 import infrastructure.fixed_postgres_client
 
 test for FixedPostgresClient {
-  test connects_and_runs_a_statement {
+  test "Connects and runs a statement" {
     bind PostgresClient to FixedPostgresClient
     let conn = PostgresClient.PQconnectdb("host=localhost")
     assert PostgresClient.PQstatus(conn) == 0

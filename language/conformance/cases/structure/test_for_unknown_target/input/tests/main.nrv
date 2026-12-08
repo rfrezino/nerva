@@ -1,5 +1,5 @@
 test for Missing {
-  test t {
+  test "T" {
     assert 1 == 1
   }
 }

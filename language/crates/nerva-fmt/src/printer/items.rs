@@ -54,7 +54,7 @@ impl Printer {
                 self.out.push('\n');
             }
             Item::Test(t) => {
-                self.out.push_str(&format!("test {} ", t.name));
+                self.out.push_str(&test_head(t));
                 self.block(&t.body, 0, false);
                 self.out.push('\n');
             }
@@ -99,7 +99,7 @@ impl Printer {
                     match m {
                         Member::Fn(f) => self.fn_decl(f, 1),
                         Member::Test(t) => {
-                            self.out.push_str(&format!("test {} ", t.name));
+                            self.out.push_str(&test_head(t));
                             self.block(&t.body, 1, false);
                         }
                     }
@@ -110,13 +110,23 @@ impl Printer {
             }
             Item::TestFor(t) => {
                 self.out.push_str(&format!("test for {} {{\n", t.target));
+                if let Some(setup) = &t.setup {
+                    self.flush(setup.pos.line, 1);
+                    self.pad(1);
+                    self.out.push_str("setup ");
+                    self.block(setup, 1, false);
+                    self.out.push('\n');
+                }
                 for (k, c) in t.tests.iter().enumerate() {
-                    if k > 0 {
+                    if k > 0 || t.setup.is_some() {
                         self.out.push('\n');
                     }
                     self.flush(c.pos.line, 1);
                     self.pad(1);
-                    self.out.push_str(&format!("test {} ", c.name));
+                    self.out.push_str(&test_head(c));
+                    if let Some(e) = &c.each {
+                        self.each_rows(e, 1);
+                    }
                     self.block(&c.body, 1, false);
                     self.out.push('\n');
                 }
@@ -137,4 +147,28 @@ impl Printer {
             }
         }
     }
+}
+
+impl Printer {
+    fn each_rows(&mut self, e: &nerva_parser::Each, ind: usize) {
+        self.out.push_str(&format!("each ({}) {{\n", e.names.join(", ")));
+        for row in &e.rows {
+            self.pad(ind + 1);
+            for (k, v) in row.iter().enumerate() {
+                if k > 0 {
+                    self.out.push_str(", ");
+                }
+                self.expr(v, 0, ind + 1);
+            }
+            self.out.push_str(";\n");
+        }
+        self.pad(ind);
+        self.out.push_str("} ");
+    }
+}
+
+fn test_head(t: &nerva_parser::TestDecl) -> String {
+    let f = t.func.as_ref().map(|f| format!("fn {f} ")).unwrap_or_default();
+    let name = if t.name.contains('\n') && !t.name.contains("\"\"\"") { format!("\"\"\"{}\"\"\"", t.name) } else { crate::helpers::quote(&t.name) };
+    format!("test {f}{name} ")
 }

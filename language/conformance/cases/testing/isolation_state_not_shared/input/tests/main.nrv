@@ -1,13 +1,13 @@
 import main
 
 test for Main {
-  test writes_file {
+  test "Writes file" {
     bind Filesystem to MemFs
     assert write_file("a.txt", "hi") == Ok(())
     assert Main.present("a.txt")
   }
 
-  test does_not_see_it {
+  test "Does not see it" {
     bind Filesystem to MemFs
     assert Main.present("a.txt") == false
   }

@@ -2,6 +2,6 @@ class Calc {
   fn one() -> integer { 1 }
 }
 
-test loose {
+test "Loose" {
   assert Calc.one() == 1
 }

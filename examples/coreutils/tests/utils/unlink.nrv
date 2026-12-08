@@ -1,7 +1,7 @@
 import utils.unlink
 
 test for Unlink {
-  test removes_one_file {
+  test "Removes one file" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/f", "") == Ok(())

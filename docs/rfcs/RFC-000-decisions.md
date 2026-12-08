@@ -27,7 +27,7 @@ Draft. Source: Nerva Design Overview and Open Issues (rev 29). Syntax in all RFC
 19. **`Money` and `Currency` are standard-library types**; the language has decimal and nominal types. Source: RFC-023.
 20. **Onion profile has four layers plus a composition root outside them**, the only place that binds. Source: RFC-005.
 21. **Every function lives in a class; one class per file (advisory); `class X satisfies C` replaces `implementation`; no inheritance.** Source: user request, ADR 0003.
-22. **Every test lives in a `test for Class|Application { test name { ... } }` block, one block per file; other test placement is an error.** Source: user request, ADR 0004.
+22. **Every test lives in a `test for Class|Application { test "Name" { ... } }` block, one block per file; other test placement is an error.** Source: user request, ADR 0004.
 23. **Test files live in `tests/`, mirroring the path of the file they test; `nerva test` categorizes tests as pure or unpure from `needs`.** Source: user request, ADR 0005.
 24. **Concurrency is built as `scope`, `spawn`, `join` and a scoped `Mutex` (`with`); channels come later.** Source: user request, decision 7, RFC-012.
 25. **FFI is `unsafe extern "C" ["lib"] fn` inside a class that satisfies a contract, and it must declare `needs`.** Prototype marshals `integer`, `bool` and borrowed `text` in one register each. Source: user request, RFC-003.

@@ -1,7 +1,7 @@
 import main
 
 test for Main {
-  test files_and_directories_in_memory {
+  test "Files and directories in memory" {
     bind Filesystem to MemFs
     assert Main.tag() == "ok"
     assert current_dir() == Ok("/mem")

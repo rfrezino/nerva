@@ -1,26 +1,26 @@
 import utils.cat
 
 test for Cat {
-  test rows_are_numbered_and_decorated {
+  test "Rows are numbered and decorated" {
     let none = CatOpts(false, false, false, false, false)
     assert Cat.row("a\tb", 0, none) == "a\tb"
     assert Cat.row("a", 3, none) == "     3\ta"
     assert Cat.row("a\tb", 0, CatOpts(false, false, false, true, true)) == "a^Ib$"
   }
 
-  test which_lines_get_numbers {
+  test "Which lines get numbers" {
     assert Cat.number_for(CatOpts(true, false, false, false, false), true, 4) == 4
     assert Cat.number_for(CatOpts(true, true, false, false, false), true, 4) == 0
     assert Cat.number_for(CatOpts(true, true, false, false, false), false, 4) == 4
     assert Cat.number_for(CatOpts(false, false, true, false, false), false, 4) == 0
   }
 
-  test no_options_means_plain {
+  test "No options means plain" {
     assert Cat.plain(CatOpts(false, false, false, false, false))
     assert !Cat.plain(CatOpts(false, false, true, false, false))
   }
 
-  test reads_files_and_standard_input {
+  test "Reads files and standard input" {
     bind Filesystem to MemFs
     bind Console to FixedStdin("in\n")
     assert write_file("/mem/a", "one\n") == Ok(())
@@ -29,7 +29,7 @@ test for Cat {
     assert Cat.run(split_words("-bs /mem/a")) == 0
   }
 
-  test missing_file_is_reported {
+  test "Missing file is reported" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert Cat.run(split_words("/mem/none")) == 1

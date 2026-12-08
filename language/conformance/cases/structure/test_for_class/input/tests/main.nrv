@@ -1,11 +1,11 @@
 import main
 
 test for Calc {
-  test adds {
+  test "Adds" {
     assert Calc.add(1, 2) == 3
   }
 
-  test fails_on_purpose {
+  test "Fails on purpose" {
     assert Calc.add(1, 2) == 4
   }
 }

@@ -93,9 +93,12 @@ class Wc {
   }
 
   fn field(c: Counts, letter: text) -> integer {
-    if letter == "l" {
-      c.lines
-    } else if letter == "w" { c.words } else if letter == "m" { c.chars } else { c.bytes }
+    match letter {
+      "l" => c.lines,
+      "w" => c.words,
+      "m" => c.chars,
+      _ => c.bytes,
+    }
   }
 
   // One output line: the chosen numbers right aligned to `width`, then the name.

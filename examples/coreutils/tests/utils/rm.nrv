@@ -1,7 +1,7 @@
 import utils.rm
 
 test for Rm {
-  test removes_files {
+  test "Removes files" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/f", "x") == Ok(())
@@ -13,7 +13,7 @@ test for Rm {
     assert Rm.run(split_words("-f")) == 0
   }
 
-  test directories_need_r {
+  test "Directories need r" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert create_dir_all("/mem/d/e") == Ok(())
@@ -25,7 +25,7 @@ test for Rm {
     assert path_kind("/mem/d/e/f") == "none"
   }
 
-  test dir_flag_removes_only_empty_directories {
+  test "Dir flag removes only empty directories" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert create_dir("/mem/d") == Ok(())
@@ -34,7 +34,7 @@ test for Rm {
     assert Rm.run(split_words("-d /mem/d2")) == 1
   }
 
-  test refuses_dangerous_paths {
+  test "Refuses dangerous paths" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert Rm.run(split_words("-r /")) == 1

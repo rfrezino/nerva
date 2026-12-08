@@ -1,7 +1,7 @@
 import boom
 
 test for Boom {
-  test scope_reports_an_unjoined_error {
+  test "Scope reports an unjoined error" {
     scope {
       spawn Boom.fail()
     }

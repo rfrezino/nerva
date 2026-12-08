@@ -1,7 +1,7 @@
 import utils.simple
 
 test for Simple {
-  test dispatches_to_simple_utilities {
+  test "Dispatches to simple utilities" {
     bind Env to FixedArgs("")
     bind Console to MemConsole
     bind Clock to FixedClock(0)

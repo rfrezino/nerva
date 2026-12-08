@@ -1,25 +1,25 @@
 import utils.ls
 
 test for Ls {
-  test hidden_entries {
+  test "Hidden entries" {
     let plain = LsOpts(false, false, false)
     assert Ls.visible(split_words(".a b c"), plain) == split_words("b c")
     assert Ls.visible(split_words(".a b"), LsOpts(true, false, false)) == split_words(". .. .a b")
     assert Ls.visible(split_words(".a b"), LsOpts(false, true, false)) == split_words(".a b")
   }
 
-  test order {
+  test "Order" {
     assert Ls.arrange(split_words("a b"), LsOpts(false, false, true)) == split_words("b a")
     assert Ls.arrange(split_words("a b"), LsOpts(false, false, false)) == split_words("a b")
   }
 
-  test headings {
+  test "Headings" {
     assert Ls.heading("d", false, false) == ""
     assert Ls.heading("d", true, false) == "d:\n"
     assert Ls.heading("d", true, true) == "\nd:\n"
   }
 
-  test lists_directories_and_files {
+  test "Lists directories and files" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert create_dir_all("/mem/d") == Ok(())
@@ -35,7 +35,7 @@ test for Ls {
     assert Ls.run(split_words("-l /mem/d")) == 1
   }
 
-  test sorts_operands {
+  test "Sorts operands" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert create_dir("/mem/d") == Ok(())

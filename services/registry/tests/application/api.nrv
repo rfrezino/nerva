@@ -3,7 +3,7 @@ import domain.registry_store
 import infrastructure.fixed_registry_store
 
 test for Api {
-  test healthz_answers_on_both_paths {
+  test "Healthz answers on both paths" {
     bind RegistryStore to FixedRegistryStore
     let r1 = Api.handle("GET", "/healthz", "", "")
     assert r1.status == 200
@@ -11,14 +11,14 @@ test for Api {
     assert r2.status == 200
   }
 
-  test signup_is_201 {
+  test "Signup is 201" {
     bind RegistryStore to FixedRegistryStore
     let r = Api.handle("POST", "/api/v1/signup", "{}", "")
     assert r.status == 201
     assert r.body == "{\"token\": \"t\", \"id\": 1}"
   }
 
-  test unknown_paths_are_404 {
+  test "Unknown paths are 404" {
     bind RegistryStore to FixedRegistryStore
     let r3 = Api.handle("GET", "/other", "", "")
     assert r3.status == 404
@@ -30,13 +30,13 @@ test for Api {
     assert r6.status == 404
   }
 
-  test a_missing_token_becomes_401_from_the_store {
+  test "A missing token becomes 401 from the store" {
     bind RegistryStore to FixedRegistryStore
     let r7 = Api.handle("GET", "/api/v1/me", "", "")
     assert r7.status == 401
   }
 
-  test the_bearer_prefix_is_stripped {
+  test "The bearer prefix is stripped" {
     bind RegistryStore to FixedRegistryStore
     let r8 = Api.handle("GET", "/api/v1/me", "", "Bearer good")
     assert r8.status == 200
@@ -46,7 +46,7 @@ test for Api {
     assert r10.status == 401
   }
 
-  test store_errors_keep_their_status_and_message {
+  test "Store errors keep their status and message" {
     bind RegistryStore to FixedRegistryStore
     let forbidden = Api.handle("PUT", "/api/v1/accounts/acme/members", "{}", "Bearer reader")
     assert forbidden.status == 403
@@ -61,14 +61,14 @@ test for Api {
     assert r14.status == 404
   }
 
-  test error_messages_are_json_escaped {
+  test "Error messages are json escaped" {
     bind RegistryStore to FixedRegistryStore
     let r = Api.handle("POST", "/api/v1/accounts/a/contracts/bad/versions", "{}", "Bearer good")
     assert r.status == 422
     assert r.body == "{\"error\": \"file path not allowed: \\\"x\\\"\"}"
   }
 
-  test a_wrong_verb_is_405_and_never_reaches_the_store {
+  test "A wrong verb is 405 and never reaches the store" {
     bind RegistryStore to FixedRegistryStore
     let r15 = Api.handle("GET", "/api/v1/signup", "", "")
     assert r15.status == 405
@@ -80,13 +80,13 @@ test for Api {
     assert r18.status == 405
   }
 
-  test empty_segments_are_400 {
+  test "Empty segments are 400" {
     bind RegistryStore to FixedRegistryStore
     let r19 = Api.handle("GET", "/api/v1/accounts//contracts", "", "")
     assert r19.status == 400
   }
 
-  test search_errors_come_from_the_store {
+  test "Search errors come from the store" {
     bind RegistryStore to FixedRegistryStore
     let r20 = Api.handle("GET", "/api/v1/search/bad", "", "")
     assert r20.status == 400
@@ -94,7 +94,7 @@ test for Api {
     assert r21.status == 200
   }
 
-  test recent_lists_the_newest_versions {
+  test "Recent lists the newest versions" {
     bind RegistryStore to FixedRegistryStore
     let r = Api.handle("GET", "/api/v1/recent", "", "")
     assert r.status == 200
@@ -102,7 +102,7 @@ test for Api {
     assert wrong.status == 405
   }
 
-  test delete_routes_answer_204_without_a_body {
+  test "Delete routes answer 204 without a body" {
     bind RegistryStore to FixedRegistryStore
     let r = Api.handle("DELETE", "/api/v1/tokens/7", "", "Bearer good")
     assert r.status == 204
@@ -111,7 +111,7 @@ test for Api {
     assert r22.status == 204
   }
 
-  test contract_and_package_routes_pick_the_kind {
+  test "Contract and package routes pick the kind" {
     bind RegistryStore to FixedRegistryStore
     let r23 = Api.handle("GET", "/api/v1/accounts/a/contracts", "", "")
     assert r23.body == "[\"contract\"]"
@@ -123,7 +123,7 @@ test for Api {
     assert r26.status == 404
   }
 
-  test version_actions_route_to_the_store {
+  test "Version actions route to the store" {
     bind RegistryStore to FixedRegistryStore
     let d = Api.handle("GET", "/api/v1/accounts/a/packages/p/versions/1/archive", "", "tok")
     assert d.status == 200

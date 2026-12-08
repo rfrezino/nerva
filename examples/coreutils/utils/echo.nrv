@@ -76,12 +76,10 @@ class Echo {
   }
 
   fn escape_char(cs: List<text>, i: integer, acc: text, c: text) -> Esc {
-    if c == "0" {
-      Echo.number_escape(cs, i + 1, acc, Num(0, 0, 8), 3)
-    } else if c == "x" {
-      Echo.number_escape(cs, i + 1, acc, Num(0, 0, 16), 2)
-    } else {
-      Echo.unescape(cs, i + 1, acc + Echo.simple(c))
+    match c {
+      "0" => Echo.number_escape(cs, i + 1, acc, Num(0, 0, 8), 3),
+      "x" => Echo.number_escape(cs, i + 1, acc, Num(0, 0, 16), 2),
+      _ => Echo.unescape(cs, i + 1, acc + Echo.simple(c)),
     }
   }
 

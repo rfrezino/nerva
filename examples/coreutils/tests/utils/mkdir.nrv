@@ -1,7 +1,7 @@
 import utils.mkdir
 
 test for Mkdir {
-  test makes_directories {
+  test "Makes directories" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert Mkdir.run(split_words("/mem/a")) == 0

@@ -1,7 +1,7 @@
 import utils.nl
 
 test for Nl {
-  test numbered_rows {
+  test "Numbered rows" {
     let o = NlOpts("t", "rn", 6, "\t", 1)
     assert Nl.row("a", true, 7, o) == "     7\ta"
     assert Nl.row("", false, 7, o) == "       "
@@ -9,20 +9,20 @@ test for Nl {
     assert Nl.row("a", true, 7, NlOpts("a", "rz", 3, " ", 1)) == "007 a"
   }
 
-  test which_lines_are_numbered {
+  test "Which lines are numbered" {
     assert Nl.is_numbered("a", "")
     assert !Nl.is_numbered("t", "")
     assert Nl.is_numbered("t", "x")
     assert !Nl.is_numbered("n", "x")
   }
 
-  test numbering_carries_on_through_a_stream {
+  test "Numbering carries on through a stream" {
     bind Console to MemConsole
     let run = NlRun(split_words("a b"), NlOpts("t", "rn", 6, "\t", 5), true)
     assert Nl.emit(run, 0, 10) == 20
   }
 
-  test nl_command_line {
+  test "Nl command line" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "x\n\ny\n") == Ok(())

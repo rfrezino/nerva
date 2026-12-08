@@ -1,7 +1,7 @@
 [
  {
   "category": "pure",
-  "name": "tail_calls_run_in_constant_stack",
+  "name": "Tail calls run in constant stack",
   "scope": "unit",
   "status": "pass"
  }

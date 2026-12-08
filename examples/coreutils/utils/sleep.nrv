@@ -52,10 +52,14 @@ class Sleep {
   }
 
   fn unit(c: text) -> integer {
-    if c == "s" { 1 } else if c == "m" { 60 } else { Sleep.long_unit(c) }
+    match c {
+      "s" => 1,
+      "m" => 60,
+      "h" => 3600,
+      "d" => 86400,
+      _ => 0,
+    }
   }
-
-  fn long_unit(c: text) -> integer { if c == "h" { 3600 } else if c == "d" { 86400 } else { 0 } }
 
   fn scale(unit: integer) -> integer { max(unit, 1) }
 

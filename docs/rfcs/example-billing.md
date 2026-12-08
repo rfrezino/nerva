@@ -32,7 +32,7 @@ application Billing {
 }
 
 // test
-test create_invoice_persists {
+test "Create invoice persists" {
   bind InvoiceRepository to InMemoryInvoiceRepository
   assert create_invoice(CustomerId(1), Money(100, USD)) is Ok
 }

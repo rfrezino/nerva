@@ -1,7 +1,7 @@
 import main
 
 test for Main {
-  test text_functions {
+  test "Text functions" {
     assert length("héllo") == 5
     assert text_bytes("héllo") == 6
     assert trim("  a b \t") == "a b"
@@ -24,7 +24,7 @@ test for Main {
     assert "a\tb" == "a" + "\t" + "b"
   }
 
-  test integer_functions {
+  test "Integer functions" {
     assert div(7, 2) == Ok(3)
     assert rem(7, 2) == Ok(1)
     assert div(1, 0) == Err("division by zero or overflow")
@@ -34,7 +34,7 @@ test for Main {
     assert max(2, 3) == 3
   }
 
-  test list_functions {
+  test "List functions" {
     let l = split_words("b a c")
     assert append(l, "d") == split_words("b a c d")
     assert concat(l, l) == split_words("b a c b a c")
@@ -50,7 +50,7 @@ test for Main {
     assert count(sort_integer(reverse(range(4)))) == 4
   }
 
-  test coreutils_helpers {
+  test "Coreutils helpers" {
     bind Env to FixedArgs("")
     assert char_code("A") == 65
     assert char_code("") == 0

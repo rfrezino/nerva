@@ -1,5 +1,5 @@
 test for Decimals {
-  test sums_and_compares {
+  test "Sums and compares" {
     assert 1.5 + 2.25 == 3.75
     assert to_decimal(2) * 1.5 == 3.0
     assert 2.50 == 2.5

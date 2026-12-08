@@ -1,7 +1,7 @@
 import utils.echo
 
 test for Echo {
-  test leading_options {
+  test "Leading options" {
     let o = Echo.options(split_words("-n -e hi"), 0, EchoOpts(true, false, 0))
     assert !o.newline
     assert o.escapes
@@ -11,11 +11,11 @@ test for Echo {
     assert Echo.options(split_words("-Ee a"), 0, EchoOpts(true, false, 0)).escapes
   }
 
-  test plain_text_is_joined_with_spaces {
+  test "Plain text is joined with spaces" {
     assert Echo.render(split_words("a b  c"), false) == Esc("a b c", false)
   }
 
-  test escapes {
+  test "Escapes" {
     assert Echo.render(split_words("a\\tb"), true) == Esc("a\tb", false)
     assert Echo.render(split_words("a\\nb"), true) == Esc("a\nb", false)
     assert Echo.render(split_words("a\\\\b"), true) == Esc("a\\b", false)
@@ -23,13 +23,13 @@ test for Echo {
     assert Echo.render(split_words("x\\cy"), true) == Esc("x", true)
   }
 
-  test numeric_escapes {
+  test "Numeric escapes" {
     assert Echo.render(split_words("\\0101"), true) == Esc("A", false)
     assert Echo.render(split_words("\\x41"), true) == Esc("A", false)
     assert Echo.render(split_words("\\xZ"), true) == Esc("\\xZ", false)
   }
 
-  test runs_and_prints_through_the_console {
+  test "Runs and prints through the console" {
     bind Console to MemConsole
     assert Echo.run(split_words("hi")) == 0
   }

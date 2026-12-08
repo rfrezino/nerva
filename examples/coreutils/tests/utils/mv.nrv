@@ -1,7 +1,7 @@
 import utils.mv
 
 test for Mv {
-  test renames {
+  test "Renames" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "data") == Ok(())
@@ -11,7 +11,7 @@ test for Mv {
     assert Mv.run(split_words("-v /mem/b /mem/c")) == 0
   }
 
-  test moves_into_a_directory {
+  test "Moves into a directory" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "1") == Ok(())
@@ -22,7 +22,7 @@ test for Mv {
     assert Mv.run(split_words("/mem/d/a /mem/d/b /mem/d/a")) == 1
   }
 
-  test moves_directories {
+  test "Moves directories" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert create_dir("/mem/s") == Ok(())
@@ -32,7 +32,7 @@ test for Mv {
     assert path_kind("/mem/s") == "none"
   }
 
-  test no_clobber_and_errors {
+  test "No clobber and errors" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "new") == Ok(())

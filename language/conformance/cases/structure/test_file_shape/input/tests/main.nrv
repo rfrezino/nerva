@@ -1,13 +1,13 @@
 import main
 
 test for First {
-  test one {
+  test "One" {
     assert First.one() == 1
   }
 }
 
 test for Second {
-  test two {
+  test "Two" {
     assert Second.two() == 2
   }
 }

@@ -1,31 +1,31 @@
 [
  {
   "category": "pure",
-  "name": "else_if_chain",
+  "name": "Else if chain",
   "scope": "unit",
   "status": "pass"
  },
  {
   "category": "pure",
-  "name": "logical_operators",
+  "name": "Logical operators",
   "scope": "unit",
   "status": "pass"
  },
  {
   "category": "pure",
-  "name": "the_right_side_is_skipped_when_the_left_decides",
+  "name": "The right side is skipped when the left decides",
   "scope": "unit",
   "status": "pass"
  },
  {
   "category": "pure",
-  "name": "field_of_a_call",
+  "name": "Field of a call",
   "scope": "unit",
   "status": "pass"
  },
  {
   "category": "pure",
-  "name": "nested_patterns",
+  "name": "Nested patterns",
   "scope": "unit",
   "status": "pass"
  }

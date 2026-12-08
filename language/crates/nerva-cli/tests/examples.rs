@@ -122,9 +122,9 @@ fn tests_report_unit_integration_and_acceptance_scopes() {
         let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
         v["result"].as_array().unwrap().iter().find(|r| r["name"] == name).unwrap()["scope"].as_str().unwrap().to_string()
     };
-    assert_eq!(scope("billing", "creates_invoice_with_the_fixed_repository"), "acceptance");
-    assert_eq!(scope("shared_log", "appends_lines_in_order"), "unit");
-    assert_eq!(scope("shared_log", "concurrent_writers_lose_no_lines"), "integration");
+    assert_eq!(scope("billing", "Creates invoice with the fixed repository"), "acceptance");
+    assert_eq!(scope("shared_log", "Appends lines in order"), "unit");
+    assert_eq!(scope("shared_log", "Concurrent writers lose no lines"), "integration");
 }
 
 /// `nerva build` writes one executable that runs the same program without the CLI or the source tree.

@@ -1,0 +1,10 @@
+import main
+
+test for Main {
+  test "Short row" each (n, want) {
+    1, 2;
+    3;
+  } {
+    assert Main.inc(n) == want
+  }
+}

@@ -1,7 +1,7 @@
 import main
 
 test for IB {
-  test t {
+  test "T" {
     bind A to IB
   }
 }

@@ -6,22 +6,22 @@
    "to": "cap:Clock"
   },
   {
-   "from": "test:uses_add",
+   "from": "test:Uses add",
    "kind": "calls",
    "to": "fn:Main.pure_add"
   },
   {
-   "from": "test:uses_stamp",
+   "from": "test:Uses stamp",
    "kind": "binds",
    "to": "cap:Clock"
   },
   {
-   "from": "test:uses_stamp",
+   "from": "test:Uses stamp",
    "kind": "calls",
    "to": "fn:Main.stamp"
   },
   {
-   "from": "test:uses_stamp",
+   "from": "test:Uses stamp",
    "kind": "uses",
    "to": "impl:FixedClock"
   }
@@ -31,7 +31,7 @@
   "fn:Main.pure_add",
   "fn:Main.stamp",
   "impl:FixedClock",
-  "test:uses_add",
-  "test:uses_stamp"
+  "test:Uses add",
+  "test:Uses stamp"
  ]
 }

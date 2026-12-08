@@ -1,16 +1,16 @@
 import utils.basename
 
 test for Basename {
-  test one_name_with_a_suffix {
+  test "One name with a suffix" {
     assert Basename.line("/usr/lib/x.rs", ".rs") == "x\n"
     assert Basename.line("/usr/lib/", "") == "lib\n"
   }
 
-  test many_names {
+  test "Many names" {
     assert Basename.each(split_words("/a/b.c /d/e.c"), ".c") == "b\ne\n"
   }
 
-  test basename_command_line {
+  test "Basename command line" {
     bind Console to MemConsole
     assert Basename.run(split_words("/a/b")) == 0
     assert Basename.run(split_words("-a /a/b /c/d")) == 0

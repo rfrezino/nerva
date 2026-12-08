@@ -38,12 +38,10 @@ class Rm {
   }
 
   fn by_kind(path: text, kind: text, o: RmOpts) -> integer needs Filesystem, Console {
-    if kind == "none" {
-      Rm.missing(path, o)
-    } else if kind == "dir" {
-      Rm.directory(path, o)
-    } else {
-      Rm.done(path, remove_file(path), "removed '" + path + "'", o)
+    match kind {
+      "none" => Rm.missing(path, o),
+      "dir" => Rm.directory(path, o),
+      _ => Rm.done(path, remove_file(path), "removed '" + path + "'", o),
     }
   }
 
