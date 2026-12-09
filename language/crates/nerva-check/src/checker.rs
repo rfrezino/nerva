@@ -23,14 +23,14 @@ struct ContractInfo {
 #[derive(Clone)]
 struct ImplInfo {
     module: String,
-    contract: String,
+    contracts: Vec<String>,
     fns: HashMap<String, Sig>,
 }
 
 #[derive(Clone)]
 enum Ctx {
-    Fn { name: String, needs: Vec<String>, ret: Ty },
-    Test { bound: Vec<String> },
+    Fn { name: String, class: String, needs: Vec<String>, ret: Ty },
+    Test { bound: Vec<String>, target: Option<String> },
 }
 
 struct Ck {
@@ -65,7 +65,7 @@ pub fn check(p: &Program) -> Vec<Diagnostic> {
         contracts: HashMap::new(),
         impls: HashMap::new(),
         scopes: vec![],
-        ctx: Ctx::Test { bound: vec![] },
+        ctx: Ctx::Test { bound: vec![], target: None },
         task_scopes: 0,
         read_locks: 0,
     };
@@ -77,7 +77,7 @@ pub fn check(p: &Program) -> Vec<Diagnostic> {
             match item {
                 Item::Fn(d) => c.check_fn(d),
                 Item::Test(t) => {
-                    c.ctx = Ctx::Test { bound: vec![] };
+                    c.ctx = Ctx::Test { bound: vec![], target: t.target.clone() };
                     c.scopes = vec![HashMap::new()];
                     c.block(&t.body);
                     if let (Some(func), Some(class)) = (&t.func, &t.target) {
@@ -90,7 +90,7 @@ pub fn check(p: &Program) -> Vec<Diagnostic> {
                 Item::Implementation(i) => {
                     for f in &i.fns {
                         if let Some(sig) = c.impls.get(&i.name).and_then(|ii| ii.fns.get(&f.name)).cloned() {
-                            c.check_fn_sig(f, sig);
+                            c.check_fn_sig(f, sig, i.name.clone());
                         }
                     }
                 }

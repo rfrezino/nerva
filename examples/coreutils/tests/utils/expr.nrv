@@ -1,0 +1,69 @@
+import utils.expr
+
+test for Expr {
+  test fn run "Expr evaluates" each (args, want) {
+    "2 + 3 * 4", "14";
+    "10 / 3", "3";
+    "10 % 3", "1";
+    "7 - 10", "-3";
+    "( 1 + 2 ) * 3", "9";
+    "3 < 5", "1";
+    "5 <= 4", "0";
+    "abc < abd", "1";
+    "10 < 9", "0";
+    "a = a", "1";
+    "a != a", "0";
+    "2 >= 2", "1";
+    "0 | 7", "7";
+    "x | 7", "x";
+    "0 | 0", "0";
+    "1 & 0", "0";
+    "5 & 6", "5";
+    "length hello", "5";
+    "substr hello 2 3", "ell";
+    "substr hello 9 3", "";
+    "index hello lo", "3";
+    "index hello z", "0";
+    "1 + 2 = 3", "1";
+    "length", "length";
+  } {
+    let r = Expr.or(split_words(args), 0)
+    assert r.status == 0
+    assert r.value == want
+    assert r.next == count(split_words(args))
+  }
+
+  test fn run "Expr reports errors with the GNU statuses" each (args, status) {
+    "1 +", 2;
+    "1 + x", 2;
+    "( 1", 2;
+    "1 / 0", 3;
+    "1 % 0", 3;
+    "substr hello x 1", 2;
+  } {
+    assert Expr.or(split_words(args), 0).status == status
+  }
+
+  test fn run "Expr exit status" {
+    bind Console to MemConsole
+    assert Expr.run(split_words("1 + 1")) == 0
+    assert Expr.run(split_words("1 - 1")) == 1
+    assert Expr.run(split_words("a | b")) == 0
+    assert Expr.run(split_words("1 / 0")) == 3
+    assert Expr.run(split_words("1 2")) == 2
+    assert Expr.run(split_words("a : b")) == 2
+    assert Expr.run(split_words("")) == 2
+    assert Expr.run(split_words("1 +")) == 2
+  }
+
+  test fn truthy "Null and zero are false" each (v, want) {
+    "", false;
+    "0", false;
+    "00", false;
+    "1", true;
+    "a", true;
+    "-1", true;
+  } {
+    assert Expr.truthy(v) == want
+  }
+}

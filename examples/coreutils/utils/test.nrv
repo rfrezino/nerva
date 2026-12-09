@@ -19,15 +19,15 @@ class Test {
     }
   }
 
-  fn finish(e: Eval) -> integer needs Console {
+  private fn finish(e: Eval) -> integer needs Console {
     if e.error != "" { 2 * Inputs.failed("test", e.error) } else if e.ok { 0 } else { 1 }
   }
 
-  fn expression(args: List<text>) -> Eval needs Filesystem {
+  private fn expression(args: List<text>) -> Eval needs Filesystem {
     if count(args) == 0 { Eval(false, 0, "") } else { Test.whole(args, Test.or_expr(args, 0)) }
   }
 
-  fn whole(args: List<text>, e: Eval) -> Eval {
+  private fn whole(args: List<text>, e: Eval) -> Eval {
     if e.error == "" && e.pos < count(args) {
       Eval(false, e.pos, "extra argument '" + Test.word(args, e.pos) + "'")
     } else {
@@ -35,9 +35,9 @@ class Test {
     }
   }
 
-  fn word(args: List<text>, i: integer) -> text { join_text(slice(args, i, 1), "") }
+  private fn word(args: List<text>, i: integer) -> text { join_text(slice(args, i, 1), "") }
 
-  fn or_expr(args: List<text>, i: integer) -> Eval needs Filesystem {
+  private fn or_expr(args: List<text>, i: integer) -> Eval needs Filesystem {
     let left = Test.and_expr(args, i)
     if left.error == "" && Test.word(args, left.pos) == "-o" {
       Test.either(left, Test.or_expr(args, left.pos + 1))
@@ -46,9 +46,11 @@ class Test {
     }
   }
 
-  fn either(left: Eval, right: Eval) -> Eval { Eval(left.ok || right.ok, right.pos, right.error) }
+  private fn either(left: Eval, right: Eval) -> Eval {
+    Eval(left.ok || right.ok, right.pos, right.error)
+  }
 
-  fn and_expr(args: List<text>, i: integer) -> Eval needs Filesystem {
+  private fn and_expr(args: List<text>, i: integer) -> Eval needs Filesystem {
     let left = Test.not_expr(args, i)
     if left.error == "" && Test.word(args, left.pos) == "-a" {
       Test.both(left, Test.and_expr(args, left.pos + 1))
@@ -57,10 +59,12 @@ class Test {
     }
   }
 
-  fn both(left: Eval, right: Eval) -> Eval { Eval(left.ok && right.ok, right.pos, right.error) }
+  private fn both(left: Eval, right: Eval) -> Eval {
+    Eval(left.ok && right.ok, right.pos, right.error)
+  }
 
   // A lone `!` is just a word; with something after it, it negates.
-  fn not_expr(args: List<text>, i: integer) -> Eval needs Filesystem {
+  private fn not_expr(args: List<text>, i: integer) -> Eval needs Filesystem {
     if Test.word(args, i) == "!" && i + 1 < count(args) {
       Test.negate(Test.not_expr(args, i + 1))
     } else {
@@ -68,9 +72,9 @@ class Test {
     }
   }
 
-  fn negate(e: Eval) -> Eval { Eval(!e.ok, e.pos, e.error) }
+  private fn negate(e: Eval) -> Eval { Eval(!e.ok, e.pos, e.error) }
 
-  fn primary(args: List<text>, i: integer) -> Eval needs Filesystem {
+  private fn primary(args: List<text>, i: integer) -> Eval needs Filesystem {
     if i >= count(args) {
       Eval(false, i, "argument expected")
     } else if Test.word(args, i) == "(" {
@@ -81,7 +85,7 @@ class Test {
   }
 
   // `a OP b`, `-X a`, or a lone word.
-  fn operator(args: List<text>, i: integer) -> Eval needs Filesystem {
+  private fn operator(args: List<text>, i: integer) -> Eval needs Filesystem {
     if i + 2 < count(args) && Test.is_binary(Test.word(args, i + 1)) {
       Test.binary(args, i)
     } else if i + 1 < count(args) && Test.is_unary(Test.word(args, i)) {
@@ -91,7 +95,7 @@ class Test {
     }
   }
 
-  fn closed(args: List<text>, inner: Eval) -> Eval {
+  private fn closed(args: List<text>, inner: Eval) -> Eval {
     if inner.error != "" {
       inner
     } else if Test.word(args, inner.pos) == ")" {
@@ -101,11 +105,15 @@ class Test {
     }
   }
 
-  fn is_binary(op: text) -> bool { contains(split_words("= == != -eq -ne -lt -gt -le -ge"), op) }
+  private fn is_binary(op: text) -> bool {
+    contains(split_words("= == != -eq -ne -lt -gt -le -ge"), op)
+  }
 
-  fn is_unary(op: text) -> bool { contains(split_words("-e -f -d -s -z -n -L -h -r -w -x"), op) }
+  private fn is_unary(op: text) -> bool {
+    contains(split_words("-e -f -d -s -z -n -L -h -r -w -x"), op)
+  }
 
-  fn binary(args: List<text>, i: integer) -> Eval {
+  private fn binary(args: List<text>, i: integer) -> Eval {
     let op = Test.word(args, i + 1)
     let a = Test.word(args, i)
     let b = Test.word(args, i + 2)
@@ -114,21 +122,21 @@ class Test {
     } else if op == "!=" { Eval(a != b, i + 3, "") } else { Test.numbers(op, a, b, i + 3) }
   }
 
-  fn numbers(op: text, a: text, b: text, next: integer) -> Eval {
+  private fn numbers(op: text, a: text, b: text, next: integer) -> Eval {
     match to_integer(a) {
       None => Eval(false, next, a + ": integer expression expected"),
       Some(x) => Test.with_right(op, x, b, next),
     }
   }
 
-  fn with_right(op: text, x: integer, b: text, next: integer) -> Eval {
+  private fn with_right(op: text, x: integer, b: text, next: integer) -> Eval {
     match to_integer(b) {
       None => Eval(false, next, b + ": integer expression expected"),
       Some(y) => Eval(Test.compare_numbers(op, x, y), next, ""),
     }
   }
 
-  fn compare_numbers(op: text, x: integer, y: integer) -> bool {
+  private fn compare_numbers(op: text, x: integer, y: integer) -> bool {
     match op {
       "-eq" => x == y,
       "-ne" => x != y,
@@ -139,11 +147,11 @@ class Test {
     }
   }
 
-  fn unary(args: List<text>, i: integer) -> Eval needs Filesystem {
+  private fn unary(args: List<text>, i: integer) -> Eval needs Filesystem {
     Eval(Test.holds(Test.word(args, i), Test.word(args, i + 1)), i + 2, "")
   }
 
-  fn holds(op: text, arg: text) -> bool needs Filesystem {
+  private fn holds(op: text, arg: text) -> bool needs Filesystem {
     match op {
       "-z" => arg == "",
       "-n" => arg != "",
@@ -156,7 +164,7 @@ class Test {
     }
   }
 
-  fn nonempty(path: text) -> bool needs Filesystem {
+  private fn nonempty(path: text) -> bool needs Filesystem {
     match file_size(path) {
       Ok(n) => n > 0,
       Err(_) => false,

@@ -8,6 +8,11 @@ impl Ck {
         }
         let mut bound: HashMap<String, String> = HashMap::new();
         for b in &a.binds {
+            if CAPS.contains(&b.contract.as_str()) && !self.contracts.contains_key(&b.contract) {
+                let msg = format!("application binds capability `{}`; capabilities come from the host", b.contract);
+                self.push(self.d("E0607", b.contract_pos, msg).symbol(&b.contract).fix(format!("remove the bind, or bind a contract of your own that needs {}", b.contract)));
+                continue;
+            }
             let Some(ci) = self.contracts.get(&b.contract).cloned() else {
                 self.push(self.d("E0102", b.contract_pos, format!("unknown contract `{}`", b.contract)).symbol(&b.contract));
                 continue;
@@ -15,9 +20,9 @@ impl Ck {
             self.visible(&b.contract, &ci.module, b.contract_pos);
             match self.impls.get(&b.implementation).cloned() {
                 None => self.push(self.d("E0102", b.impl_pos, format!("unknown implementation `{}`", b.implementation)).symbol(&b.implementation)),
-                Some(ii) if ii.contract != b.contract => {
+                Some(ii) if !ii.contracts.contains(&b.contract) => {
                     self.visible(&b.implementation, &ii.module, b.impl_pos);
-                    let msg = format!("`{}` satisfies `{}`, not `{}`", b.implementation, ii.contract, b.contract);
+                    let msg = format!("`{}` satisfies `{}`, not `{}`", b.implementation, ii.contracts.join("`, `"), b.contract);
                     self.push(self.d("E0603", b.impl_pos, msg).symbol(&b.implementation));
                 }
                 Some(ii) => {
@@ -35,6 +40,10 @@ impl Ck {
             match fns.get(s.name.as_str()) {
                 None => self.push(self.d("E0101", s.pos, format!("unknown function `{}`", s.name)).symbol(&s.name)),
                 Some(f) if !f.params.is_empty() => self.push(self.d("E0202", s.pos, "the start function takes no arguments").symbol(&s.name)),
+                Some(f) if f.private => {
+                    let c = s.name.split('.').next().unwrap_or_default();
+                    self.push(self.d("E0609", s.pos, format!("`{}` is private to class `{c}`", s.name)).symbol(&s.name).fix(format!("make `{}` public by removing `private`, or start a public function", s.name)));
+                }
                 Some(_) => {}
             }
         }
@@ -69,9 +78,12 @@ impl Ck {
             self.push(self.d("E0601", at, format!("no binding for contract `{c}`")).symbol(&c).fix(format!("add `bind {c} to <implementation>`")));
         }
         // binding cycles: contract -> contracts its bound implementation needs
+        // only the operations of that contract count: a class bound under two contracts may use one from the other
+        let ops: HashMap<String, Vec<String>> = self.contracts.iter().map(|(n, c)| (n.clone(), c.ops.keys().cloned().collect())).collect();
         let deps = |c: &String| -> Vec<String> {
             let Some(m) = bound.get(c).and_then(|i| impl_fns.get(i.as_str())) else { return vec![] };
-            let mut d: Vec<String> = m.fns.iter().flat_map(|f| f.needs.iter().map(|n| n.name.clone())).filter(|n| bound.contains_key(n)).collect();
+            let mine = |f: &&FnDecl| ops.get(c).is_some_and(|o| o.contains(&f.name));
+            let mut d: Vec<String> = m.fns.iter().filter(mine).flat_map(|f| f.needs.iter().map(|n| n.name.clone())).filter(|n| bound.contains_key(n)).collect();
             d.sort();
             d.dedup();
             d

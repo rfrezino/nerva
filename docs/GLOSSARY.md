@@ -32,6 +32,10 @@ _Avoid_: Test class, spec
 The home of every function: a named group of functions, one per file. A class that satisfies a contract provides that contract's operations. It has no inheritance and, for now, no state.
 _Avoid_: Module (a module is a file), object, service
 
+**Private** (visibility):
+A class function marked `private fn` is callable only from its own class and from the tests of that class (`test for Class`). Every other function is public, which is the default and has no keyword. The scope is the class, not the file or module; layer rules (RFC-005) decide which modules may import each other and are separate.
+_Avoid_: Protected, internal, public (as a keyword)
+
 **Contract**:
 A versioned, immutable set of typed operations and behavioral rules, with a conformance suite and no implementation code. The only way code depends on behavior it does not define.
 _Avoid_: Interface, interface package, API, spec
@@ -125,7 +129,7 @@ The instances a file may import: the app's roots, or for a package instance the 
 `import <module> from <owner.name> version "<req>" as <alias>`: selects one instance in scope; used as `<alias>.<Name>`.
 
 **Program arguments (argv)**:
-The texts after `--` in `nerva run <dir> -- a b`, or after the program name of a built binary; read with `args()`, which needs `Env` (RFC-024).
+The texts after `--` in `nerva run <dir> -- a b`, or after the program name of a built binary; read with `args()`, which needs `Args` (RFC-024, RFC-027).
 _Avoid_: Command-line flags (an option is just an argument the program parses)
 
 **Exit status**:
@@ -175,3 +179,23 @@ _Avoid_: Inspect (that shows declarations only), describe
 **Watch mode**:
 `nerva check --watch`: re-runs the check when a source changes and prints one report per run, one JSON line each with `--format=json` (RFC-026).
 _Avoid_: Daemon, language server
+
+**Coverage table**:
+The table in `examples/coreutils/README.md` listing every reference utility as done, missing (with its blocker) or out of scope; a test keeps it equal to `Registry.all()` (RFC-027).
+_Avoid_: Roadmap, TODO list
+
+**Dispatch group**:
+A class (`Simple`, `Readers`, `Filters`, `Files`, `Text`, `Tools`) with one `match` arm per utility name, listed in `Registry.group`; it exists because the cyclomatic cap forbids one big `match` (RFC-027).
+_Avoid_: Module, plugin
+
+**Multi-contract class**:
+`class X satisfies A, B`: one class implementing several contracts, checked against each; binds stay explicit (`bind A to X`, `bind B to X`) and a repeat in the list is E0608 (RFC-027).
+_Avoid_: Mixin, auto-binding
+
+**Capability bind**:
+`bind Console to X` in an `application`: forbidden (E0607), because capabilities come from the host and doubles exist only in tests (RFC-006, RFC-027).
+_Avoid_: Provider override
+
+**Covering tests**:
+In `nerva explain`, the tests that are both declared for a symbol (named by `test fn`, or class-level) and reaching it (the static call graph); `declared` and `reaching` are different questions and neither contains the other (RFC-026).
+_Avoid_: Coverage (that is a measurement of executed lines)

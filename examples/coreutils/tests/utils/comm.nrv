@@ -1,0 +1,48 @@
+import utils.comm
+
+test for Comm {
+  test fn merge "Comm merges two sorted lists into columns" each (a, b, hide, want) {
+    "a b c", "b c d", "", "a\n\t\tb\n\t\tc\n\td\n";
+    "a b c", "b c d", "3", "a\n\td\n";
+    "a b c", "b c d", "12", "b\nc\n";
+    "a b c", "b c d", "23", "a\n";
+    "a b c", "b c d", "13", "d\n";
+    "a", "", "", "a\n";
+    "", "a", "", "\ta\n";
+    "", "", "", "";
+    "a a", "a", "", "\t\ta\na\n";
+  } {
+    let o = CommOpts(contains_text(hide, "1"), contains_text(hide, "2"), contains_text(hide, "3"), "\t")
+    assert Comm.merge(CommIn(split_words(a), split_words(b), o), 0, 0, "") == want
+  }
+
+  test fn cell "Comm output delimiter" {
+    let o = CommOpts(false, false, false, ":")
+    assert Comm.cell(1, "x", o) == "x\n"
+    assert Comm.cell(2, "x", o) == ":x\n"
+    assert Comm.cell(3, "x", o) == "::x\n"
+  }
+
+  test fn run "Comm reads two files, either may be standard input" {
+    bind Filesystem to MemFs
+    bind Console to FixedStdin("b\nc\n")
+    assert write_file("/mem/a", "a\nb\n") == Ok(())
+    assert write_file("/mem/u", "b\na\n") == Ok(())
+    assert Comm.run(split_words("/mem/a /mem/a")) == 0
+    assert Comm.run(split_words("-12 /mem/a -")) == 0
+    assert Comm.run(split_words("-1 -3 /mem/a -")) == 0
+    assert Comm.run(split_words("--output-delimiter=, /mem/a -")) == 0
+    assert Comm.run(split_words("/mem/u /mem/a")) == 0
+  }
+
+  test fn run "Comm refuses bad command lines" {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert Comm.run(split_words("/mem/a")) == 1
+    assert Comm.run(split_words("/mem/a /mem/b /mem/c")) == 1
+    assert Comm.run(split_words("/mem/none /mem/none")) == 1
+    assert write_file("/mem/a", "a\n") == Ok(())
+    assert Comm.run(split_words("/mem/a /mem/none")) == 1
+    assert Comm.run(split_words("--bad /mem/a /mem/a")) == 1
+  }
+}

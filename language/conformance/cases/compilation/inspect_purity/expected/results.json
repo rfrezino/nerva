@@ -6,7 +6,9 @@
    ],
    "name": "FileInvoiceRepository",
    "pure": false,
-   "satisfies": "InvoiceRepository"
+   "satisfies": [
+    "InvoiceRepository"
+   ]
   },
   "functions": [
    {
@@ -26,7 +28,8 @@
     ],
     "pure": false,
     "returns": "Result<integer, text>",
-    "unsafe": false
+    "unsafe": false,
+    "visibility": "public"
    },
    {
     "name": "stored",
@@ -36,7 +39,8 @@
     "params": [],
     "pure": false,
     "returns": "integer",
-    "unsafe": false
+    "unsafe": false,
+    "visibility": "public"
    }
   ],
   "layer": null,

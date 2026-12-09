@@ -1,0 +1,32 @@
+import utils.ln
+
+test for Ln {
+  test fn report "Ln verbose line" {
+    assert Ln.report("a", "b") == "'b' => 'a'\n"
+  }
+
+  test fn run "Ln refuses symbolic links and bad command lines" each (args) {
+    "-s a b";
+    "-r a b";
+    "-sf a b";
+    "";
+    "--bad a b";
+    "a b c";
+  } {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert Ln.run(split_words(args)) == 1
+  }
+
+  test fn run "Ln fails cleanly where hard links cannot be made" {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/a", "x") == Ok(())
+    assert create_dir("/mem/d") == Ok(())
+    assert Ln.run(split_words("/mem/a /mem/b")) == 1
+    assert Ln.run(split_words("-v /mem/a /mem/d")) == 1
+    assert Ln.run(split_words("/mem/a /mem/a2 /mem/d")) == 1
+    assert Ln.run(split_words("-f /mem/a /mem/b")) == 1
+    assert Ln.run(split_words("/mem/a")) == 1
+  }
+}

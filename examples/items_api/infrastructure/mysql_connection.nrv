@@ -34,7 +34,7 @@ class MysqlConnection {
     }
   }
 
-  fn reason(code: integer) -> text {
+  private fn reason(code: integer) -> text {
     if contains(split_words("3140 3141 1048 1406"), to_text(code)) {
       "bad request: the body must be JSON like {\"name\": \"text up to 100 characters\"}"
     } else {

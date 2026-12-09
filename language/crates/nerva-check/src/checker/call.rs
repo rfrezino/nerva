@@ -101,7 +101,16 @@ impl Ck {
             self.push(self.d("E0101", pos, format!("unknown function `{name}`")).symbol(name));
             return Ty::Any;
         };
+        let before = self.diags.len();
         self.visible(name, &sig.module, pos);
+        let caller = match &self.ctx {
+            Ctx::Fn { class, .. } => Some(class.clone()),
+            Ctx::Test { target, .. } => target.clone(),
+        };
+        if self.diags.len() == before && sig.private && caller.as_deref() != Some(sig.class.as_str()) {
+            let c = &sig.class;
+            self.push(self.d("E0609", pos, format!("`{name}` is private to class `{c}`")).symbol(name).fix(format!("make `{name}` public by removing `private`, or call it from `{c}` or its `test for {c}`")));
+        }
         if sig.module.is_empty() && RAW_ENV.contains(&name) {
             self.raw_env(name, pos);
         }

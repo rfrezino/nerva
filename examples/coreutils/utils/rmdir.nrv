@@ -15,25 +15,25 @@ class Rmdir {
     }
   }
 
-  fn each(p: Parsed, i: integer, status: integer) -> integer needs Filesystem, Console {
+  private fn each(p: Parsed, i: integer, status: integer) -> integer needs Filesystem, Console {
     match get(p.operands, i) {
       None => status,
       Some(d) => Rmdir.each(p, i + 1, Inputs.to_status(status, Rmdir.one(d, Flags.has(p, "p parents"), Flags.has(p, "v verbose")))),
     }
   }
 
-  fn one(path: text, parents: bool, verbose: bool) -> integer needs Filesystem, Console {
+  private fn one(path: text, parents: bool, verbose: bool) -> integer needs Filesystem, Console {
     match remove_dir(path) {
       Ok(_) => Rmdir.removed(path, parents, verbose),
       Err(e) => Inputs.failed("rmdir", "failed to remove '" + path + "': " + e),
     }
   }
 
-  fn removed(path: text, parents: bool, verbose: bool) -> integer needs Filesystem, Console {
+  private fn removed(path: text, parents: bool, verbose: bool) -> integer needs Filesystem, Console {
     if verbose { out("rmdir: removing directory, '" + path + "'\n") } else { () }
     if parents && Rmdir.has_parent(path) { Rmdir.one(Paths.dir(path), parents, verbose) } else { 0 }
   }
 
   // `a/b` has a parent to remove next; `a`, `/` and `.` do not.
-  fn has_parent(path: text) -> bool { Paths.dir(path) != "." && Paths.dir(path) != "/" }
+  private fn has_parent(path: text) -> bool { Paths.dir(path) != "." && Paths.dir(path) != "/" }
 }

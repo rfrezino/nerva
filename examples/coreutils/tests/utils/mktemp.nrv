@@ -1,0 +1,50 @@
+import utils.mktemp
+
+test for Mktemp {
+  test fn xs "Mktemp counts trailing X" each (template, want) {
+    "/tmp/tmp.XXXXXXXXXX", 10;
+    "fooXXX", 3;
+    "XXXfoo", 0;
+    "foo", 0;
+    "", 0;
+  } {
+    assert Mktemp.xs(template) == want
+  }
+
+  test fn name "Mktemp names come from the random numbers" {
+    bind Random to FixedRandom("0 1 2 26 61")
+    assert Mktemp.name("/mem/t.XXXXX", ".txt") == "/mem/t.ABCa9.txt"
+  }
+
+  test fn run "Mktemp makes a file or a directory and prints only with -u" {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    bind Random to FixedRandom("0 1 2")
+    assert Mktemp.run(split_words("/mem/aXXX")) == 0
+    assert path_kind("/mem/aABC") == "file"
+    assert Mktemp.run(split_words("-d /mem/dXXX")) == 0
+    assert path_kind("/mem/dCCC") == "dir"
+    assert Mktemp.run(split_words("-u /mem/uXXX")) == 0
+    assert path_kind("/mem/uCCC") == "none"
+  }
+
+  test fn run "Mktemp retries when the name is taken and then gives up" {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    bind Random to FixedRandom("0 0 0 1 1 1")
+    assert touch("/mem/aAAA") == Ok(())
+    assert Mktemp.run(split_words("/mem/aXXX")) == 0
+    assert path_kind("/mem/aBBB") == "file"
+    assert Mktemp.run(split_words("/mem/aXXX")) == 1
+  }
+
+  test fn run "Mktemp refuses bad templates and options" {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    bind Random to FixedRandom("0")
+    assert Mktemp.run(split_words("/mem/aXX")) == 1
+    assert Mktemp.run(split_words("/mem/aXXX /mem/bXXX")) == 1
+    assert Mktemp.run(split_words("--bad")) == 1
+    assert Mktemp.run(split_words("/nonexistent/dir/aXXX")) == 0
+  }
+}

@@ -17,26 +17,26 @@ class Sort {
   }
 
   // The lines of every file, in order; an unreadable file is reported and makes the status 1.
-  fn read_all(names: List<text>, i: integer, acc: SortAcc, p: Parsed) -> integer needs Filesystem, Console {
+  private fn read_all(names: List<text>, i: integer, acc: SortAcc, p: Parsed) -> integer needs Filesystem, Console {
     match get(names, i) {
       None => Sort.show(Sort.order(acc.lines, p), acc.status),
       Some(f) => Sort.after(names, i, acc, p, Inputs.read(f)),
     }
   }
 
-  fn after(names: List<text>, i: integer, acc: SortAcc, p: Parsed, read: Result<text, text>) -> integer needs Filesystem, Console {
+  private fn after(names: List<text>, i: integer, acc: SortAcc, p: Parsed, read: Result<text, text>) -> integer needs Filesystem, Console {
     match read {
       Ok(t) => Sort.read_all(names, i + 1, SortAcc(concat(acc.lines, Lines.of(t)), acc.status), p),
       Err(e) => Sort.read_all(names, i + 1, SortAcc(acc.lines, Inputs.failed_on("sort", join_text(slice(names, i, 1), ""), e)), p),
     }
   }
 
-  fn order(lines: List<text>, p: Parsed) -> List<text> {
+  private fn order(lines: List<text>, p: Parsed) -> List<text> {
     let sorted = sort_lines(lines, Flags.has(p, "n numeric-sort"), Flags.has(p, "f ignore-case"), Flags.has(p, "u unique"))
     if Flags.has(p, "r reverse") { reverse(sorted) } else { sorted }
   }
 
-  fn show(sorted: List<text>, status: integer) -> integer needs Console {
+  private fn show(sorted: List<text>, status: integer) -> integer needs Console {
     out(Lines.join(sorted, true))
     status
   }

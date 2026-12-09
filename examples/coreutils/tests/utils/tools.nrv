@@ -1,0 +1,13 @@
+import utils.tools
+
+test for Tools {
+  test "Tools dispatches to the tools" {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    bind Random to FixedRandom("0")
+    assert Tools.run("expr", split_words("1 + 1")) == 0
+    assert Tools.run("shuf", split_words("-e a")) == 0
+    assert Tools.run("ln", split_words("-s a b")) == 1
+    assert Tools.run("nothing", split_words("")) == 1
+  }
+}

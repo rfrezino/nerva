@@ -1,8 +1,10 @@
 class Registry {
-  // The dispatch group a utility belongs to ("simple", "readers", "filters" or "files"), "" if unknown.
-  fn group(name: text) -> text { Registry.find(name, split_words("simple readers filters files")) }
+  // The dispatch group a utility belongs to ("simple", "readers", "filters", "files", "text" or "tools"), "" if unknown.
+  fn group(name: text) -> text {
+    Registry.find(name, split_words("simple readers filters files text tools"))
+  }
 
-  fn find(name: text, groups: List<text>) -> text {
+  private fn find(name: text, groups: List<text>) -> text {
     match get(groups, 0) {
       None => "",
       Some(g) => if contains(split_words(Registry.members(g)), name) {
@@ -13,25 +15,33 @@ class Registry {
     }
   }
 
-  fn members(group: text) -> text {
+  private fn members(group: text) -> text {
     match group {
       "simple" => Registry.simple(),
       "readers" => Registry.readers(),
       "filters" => Registry.filters(),
       "files" => Registry.files(),
+      "text" => Registry.text(),
+      "tools" => Registry.tools(),
       _ => "",
     }
   }
 
-  fn simple() -> text { "true false echo printenv sleep basename dirname seq" }
+  private fn simple() -> text { "true false echo printenv sleep basename dirname seq" }
 
-  fn readers() -> text { "cat tac head tail wc nl" }
+  private fn readers() -> text { "cat tac head tail wc nl" }
 
-  fn filters() -> text { "uniq cut tr paste sort tee" }
+  private fn filters() -> text { "uniq cut tr paste sort tee" }
 
-  fn files() -> text { "pwd mkdir rmdir rm touch cp mv ls realpath readlink link unlink test [" }
+  private fn files() -> text {
+    "pwd mkdir rmdir rm touch cp mv ls realpath readlink link unlink test ["
+  }
+
+  private fn text() -> text { "fold expand unexpand comm tsort factor pathchk" }
+
+  private fn tools() -> text { "join expr split ln shuf mktemp" }
 
   fn all() -> List<text> {
-    sort_text(split_words(Registry.simple() + " " + Registry.readers() + " " + Registry.filters() + " " + Registry.files()))
+    sort_text(split_words(Registry.simple() + " " + Registry.readers() + " " + Registry.filters() + " " + Registry.files() + " " + Registry.text() + " " + Registry.tools()))
   }
 }

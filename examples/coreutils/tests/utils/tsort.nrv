@@ -1,0 +1,43 @@
+import utils.tsort
+
+test for Tsort {
+  test fn sort "Tsort orders pairs" each (pairs, want) {
+    "a b b c", "a b c";
+    "c d a b", "c a d b";
+    "a b a c b d c d", "a b c d";
+    "b c a b", "a b c";
+    "x x", "x";
+    "a b c b", "a c b";
+  } {
+    let ws = split_words(pairs)
+    let got = Tsort.sort(Tsort.begin(ws))
+    assert join_text(got.order, " ") == want
+    assert count(got.loops) == 0
+  }
+
+  test fn sort "Tsort breaks a loop and names its members" {
+    let ws = split_words("a b b a c d")
+    let got = Tsort.sort(Tsort.begin(ws))
+    assert join_text(got.order, " ") == "c d a b"
+    assert join_text(got.loops, " ") == "a b"
+  }
+
+  test fn nodes "Tsort keeps the first appearance order" {
+    assert Tsort.nodes(split_words("b a b c a"), 0, split_words("")) == split_words("b a c")
+  }
+
+  test fn run "Tsort reads a file or standard input" {
+    bind Filesystem to MemFs
+    bind Console to FixedStdin("a b\nb c\n")
+    assert write_file("/mem/ok", "a b\n") == Ok(())
+    assert write_file("/mem/loop", "a b\nb a\n") == Ok(())
+    assert write_file("/mem/odd", "a b c\n") == Ok(())
+    assert Tsort.run(split_words("/mem/ok")) == 0
+    assert Tsort.run(split_words("")) == 0
+    assert Tsort.run(split_words("/mem/loop")) == 1
+    assert Tsort.run(split_words("/mem/odd")) == 1
+    assert Tsort.run(split_words("/mem/none")) == 1
+    assert Tsort.run(split_words("/mem/ok /mem/ok")) == 1
+    assert Tsort.run(split_words("--bad")) == 1
+  }
+}

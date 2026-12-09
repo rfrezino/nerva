@@ -1,0 +1,39 @@
+import utils.factor
+
+test for Factor {
+  test fn line "Factor lists prime factors" each (n, want) {
+    360, "360: 2 2 2 3 3 5\n";
+    97, "97: 97\n";
+    1, "1:\n";
+    0, "0:\n";
+    2, "2: 2\n";
+    49, "49: 7 7\n";
+    1001, "1001: 7 11 13\n";
+    9223372036854775807, "9223372036854775807: 7 7 73 127 337 92737 649657\n";
+  } {
+    assert Factor.line(n) == want
+  }
+
+  test fn parse "Factor accepts non-negative 64-bit integers only" each (word, want) {
+    "12", Some(12);
+    "0", Some(0);
+    "9223372036854775807", Some(9223372036854775807);
+    "9223372036854775808", None;
+    "-5", None;
+    "+5", None;
+    "x", None;
+    "1.5", None;
+  } {
+    assert Factor.parse(word) == want
+  }
+
+  test fn run "Factor reads operands or standard input" {
+    bind Filesystem to MemFs
+    bind Console to FixedStdin("12 15\n")
+    assert Factor.run(split_words("6 7")) == 0
+    assert Factor.run(split_words("")) == 0
+    assert Factor.run(split_words("6 x")) == 1
+    assert Factor.run(split_words("-5")) == 1
+    assert Factor.run(split_words("--bad")) == 1
+  }
+}

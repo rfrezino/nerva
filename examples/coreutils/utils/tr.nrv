@@ -12,7 +12,7 @@ class Tr {
     }
   }
 
-  fn operands(sets: List<text>, delete: bool, squeeze: bool) -> integer needs Console {
+  private fn operands(sets: List<text>, delete: bool, squeeze: bool) -> integer needs Console {
     if count(sets) == 0 {
       Inputs.failed("tr", "missing operand")
     } else if count(sets) < Tr.operands_needed(delete, squeeze) {
@@ -25,30 +25,30 @@ class Tr {
   }
 
   // Translating needs two sets, deleting or squeezing alone one, deleting and squeezing two.
-  fn operands_needed(delete: bool, squeeze: bool) -> integer {
+  private fn operands_needed(delete: bool, squeeze: bool) -> integer {
     if delete && squeeze { 2 } else if delete || squeeze { 1 } else { 2 }
   }
 
-  fn filter(sets: List<text>, delete: bool, squeeze: bool) -> integer needs Console {
+  private fn filter(sets: List<text>, delete: bool, squeeze: bool) -> integer needs Console {
     match read_stdin() {
       Ok(t) => Tr.show(Tr.apply(t, Tr.expand(join_text(slice(sets, 0, 1), "")), Tr.expand(join_text(slice(sets, 1, 1), "")), delete, squeeze)),
       Err(e) => Inputs.failed("tr", e),
     }
   }
 
-  fn show(t: text) -> integer needs Console {
+  private fn show(t: text) -> integer needs Console {
     out(t)
     0
   }
 
   // `tr` on a text with both sets already expanded.
-  fn apply(t: text, set1: text, set2: text, delete: bool, squeeze: bool) -> text {
+  private fn apply(t: text, set1: text, set2: text, delete: bool, squeeze: bool) -> text {
     if delete && squeeze {
       squeeze_chars(delete_chars(t, set1), set2)
     } else if delete { delete_chars(t, set1) } else { Tr.map(t, set1, set2, squeeze) }
   }
 
-  fn map(t: text, set1: text, set2: text, squeeze: bool) -> text {
+  private fn map(t: text, set1: text, set2: text, squeeze: bool) -> text {
     if squeeze && set2 == "" {
       squeeze_chars(t, set1)
     } else if squeeze {
@@ -59,18 +59,18 @@ class Tr {
   }
 
   // A set as the plain list of its characters: classes, escapes and ranges written out.
-  fn expand(set: text) -> text { Tr.ranges(chars(Tr.escapes(Tr.classes(set))), 0, "") }
+  private fn expand(set: text) -> text { Tr.ranges(chars(Tr.escapes(Tr.classes(set))), 0, "") }
 
-  fn classes(set: text) -> text {
+  private fn classes(set: text) -> text {
     replace(replace(replace(replace(replace(replace(replace(set, "[:lower:]", "abcdefghijklmnopqrstuvwxyz"), "[:upper:]", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"), "[:digit:]", "0123456789"), "[:alpha:]", "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"), "[:alnum:]", "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"), "[:space:]", " \t\n\r"), "[:blank:]", " \t")
   }
 
-  fn escapes(set: text) -> text {
+  private fn escapes(set: text) -> text {
     let mark = char_from(1)
     replace(replace(replace(replace(replace(set, "\\\\", mark), "\\n", "\n"), "\\t", "\t"), "\\r", "\r"), mark, "\\")
   }
 
-  fn ranges(cs: List<text>, i: integer, acc: text) -> text {
+  private fn ranges(cs: List<text>, i: integer, acc: text) -> text {
     match get(cs, i) {
       None => acc,
       Some(c) => if get(cs, i + 1) == Some("-") && i + 2 < count(cs) {
@@ -82,7 +82,7 @@ class Tr {
   }
 
   // The characters with codes from `lo` to `hi`.
-  fn span(lo: integer, hi: integer) -> text {
+  private fn span(lo: integer, hi: integer) -> text {
     if lo > hi { "" } else { char_from(lo) + Tr.span(lo + 1, hi) }
   }
 }

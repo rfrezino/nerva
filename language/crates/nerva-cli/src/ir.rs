@@ -6,7 +6,11 @@ const IR_VERSION: u32 = 1;
 /// `{params, returns, needs, pure}` of one function, as `nerva explain` shows it.
 pub(crate) fn signature(d: &nerva_parser::FnDecl) -> Value {
     let params: Vec<Value> = d.params.iter().map(|p| json!({"name": p.name, "type": ty(&p.ty)})).collect();
-    json!({"params": params, "returns": d.ret.as_ref().map(ty), "needs": d.needs.iter().map(|n| &n.name).collect::<Vec<_>>(), "pure": d.needs.is_empty()})
+    json!({"params": params, "returns": d.ret.as_ref().map(ty), "needs": d.needs.iter().map(|n| &n.name).collect::<Vec<_>>(), "pure": d.needs.is_empty(), "visibility": vis(d)})
+}
+
+fn vis(d: &nerva_parser::FnDecl) -> &'static str {
+    if d.private { "private" } else { "public" }
 }
 
 fn ty(t: &nerva_parser::TypeRef) -> String {
@@ -18,7 +22,7 @@ fn ty(t: &nerva_parser::TypeRef) -> String {
 pub(crate) fn ir(files: &[&SourceFile]) -> Value {
     use nerva_parser::Item;
     let params = |ps: &[nerva_parser::Param]| ps.iter().map(|p| json!({"name": p.name, "type": ty(&p.ty)})).collect::<Vec<_>>();
-    let func = |d: &nerva_parser::FnDecl| json!({"name": d.name, "params": params(&d.params), "returns": d.ret.as_ref().map(ty), "pure": d.needs.is_empty(), "unsafe": d.foreign.is_some(), "needs": d.needs.iter().map(|n| &n.name).collect::<Vec<_>>()});
+    let func = |d: &nerva_parser::FnDecl| json!({"name": d.name, "params": params(&d.params), "returns": d.ret.as_ref().map(ty), "pure": d.needs.is_empty(), "unsafe": d.foreign.is_some(), "visibility": vis(d), "needs": d.needs.iter().map(|n| &n.name).collect::<Vec<_>>()});
     let modules: Vec<Value> = files.iter().map(|f| {
         let mut decls = vec![];
         let mut imports = vec![];
@@ -30,13 +34,13 @@ pub(crate) fn ir(files: &[&SourceFile]) -> Value {
                 Item::Fn(d) => decls.push({ let mut v = func(d); v["kind"] = json!("fn"); v }),
                 Item::Test(d) => decls.push(json!({"kind": "test", "name": d.name})),
                 Item::Contract(d) => decls.push(json!({"kind": "contract", "name": d.name, "ops": d.ops.iter().map(|o| json!({"name": o.name, "params": params(&o.params), "returns": o.ret.as_ref().map(ty)})).collect::<Vec<_>>()})),
-                Item::Implementation(d) => decls.push(json!({"kind": "implementation", "name": d.name, "satisfies": d.contract, "fns": d.fns.iter().map(func).collect::<Vec<_>>()})),
+                Item::Implementation(d) => decls.push(json!({"kind": "implementation", "name": d.name, "satisfies": d.contracts.iter().map(|c| &c.name).collect::<Vec<_>>(), "fns": d.fns.iter().map(func).collect::<Vec<_>>()})),
                 Item::Class(_) | Item::TestFor(_) => {}
                 Item::Application(d) => decls.push(json!({"kind": "application", "name": d.name, "binds": d.binds.iter().map(|b| json!({"contract": b.contract, "implementation": b.implementation})).collect::<Vec<_>>(), "start": d.start.as_ref().map(|n| &n.name)})),
             }
         }
         // per class: what it reaches outside the program (the union of its functions' `needs`)
-        let mut classes: std::collections::BTreeMap<String, (Option<String>, std::collections::BTreeSet<String>)> = Default::default();
+        let mut classes: std::collections::BTreeMap<String, (Vec<String>, std::collections::BTreeSet<String>)> = Default::default();
         for i in &f.items {
             match i {
                 Item::Fn(d) => {
@@ -46,7 +50,7 @@ pub(crate) fn ir(files: &[&SourceFile]) -> Value {
                 }
                 Item::Implementation(d) => {
                     let e = classes.entry(d.name.clone()).or_default();
-                    e.0 = Some(d.contract.clone());
+                    e.0 = d.contracts.iter().map(|c| c.name.clone()).collect();
                     e.1.extend(d.fns.iter().flat_map(|f| f.needs.iter().map(|n| n.name.clone())));
                 }
                 _ => {}

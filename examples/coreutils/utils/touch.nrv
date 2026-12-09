@@ -14,18 +14,18 @@ class Touch {
     }
   }
 
-  fn each(p: Parsed, i: integer, status: integer) -> integer needs Filesystem, Console {
+  private fn each(p: Parsed, i: integer, status: integer) -> integer needs Filesystem, Console {
     match get(p.operands, i) {
       None => status,
       Some(f) => Touch.each(p, i + 1, Inputs.to_status(status, Touch.one(f, Flags.has(p, "c no-create")))),
     }
   }
 
-  fn one(path: text, no_create: bool) -> integer needs Filesystem, Console {
+  private fn one(path: text, no_create: bool) -> integer needs Filesystem, Console {
     if no_create && path_kind(path) == "none" { 0 } else { Touch.touched(path, touch(path)) }
   }
 
-  fn touched(path: text, result: Result<unit, text>) -> integer needs Console {
+  private fn touched(path: text, result: Result<unit, text>) -> integer needs Console {
     match result {
       Ok(_) => 0,
       Err(e) => Inputs.failed("touch", "cannot touch '" + path + "': " + e),

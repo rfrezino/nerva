@@ -28,7 +28,7 @@ class Files {
     }
   }
 
-  fn more(name: text, rest: List<text>) -> integer needs Filesystem, Console {
+  private fn more(name: text, rest: List<text>) -> integer needs Filesystem, Console {
     match name {
       "ls" => Ls.run(rest),
       "realpath" => Realpath.run(rest),

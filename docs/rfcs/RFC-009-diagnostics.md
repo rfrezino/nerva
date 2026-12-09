@@ -13,7 +13,7 @@ Output of `nerva <command> --format=json`:
 ```
 Each diagnostic: `code`, `severity` (`error` for now; `warning` and `recommendation` reserved), `file`, `line`, `col` (1-based), `message`, optional `symbol`, optional `suggested_fix`. Diagnostics are sorted by file, line, column, code. The compiler conformance suite compares `code`, `file`, `line` and `col` only.
 
-Code ranges: E00xx lexing and parsing, E01xx names and declarations, E02xx types, E03xx effects, E04xx tests. E05xx architecture (RFC-005), E06xx composition (RFC-006), E0701 free function (ADR 0003), E0702 loose test (ADR 0004), E0703 misplaced test file (ADR 0005), E0801 spawn outside a scope and E0802 write under a read lock (RFC-012), W07xx structural warnings and R07xx recommendations (RFC-023), E09xx formatting, E10xx foreign declarations (RFC-003). Only errors fail a build; warnings and recommendations do not.
+Code ranges: E00xx lexing and parsing, E01xx names and declarations, E02xx types, E03xx effects, E04xx tests. E05xx architecture (RFC-005), E06xx composition and member visibility (RFC-006, RFC-028), E0701 free function (ADR 0003), E0702 loose test (ADR 0004), E0703 misplaced test file (ADR 0005), E0801 spawn outside a scope and E0802 write under a read lock (RFC-012), W07xx structural warnings and R07xx recommendations (RFC-023), E09xx formatting, E10xx foreign declarations (RFC-003). Only errors fail a build; warnings and recommendations do not.
 
 | Code | Meaning |
 |------|---------|
@@ -42,10 +42,14 @@ Code ranges: E00xx lexing and parsing, E01xx names and declarations, E02xx types
 | E0504 | Module dependency cycle |
 | E0601 | Contract is needed but has no binding |
 | E0602 | Contract is bound twice |
-| E0603 | Implementation or binding does not match its contract (unknown op, signature mismatch, missing op, bad target) |
+| E0603 | Implementation or binding does not match its contract (unknown op, signature mismatch, missing op, bad target); with `satisfies A, B` the message names the contract it concerns |
 | E0604 | Binding cycle |
 | E0605 | `application` outside the composition root |
-| E0606 | Raw environment access (`env_or`, `env_get`, `env_list`, `args`, `config_load` or `needs Env`) inside a domain, application, infrastructure or delivery file |
+| E0606 | Raw environment access (`env_or`, `env_get`, `env_list`, `args`, `config_load`, `needs Env` or `needs Args`) inside a domain, application, infrastructure or delivery file |
+| E0607 | An `application` binds a capability (`bind Console to X`); capabilities come from the host, so the bind is removed or a contract of the program's own is bound instead (E0102 was reported before) |
+| E0608 | A contract is listed twice in one `satisfies` list |
+| E0609 | A `private` function is used outside its class or the tests of that class (RFC-028) |
+| E0610 | `private` on a function of a class that satisfies a contract: contract operations are public (RFC-028) |
 | E0701 | Function outside a class |
 | E0702 | Test outside a `test for` block (top level or inside a class) |
 | E0703 | Test file is not at `tests/<source path>` |

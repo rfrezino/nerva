@@ -60,7 +60,7 @@ impl<'a> Interp<'a> {
                 }
                 return Ok(Value::Unit);
             }
-            "args" | "env_get" | "env_list" | "read_stdin" | "out" | "err" => return self.io(name, &args),
+            "args" | "env_get" | "env_list" | "read_stdin" | "out" | "err" | "random_int" => return self.io(name, &args),
             "append_file" | "remove_file" | "remove_dir" | "create_dir" | "create_dir_all" | "rename" | "copy_file" | "list_dir" | "path_kind" | "file_size" | "read_link" | "canonicalize" | "current_dir" | "make_link" | "touch" => return self.fs(name, &args),
             "split_words" => {
                 let Value::Str(t) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "split_words needs text".into())) };

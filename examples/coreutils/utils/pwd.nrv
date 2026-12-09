@@ -8,14 +8,14 @@ class Pwd {
     if bad != 0 { bad } else { Pwd.show(current_dir()) }
   }
 
-  fn show(dir: Result<text, text>) -> integer needs Console {
+  private fn show(dir: Result<text, text>) -> integer needs Console {
     match dir {
       Ok(d) => Pwd.print(d),
       Err(e) => Inputs.failed("pwd", "failed to get current directory: " + e),
     }
   }
 
-  fn print(d: text) -> integer needs Console {
+  private fn print(d: text) -> integer needs Console {
     out(d + "\n")
     0
   }

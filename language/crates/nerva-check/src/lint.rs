@@ -189,7 +189,9 @@ fn file_refs(f: &SourceFile) -> HashSet<String> {
                 }
             }),
             Item::Implementation(i) => {
-                refs.insert(i.contract.clone());
+                i.contracts.iter().for_each(|c| {
+                    refs.insert(c.name.clone());
+                });
                 i.fns.iter().for_each(|d| fn_refs(d, &mut refs, &mut block_refs));
             }
             Item::Application(a) => {

@@ -14,28 +14,28 @@ class Printenv {
     }
   }
 
-  fn end(p: Parsed) -> text { if Flags.has(p, "0 null") { char_from(0) } else { "\n" } }
+  private fn end(p: Parsed) -> text { if Flags.has(p, "0 null") { char_from(0) } else { "\n" } }
 
-  fn join(entries: List<text>, end: text) -> text {
+  private fn join(entries: List<text>, end: text) -> text {
     if count(entries) == 0 { "" } else { join_text(entries, end) + end }
   }
 
   // Prints the value of each named variable; the status is 1 when one of them is not set.
-  fn names(names: List<text>, i: integer, end: text, status: integer) -> integer needs Env, Console {
+  private fn names(names: List<text>, i: integer, end: text, status: integer) -> integer needs Env, Console {
     match get(names, i) {
       None => status,
       Some(n) => Printenv.names(names, i + 1, end, Printenv.one(n, end, status)),
     }
   }
 
-  fn one(name: text, end: text, status: integer) -> integer needs Env, Console {
+  private fn one(name: text, end: text, status: integer) -> integer needs Env, Console {
     match env_get(name) {
       Some(v) => Printenv.show(v + end, status),
       None => 1,
     }
   }
 
-  fn show(line: text, status: integer) -> integer needs Console {
+  private fn show(line: text, status: integer) -> integer needs Console {
     out(line)
     status
   }

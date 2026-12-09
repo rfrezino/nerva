@@ -1,0 +1,23 @@
+contract A {
+  fn a() -> integer
+}
+
+contract B {
+  fn b() -> integer
+}
+
+class Both satisfies A, B {
+  fn a() -> integer { 1 }
+
+  fn b() -> integer { 2 }
+}
+
+class Main {
+  fn total() -> integer needs A, B { A.a() + B.b() }
+}
+
+application App {
+  bind A to Both
+  bind B to Both
+  start Main.total
+}

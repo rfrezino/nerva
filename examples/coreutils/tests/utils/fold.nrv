@@ -1,0 +1,28 @@
+import utils.fold
+
+test for Fold {
+  test fn text "Fold breaks at the width" each (input, width, spaces, want) {
+    "abcdefgh\n", 3, false, "abc\ndef\ngh\n";
+    "abc\n", 3, false, "abc\n";
+    "abcd", 3, false, "abc\nd";
+    "", 3, false, "";
+    "one two three\n", 8, true, "one two \nthree\n";
+    "abcdefghij\n", 4, true, "abcd\nefgh\nij\n";
+    "a b\nc d e\n", 3, true, "a b\nc \nd e\n";
+  } {
+    assert Fold.text(input, width, spaces) == want
+  }
+
+  test fn run "Fold reads files and reports bad widths" {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/a", "abcdef\n") == Ok(())
+    assert Fold.run(split_words("-w 2 /mem/a")) == 0
+    assert Fold.run(split_words("-s -w 2 /mem/a")) == 0
+    assert Fold.run(split_words("/mem/a")) == 0
+    assert Fold.run(split_words("-w 0 /mem/a")) == 1
+    assert Fold.run(split_words("-w x /mem/a")) == 1
+    assert Fold.run(split_words("/mem/none")) == 1
+    assert Fold.run(split_words("--bad")) == 1
+  }
+}

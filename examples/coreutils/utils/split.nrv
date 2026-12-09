@@ -1,0 +1,121 @@
+import utils.flags
+import utils.inputs
+import utils.lines
+
+// How a file is cut: lines per piece, the output prefix, the suffix length and whether suffixes are numbers.
+type SplitOpts { size: integer, prefix: text, width: integer, numeric: bool }
+
+// `split`: cut a file into pieces of N lines named PREFIXaa, PREFIXab, ... (`-d`: PREFIX00, PREFIX01, ...).
+// `-b` and `-C` need bytes, which Nerva does not have.
+class Split {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "lab", "lines suffix-length bytes line-bytes", "")
+    let bad = Flags.status("split", p, "l a b C d lines suffix-length bytes line-bytes numeric-suffixes")
+    if bad != 0 {
+      bad
+    } else if Flags.has(p, "b bytes C line-bytes") {
+      Inputs.failed("split", "splitting by bytes is not supported: Nerva text has no bytes")
+    } else if count(p.operands) > 2 {
+      Inputs.failed("split", "extra operand '" + join_text(slice(p.operands, 2, 1), "") + "'")
+    } else {
+      Split.sizes(p, join_text(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
+    }
+  }
+
+  private fn sizes(p: Parsed, path: text) -> integer needs Filesystem, Console {
+    let size = to_integer(Flags.value(p, "l lines", "1000"))
+    let width = to_integer(Flags.value(p, "a suffix-length", "2"))
+    match size {
+      Some(n) => Split.widths(p, path, n, width),
+      None => Inputs.failed("split", "invalid number of lines: '" + Flags.value(p, "l lines", "1000") + "'"),
+    }
+  }
+
+  private fn widths(p: Parsed, path: text, size: integer, width: Option<integer>) -> integer needs Filesystem, Console {
+    match width {
+      Some(w) => if size > 0 && w > 0 {
+        Split.input(path, SplitOpts(size, Split.prefix(p), w, Flags.has(p, "d numeric-suffixes")))
+      } else {
+        Inputs.failed("split", "invalid number: '0'")
+      },
+      None => Inputs.failed("split", "invalid suffix length: '" + Flags.value(p, "a suffix-length", "2") + "'"),
+    }
+  }
+
+  private fn prefix(p: Parsed) -> text {
+    if count(p.operands) > 1 { join_text(slice(p.operands, 1, 1), "") } else { "x" }
+  }
+
+  private fn input(path: text, o: SplitOpts) -> integer needs Filesystem, Console {
+    match Inputs.read(path) {
+      Ok(t) => Split.pieces(Lines.of(t), Lines.terminated(t), 0, o),
+      Err(e) => Inputs.failed_on("split", path, e),
+    }
+  }
+
+  // Writes piece `i` and the ones after it; the last piece keeps a missing final newline.
+  private fn pieces(lines: List<text>, end: bool, i: integer, o: SplitOpts) -> integer needs Filesystem, Console {
+    if i * o.size >= count(lines) {
+      0
+    } else {
+      Split.piece(lines, end, i, o, Split.suffix(i, o.width, o.numeric))
+    }
+  }
+
+  private fn piece(lines: List<text>, end: bool, i: integer, o: SplitOpts, suffix: Option<text>) -> integer needs Filesystem, Console {
+    match suffix {
+      None => Inputs.failed("split", "output file suffixes exhausted"),
+      Some(s) => Split.write(lines, end, i, o, o.prefix + s),
+    }
+  }
+
+  private fn write(lines: List<text>, end: bool, i: integer, o: SplitOpts, name: text) -> integer needs Filesystem, Console {
+    let last = (i + 1) * o.size >= count(lines)
+    match write_file(name, Lines.join(slice(lines, i * o.size, o.size), end || !last)) {
+      Ok(_) => Split.pieces(lines, end, i + 1, o),
+      Err(e) => Inputs.failed("split", name + ": " + e),
+    }
+  }
+
+  // The suffix of piece `i`: `aa ab .. zz` (letters, base 26) or `00 01 ..` (digits), `width` long; None when the
+  // suffixes are used up.
+  private fn suffix(i: integer, width: integer, numeric: bool) -> Option<text> {
+    let base = if numeric { 10 } else { 26 }
+    let digits = Split.digits(i, base, width, "")
+    if length(digits) > width { None } else { Some(Split.letters(digits, numeric)) }
+  }
+
+  // `i` in `base`, zero padded to `width` (longer when it does not fit): "0".."9" as the digit characters.
+  private fn digits(i: integer, base: integer, width: integer, acc: text) -> text {
+    if i == 0 && length(acc) >= width {
+      acc
+    } else {
+      Split.digits(Split.quotient(i, base), base, width, Split.char(Split.remainder(i, base)) + acc)
+    }
+  }
+
+  private fn quotient(a: integer, b: integer) -> integer {
+    match div(a, b) {
+      Ok(q) => q,
+      Err(_) => 0,
+    }
+  }
+
+  private fn remainder(a: integer, b: integer) -> integer {
+    match rem(a, b) {
+      Ok(r) => r,
+      Err(_) => 0,
+    }
+  }
+
+  private fn char(d: integer) -> text { substring("0123456789abcdefghijklmnopqrstuvwxyz", d, 1) }
+
+  // Digit characters to the suffix alphabet: letters a..z for the default, digits as they are for `-d`.
+  private fn letters(digits: text, numeric: bool) -> text {
+    if numeric {
+      digits
+    } else {
+      translate(digits, "0123456789abcdefghijklmnop", "abcdefghijklmnopqrstuvwxyz")
+    }
+  }
+}

@@ -68,7 +68,7 @@ impl Printer {
                 self.out.push_str("}\n");
             }
             Item::Implementation(i) => {
-                self.out.push_str(&format!("implementation {} satisfies {} {{\n", i.name, i.contract));
+                self.out.push_str(&format!("implementation {} satisfies {} {{\n", i.name, names(&i.contracts)));
                 for (k, f) in i.fns.iter().enumerate() {
                     if k > 0 {
                         self.out.push('\n');
@@ -82,9 +82,10 @@ impl Printer {
             }
             Item::Class(c) => {
                 let from = c.lib.as_ref().map_or(String::new(), |l| format!(" from \"{l}\""));
-                match &c.satisfies {
-                    Some(contract) => self.out.push_str(&format!("class {} satisfies {contract}{from} {{\n", c.name)),
-                    None => self.out.push_str(&format!("class {} {{\n", c.name)),
+                if c.satisfies.is_empty() {
+                    self.out.push_str(&format!("class {} {{\n", c.name));
+                } else {
+                    self.out.push_str(&format!("class {} satisfies {}{from} {{\n", c.name, names(&c.satisfies)));
                 }
                 for (k, m) in c.members.iter().enumerate() {
                     if k > 0 {
@@ -165,6 +166,11 @@ impl Printer {
         self.pad(ind);
         self.out.push_str("} ");
     }
+}
+
+/// `A, B`: the contract list of a `satisfies`.
+fn names(contracts: &[nerva_parser::ContractRef]) -> String {
+    contracts.iter().map(|c| c.name.as_str()).collect::<Vec<_>>().join(", ")
 }
 
 fn test_head(t: &nerva_parser::TestDecl) -> String {

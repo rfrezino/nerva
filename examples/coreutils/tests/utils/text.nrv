@@ -1,0 +1,12 @@
+import utils.text
+
+test for Text {
+  test "Text dispatches to the text utilities" {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert Text.run("factor", split_words("12")) == 0
+    assert Text.run("pathchk", split_words("a")) == 0
+    assert Text.run("fold", split_words("/mem/none")) == 1
+    assert Text.run("nothing", split_words("")) == 1
+  }
+}

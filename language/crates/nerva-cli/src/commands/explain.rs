@@ -65,11 +65,13 @@ pub(super) fn run(c: Ctx) -> i32 {
     let declared: Vec<Value> = tests.iter().filter(|t| t.target.is_some() && t.target == want_class && (want_fn.is_none() || t.func.is_none() || t.func == want_fn)).map(|t| entry(t)).collect();
     let reaching_ids = impact(&user, &g, std::slice::from_ref(&changed)).tests;
     let reaching: Vec<Value> = tests.iter().filter(|t| reaching_ids.contains(&t.id())).map(|t| entry(t)).collect();
+    // covering: the declared tests that also reach the symbol (neither declared nor reaching contains the other)
+    let covering: Vec<Value> = declared.iter().filter(|d| reaching_ids.contains(&d["id"].as_str().unwrap_or_default().to_string())).cloned().collect();
     let mut out = json!({
         "symbol": sym, "kind": kind, "file": file, "line": pos.line, "col": pos.col,
         "layer": nerva_check::layer_of(file), "module": nerva_check::module_of(file),
         "callers": join(callers), "callees": join(callees),
-        "tests": {"declared": declared, "reaching": reaching},
+        "tests": {"declared": declared, "reaching": reaching, "covering": covering},
         "run": format!("nerva test <path> --affected --changed={changed}"),
     });
     if kind == "function" {
@@ -88,6 +90,7 @@ pub(super) fn run(c: Ctx) -> i32 {
 
 fn print_text(v: &Value) {
     let list = |k: &str| v[k].as_array().unwrap().iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ");
+    let private = |s: &Value| if s["visibility"] == "private" { "private " } else { "" };
     let sig = |s: &Value| {
         let ps: Vec<String> = s["params"].as_array().unwrap().iter().map(|p| format!("{}: {}", p["name"].as_str().unwrap(), p["type"].as_str().unwrap())).collect();
         let ret = s["returns"].as_str().map(|r| format!(" -> {r}")).unwrap_or_default();
@@ -96,14 +99,14 @@ fn print_text(v: &Value) {
     };
     println!("{} ({}) {}:{}:{}  {}module {}", v["symbol"].as_str().unwrap(), v["kind"].as_str().unwrap(), v["file"].as_str().unwrap(), v["line"], v["col"], v["layer"].as_str().map(|l| format!("layer {l}, ")).unwrap_or_default(), v["module"].as_str().unwrap());
     if v["kind"] == "function" {
-        println!("  signature: {}", sig(&v["signature"]));
+        println!("  signature: {}{}", private(&v["signature"]), sig(&v["signature"]));
     }
     for f in v["functions"].as_array().into_iter().flatten() {
-        println!("  fn {} {}", f["symbol"].as_str().unwrap(), sig(&f["signature"]));
+        println!("  {}fn {} {}", private(&f["signature"]), f["symbol"].as_str().unwrap(), sig(&f["signature"]));
     }
     println!("  callers: {}", list("callers"));
     println!("  callees: {}", list("callees"));
-    for k in ["declared", "reaching"] {
+    for k in ["declared", "reaching", "covering"] {
         let ts = v["tests"][k].as_array().unwrap();
         println!("  tests {k} ({}):", ts.len());
         ts.iter().for_each(|t| println!("    {} ({}:{})", t["id"].as_str().unwrap(), t["file"].as_str().unwrap(), t["line"]));

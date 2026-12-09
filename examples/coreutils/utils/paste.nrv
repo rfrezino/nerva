@@ -20,29 +20,29 @@ class Paste {
   }
 
   // A list ending in a lone backslash has nothing to escape.
-  fn dangling(raw: text) -> bool { ends_with(replace(raw, "\\\\", ""), "\\") }
+  private fn dangling(raw: text) -> bool { ends_with(replace(raw, "\\\\", ""), "\\") }
 
-  fn unescape(list: text) -> text {
+  private fn unescape(list: text) -> text {
     let mark = char_from(1)
     replace(replace(replace(replace(list, "\\\\", mark), "\\t", "\t"), "\\n", "\n"), mark, "\\")
   }
 
   // Reads every file, then pastes them side by side or one after the other.
-  fn load(names: List<text>, i: integer, contents: List<text>, o: PasteOpts) -> integer needs Filesystem, Console {
+  private fn load(names: List<text>, i: integer, contents: List<text>, o: PasteOpts) -> integer needs Filesystem, Console {
     match get(names, i) {
       None => Paste.show(contents, o),
       Some(f) => Paste.loaded(names, i, contents, o, Inputs.read(f)),
     }
   }
 
-  fn loaded(names: List<text>, i: integer, contents: List<text>, o: PasteOpts, read: Result<text, text>) -> integer needs Filesystem, Console {
+  private fn loaded(names: List<text>, i: integer, contents: List<text>, o: PasteOpts, read: Result<text, text>) -> integer needs Filesystem, Console {
     match read {
       Ok(t) => Paste.load(names, i + 1, append(contents, t), o),
       Err(e) => Inputs.failed_on("paste", join_text(slice(names, i, 1), ""), e),
     }
   }
 
-  fn show(contents: List<text>, o: PasteOpts) -> integer needs Console {
+  private fn show(contents: List<text>, o: PasteOpts) -> integer needs Console {
     if o.serial {
       out(Paste.serial(contents, o.delims, 0))
     } else {
@@ -52,14 +52,14 @@ class Paste {
   }
 
   // Each file's lines on one line, joined by the delimiters in turn.
-  fn serial(contents: List<text>, delims: List<text>, i: integer) -> text {
+  private fn serial(contents: List<text>, delims: List<text>, i: integer) -> text {
     match get(contents, i) {
       None => "",
       Some(t) => Paste.join_in_turn(Lines.of(t), delims) + "\n" + Paste.serial(contents, delims, i + 1),
     }
   }
 
-  fn join_in_turn(lines: List<text>, delims: List<text>) -> text {
+  private fn join_in_turn(lines: List<text>, delims: List<text>) -> text {
     if count(delims) == 1 {
       join_text(lines, join_text(delims, ""))
     } else {
@@ -67,18 +67,18 @@ class Paste {
     }
   }
 
-  fn turn(lines: List<text>, delims: List<text>, i: integer) -> text {
+  private fn turn(lines: List<text>, delims: List<text>, i: integer) -> text {
     match get(lines, i) {
       None => "",
       Some(l) => l + Paste.between(lines, delims, i) + Paste.turn(lines, delims, i + 1),
     }
   }
 
-  fn between(lines: List<text>, delims: List<text>, i: integer) -> text {
+  private fn between(lines: List<text>, delims: List<text>, i: integer) -> text {
     if i < count(lines) - 1 { Paste.delim(delims, i) } else { "" }
   }
 
-  fn delim(delims: List<text>, k: integer) -> text {
+  private fn delim(delims: List<text>, k: integer) -> text {
     match rem(k, count(delims)) {
       Ok(r) => join_text(slice(delims, r, 1), ""),
       Err(_) => "",
@@ -86,7 +86,7 @@ class Paste {
   }
 
   // Line k of every file joined into one row; `joined` holds the rows of the files before file `i`.
-  fn parallel(contents: List<text>, delims: List<text>, i: integer, joined: List<text>) -> List<text> {
+  private fn parallel(contents: List<text>, delims: List<text>, i: integer, joined: List<text>) -> List<text> {
     match get(contents, i) {
       None => joined,
       Some(t) => Paste.parallel(contents, delims, i + 1, zip_text(joined, Lines.of(t), Paste.delim(delims, i - 1))),

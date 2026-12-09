@@ -1,0 +1,9 @@
+import main
+
+test for Both {
+  test "Both is not a C" {
+    bind A to Both
+    bind B to Both
+    bind C to Both
+  }
+}

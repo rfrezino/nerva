@@ -1,0 +1,87 @@
+import utils.flags
+import utils.inputs
+
+// `pathchk`: is a file name valid and portable? Lengths are counted in bytes.
+class Pathchk {
+  fn run(args: List<text>) -> integer needs Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("pathchk", p, "p P portability")
+    if bad != 0 {
+      bad
+    } else if count(p.operands) == 0 {
+      Inputs.failed("pathchk", "missing operand")
+    } else {
+      Pathchk.all(p.operands, 0, Flags.has(p, "p portability"), Flags.has(p, "P"), 0)
+    }
+  }
+
+  private fn all(names: List<text>, i: integer, portable: bool, strict: bool, status: integer) -> integer needs Console {
+    match get(names, i) {
+      None => status,
+      Some(n) => Pathchk.all(names, i + 1, portable, strict, Inputs.to_status(status, Pathchk.one(n, portable, strict))),
+    }
+  }
+
+  private fn one(name: text, portable: bool, strict: bool) -> integer needs Console {
+    let problem = Pathchk.problem(name, portable, strict)
+    if problem == "" { 0 } else { Inputs.failed("pathchk", problem) }
+  }
+
+  // "" when the name passes, else the message. `portable` (-p): the POSIX character set and length limits;
+  // `strict` (-P): no empty name and no component starting with "-". Without options only the system limits apply.
+  private fn problem(name: text, portable: bool, strict: bool) -> text {
+    if name == "" {
+      Pathchk.empty(portable || strict)
+    } else if strict && Pathchk.dash(split_text(name, "/"), 0) {
+      "leading '-' in a component of file name '" + name + "'"
+    } else {
+      Pathchk.measure(name, portable)
+    }
+  }
+
+  private fn measure(name: text, portable: bool) -> text {
+    if text_bytes(name) > Pathchk.path_max(portable) {
+      "limit " + to_text(Pathchk.path_max(portable)) + " exceeded by length " + to_text(text_bytes(name)) + " of file name '" + name + "'"
+    } else if portable && Pathchk.odd(chars(name), 0) != "" {
+      "nonportable character '" + Pathchk.odd(chars(name), 0) + "' in file name '" + name + "'"
+    } else {
+      Pathchk.component(split_text(name, "/"), 0, if portable { 14 } else { 255 })
+    }
+  }
+
+  private fn empty(checked: bool) -> text {
+    if checked { "empty file name" } else { "'': No such file or directory" }
+  }
+
+  private fn path_max(portable: bool) -> integer { if portable { 255 } else { 4096 } }
+
+  private fn dash(parts: List<text>, i: integer) -> bool {
+    match get(parts, i) {
+      None => false,
+      Some(c) => starts_with(c, "-") || Pathchk.dash(parts, i + 1),
+    }
+  }
+
+  // The first character outside the portable set (letters, digits, `.`, `_`, `-`, `/`), or "".
+  private fn odd(cs: List<text>, i: integer) -> text {
+    match get(cs, i) {
+      None => "",
+      Some(c) => if contains_text("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-/", c) {
+        Pathchk.odd(cs, i + 1)
+      } else {
+        c
+      },
+    }
+  }
+
+  private fn component(parts: List<text>, i: integer, max: integer) -> text {
+    match get(parts, i) {
+      None => "",
+      Some(c) => if text_bytes(c) > max {
+        "limit " + to_text(max) + " exceeded by length " + to_text(text_bytes(c)) + " of file name component '" + c + "'"
+      } else {
+        Pathchk.component(parts, i + 1, max)
+      },
+    }
+  }
+}

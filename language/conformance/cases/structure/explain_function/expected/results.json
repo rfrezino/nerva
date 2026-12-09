@@ -19,10 +19,18 @@
    }
   ],
   "pure": true,
-  "returns": "integer"
+  "returns": "integer",
+  "visibility": "public"
  },
  "symbol": "Main.inc",
  "tests": {
+  "covering": [
+   {
+    "file": "tests/main.nrv",
+    "id": "tests/main.nrv::Adds one",
+    "line": 4
+   }
+  ],
   "declared": [
    {
     "file": "tests/main.nrv",

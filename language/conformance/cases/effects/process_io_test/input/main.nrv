@@ -1,5 +1,5 @@
 class Main {
-  fn first() -> text needs Env { join_text(args(), ",") }
+  fn first() -> text needs Args { join_text(args(), ",") }
   fn input() -> text needs Console {
     match read_stdin() {
       Ok(t) => t,

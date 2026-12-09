@@ -43,3 +43,37 @@ fn trail_does_not_change_values_and_a_rewrap_starts_a_new_trail() {
     assert_eq!(text.matches("created at main.nrv:7:").count(), 1, "{text}");
     assert_eq!(text.matches("propagated by ?").count(), 0, "{text}");
 }
+
+/// Runs `nerva test` on a scratch project and returns its stdout and stderr together.
+fn test_output(name: &str, src: &str, tests: &str) -> String {
+    let dir = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("tests")).unwrap();
+    std::fs::write(dir.join("main.nrv"), src).unwrap();
+    std::fs::write(dir.join("tests/main.nrv"), tests).unwrap();
+    let out = Command::new(NERVA).arg("test").arg(&dir).output().unwrap();
+    String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr)
+}
+
+const TWO_ERRORS: &str = "class Main {\n  fn first() -> Result<integer, text> { Err(\"bad\") }\n\n  fn second() -> Result<integer, text> { Err(\"bad\") }\n\n  fn other() -> Result<integer, text> { Err(\"worse\") }\n}\n";
+
+/// KNOWN LIMITATION, pinned (RFC-026, RFC-027): the origin trail is one global slot matched by payload
+/// equality, so two equal `Err` payloads cannot be told apart. The failing value below came from `first`, but
+/// the trail names `second`, the later origin. Fixing it would mean tagging values, which would change equality
+/// or the `Value` shape for a debugging aid.
+#[test]
+fn equal_payloads_from_different_functions_report_the_later_origin() {
+    let tests = "import main\n\ntest for Main {\n  test \"Equal payloads share one trail\" {\n    let a = Main.first()\n    let b = Main.second()\n    assert a == Ok(1)\n  }\n}\n";
+    let text = test_output("nerva-origin-equal", TWO_ERRORS, tests);
+    assert!(text.contains("FAIL tests/main.nrv::Equal payloads share one trail"), "{text}");
+    assert_eq!(text.matches("created at main.nrv:4:").count(), 1, "the later origin (second) is reported: {text}");
+    assert_eq!(text.matches("created at main.nrv:2:").count(), 0, "the real origin (first) is not: {text}");
+}
+
+/// A different payload does not match the slot: the earlier error gets no trail at all.
+#[test]
+fn a_different_payload_after_the_error_gets_no_trail() {
+    let tests = "import main\n\ntest for Main {\n  test \"Different payloads lose the trail\" {\n    let a = Main.first()\n    let b = Main.other()\n    assert a == Ok(1)\n  }\n}\n";
+    let text = test_output("nerva-origin-different", TWO_ERRORS, tests);
+    assert!(text.contains("FAIL tests/main.nrv::Different payloads lose the trail"), "{text}");
+    assert_eq!(text.matches("created at").count(), 0, "{text}");
+}

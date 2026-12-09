@@ -14,14 +14,14 @@ class Mkdir {
     }
   }
 
-  fn each(p: Parsed, i: integer, status: integer) -> integer needs Filesystem, Console {
+  private fn each(p: Parsed, i: integer, status: integer) -> integer needs Filesystem, Console {
     match get(p.operands, i) {
       None => status,
       Some(d) => Mkdir.each(p, i + 1, Inputs.to_status(status, Mkdir.one(d, Flags.has(p, "p parents"), Flags.has(p, "v verbose")))),
     }
   }
 
-  fn one(path: text, parents: bool, verbose: bool) -> integer needs Filesystem, Console {
+  private fn one(path: text, parents: bool, verbose: bool) -> integer needs Filesystem, Console {
     let made = if parents && path_kind(path) == "dir" {
       Ok(())
     } else if parents { create_dir_all(path) } else { create_dir(path) }
@@ -31,7 +31,7 @@ class Mkdir {
     }
   }
 
-  fn created(path: text, verbose: bool) -> integer needs Console {
+  private fn created(path: text, verbose: bool) -> integer needs Console {
     if verbose { out("mkdir: created directory '" + path + "'\n") } else { () }
     0
   }

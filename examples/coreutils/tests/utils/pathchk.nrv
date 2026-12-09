@@ -1,0 +1,36 @@
+import utils.pathchk
+
+test for Pathchk {
+  test fn problem "Pathchk checks names" each (name, portable, strict, want) {
+    "a/b/c", false, false, "";
+    "a/b/c", true, false, "";
+    "a*b", false, false, "";
+    "a*b", true, false, "nonportable character '*' in file name 'a*b'";
+    "a b", true, false, "nonportable character ' ' in file name 'a b'";
+    "abcdefghijklmno", true, false, "limit 14 exceeded by length 15 of file name component 'abcdefghijklmno'";
+    "-a", false, false, "";
+    "-a", false, true, "leading '-' in a component of file name '-a'";
+    "x/-a", false, true, "leading '-' in a component of file name 'x/-a'";
+    "", false, false, "'': No such file or directory";
+    "", true, false, "empty file name";
+    "", false, true, "empty file name";
+  } {
+    assert Pathchk.problem(name, portable, strict) == want
+  }
+
+  test fn problem "Pathchk limits on length" {
+    assert Pathchk.problem(repeat("a", 255), false, false) == ""
+    assert Pathchk.problem(repeat("a", 256), false, false) == "limit 255 exceeded by length 256 of file name component '" + repeat("a", 256) + "'"
+    assert Pathchk.problem(repeat("a/", 2049), false, false) == "limit 4096 exceeded by length 4098 of file name '" + repeat("a/", 2049) + "'"
+    assert Pathchk.problem(repeat("a/", 128), true, false) == "limit 255 exceeded by length 256 of file name '" + repeat("a/", 128) + "'"
+  }
+
+  test fn run "Pathchk exit status" {
+    bind Console to MemConsole
+    assert Pathchk.run(split_words("a b/c")) == 0
+    assert Pathchk.run(split_words("-p a b*c")) == 1
+    assert Pathchk.run(split_words("-P -- -a")) == 1
+    assert Pathchk.run(split_words("")) == 1
+    assert Pathchk.run(split_words("--bad a")) == 1
+  }
+}

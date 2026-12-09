@@ -48,7 +48,7 @@ impl Ck {
                         if dup || self.types.contains_key(&d.name) {
                             self.push(self.d("E0103", d.pos, format!("`{}` is already defined", d.name)).symbol(&d.name));
                         } else {
-                            self.fns.insert(d.name.clone(), Sig { params, ret, needs, module: self.module.clone() });
+                            self.fns.insert(d.name.clone(), Sig { params, ret, needs, module: self.module.clone(), private: d.private, class: d.name.split('.').next().unwrap_or_default().to_string() });
                         }
                     }
                     Item::Test(t) => {
@@ -134,11 +134,7 @@ impl Ck {
                 if let Some(l) = layer_of(&self.module).filter(|l| !["infrastructure", "delivery"].contains(l)) {
                     self.push(self.d("E0502", i.pos, format!("implementations belong in infrastructure or delivery, not {l}")).symbol(&i.name));
                 }
-                let contract = self.contracts.get(&i.contract).cloned();
-                match &contract {
-                    None => self.push(self.d("E0102", i.contract_pos, format!("unknown contract `{}`", i.contract)).symbol(&i.contract)),
-                    Some(c) => self.visible(&i.contract, &c.module, i.contract_pos),
-                }
+                let known = self.impl_contracts(i);
                 let mut fns: HashMap<String, Sig> = HashMap::new();
                 for f in &i.fns {
                     for n in &f.needs {
@@ -149,24 +145,53 @@ impl Ck {
                     if fns.insert(f.name.clone(), sig.clone()).is_some() {
                         self.push(self.d("E0103", f.pos, format!("`{}` is already defined", f.name)));
                     }
-                    if let Some(c) = &contract {
-                        match c.ops.get(&f.name) {
-                            None => self.push(self.d("E0603", f.pos, format!("`{}` is not an operation of `{}`", f.name, i.contract)).symbol(&f.name)),
-                            Some(op) if op.params != sig.params || op.ret != sig.ret => {
-                                self.push(self.d("E0603", f.pos, format!("`{}` does not match the signature in `{}`", f.name, i.contract)).symbol(&f.name))
-                            }
-                            Some(_) => {}
-                        }
-                    }
+                    self.check_op(f, &sig, &known);
                 }
-                if let Some(c) = &contract {
+                for (name, c) in &known {
                     let mut missing: Vec<&String> = c.ops.keys().filter(|o| !fns.contains_key(*o)).collect();
                     missing.sort();
                     for o in missing {
-                        self.push(self.d("E0603", i.pos, format!("`{}` does not implement `{}.{o}`", i.name, i.contract)).symbol(&i.name));
+                        self.push(self.d("E0603", i.pos, format!("`{}` does not implement `{name}.{o}`", i.name)).symbol(&i.name));
                     }
                 }
-                self.impls.insert(i.name.clone(), ImplInfo { module: self.module.clone(), contract: i.contract.clone(), fns });
+                let contracts = i.contracts.iter().map(|c| c.name.clone()).collect();
+                self.impls.insert(i.name.clone(), ImplInfo { module: self.module.clone(), contracts, fns });
+            }
+        }
+    }
+
+    /// The contracts of an implementation that exist and are visible; unknown ones are E0102, repeats E0608.
+    fn impl_contracts(&mut self, i: &ImplDecl) -> Vec<(String, ContractInfo)> {
+        let mut known: Vec<(String, ContractInfo)> = vec![];
+        let mut seen = std::collections::HashSet::new();
+        for r in &i.contracts {
+            if !seen.insert(r.name.clone()) {
+                self.push(self.d("E0608", r.pos, format!("contract `{}` is listed twice in `{}`", r.name, i.name)).symbol(&r.name));
+                continue;
+            }
+            match self.contracts.get(&r.name).cloned() {
+                None => self.push(self.d("E0102", r.pos, format!("unknown contract `{}`", r.name)).symbol(&r.name)),
+                Some(c) => {
+                    self.visible(&r.name, &c.module, r.pos);
+                    known.push((r.name.clone(), c));
+                }
+            }
+        }
+        known
+    }
+
+    /// One function of an implementation: it must be an operation of at least one contract, and match the
+    /// signature in each contract that has it.
+    fn check_op(&mut self, f: &FnDecl, sig: &Sig, known: &[(String, ContractInfo)]) {
+        let owners: Vec<&(String, ContractInfo)> = known.iter().filter(|(_, c)| c.ops.contains_key(&f.name)).collect();
+        if !known.is_empty() && owners.is_empty() {
+            let names = known.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join("` or `");
+            self.push(self.d("E0603", f.pos, format!("`{}` is not an operation of `{names}`", f.name)).symbol(&f.name));
+        }
+        for (name, c) in owners {
+            let op = &c.ops[&f.name];
+            if op.params != sig.params || op.ret != sig.ret {
+                self.push(self.d("E0603", f.pos, format!("`{}` does not match the signature in `{name}`", f.name)).symbol(&f.name));
             }
         }
     }
@@ -177,7 +202,7 @@ impl Ck {
             self.recommend(&x.name, x.pos, t);
         }
         let ret = ret.as_ref().map_or(Ty::Unit, |r| self.resolve(r));
-        Sig { params, ret, needs, module: self.module.clone() }
+        Sig { params, ret, needs, module: self.module.clone(), private: false, class: String::new() }
     }
 
     /// RFC-023: a primitive that looks like money or an identifier suggests a domain type.
@@ -198,8 +223,8 @@ impl Ck {
     }
 
     pub(super) fn check_need(&mut self, n: &Need) {
-        if n.name == "Env" {
-            self.raw_env("needs Env", n.pos);
+        if n.name == "Env" || n.name == "Args" {
+            self.raw_env(&format!("needs {}", n.name), n.pos);
         }
         if !self.known_need(&n.name) {
             self.push(self.d("E0303", n.pos, format!("unknown capability or contract `{}`", n.name)).symbol(&n.name));

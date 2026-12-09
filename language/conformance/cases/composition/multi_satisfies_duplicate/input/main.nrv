@@ -1,0 +1,7 @@
+contract A {
+  fn a() -> integer
+}
+
+class Twice satisfies A, A {
+  fn a() -> integer { 1 }
+}

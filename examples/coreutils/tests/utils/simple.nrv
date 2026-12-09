@@ -2,7 +2,7 @@ import utils.simple
 
 test for Simple {
   test "Dispatches to simple utilities" {
-    bind Env to FixedArgs("")
+    bind Env to FixedEnv("")
     bind Console to MemConsole
     bind Clock to FixedClock(0)
     assert Simple.run("true", split_words("")) == 0

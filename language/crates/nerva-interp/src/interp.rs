@@ -22,6 +22,7 @@ struct Caps {
     fs: Option<Arc<Mutex<HashMap<String, String>>>>, // in-memory filesystem when a test binds MemFs; shared by tasks
     args: Option<Vec<String>>, // FixedArgs
     stdin: Option<String>,     // FixedStdin
+    random: Option<Arc<Mutex<(Vec<i64>, usize)>>>, // FixedRandom: the values and how many were used; shared by tasks
     env: Option<HashMap<String, String>>, // FixedEnv
     config: Arc<Mutex<Option<ConfigStore>>>, // the application config, loaded once; shared by tasks and served requests
     host: bool, // `run` uses the real machine; tests only see what they bind
@@ -232,6 +233,9 @@ impl<'a> Interp<'a> {
                 match (provider.as_str(), vs.first()) {
                     ("FixedClock", Some(Value::Int(n))) => self.caps.clock = Some(*n),
                     ("FixedArgs", Some(Value::Str(a))) => self.caps.args = Some(a.split_whitespace().map(String::from).collect()),
+                    ("FixedRandom", Some(Value::Str(t))) => {
+                        self.caps.random = Some(Arc::new(Mutex::new((t.split_whitespace().filter_map(|w| w.parse().ok()).collect(), 0))))
+                    }
                     ("FixedStdin", Some(Value::Str(t))) => self.caps.stdin = Some(t.clone()),
                     ("FixedConfig", Some(Value::Str(t))) => *self.caps.config.lock().unwrap_or_else(|e| e.into_inner()) = Some(ConfigStore::fixed(t)),
                     ("FixedEnv", Some(Value::Str(t))) => {

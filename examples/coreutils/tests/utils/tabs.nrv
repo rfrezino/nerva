@@ -1,0 +1,39 @@
+import utils.tabs
+
+test for Tabs {
+  test fn parse "Tab stop lists" each (spec, want) {
+    "8", Some(append(range(0), 8));
+    "4,8", Some(append(append(range(0), 4), 8));
+    "4 8", Some(append(append(range(0), 4), 8));
+    "0", None;
+    "8,4", None;
+    "4,4", None;
+    "x", None;
+    "", None;
+    "+4", None;
+  } {
+    assert Tabs.parse(spec) == want
+  }
+
+  test fn next "Next tab stop" each (col, spec, want) {
+    0, "8", 8;
+    7, "8", 8;
+    8, "8", 16;
+    3, "4,10", 4;
+    4, "4,10", 10;
+    10, "4,10", 11;
+  } {
+    let got = match Tabs.parse(spec) {
+      Some(s) => Tabs.next(col, s),
+      None => 0 - 1,
+    }
+    assert got == want
+  }
+
+  test fn is_stop "Stops of a size and of a list" {
+    assert Tabs.is_stop(8, append(range(0), 8))
+    assert !Tabs.is_stop(9, append(range(0), 8))
+    assert Tabs.is_stop(10, append(append(range(0), 4), 10))
+    assert !Tabs.is_stop(11, append(append(range(0), 4), 10))
+  }
+}

@@ -2,7 +2,7 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 const MAIN: &str = r#"class Main {
-  fn main() -> integer needs Env, Console {
+  fn main() -> integer needs Args, Console {
     let a = args()
     out(join_text(a, "+"))
     err("warn")

@@ -14,6 +14,9 @@ pub struct Edge {
 pub struct Graph {
     pub nodes: Vec<String>,
     pub edges: Vec<Edge>,
+    /// `fn:` nodes declared `private` (RFC-028); omitted when none, so existing graph JSON is unchanged.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub private: Vec<String>,
 }
 
 pub(crate) fn calls_block(b: &Block, out: &mut Vec<String>) {
@@ -71,7 +74,7 @@ pub fn build(p: &Program) -> Graph {
         nodes.insert(to.clone());
         edges.insert(Edge { from: from.into(), to, kind: kind.into() });
     };
-    for item in items {
+    for item in items.iter().copied() {
         match item {
             Item::Fn(f) => {
                 let me = format!("fn:{}", f.name);
@@ -105,7 +108,9 @@ pub fn build(p: &Program) -> Graph {
             }
             Item::Implementation(i) => {
                 let me = format!("impl:{}", i.name);
-                edge(&mut nodes, &me, format!("cap:{}", i.contract), "satisfies");
+                for c in &i.contracts {
+                    edge(&mut nodes, &me, format!("cap:{}", c.name), "satisfies");
+                }
                 for f in &i.fns {
                     for n in &f.needs {
                         edge(&mut nodes, &me, format!("cap:{}", n.name), "needs");
@@ -130,7 +135,8 @@ pub fn build(p: &Program) -> Graph {
             Item::Type(_) | Item::Import(_) | Item::Record(_) | Item::Class(_) | Item::TestFor(_) => {}
         }
     }
-    Graph { nodes: nodes.into_iter().collect(), edges: edges.into_iter().collect() }
+    let private = items.iter().filter_map(|i| if let Item::Fn(f) = i { f.private.then(|| format!("fn:{}", f.name)) } else { None }).collect();
+    Graph { nodes: nodes.into_iter().collect(), edges: edges.into_iter().collect(), private }
 }
 
 #[derive(Serialize, Debug, Default, PartialEq)]

@@ -1,0 +1,81 @@
+import utils.flags
+import utils.inputs
+import utils.lines
+import utils.tabs
+
+// Tab stops, and whether only the leading blanks are converted.
+type ExpandOpts { stops: List<integer>, initial: bool }
+
+// Where a line walk stands: the column, the output so far, and whether only blanks were seen.
+type ExpandAt { col: integer, acc: text, lead: bool }
+
+// `expand`: tabs to spaces.
+class Expand {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "t", "tabs", "t")
+    let bad = Flags.status("expand", p, "t i tabs initial")
+    let spec = Flags.value(p, "t tabs", "8")
+    match Tabs.parse(spec) {
+      Some(stops) => if bad != 0 {
+        bad
+      } else {
+        Expand.files(Inputs.files_or_stdin(p.operands), 0, ExpandOpts(stops, Flags.has(p, "i initial")), 0)
+      },
+      None => Inputs.failed("expand", "tab size contains invalid character(s): '" + spec + "'"),
+    }
+  }
+
+  private fn files(names: List<text>, i: integer, o: ExpandOpts, status: integer) -> integer needs Filesystem, Console {
+    match get(names, i) {
+      None => status,
+      Some(f) => Expand.files(names, i + 1, o, Inputs.to_status(status, Expand.one(f, o))),
+    }
+  }
+
+  private fn one(path: text, o: ExpandOpts) -> integer needs Filesystem, Console {
+    match Inputs.read(path) {
+      Ok(t) => Expand.show(Expand.text(t, o)),
+      Err(e) => Inputs.failed_on("expand", path, e),
+    }
+  }
+
+  private fn show(t: text) -> integer needs Console {
+    out(t)
+    0
+  }
+
+  private fn text(content: text, o: ExpandOpts) -> text {
+    Lines.join(Expand.each(Lines.of(content), 0, o, split_words("")), Lines.terminated(content))
+  }
+
+  private fn each(lines: List<text>, i: integer, o: ExpandOpts, acc: List<text>) -> List<text> {
+    match get(lines, i) {
+      None => acc,
+      Some(line) => Expand.each(lines, i + 1, o, append(acc, Expand.line(line, o))),
+    }
+  }
+
+  private fn line(line: text, o: ExpandOpts) -> text {
+    Expand.walk(chars(line), 0, ExpandAt(0, "", true), o)
+  }
+
+  private fn walk(cs: List<text>, i: integer, at: ExpandAt, o: ExpandOpts) -> text {
+    match get(cs, i) {
+      None => at.acc,
+      Some(c) => if c == "\t" {
+        Expand.tab(cs, i, at, o)
+      } else {
+        Expand.walk(cs, i + 1, ExpandAt(at.col + 1, at.acc + c, at.lead && c == " "), o)
+      },
+    }
+  }
+
+  private fn tab(cs: List<text>, i: integer, at: ExpandAt, o: ExpandOpts) -> text {
+    let next = Tabs.next(at.col, o.stops)
+    Expand.walk(cs, i + 1, ExpandAt(next, at.acc + Expand.fill(next - at.col, at.lead || !o.initial), at.lead), o)
+  }
+
+  private fn fill(width: integer, convert: bool) -> text {
+    if convert { repeat(" ", width) } else { "\t" }
+  }
+}

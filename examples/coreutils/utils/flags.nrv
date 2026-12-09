@@ -15,14 +15,14 @@ class Flags {
     Flags.step(args, 0, short + "|" + long + "|" + numeric, empty)
   }
 
-  fn step(args: List<text>, i: integer, spec: text, acc: Parsed) -> Parsed {
+  private fn step(args: List<text>, i: integer, spec: text, acc: Parsed) -> Parsed {
     match get(args, i) {
       None => acc,
       Some(a) => Flags.take(args, i, a, spec, acc),
     }
   }
 
-  fn take(args: List<text>, i: integer, a: text, spec: text, acc: Parsed) -> Parsed {
+  private fn take(args: List<text>, i: integer, a: text, spec: text, acc: Parsed) -> Parsed {
     if acc.error != "" {
       acc
     } else if a == "--" {
@@ -35,44 +35,44 @@ class Flags {
     }
   }
 
-  fn with_operands(p: Parsed, more: List<text>) -> Parsed {
+  private fn with_operands(p: Parsed, more: List<text>) -> Parsed {
     Parsed(p.flags, p.values, concat(p.operands, more), p.error, p.skip)
   }
 
-  fn with_flag(p: Parsed, name: text) -> Parsed {
+  private fn with_flag(p: Parsed, name: text) -> Parsed {
     Parsed(append(p.flags, name), p.values, p.operands, p.error, p.skip)
   }
 
-  fn with_value(p: Parsed, name: text, value: text, skip: integer) -> Parsed {
+  private fn with_value(p: Parsed, name: text, value: text, skip: integer) -> Parsed {
     Parsed(append(p.flags, name), append(p.values, name + "=" + value), p.operands, p.error, skip)
   }
 
-  fn with_error(p: Parsed, message: text) -> Parsed {
+  private fn with_error(p: Parsed, message: text) -> Parsed {
     Parsed(p.flags, p.values, p.operands, message, p.skip)
   }
 
-  fn part(spec: text, index: integer) -> text {
+  private fn part(spec: text, index: integer) -> text {
     match get(split_text(spec, "|"), index) {
       Some(t) => t,
       None => "",
     }
   }
 
-  fn before(t: text, sep: text) -> text {
+  private fn before(t: text, sep: text) -> text {
     match get(split_text(t, sep), 0) {
       Some(x) => x,
       None => t,
     }
   }
 
-  fn is_number(t: text) -> bool {
+  private fn is_number(t: text) -> bool {
     match to_integer(t) {
       Some(_) => !starts_with(t, "+") && !starts_with(t, "-"),
       None => false,
     }
   }
 
-  fn option(a: text, next: Option<text>, spec: text, acc: Parsed) -> Parsed {
+  private fn option(a: text, next: Option<text>, spec: text, acc: Parsed) -> Parsed {
     let body = strip_prefix(a, "-")
     if starts_with(a, "--") {
       Flags.long_option(strip_prefix(a, "--"), next, spec, acc)
@@ -85,7 +85,7 @@ class Flags {
     }
   }
 
-  fn long_option(body: text, next: Option<text>, spec: text, acc: Parsed) -> Parsed {
+  private fn long_option(body: text, next: Option<text>, spec: text, acc: Parsed) -> Parsed {
     let name = Flags.before(body, "=")
     if contains_text(body, "=") {
       Flags.with_value(acc, name, strip_prefix(body, name + "="), 0)
@@ -99,7 +99,7 @@ class Flags {
     }
   }
 
-  fn cluster(cs: List<text>, j: integer, next: Option<text>, spec: text, acc: Parsed) -> Parsed {
+  private fn cluster(cs: List<text>, j: integer, next: Option<text>, spec: text, acc: Parsed) -> Parsed {
     match get(cs, j) {
       None => acc,
       Some(c) => if contains_text(Flags.part(spec, 0), c) {
@@ -110,7 +110,7 @@ class Flags {
     }
   }
 
-  fn short_value(c: text, rest: text, next: Option<text>, acc: Parsed) -> Parsed {
+  private fn short_value(c: text, rest: text, next: Option<text>, acc: Parsed) -> Parsed {
     if rest != "" {
       Flags.with_value(acc, c, rest, 0)
     } else {
@@ -124,7 +124,7 @@ class Flags {
   // Is any of the space separated names among the options?
   fn has(p: Parsed, names: text) -> bool { Flags.any(p.flags, split_words(names), 0) }
 
-  fn any(flags: List<text>, names: List<text>, i: integer) -> bool {
+  private fn any(flags: List<text>, names: List<text>, i: integer) -> bool {
     match get(flags, i) {
       None => false,
       Some(f) => contains(names, f) || Flags.any(flags, names, i + 1),
@@ -139,7 +139,7 @@ class Flags {
     }
   }
 
-  fn lookup(values: List<text>, names: List<text>, i: integer) -> Option<text> {
+  private fn lookup(values: List<text>, names: List<text>, i: integer) -> Option<text> {
     match get(values, i) {
       None => None,
       Some(v) => if contains(names, Flags.before(v, "=")) {
@@ -151,11 +151,11 @@ class Flags {
   }
 
   // "" when the command line is fine, else what went wrong; `allowed` lists every option the utility knows.
-  fn problem(p: Parsed, allowed: text) -> text {
+  private fn problem(p: Parsed, allowed: text) -> text {
     if p.error != "" { p.error } else { Flags.unknown(p.flags, split_words(allowed), 0) }
   }
 
-  fn unknown(flags: List<text>, allowed: List<text>, i: integer) -> text {
+  private fn unknown(flags: List<text>, allowed: List<text>, i: integer) -> text {
     match get(flags, i) {
       None => "",
       Some(f) => if contains(allowed, f) {

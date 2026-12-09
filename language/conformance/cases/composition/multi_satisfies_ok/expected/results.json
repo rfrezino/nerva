@@ -1,0 +1,11 @@
+[
+ {
+  "category": "pure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Both contracts are served by one class",
+  "line": 4,
+  "name": "Both contracts are served by one class",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

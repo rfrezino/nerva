@@ -1,0 +1,58 @@
+import utils.join
+
+test for Join {
+  test fn text "Join pairs lines with equal keys" each (a, b, flags, want) {
+    "1 a\n2 b\n3 c\n", "1 x\n3 y\n4 z\n", "", "1 a x\n3 c y\n";
+    "1 a\n2 b\n3 c\n", "1 x\n3 y\n4 z\n", "a1", "1 a x\n2 b\n3 c y\n";
+    "1 a\n2 b\n3 c\n", "1 x\n3 y\n4 z\n", "a2", "1 a x\n3 c y\n4 z\n";
+    "1 a\n2 b\n3 c\n", "1 x\n3 y\n4 z\n", "v1", "2 b\n";
+    "1 a\n2 b\n3 c\n", "1 x\n3 y\n4 z\n", "v2", "4 z\n";
+    "1 a\n1 b\n", "1 x\n1 y\n", "", "1 a x\n1 a y\n1 b x\n1 b y\n";
+    "", "1 x\n", "", "";
+    "1 a\n", "", "a1", "1 a\n";
+    "k a\n", "k\n", "", "k a\n";
+  } {
+    let o = JoinOpts(1, 1, "", contains_text(flags, "a1") || contains_text(flags, "v1"), contains_text(flags, "a2") || contains_text(flags, "v2"), contains_text(flags, "v1"), contains_text(flags, "v2"), "", "")
+    assert Join.text(a, b, o) == want
+  }
+
+  test fn text "Join with another field, a separator and an output order" {
+    let by_second = JoinOpts(2, 1, ",", false, false, false, false, "", "")
+    assert Join.text("a,1\nb,2\n", "1,x\n2,y\n", by_second) == "1,a,x\n2,b,y\n"
+    let ordered = JoinOpts(1, 1, "", true, true, false, false, "?", "0,2.2,1.2")
+    assert Join.text("1 a\n2 b\n", "1 x\n3 y\n", ordered) == "1 x a\n2 ? b\n3 y ?\n"
+  }
+
+  test fn field "Join fields count from one" each (line, k, want) {
+    "a b c", 1, "a";
+    "a b c", 3, "c";
+    "a b c", 4, "";
+    "a  b", 2, "b";
+  } {
+    assert Join.field(Join.fields(line, ""), k) == want
+  }
+
+  test fn run "Join reads two files" {
+    bind Filesystem to MemFs
+    bind Console to FixedStdin("1 q\n")
+    assert write_file("/mem/a", "1 a\n2 b\n") == Ok(())
+    assert write_file("/mem/b", "1 x\n") == Ok(())
+    assert Join.run(split_words("/mem/a /mem/b")) == 0
+    assert Join.run(split_words("-a 1 -a 2 /mem/a /mem/b")) == 0
+    assert Join.run(split_words("-1 1 -2 1 /mem/a -")) == 0
+    assert Join.run(split_words("-t , -e x -o 0,1.2 /mem/a /mem/b")) == 0
+  }
+
+  test fn run "Join refuses bad command lines" {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/a", "1 a\n") == Ok(())
+    assert Join.run(split_words("/mem/a")) == 1
+    assert Join.run(split_words("/mem/a /mem/a /mem/a")) == 1
+    assert Join.run(split_words("/mem/a /mem/none")) == 1
+    assert Join.run(split_words("/mem/none /mem/a")) == 1
+    assert Join.run(split_words("-1 x /mem/a /mem/a")) == 1
+    assert Join.run(split_words("-2 0 /mem/a /mem/a")) == 1
+    assert Join.run(split_words("-z /mem/a /mem/a")) == 1
+  }
+}

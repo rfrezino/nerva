@@ -20,14 +20,14 @@ class Rm {
     }
   }
 
-  fn each(names: List<text>, i: integer, o: RmOpts, status: integer) -> integer needs Filesystem, Console {
+  private fn each(names: List<text>, i: integer, o: RmOpts, status: integer) -> integer needs Filesystem, Console {
     match get(names, i) {
       None => status,
       Some(f) => Rm.each(names, i + 1, o, Inputs.to_status(status, Rm.one(f, o))),
     }
   }
 
-  fn one(path: text, o: RmOpts) -> integer needs Filesystem, Console {
+  private fn one(path: text, o: RmOpts) -> integer needs Filesystem, Console {
     if path == "/" && o.recursive {
       Inputs.failed("rm", "it is dangerous to operate recursively on '/'")
     } else if Paths.base(path) == "." || Paths.base(path) == ".." {
@@ -37,7 +37,7 @@ class Rm {
     }
   }
 
-  fn by_kind(path: text, kind: text, o: RmOpts) -> integer needs Filesystem, Console {
+  private fn by_kind(path: text, kind: text, o: RmOpts) -> integer needs Filesystem, Console {
     match kind {
       "none" => Rm.missing(path, o),
       "dir" => Rm.directory(path, o),
@@ -45,7 +45,7 @@ class Rm {
     }
   }
 
-  fn missing(path: text, o: RmOpts) -> integer needs Console {
+  private fn missing(path: text, o: RmOpts) -> integer needs Console {
     if o.force {
       0
     } else {
@@ -53,7 +53,7 @@ class Rm {
     }
   }
 
-  fn directory(path: text, o: RmOpts) -> integer needs Filesystem, Console {
+  private fn directory(path: text, o: RmOpts) -> integer needs Filesystem, Console {
     if o.recursive {
       Rm.tree(path, o)
     } else if o.dirs {
@@ -64,26 +64,26 @@ class Rm {
   }
 
   // Empties the directory, then removes it.
-  fn tree(path: text, o: RmOpts) -> integer needs Filesystem, Console {
+  private fn tree(path: text, o: RmOpts) -> integer needs Filesystem, Console {
     let inside = Rm.entries(path, Fsx.entries(path), 0, o, 0)
     Inputs.to_status(inside, Rm.done(path, remove_dir(path), "removed directory '" + path + "'", o))
   }
 
-  fn entries(dir: text, names: List<text>, i: integer, o: RmOpts, status: integer) -> integer needs Filesystem, Console {
+  private fn entries(dir: text, names: List<text>, i: integer, o: RmOpts, status: integer) -> integer needs Filesystem, Console {
     match get(names, i) {
       None => status,
       Some(n) => Rm.entries(dir, names, i + 1, o, Inputs.to_status(status, Rm.one(Fsx.child(dir, n), o))),
     }
   }
 
-  fn done(path: text, result: Result<unit, text>, message: text, o: RmOpts) -> integer needs Console {
+  private fn done(path: text, result: Result<unit, text>, message: text, o: RmOpts) -> integer needs Console {
     match result {
       Ok(_) => Rm.said(message, o),
       Err(e) => Inputs.failed("rm", "cannot remove '" + path + "': " + e),
     }
   }
 
-  fn said(message: text, o: RmOpts) -> integer needs Console {
+  private fn said(message: text, o: RmOpts) -> integer needs Console {
     if o.verbose { out(message + "\n") } else { () }
     0
   }

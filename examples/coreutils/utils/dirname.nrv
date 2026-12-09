@@ -16,7 +16,7 @@ class Dirname {
     }
   }
 
-  fn each(names: List<text>) -> text {
+  private fn each(names: List<text>) -> text {
     match get(names, 0) {
       None => "",
       Some(n) => Paths.dir(n) + "\n" + Dirname.each(slice(names, 1, count(names))),

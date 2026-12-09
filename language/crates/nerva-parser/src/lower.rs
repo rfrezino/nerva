@@ -24,13 +24,13 @@ pub fn lower(p: &Program) -> Program {
                         }
                     }
                     match &m {
-                        Member::Fn(d) if c.satisfies.is_some() => fns.push(d.clone()),
+                        Member::Fn(d) if !c.satisfies.is_empty() => fns.push(d.clone()),
                         Member::Fn(d) => items.push(Item::Fn(FnDecl { name: format!("{}.{}", c.name, d.name), ..d.clone() })),
                         Member::Test(t) => items.push(Item::Test(t.clone())),
                     }
                 }
-                if let (Some(contract), Some(contract_pos)) = (&c.satisfies, c.contract_pos) {
-                    items.push(Item::Implementation(ImplDecl { name: c.name.clone(), pos: c.pos, contract: contract.clone(), contract_pos, fns }));
+                if !c.satisfies.is_empty() {
+                    items.push(Item::Implementation(ImplDecl { name: c.name.clone(), pos: c.pos, contracts: c.satisfies.clone(), fns }));
                 }
             }
             SourceFile { name: f.name.clone(), items, external: f.external }

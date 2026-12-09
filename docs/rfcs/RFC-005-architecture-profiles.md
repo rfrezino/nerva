@@ -27,7 +27,7 @@ import infrastructure.postgres      // E0501: domain cannot depend on infrastruc
 
 ## Alternatives considered
 - Hard-coded Onion: simpler, but one architecture for every application.
-- Generic visibility rules with no named layers: flexible, loses the ability to explain a violation in architectural terms.
+- Generic visibility rules with no named layers: flexible, loses the ability to explain a violation in architectural terms. Member-level `private` (RFC-028) is separate and narrower: layers stay module-level.
 - Linter or architecture-test library: not enforced across every code path.
 
 ## Agent impact

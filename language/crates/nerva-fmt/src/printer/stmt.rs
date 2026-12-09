@@ -2,6 +2,9 @@ use super::*;
 
 impl Printer {
     pub(super) fn fn_decl(&mut self, f: &FnDecl, ind: usize) {
+        if f.private {
+            self.out.push_str("private ");
+        }
         if let Some(fo) = &f.foreign {
             let lib = fo.lib.as_ref().map_or(String::new(), |l| format!(" \"{l}\""));
             self.out.push_str(&format!("unsafe extern \"C\"{lib} {}", signature("fn", &f.name, &f.params, &f.ret, &f.needs)));

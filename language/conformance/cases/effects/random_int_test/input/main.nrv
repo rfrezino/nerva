@@ -1,0 +1,3 @@
+class Dice {
+  fn roll() -> integer needs Random { random_int(1, 6) }
+}

@@ -1,0 +1,72 @@
+import utils.flags
+import utils.fsx
+import utils.inputs
+
+// The template, the suffix, whether to make a directory and whether to only print the name.
+type MktempOpts { template: text, suffix: text, dir: bool, dry: bool }
+
+// `mktemp`: create a file (or `-d` directory) with a random name from a template ending in at least three `X`s,
+// default `/tmp/tmp.XXXXXXXXXX`; `-u` only prints the name, `--suffix=S` appends S. The mode is the system default
+// (GNU uses 0600): the filesystem capability cannot set modes. The name comes from `random_int`.
+class Mktemp {
+  fn run(args: List<text>) -> integer needs Filesystem, Console, Random {
+    let p = Flags.parse(args, "", "suffix", "")
+    let bad = Flags.status("mktemp", p, "d u q directory dry-run quiet suffix")
+    let template = if count(p.operands) == 0 {
+      "/tmp/tmp.XXXXXXXXXX"
+    } else {
+      join_text(slice(p.operands, 0, 1), "")
+    }
+    if bad != 0 {
+      bad
+    } else if count(p.operands) > 1 {
+      Inputs.failed("mktemp", "too many templates")
+    } else if Mktemp.xs(template) < 3 {
+      Inputs.failed("mktemp", "too few X's in template '" + template + "'")
+    } else {
+      Mktemp.attempt(MktempOpts(template, Flags.value(p, "suffix", ""), Flags.has(p, "d directory"), Flags.has(p, "u dry-run")), 100)
+    }
+  }
+
+  // How many `X`s end the template.
+  private fn xs(t: text) -> integer {
+    if ends_with(t, "X") { 1 + Mktemp.xs(substring(t, 0, length(t) - 1)) } else { 0 }
+  }
+
+  // Tries a fresh random name until one is free (at most `tries` times).
+  private fn attempt(o: MktempOpts, tries: integer) -> integer needs Filesystem, Console, Random {
+    if tries == 0 {
+      Inputs.failed("mktemp", "failed to create a unique name from '" + o.template + "'")
+    } else {
+      Mktemp.try_name(o, tries, Mktemp.name(o.template, o.suffix))
+    }
+  }
+
+  private fn name(template: text, suffix: text) -> text needs Random {
+    substring(template, 0, length(template) - Mktemp.xs(template)) + Mktemp.letters(Mktemp.xs(template), "") + suffix
+  }
+
+  private fn letters(n: integer, acc: text) -> text needs Random {
+    if n == 0 {
+      acc
+    } else {
+      Mktemp.letters(n - 1, acc + substring("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", random_int(0, 61), 1))
+    }
+  }
+
+  private fn try_name(o: MktempOpts, tries: integer, name: text) -> integer needs Filesystem, Console, Random {
+    if Fsx.exists(name) { Mktemp.attempt(o, tries - 1) } else { Mktemp.create(name, o.dir, o.dry) }
+  }
+
+  private fn create(name: text, dir: bool, dry: bool) -> integer needs Filesystem, Console {
+    match if dry { Ok(()) } else if dir { create_dir(name) } else { touch(name) } {
+      Ok(_) => Mktemp.show(name),
+      Err(e) => Inputs.failed("mktemp", "failed to create " + if dir { "directory" } else { "file" } + " via template '" + name + "': " + e),
+    }
+  }
+
+  private fn show(name: text) -> integer needs Console {
+    out(name + "\n")
+    0
+  }
+}

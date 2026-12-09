@@ -16,7 +16,7 @@ class Api {
 
   // Pure routing first: the path and verb give the name of one store operation (or "404" / "405"); only then is the
   // store called, so a wrong verb never reaches it.
-  fn route(method: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn route(method: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
     if contains(p, "") {
       HttpResponse(400, "{\"error\": \"empty path segment\"}")
     } else {
@@ -24,7 +24,7 @@ class Api {
     }
   }
 
-  fn dispatch(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn dispatch(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
     if op == "404" {
       Api.not_found()
     } else if op == "405" {
@@ -34,7 +34,7 @@ class Api {
     }
   }
 
-  fn op(method: text, p: List<text>) -> text {
+  private fn op(method: text, p: List<text>) -> text {
     let n = count(p)
     let root = column(p, 0)
     if root == "accounts" {
@@ -42,11 +42,11 @@ class Api {
     } else if n == 1 { Api.root_op(method, root) } else { Api.pair_op(method, root, n) }
   }
 
-  fn verb(method: text, want: text, name: text) -> text {
+  private fn verb(method: text, want: text, name: text) -> text {
     if method == want { name } else { "405" }
   }
 
-  fn root_op(method: text, root: text) -> text {
+  private fn root_op(method: text, root: text) -> text {
     if root == "signup" {
       Api.verb(method, "POST", "signup")
     } else if root == "login" {
@@ -54,7 +54,7 @@ class Api {
     } else if root == "me" { Api.verb(method, "GET", "me") } else { Api.root_op_more(method, root) }
   }
 
-  fn root_op_more(method: text, root: text) -> text {
+  private fn root_op_more(method: text, root: text) -> text {
     if root == "orgs" {
       Api.verb(method, "POST", "create_org")
     } else if root == "tokens" {
@@ -64,7 +64,7 @@ class Api {
     } else if root == "recent" { Api.verb(method, "GET", "recent") } else { "404" }
   }
 
-  fn pair_op(method: text, root: text, n: integer) -> text {
+  private fn pair_op(method: text, root: text, n: integer) -> text {
     if n == 2 {
       if root == "tokens" {
         Api.verb(method, "DELETE", "revoke_token")
@@ -74,7 +74,7 @@ class Api {
     }
   }
 
-  fn account_op(method: text, p: List<text>, n: integer) -> text {
+  private fn account_op(method: text, p: List<text>, n: integer) -> text {
     if n == 2 {
       Api.verb(method, "GET", "get_account")
     } else if column(p, 2) == "members" {
@@ -84,13 +84,13 @@ class Api {
     }
   }
 
-  fn member_op(method: text, n: integer) -> text {
+  private fn member_op(method: text, n: integer) -> text {
     if n == 3 {
       Api.verb(method, "PUT", "put_member")
     } else if n == 4 { Api.verb(method, "DELETE", "remove_member") } else { "404" }
   }
 
-  fn item_op(method: text, kind: text, p: List<text>, n: integer) -> text {
+  private fn item_op(method: text, kind: text, p: List<text>, n: integer) -> text {
     if kind == "" {
       "404"
     } else if n == 3 {
@@ -98,7 +98,7 @@ class Api {
     } else if n == 4 { Api.verb(method, "GET", "get_item") } else { Api.version_op(method, p, n) }
   }
 
-  fn version_op(method: text, p: List<text>, n: integer) -> text {
+  private fn version_op(method: text, p: List<text>, n: integer) -> text {
     if column(p, 4) != "versions" {
       "404"
     } else if n == 5 {
@@ -110,11 +110,11 @@ class Api {
     }
   }
 
-  fn version_tail(method: text, p: List<text>, n: integer) -> text {
+  private fn version_tail(method: text, p: List<text>, n: integer) -> text {
     if n == 7 { Api.version_action_op(method, column(p, 6)) } else { "404" }
   }
 
-  fn version_action_op(method: text, action: text) -> text {
+  private fn version_action_op(method: text, action: text) -> text {
     if action == "archive" {
       Api.verb(method, "GET", "archive")
     } else if action == "yank" {
@@ -122,7 +122,7 @@ class Api {
     } else if action == "unyank" { Api.verb(method, "POST", "unyank") } else { "404" }
   }
 
-  fn run_account(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn run_account(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
     let handle = column(p, 1)
     let kind = Api.kind(column(p, 2))
     if op == "get_account" {
@@ -136,7 +136,7 @@ class Api {
     }
   }
 
-  fn run_item(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn run_item(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
     let handle = column(p, 1)
     let name = column(p, 3)
     if op == "list_items" {
@@ -148,7 +148,7 @@ class Api {
     }
   }
 
-  fn run_version(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn run_version(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
     if op == "get_version" {
       Api.reply(200, RegistryStore.get_version(kind, column(p, 1), column(p, 3), column(p, 5)))
     } else if op == "publish" {
@@ -158,7 +158,7 @@ class Api {
     }
   }
 
-  fn run_action(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn run_action(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
     if op == "archive" {
       Api.archive_reply(RegistryStore.archive(token, kind, column(p, 1), column(p, 3), column(p, 5)), column(p, 3), column(p, 5))
     } else if op == "yank" {
@@ -170,7 +170,7 @@ class Api {
     }
   }
 
-  fn run_root(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn run_root(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
     if op == "signup" {
       Api.reply(201, RegistryStore.signup(body))
     } else if op == "login" {
@@ -182,7 +182,7 @@ class Api {
     }
   }
 
-  fn run_misc(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn run_misc(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
     if op == "create_org" {
       Api.reply(201, RegistryStore.create_org(token, body))
     } else if op == "list_tokens" {
@@ -194,7 +194,7 @@ class Api {
     }
   }
 
-  fn run_last(op: text, p: List<text>, token: text) -> HttpResponse needs RegistryStore {
+  private fn run_last(op: text, p: List<text>, token: text) -> HttpResponse needs RegistryStore {
     if op == "revoke_token" {
       Api.reply(204, RegistryStore.revoke_token(token, column(p, 1)))
     } else if op == "search" {
@@ -205,7 +205,7 @@ class Api {
   }
 
   // The archive as bytes; the name and version are echoed into a header, so refuse a quote or newline in them.
-  fn archive_reply(result: Result<text, text>, name: text, version: text) -> HttpResponse {
+  private fn archive_reply(result: Result<text, text>, name: text, version: text) -> HttpResponse {
     if count(split_text(name + version, "\"")) > 1 || count(split_text(name + version, "\n")) > 1 {
       Api.not_found()
     } else {
@@ -213,20 +213,20 @@ class Api {
     }
   }
 
-  fn archive_bytes(result: Result<text, text>, disposition: text) -> HttpResponse {
+  private fn archive_bytes(result: Result<text, text>, disposition: text) -> HttpResponse {
     match result {
       Ok(hex) => HttpReply.bytes(200, "application/gzip", disposition, hex),
       Err(e) => Api.failure(e),
     }
   }
 
-  fn kind(plural: text) -> text {
+  private fn kind(plural: text) -> text {
     if plural == "contracts" { "contract" } else if plural == "packages" { "package" } else { "" }
   }
 
-  fn not_found() -> HttpResponse { HttpResponse(404, "{\"error\": \"not found\"}") }
+  private fn not_found() -> HttpResponse { HttpResponse(404, "{\"error\": \"not found\"}") }
 
-  fn reply(status: integer, result: Result<text, text>) -> HttpResponse {
+  private fn reply(status: integer, result: Result<text, text>) -> HttpResponse {
     match result {
       Ok(value) => if status == 204 { HttpResponse(204, "") } else { HttpResponse(status, value) },
       Err(e) => Api.failure(e),
@@ -234,7 +234,7 @@ class Api {
   }
 
   // "<status>:<message>" from the store becomes that status with {"error": message}; anything else is a 500.
-  fn failure(reason: text) -> HttpResponse {
+  private fn failure(reason: text) -> HttpResponse {
     let parts = split_text(reason, ":")
     let code = column(parts, 0)
     match to_integer(code) {
@@ -247,12 +247,12 @@ class Api {
     }
   }
 
-  fn known(status: integer) -> bool {
+  private fn known(status: integer) -> bool {
     contains(split_words("400 401 403 404 409 422"), to_text(status))
   }
 
   // JSON string escaping for backslash, quote and newline (the messages can echo a few user-supplied characters).
-  fn escape(message: text) -> text {
+  private fn escape(message: text) -> text {
     join_text(split_text(join_text(split_text(join_text(split_text(message, "\\"), "\\\\"), "\""), "\\\""), "\n"), "\\n")
   }
 }

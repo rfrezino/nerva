@@ -1,0 +1,36 @@
+import utils.tabs
+import utils.unexpand
+
+test for Unexpand {
+  test fn text "Unexpand turns spaces before a tab stop into tabs" each (input, spec, all, want) {
+    "        x\n", "8", false, "\tx\n";
+    "        x       y\n", "8", false, "\tx       y\n";
+    "        x       y\n", "8", true, "\tx\ty\n";
+    "       x\n", "8", true, "       x\n";
+    "  ab      c\n", "8", true, "  ab\t  c\n";
+    "a b\n", "8", true, "a b\n";
+    "  \tx\n", "8", false, "\tx\n";
+    "    x\n", "4", false, "\tx\n";
+    "          x\n", "4,10", true, "\t\tx\n";
+    "no change", "8", false, "no change";
+    "", "8", false, "";
+  } {
+    let got = match Tabs.parse(spec) {
+      Some(s) => Unexpand.text(input, UnexpandOpts(s, all)),
+      None => "invalid",
+    }
+    assert got == want
+  }
+
+  test fn run "Unexpand reads files and rejects bad tab sizes" {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/a", "        x\n") == Ok(())
+    assert Unexpand.run(split_words("/mem/a")) == 0
+    assert Unexpand.run(split_words("-a /mem/a")) == 0
+    assert Unexpand.run(split_words("-t 4 /mem/a")) == 0
+    assert Unexpand.run(split_words("-t x /mem/a")) == 1
+    assert Unexpand.run(split_words("/mem/none")) == 1
+    assert Unexpand.run(split_words("--bad")) == 1
+  }
+}

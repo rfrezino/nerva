@@ -1,0 +1,24 @@
+import utils.comm
+import utils.expand
+import utils.factor
+import utils.fold
+import utils.inputs
+import utils.pathchk
+import utils.tsort
+import utils.unexpand
+
+// A utility is one `match` arm on its name.
+class Text {
+  fn run(name: text, rest: List<text>) -> integer needs Filesystem, Console {
+    match name {
+      "fold" => Fold.run(rest),
+      "expand" => Expand.run(rest),
+      "unexpand" => Unexpand.run(rest),
+      "comm" => Comm.run(rest),
+      "tsort" => Tsort.run(rest),
+      "factor" => Factor.run(rest),
+      "pathchk" => Pathchk.run(rest),
+      _ => Inputs.failed("coreutils", "unknown utility '" + name + "'"),
+    }
+  }
+}

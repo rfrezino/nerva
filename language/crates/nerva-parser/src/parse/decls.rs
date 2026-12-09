@@ -114,7 +114,7 @@ impl P {
 
     pub(super) fn fn_decl_inner(&mut self) -> R<FnDecl> {
         let (name, pos, params, ret, needs) = self.fn_header()?;
-        Ok(FnDecl { name, pos, params, ret, needs, body: self.block()?, foreign: None })
+        Ok(FnDecl { name, pos, params, ret, needs, body: self.block()?, foreign: None, private: false })
     }
 
     /// `unsafe extern "C" ["lib"] fn name(...) -> T needs X` — a declaration without a body.
@@ -135,7 +135,7 @@ impl P {
         };
         let (name, pos, params, ret, needs) = self.fn_header()?;
         let body = Block { pos, end: pos, stmts: vec![], tail: None };
-        Ok(FnDecl { name, pos, params, ret, needs, body, foreign: Some(Foreign { lib }) })
+        Ok(FnDecl { name, pos, params, ret, needs, body, foreign: Some(Foreign { lib }), private: false })
     }
 
     pub(super) fn fn_decl(&mut self) -> R<Item> {
@@ -157,13 +157,17 @@ impl P {
     pub(super) fn class_decl(&mut self) -> R<Item> {
         self.want_kw("class")?;
         let (name, pos) = self.name()?;
-        let (satisfies, contract_pos) = if self.kw("satisfies") {
+        let mut satisfies = vec![];
+        if self.kw("satisfies") {
             self.bump();
-            let (c, p) = self.ref_name()?;
-            (Some(c), Some(p))
-        } else {
-            (None, None)
-        };
+            loop {
+                let (name, pos) = self.ref_name()?;
+                satisfies.push(ContractRef { name, pos });
+                if !self.eat(",") {
+                    break;
+                }
+            }
+        }
         let lib = if self.kw("from") {
             self.bump();
             match &self.cur().tok {
@@ -183,6 +187,20 @@ impl P {
             if self.kw("test") {
                 let Item::Test(t) = self.test_decl()? else { unreachable!() };
                 members.push(Member::Test(t));
+            } else if self.kw("private") {
+                self.bump();
+                let mut d = if self.kw("fn") {
+                    self.fn_decl_inner()?
+                } else if self.kw("unsafe") {
+                    self.foreign_decl()?
+                } else {
+                    return self.fail("`fn` or `unsafe` after `private`");
+                };
+                d.private = true;
+                members.push(Member::Fn(d));
+            } else if self.kw("public") {
+                let t = self.cur();
+                return Err(Diagnostic::error("E0001", &self.file, t.line, t.col, "functions are public by default").fix("remove `public`"));
             } else if self.kw("fn") {
                 members.push(Member::Fn(self.fn_decl_inner()?));
             } else if self.kw("unsafe") {
@@ -191,7 +209,7 @@ impl P {
                 return self.fail("`fn`, `unsafe`, `test` or `}`");
             }
         }
-        Ok(Item::Class(ClassDecl { name, pos, satisfies, contract_pos, lib, members }))
+        Ok(Item::Class(ClassDecl { name, pos, satisfies, lib, members }))
     }
 
     pub(super) fn app_decl(&mut self) -> R<Item> {

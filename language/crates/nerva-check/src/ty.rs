@@ -1,7 +1,7 @@
 use std::fmt;
 
 pub const CAPS: &[&str] = &[
-    "Console", "Filesystem", "Clock", "Random", "Network", "Http", "Env", "Process", "Logging", "Config", "Database", "Crypto", "Native",
+    "Console", "Filesystem", "Clock", "Random", "Network", "Http", "Env", "Args", "Process", "Logging", "Config", "Database", "Crypto", "Native",
 ];
 
 #[derive(Clone, PartialEq, Debug)]
@@ -68,6 +68,8 @@ pub struct Sig {
     pub ret: Ty,
     pub needs: Vec<String>,
     pub module: String, // defining module; empty for builtins
+    pub private: bool,
+    pub class: String, // owning class of a `private` fn; empty for builtins and contract ops
 }
 
 pub(crate) fn builtin(name: &str) -> Option<Sig> {
@@ -106,7 +108,7 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "row_fields" => (vec![Ty::Int, Ty::Int], Ty::List(Box::new(Ty::Opt(Box::new(Ty::Text)))), &["Native"]),
         "mutex" => (vec![], Ty::Mutex, &[]),
         "rwlock" => (vec![], Ty::RwLock, &[]),
-        "args" => (vec![], Ty::List(Box::new(Ty::Text)), &["Env"]),
+        "args" => (vec![], Ty::List(Box::new(Ty::Text)), &["Args"]),
         "read_stdin" => (vec![], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["Console"]),
         "out" | "err" => (vec![Ty::Text], Ty::Unit, &["Console"]),
         "length" | "text_bytes" => (vec![Ty::Text], Ty::Int, &[]),
@@ -128,6 +130,7 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "repeat" => (vec![Ty::Text, Ty::Int], Ty::Text, &[]),
         "compare" => (vec![Ty::Text, Ty::Text], Ty::Int, &[]),
         "div" | "rem" => (vec![Ty::Int, Ty::Int], Ty::Res(Box::new(Ty::Int), Box::new(Ty::Text)), &[]),
+        "random_int" => (vec![Ty::Int, Ty::Int], Ty::Int, &["Random"]),
         "abs" => (vec![Ty::Int], Ty::Int, &[]),
         "min" | "max" => (vec![Ty::Int, Ty::Int], Ty::Int, &[]),
         // element types follow the list argument: see `Ck::call`
@@ -148,7 +151,7 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "pause" => (vec![Ty::Int], Ty::Unit, &["Clock"]),
         _ => return None,
     };
-    Some(Sig { params, ret, needs: needs.iter().map(|s| s.to_string()).collect(), module: String::new() })
+    Some(Sig { params, ret, needs: needs.iter().map(|s| s.to_string()).collect(), module: String::new(), private: false, class: String::new() })
 }
 
 /// Test doubles a test may `bind` a capability to: provider -> (capability, argument types).
@@ -158,7 +161,8 @@ pub fn provider(name: &str) -> Option<(&'static str, Vec<Ty>)> {
         "FixedConfig" => Some(("Config", vec![Ty::Text])),
         "MemConfig" => Some(("Config", vec![])),
         "FixedEnv" => Some(("Env", vec![Ty::Text])),
-        "FixedArgs" => Some(("Env", vec![Ty::Text])),
+        "FixedArgs" => Some(("Args", vec![Ty::Text])),
+        "FixedRandom" => Some(("Random", vec![Ty::Text])),
         "FixedStdin" => Some(("Console", vec![Ty::Text])),
         "MemConsole" => Some(("Console", vec![])),
         "MemFs" => Some(("Filesystem", vec![])),

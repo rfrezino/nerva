@@ -1,0 +1,18 @@
+contract A {
+  fn a() -> integer
+}
+
+contract B {
+  fn b() -> integer
+}
+
+class Both satisfies A, B {
+  fn a() -> integer needs B { B.b() }
+
+  fn b() -> integer needs A { A.a() }
+}
+
+application App {
+  bind A to Both
+  bind B to Both
+}

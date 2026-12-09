@@ -14,7 +14,7 @@ Applications depend on behavior, not on a vendor. Separating contracts from impl
 - **Immutability:** a released contract version never changes; applications pin versions.
 - **Governance (issue 9):** open publishing, namespaces per account or organization, verified publishers, a reserved official namespace, adoption signals shown to users.
 - **Agent access:** a registry MCP server exposes search, contract text, conformance results.
-- **Documentation:** public items without docs are rejected by compiler and registry.
+- **Documentation:** public items without docs are rejected by compiler and registry. A public item is a non-`private` function, a type or a class; `private` functions are exempt once doc syntax exists (RFC-028).
 
 ## Examples
 Illustrative syntax only.

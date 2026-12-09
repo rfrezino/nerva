@@ -1,0 +1,107 @@
+import utils.flags
+import utils.inputs
+import utils.lines
+
+// `shuf`: the lines of a file (or `-e` operands, or the numbers of `-i LO-HI`) in random order. `-n N` writes at
+// most N, `-r` picks with replacement and so needs `-n` (an endless stream has no way to see a closed pipe).
+// The order comes from `random_int`, so a test binds `FixedRandom`.
+class Shuf {
+  fn run(args: List<text>) -> integer needs Filesystem, Console, Random {
+    let p = Flags.parse(args, "ni", "head-count input-range", "")
+    let bad = Flags.status("shuf", p, "n i e r head-count input-range echo repeat")
+    if bad != 0 {
+      bad
+    } else if Flags.has(p, "r repeat") && Flags.value(p, "n head-count", "") == "" {
+      Inputs.failed("shuf", "--repeat needs --head-count (an endless stream is not supported)")
+    } else {
+      Shuf.source(p)
+    }
+  }
+
+  private fn source(p: Parsed) -> integer needs Filesystem, Console, Random {
+    if Flags.value(p, "i input-range", "") != "" {
+      Shuf.numbers(p, Shuf.range_of(Flags.value(p, "i input-range", "")))
+    } else if Flags.has(p, "e echo") {
+      Shuf.pick(p, p.operands)
+    } else if count(p.operands) > 1 {
+      Inputs.failed("shuf", "extra operand '" + join_text(slice(p.operands, 1, 1), "") + "'")
+    } else {
+      Shuf.file(p, join_text(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
+    }
+  }
+
+  private fn numbers(p: Parsed, items: Option<List<text>>) -> integer needs Filesystem, Console, Random {
+    match items {
+      Some(l) => Shuf.pick(p, l),
+      None => Inputs.failed("shuf", "invalid input range: '" + Flags.value(p, "i input-range", "") + "'"),
+    }
+  }
+
+  private fn file(p: Parsed, path: text) -> integer needs Filesystem, Console, Random {
+    match Inputs.read(path) {
+      Ok(t) => Shuf.pick(p, Lines.of(t)),
+      Err(e) => Inputs.failed_on("shuf", path, e),
+    }
+  }
+
+  // "LO-HI" as the numbers LO..HI, None when it is not a range.
+  private fn range_of(spec: text) -> Option<List<text>> {
+    let parts = split_text(spec, "-")
+    match to_integer(join_text(slice(parts, 0, 1), "")) {
+      Some(lo) => Shuf.upto(lo, to_integer(join_text(slice(parts, 1, 1), "")), count(parts)),
+      None => None,
+    }
+  }
+
+  private fn upto(lo: integer, hi: Option<integer>, parts: integer) -> Option<List<text>> {
+    match hi {
+      Some(h) => if parts == 2 && h >= lo - 1 {
+        Some(Shuf.numbered(lo, h, split_words("")))
+      } else {
+        None
+      },
+      None => None,
+    }
+  }
+
+  private fn numbered(lo: integer, hi: integer, acc: List<text>) -> List<text> {
+    if lo > hi { acc } else { Shuf.numbered(lo + 1, hi, append(acc, to_text(lo))) }
+  }
+
+  private fn pick(p: Parsed, items: List<text>) -> integer needs Console, Random {
+    match to_integer(Flags.value(p, "n head-count", to_text(count(items)))) {
+      Some(n) => if n >= 0 {
+        Shuf.show(Shuf.draw(items, n, Flags.has(p, "r repeat"), ""))
+      } else {
+        Shuf.bad_count(p)
+      },
+      None => Shuf.bad_count(p),
+    }
+  }
+
+  private fn bad_count(p: Parsed) -> integer needs Console {
+    Inputs.failed("shuf", "invalid line count: '" + Flags.value(p, "n head-count", "") + "'")
+  }
+
+  private fn show(t: text) -> integer needs Console {
+    out(t)
+    0
+  }
+
+  // Up to `left` items, each picked at random: taken out of the pool, or kept in it with `repeat`.
+  private fn draw(items: List<text>, left: integer, repeat: bool, acc: text) -> text needs Random {
+    if left == 0 || count(items) == 0 {
+      acc
+    } else {
+      Shuf.take(items, left, repeat, acc, random_int(0, count(items) - 1))
+    }
+  }
+
+  private fn take(items: List<text>, left: integer, repeat: bool, acc: text, j: integer) -> text needs Random {
+    Shuf.draw(Shuf.pool(items, j, repeat), left - 1, repeat, acc + join_text(slice(items, j, 1), "") + "\n")
+  }
+
+  private fn pool(items: List<text>, j: integer, repeat: bool) -> List<text> {
+    if repeat { items } else { concat(slice(items, 0, j), slice(items, j + 1, count(items))) }
+  }
+}

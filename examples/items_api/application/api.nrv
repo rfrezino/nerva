@@ -15,7 +15,7 @@ class Api {
     }
   }
 
-  fn collection(method: text, body: text) -> HttpResponse needs ItemStore {
+  private fn collection(method: text, body: text) -> HttpResponse needs ItemStore {
     if method == "GET" {
       match ItemStore.list() {
         Ok(items) => HttpResponse(200, items),
@@ -31,7 +31,7 @@ class Api {
     }
   }
 
-  fn member(method: text, id: ItemId, body: text) -> HttpResponse needs ItemStore {
+  private fn member(method: text, id: ItemId, body: text) -> HttpResponse needs ItemStore {
     if method == "GET" {
       Api.found(ItemStore.get(id))
     } else if method == "PUT" {
@@ -41,7 +41,7 @@ class Api {
     }
   }
 
-  fn removal(method: text, id: ItemId) -> HttpResponse needs ItemStore {
+  private fn removal(method: text, id: ItemId) -> HttpResponse needs ItemStore {
     if method == "DELETE" {
       match ItemStore.delete(id) {
         Ok(removed) => if removed {
@@ -56,7 +56,7 @@ class Api {
     }
   }
 
-  fn found(result: Result<Option<text>, text>) -> HttpResponse {
+  private fn found(result: Result<Option<text>, text>) -> HttpResponse {
     match result {
       Ok(found) => match found {
         Some(item) => HttpResponse(200, item),
@@ -66,7 +66,7 @@ class Api {
     }
   }
 
-  fn failure(reason: text) -> HttpResponse {
+  private fn failure(reason: text) -> HttpResponse {
     if starts_with(reason, "bad request:") {
       HttpResponse(400, "{\"error\": \"the body must be JSON like {\\\"name\\\": \\\"text up to 100 characters\\\"}\"}")
     } else {

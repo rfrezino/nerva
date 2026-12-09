@@ -1,0 +1,136 @@
+import utils.flags
+import utils.inputs
+import utils.lines
+
+// Which columns are hidden, and the text that starts an indented column.
+type CommOpts { hide1: bool, hide2: bool, hide3: bool, delim: text }
+
+// The two sorted inputs and the options.
+type CommIn { a: List<text>, b: List<text>, o: CommOpts }
+
+// `comm`: lines only in file 1, only in file 2, and in both, as three columns.
+class Comm {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "output-delimiter", "n")
+    let bad = Flags.status("comm", p, "1 2 3 n output-delimiter")
+    if bad != 0 {
+      bad
+    } else if count(p.operands) != 2 {
+      Inputs.failed("comm", if count(p.operands) < 2 {
+        "missing operand"
+      } else {
+        "extra operand '" + join_text(slice(p.operands, 2, 1), "") + "'"
+      })
+    } else {
+      Comm.left(Comm.opts(p), join_text(slice(p.operands, 0, 1), ""), join_text(slice(p.operands, 1, 1), ""))
+    }
+  }
+
+  // `-12` arrives as the numeric option `n=12`, `-1 -2` as flags: both hide columns.
+  private fn opts(p: Parsed) -> CommOpts {
+    let digits = Comm.digits(p.values, 0, "")
+    CommOpts(Flags.has(p, "1") || contains_text(digits, "1"), Flags.has(p, "2") || contains_text(digits, "2"), Flags.has(p, "3") || contains_text(digits, "3"), Flags.value(p, "output-delimiter", "\t"))
+  }
+
+  private fn digits(values: List<text>, i: integer, acc: text) -> text {
+    match get(values, i) {
+      None => acc,
+      Some(v) => Comm.digits(values, i + 1, if starts_with(v, "n=") {
+        acc + strip_prefix(v, "n=")
+      } else {
+        acc
+      }),
+    }
+  }
+
+  private fn left(o: CommOpts, first: text, second: text) -> integer needs Filesystem, Console {
+    match Inputs.read(first) {
+      Ok(a) => Comm.right(o, a, second, first),
+      Err(e) => Inputs.failed_on("comm", first, e),
+    }
+  }
+
+  private fn right(o: CommOpts, a: text, second: text, first: text) -> integer needs Filesystem, Console {
+    match Inputs.read(second) {
+      Ok(b) => Comm.show(CommIn(Lines.of(a), Lines.of(b), o), first, second),
+      Err(e) => Inputs.failed_on("comm", second, e),
+    }
+  }
+
+  private fn show(m: CommIn, first: text, second: text) -> integer needs Console {
+    out(Comm.merge(m, 0, 0, ""))
+    Comm.note(m, first, second)
+    0
+  }
+
+  // GNU also reports unsorted input; here it is a note on standard error and the output stays as merged.
+  private fn note(m: CommIn, first: text, second: text) -> integer needs Console {
+    Comm.unsorted(m.a, "1", first)
+    Comm.unsorted(m.b, "2", second)
+  }
+
+  private fn unsorted(lines: List<text>, which: text, path: text) -> integer needs Console {
+    if sort_text(lines) == lines {
+      0
+    } else {
+      err("comm: file " + which + " (" + Inputs.name(path) + ") is not in sorted order\n")
+      0
+    }
+  }
+
+  private fn merge(m: CommIn, i: integer, j: integer, acc: text) -> text {
+    match get(m.a, i) {
+      None => Comm.rest(m, j, acc),
+      Some(x) => Comm.with_a(m, i, j, acc, x),
+    }
+  }
+
+  // File 1 is exhausted: what is left of file 2 is column 2.
+  private fn rest(m: CommIn, j: integer, acc: text) -> text {
+    match get(m.b, j) {
+      None => acc,
+      Some(y) => Comm.rest(m, j + 1, acc + Comm.cell(2, y, m.o)),
+    }
+  }
+
+  private fn with_a(m: CommIn, i: integer, j: integer, acc: text, x: text) -> text {
+    match get(m.b, j) {
+      None => Comm.merge(m, i + 1, j, acc + Comm.cell(1, x, m.o)),
+      Some(y) => Comm.order(m, i, j, acc, Comm.pick(x, y)),
+    }
+  }
+
+  // 1: the line of file 1 comes first, 2: the one of file 2, 3: they are equal.
+  private fn pick(x: text, y: text) -> integer {
+    let c = compare(x, y)
+    if c < 0 { 1 } else if c > 0 { 2 } else { 3 }
+  }
+
+  private fn order(m: CommIn, i: integer, j: integer, acc: text, which: integer) -> text {
+    let line = if which == 2 {
+      join_text(slice(m.b, j, 1), "")
+    } else {
+      join_text(slice(m.a, i, 1), "")
+    }
+    Comm.merge(m, if which == 2 { i } else { i + 1 }, if which == 1 { j } else { j + 1 }, acc + Comm.cell(which, line, m.o))
+  }
+
+  private fn cell(column: integer, line: text, o: CommOpts) -> text {
+    if Comm.hidden(column, o) { "" } else { Comm.indent(column, o) + line + "\n" }
+  }
+
+  private fn hidden(column: integer, o: CommOpts) -> bool {
+    if column == 1 { o.hide1 } else if column == 2 { o.hide2 } else { o.hide3 }
+  }
+
+  // Each visible column to the left adds one delimiter.
+  private fn indent(column: integer, o: CommOpts) -> text {
+    if column == 1 {
+      ""
+    } else if column == 2 {
+      if o.hide1 { "" } else { o.delim }
+    } else {
+      if o.hide1 { "" } else { o.delim } + if o.hide2 { "" } else { o.delim }
+    }
+  }
+}

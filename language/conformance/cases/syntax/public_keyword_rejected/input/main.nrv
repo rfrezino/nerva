@@ -1,0 +1,3 @@
+class Calc {
+  public fn add(a: integer, b: integer) -> integer { a + b }
+}

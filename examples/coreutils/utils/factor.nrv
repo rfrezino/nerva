@@ -1,0 +1,78 @@
+import utils.flags
+import utils.inputs
+
+// `factor`: the prime factors of each number, `N: p1 p2 ...`. Trial division on 64-bit integers, so a large prime
+// takes long; a number that is not a non-negative 64-bit integer is an error.
+class Factor {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("factor", p, "h")
+    if bad != 0 {
+      bad
+    } else if count(p.operands) == 0 { Factor.stdin() } else { Factor.all(p.operands, 0, 0) }
+  }
+
+  private fn stdin() -> integer needs Filesystem, Console {
+    match Inputs.read("-") {
+      Ok(t) => Factor.all(split_words(t), 0, 0),
+      Err(e) => Inputs.failed_on("factor", "-", e),
+    }
+  }
+
+  private fn all(words: List<text>, i: integer, status: integer) -> integer needs Console {
+    match get(words, i) {
+      None => status,
+      Some(w) => Factor.all(words, i + 1, Inputs.to_status(status, Factor.one(w))),
+    }
+  }
+
+  private fn one(word: text) -> integer needs Console {
+    match Factor.parse(word) {
+      Some(n) => Factor.show(n),
+      None => Inputs.failed("factor", "'" + word + "' is not a valid positive integer"),
+    }
+  }
+
+  private fn show(n: integer) -> integer needs Console {
+    out(Factor.line(n))
+    0
+  }
+
+  private fn parse(word: text) -> Option<integer> {
+    match to_integer(word) {
+      Some(n) => if n >= 0 && !starts_with(word, "+") { Some(n) } else { None },
+      None => None,
+    }
+  }
+
+  private fn line(n: integer) -> text {
+    to_text(n) + ":" + Factor.join(Factor.primes(n, 2, split_words(""))) + "\n"
+  }
+
+  private fn join(primes: List<text>) -> text {
+    if count(primes) == 0 { "" } else { " " + join_text(primes, " ") }
+  }
+
+  // The prime factors of `n` from candidate `d` upward (0 and 1 have none).
+  private fn primes(n: integer, d: integer, acc: List<text>) -> List<text> {
+    if n < 2 { acc } else { Factor.step(n, d, acc, Factor.quotient(n, d)) }
+  }
+
+  // `q` is `n` divided by `d`: past the square root what is left is prime.
+  private fn step(n: integer, d: integer, acc: List<text>, q: integer) -> List<text> {
+    if d > q {
+      append(acc, to_text(n))
+    } else if q * d == n {
+      Factor.primes(q, d, append(acc, to_text(d)))
+    } else {
+      Factor.primes(n, if d == 2 { 3 } else { d + 2 }, acc)
+    }
+  }
+
+  private fn quotient(n: integer, d: integer) -> integer {
+    match div(n, d) {
+      Ok(q) => q,
+      Err(_) => 0,
+    }
+  }
+}

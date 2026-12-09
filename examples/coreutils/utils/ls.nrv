@@ -16,25 +16,25 @@ class Ls {
     if bad != 0 { bad } else { Ls.report(Inputs.dot_or(p.operands), o) }
   }
 
-  fn report(operands: List<text>, o: LsOpts) -> integer needs Filesystem, Console {
+  private fn report(operands: List<text>, o: LsOpts) -> integer needs Filesystem, Console {
     let s = Ls.classify(operands, 0, Sorted(split_words(""), split_words(""), 0))
     out(Lines.join(Ls.arrange(sort_text(s.files), o), true))
     Inputs.to_status(Ls.dirs(sort_text(s.dirs), 0, count(operands) > 1, count(s.files) > 0, o), s.status)
   }
 
   // A listing of names in the order asked for; nothing at all for no names.
-  fn arrange(names: List<text>, o: LsOpts) -> List<text> {
+  private fn arrange(names: List<text>, o: LsOpts) -> List<text> {
     if o.reverse { reverse(names) } else { names }
   }
 
-  fn classify(operands: List<text>, i: integer, acc: Sorted) -> Sorted needs Filesystem, Console {
+  private fn classify(operands: List<text>, i: integer, acc: Sorted) -> Sorted needs Filesystem, Console {
     match get(operands, i) {
       None => acc,
       Some(f) => Ls.classify(operands, i + 1, Ls.add(acc, f, path_kind(f))),
     }
   }
 
-  fn add(acc: Sorted, path: text, kind: text) -> Sorted needs Console {
+  private fn add(acc: Sorted, path: text, kind: text) -> Sorted needs Console {
     match kind {
       "none" => Sorted(acc.files, acc.dirs, Inputs.to_status(acc.status, 2 * Inputs.failed("ls", "cannot access '" + path + "': No such file or directory"))),
       "dir" => Sorted(acc.files, append(acc.dirs, path), acc.status),
@@ -42,31 +42,31 @@ class Ls {
     }
   }
 
-  fn dirs(names: List<text>, i: integer, titled: bool, spaced: bool, o: LsOpts) -> integer needs Filesystem, Console {
+  private fn dirs(names: List<text>, i: integer, titled: bool, spaced: bool, o: LsOpts) -> integer needs Filesystem, Console {
     match get(names, i) {
       None => 0,
       Some(d) => Inputs.to_status(Ls.one(d, titled, spaced || i > 0, o), Ls.dirs(names, i + 1, titled, spaced, o)),
     }
   }
 
-  fn one(path: text, titled: bool, spaced: bool, o: LsOpts) -> integer needs Filesystem, Console {
+  private fn one(path: text, titled: bool, spaced: bool, o: LsOpts) -> integer needs Filesystem, Console {
     match list_dir(path) {
       Ok(names) => Ls.show(Ls.heading(path, titled, spaced) + Lines.join(Ls.arrange(Ls.visible(names, o), o), true)),
       Err(e) => 2 * Inputs.failed("ls", "cannot open directory '" + path + "': " + e),
     }
   }
 
-  fn show(t: text) -> integer needs Console {
+  private fn show(t: text) -> integer needs Console {
     out(t)
     0
   }
 
-  fn heading(path: text, titled: bool, spaced: bool) -> text {
+  private fn heading(path: text, titled: bool, spaced: bool) -> text {
     if !titled { "" } else if spaced { "\n" + path + ":\n" } else { path + ":\n" }
   }
 
   // Hidden names only with -a (plus `.` and `..`) or -A.
-  fn visible(names: List<text>, o: LsOpts) -> List<text> {
+  private fn visible(names: List<text>, o: LsOpts) -> List<text> {
     if o.all {
       concat(split_words(". .."), names)
     } else if o.almost { names } else { reject_prefix(names, ".") }

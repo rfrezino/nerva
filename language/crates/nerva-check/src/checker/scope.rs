@@ -43,7 +43,7 @@ impl Ck {
         if self.external || !layer_of(&self.module).is_some_and(|l| LAYERS.contains(&l)) {
             return;
         }
-        let msg = format!("`{what}` reads the environment inside a layer; configuration is read through a config contract");
+        let msg = format!("`{what}` reads the environment or the process arguments inside a layer; configuration is read through a config contract");
         self.push(self.d("E0606", pos, msg).symbol(what).fix("declare a config contract and read it from the composition root"));
     }
 
@@ -128,7 +128,7 @@ impl Ck {
                 let msg = format!("`{callee}` needs {cap}, but fn `{name}` does not declare it");
                 self.push(self.d("E0301", pos, msg).symbol(callee).fix(format!("add `needs {cap}` to fn {name}")));
             }
-            Ctx::Test { bound } if !bound.iter().any(|b| b == cap) => {
+            Ctx::Test { bound, .. } if !bound.iter().any(|b| b == cap) => {
                 let msg = format!("`{callee}` needs {cap}, which is not bound in this test");
                 self.push(self.d("E0401", pos, msg).symbol(callee).fix(format!("add `bind {cap} to <provider>(...)` before this call")));
             }

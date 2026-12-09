@@ -1,7 +1,7 @@
 # RFC-004: Type system and domain types
 
 ## Summary
-Nerva is statically and nominally typed. Domain types are first-class and recommended, not forced. Every public signature is fully annotated; there is no cross-module inference.
+Nerva is statically and nominally typed. Domain types are first-class and recommended, not forced. Every public signature is fully annotated; there is no cross-module inference. Annotations stay mandatory on `private` functions too (RFC-028).
 
 ## Motivation
 Types are the main place an agent learns what a function may do. Explicit signatures at module boundaries also serve the compilation-speed requirement (RFC-013): a module compiles against its dependencies' signatures only.
@@ -16,7 +16,7 @@ Types are the main place an agent learns what a function may do. Explicit signat
 - Exhaustive matching over sum types; a missing case is an error.
 - No implicit numeric conversion; conversions are explicit calls.
 - Constrained generics only (bounds are named contracts or traits); no specialization tricks, to limit generic bloat (RFC-013).
-- Local inference inside a function body is allowed; public items must be annotated.
+- Local inference inside a function body is allowed; public items must be annotated (and so must `private` functions, RFC-028).
 - Effects appear in signatures (`needs Clock`, RFC-001) and are part of the type of a function.
 
 ## Examples

@@ -1,0 +1,34 @@
+import utils.expand
+import utils.tabs
+
+test for Expand {
+  test fn text "Expand turns tabs into spaces" each (input, stops, initial, want) {
+    "a\tb\n", "8", false, "a       b\n";
+    "\tx\n", "8", false, "        x\n";
+    "ab\tc\n", "4", false, "ab  c\n";
+    "a\tb\tc\n", "4,10", false, "a   b     c\n";
+    "a\tb\tc\n", "2,4", false, "a b c\n";
+    "\tx\ty\n", "2", true, "  x\ty\n";
+    "no tabs", "8", false, "no tabs";
+    "", "8", false, "";
+  } {
+    let got = match Tabs.parse(stops) {
+      Some(s) => Expand.text(input, ExpandOpts(s, initial)),
+      None => "invalid",
+    }
+    assert got == want
+  }
+
+  test fn run "Expand reads files and rejects bad tab sizes" {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/a", "a\tb\n") == Ok(())
+    assert Expand.run(split_words("/mem/a")) == 0
+    assert Expand.run(split_words("-t 4 -i /mem/a")) == 0
+    assert Expand.run(split_words("-4 /mem/a")) == 0
+    assert Expand.run(split_words("-t x /mem/a")) == 1
+    assert Expand.run(split_words("-t 8,4 /mem/a")) == 1
+    assert Expand.run(split_words("/mem/none")) == 1
+    assert Expand.run(split_words("--bad")) == 1
+  }
+}

@@ -82,3 +82,18 @@ fn literal_patterns_round_trip() {
     assert_eq!(fmt(&once), once);
     assert_eq!(shape(&items(src)), shape(&items(&once)));
 }
+
+#[test]
+fn a_contract_list_prints_back_unchanged() {
+    let src = "class  Both  satisfies A,B from \"lib\"{\nfn a()->integer{1}\n}";
+    let out = fmt(src);
+    assert!(out.starts_with("class Both satisfies A, B from \"lib\" {\n"), "{out}");
+    assert_eq!(fmt(&out), out);
+    assert_eq!(shape(&items(src)), shape(&items(&out)));
+}
+
+#[test]
+fn private_modifier_round_trips_with_comment() {
+    let src = "class C {\n  // helper\n  private fn h() -> integer { 1 }\n\n  private unsafe extern \"C\" fn g() -> integer needs X\n}\n";
+    assert_eq!(fmt(src), src);
+}

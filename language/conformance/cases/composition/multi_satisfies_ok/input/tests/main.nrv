@@ -1,0 +1,9 @@
+import main
+
+test for Main {
+  test "Both contracts are served by one class" {
+    bind A to Both
+    bind B to Both
+    assert Main.total() == 3
+  }
+}

@@ -1,0 +1,58 @@
+import utils.split
+
+test for Split {
+  test fn suffix "Split suffixes" each (i, width, numeric, want) {
+    0, 2, false, Some("aa");
+    1, 2, false, Some("ab");
+    25, 2, false, Some("az");
+    26, 2, false, Some("ba");
+    675, 2, false, Some("zz");
+    676, 2, false, None;
+    0, 1, false, Some("a");
+    26, 1, false, None;
+    0, 2, true, Some("00");
+    9, 2, true, Some("09");
+    99, 2, true, Some("99");
+    100, 2, true, None;
+    5, 3, true, Some("005");
+  } {
+    assert Split.suffix(i, width, numeric) == want
+  }
+
+  test fn run "Split writes pieces and keeps a missing final newline" {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/in", "a\nb\nc\nd\ne") == Ok(())
+    assert Split.run(split_words("-l 2 /mem/in /mem/x")) == 0
+    assert read_file("/mem/xaa") == Ok("a\nb\n")
+    assert read_file("/mem/xab") == Ok("c\nd\n")
+    assert read_file("/mem/xac") == Ok("e")
+    assert Split.run(split_words("-d -l 4 /mem/in /mem/p")) == 0
+    assert read_file("/mem/p00") == Ok("a\nb\nc\nd\n")
+    assert read_file("/mem/p01") == Ok("e")
+  }
+
+  test fn run "Split reads standard input and refuses bad command lines" {
+    bind Filesystem to MemFs
+    bind Console to FixedStdin("a\nb\n")
+    assert Split.run(split_words("-l 1 - /mem/s")) == 0
+    assert read_file("/mem/saa") == Ok("a\n")
+    assert Split.run(split_words("-b 3 /mem/saa")) == 1
+    assert Split.run(split_words("-C 3 /mem/saa")) == 1
+    assert Split.run(split_words("-l x /mem/saa")) == 1
+    assert Split.run(split_words("-l 0 /mem/saa")) == 1
+    assert Split.run(split_words("-a x /mem/saa")) == 1
+    assert Split.run(split_words("/mem/none")) == 1
+    assert Split.run(split_words("/mem/saa /mem/y extra")) == 1
+    assert Split.run(split_words("--bad")) == 1
+  }
+
+  test fn run "Split stops when the suffixes run out" {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    assert write_file("/mem/in", "a\nb\nc\n") == Ok(())
+    assert Split.run(split_words("-l 1 -a 1 /mem/in /mem/z")) == 0
+    assert write_file("/mem/long", repeat("x\n", 27)) == Ok(())
+    assert Split.run(split_words("-l 1 -a 1 /mem/long /mem/q")) == 1
+  }
+}

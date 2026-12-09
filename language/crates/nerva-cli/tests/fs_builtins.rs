@@ -10,7 +10,7 @@ fn run_uses_the_real_filesystem() {
     std::fs::write(
         root.join("proj/main.nrv"),
         r#"class Main {
-  fn main() -> integer needs Env, Filesystem, Console {
+  fn main() -> integer needs Args, Filesystem, Console {
     let d = join_text(args(), "")
     let _r1 = create_dir(d)
     let _r2 = write_file(d + "/b", "bb")

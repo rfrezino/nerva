@@ -1,0 +1,22 @@
+import utils.expr
+import utils.inputs
+import utils.join
+import utils.ln
+import utils.mktemp
+import utils.shuf
+import utils.split
+
+// A utility is one `match` arm on its name.
+class Tools {
+  fn run(name: text, rest: List<text>) -> integer needs Filesystem, Console, Random {
+    match name {
+      "join" => Join.run(rest),
+      "expr" => Expr.run(rest),
+      "split" => Split.run(rest),
+      "ln" => Ln.run(rest),
+      "shuf" => Shuf.run(rest),
+      "mktemp" => Mktemp.run(rest),
+      _ => Inputs.failed("coreutils", "unknown utility '" + name + "'"),
+    }
+  }
+}

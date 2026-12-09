@@ -21,6 +21,7 @@ class SystemLibc satisfies Libc {
 }
 ```
 - A declaration has no body. The function name is the C symbol, so the contract's operations carry the C names. An optional string after `"C"` names a shared library (`unsafe extern "C" "libmysqlclient.dylib" fn ...`); without it, symbols already in the process (libc) are used.
+- A class may satisfy several contracts: `class X satisfies A, B from "lib" { ... }` (RFC-006, RFC-027); `from` comes after the list.
 - A class may name libraries once: `class X satisfies C from "a|b|c" { ... }`; the candidates are tried in order and the first that loads is used, so one package runs on macOS and Linux. A foreign fn can still name its own.
 - Checked: E1001 (class does not satisfy a contract), E1002 (no `needs`), E1003 (type cannot cross the boundary). Allowed types: `integer` (a C `long`/`size_t`, also how pointers and handles travel; pass `0` for NULL), `bool`, `text` (copied in as a NUL-terminated string, copied out of a returned `char*`), and `unit` as a return.
 - `nerva inspect` and the IR report `"unsafe": true` per function. Tests that call the real library bind `Native` to `RealNative`, which puts them in the `unpure` category.

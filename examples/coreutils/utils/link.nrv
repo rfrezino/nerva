@@ -14,9 +14,9 @@ class Link {
     }
   }
 
-  fn usage(n: integer) -> text { if n < 2 { "missing operand" } else { "extra operand" } }
+  private fn usage(n: integer) -> text { if n < 2 { "missing operand" } else { "extra operand" } }
 
-  fn make(target: text, name: text) -> integer needs Filesystem, Console {
+  private fn make(target: text, name: text) -> integer needs Filesystem, Console {
     match make_link(target, name) {
       Ok(_) => 0,
       Err(e) => Inputs.failed("link", "cannot create link '" + name + "' to '" + target + "': " + e),

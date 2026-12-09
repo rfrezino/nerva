@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 8;
+pub const AST_VERSION: u32 = 10;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -56,14 +56,14 @@ pub enum Member {
     Test(TestDecl),
 }
 
-/// The home of every function: `class Name { ... }` or `class Name satisfies Contract { ... }`.
+/// The home of every function: `class Name { ... }` or `class Name satisfies A, B { ... }`.
 /// shortcut: no fields yet (a class is stateless); add them with the memory model (RFC-011).
 #[derive(Serialize, Clone, Debug)]
 pub struct ClassDecl {
     pub name: String,
     pub pos: Pos,
-    pub satisfies: Option<String>,
-    pub contract_pos: Option<Pos>,
+    /// `satisfies A, B`: the contracts the class implements (empty for a plain class).
+    pub satisfies: Vec<ContractRef>,
     /// `from "a|b"`: libraries (tried in order) for the class's foreign fns that name none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lib: Option<String>,
@@ -92,12 +92,18 @@ pub struct ContractDecl {
     pub ops: Vec<OpSig>,
 }
 
+/// A contract named after `satisfies`.
+#[derive(Serialize, Clone, Debug)]
+pub struct ContractRef {
+    pub name: String,
+    pub pos: Pos,
+}
+
 #[derive(Serialize, Clone, Debug)]
 pub struct ImplDecl {
     pub name: String,
     pub pos: Pos,
-    pub contract: String,
-    pub contract_pos: Pos,
+    pub contracts: Vec<ContractRef>,
     pub fns: Vec<FnDecl>,
 }
 
@@ -164,6 +170,9 @@ pub struct FnDecl {
     /// `unsafe extern "C"` declaration: no body, resolved by name at run time (RFC-003).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub foreign: Option<Foreign>,
+    /// `private fn`: callable only from its own class and that class's tests (RFC-028).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub private: bool,
 }
 
 #[derive(Serialize, Clone, Debug)]

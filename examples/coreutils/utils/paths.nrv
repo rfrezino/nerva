@@ -1,6 +1,6 @@
 class Paths {
   // Drops trailing slashes but keeps a lone `/`.
-  fn trim_slashes(path: text) -> text {
+  private fn trim_slashes(path: text) -> text {
     if length(path) > 1 && ends_with(path, "/") {
       Paths.trim_slashes(substring(path, 0, length(path) - 1))
     } else {
@@ -8,7 +8,7 @@ class Paths {
     }
   }
 
-  fn all_slashes(path: text) -> bool { path != "" && replace(path, "/", "") == "" }
+  private fn all_slashes(path: text) -> bool { path != "" && replace(path, "/", "") == "" }
 
   // The last component, as `basename` says it (`/` stays `/`, an empty path stays empty).
   fn base(path: text) -> text {
@@ -43,7 +43,7 @@ class Paths {
     }
   }
 
-  fn dir_of(joined: text, absolute: bool) -> text {
+  private fn dir_of(joined: text, absolute: bool) -> text {
     let head = Paths.trim_slashes(joined)
     if head == "" || Paths.all_slashes(head) { if absolute { "/" } else { "." } } else { head }
   }

@@ -1,0 +1,111 @@
+import utils.flags
+import utils.inputs
+import utils.lines
+import utils.tabs
+
+// Tab stops, and whether blanks after the first word are converted too.
+type UnexpandOpts { stops: List<integer>, all: bool }
+
+// Where a line walk stands: the column, where the pending run of blanks began (-1: none), the output so far,
+// and whether blanks may still be converted.
+type UnexpandAt { col: integer, since: integer, acc: text, live: bool }
+
+// `unexpand`: runs of spaces that end on a tab stop become a tab. A single space is left alone.
+class Unexpand {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "t", "tabs", "t")
+    let bad = Flags.status("unexpand", p, "t a first-only tabs all")
+    let spec = Flags.value(p, "t tabs", "8")
+    match Tabs.parse(spec) {
+      Some(stops) => if bad != 0 {
+        bad
+      } else {
+        Unexpand.files(Inputs.files_or_stdin(p.operands), 0, Unexpand.opts(p, stops), 0)
+      },
+      None => Inputs.failed("unexpand", "tab size contains invalid character(s): '" + spec + "'"),
+    }
+  }
+
+  // `-t` implies `-a`, as in GNU; `--first-only` turns it off again.
+  private fn opts(p: Parsed, stops: List<integer>) -> UnexpandOpts {
+    UnexpandOpts(stops, (Flags.has(p, "a all") || Flags.value(p, "t tabs", "") != "") && !Flags.has(p, "first-only"))
+  }
+
+  private fn files(names: List<text>, i: integer, o: UnexpandOpts, status: integer) -> integer needs Filesystem, Console {
+    match get(names, i) {
+      None => status,
+      Some(f) => Unexpand.files(names, i + 1, o, Inputs.to_status(status, Unexpand.one(f, o))),
+    }
+  }
+
+  private fn one(path: text, o: UnexpandOpts) -> integer needs Filesystem, Console {
+    match Inputs.read(path) {
+      Ok(t) => Unexpand.show(Unexpand.text(t, o)),
+      Err(e) => Inputs.failed_on("unexpand", path, e),
+    }
+  }
+
+  private fn show(t: text) -> integer needs Console {
+    out(t)
+    0
+  }
+
+  private fn text(content: text, o: UnexpandOpts) -> text {
+    Lines.join(Unexpand.each(Lines.of(content), 0, o, split_words("")), Lines.terminated(content))
+  }
+
+  private fn each(lines: List<text>, i: integer, o: UnexpandOpts, acc: List<text>) -> List<text> {
+    match get(lines, i) {
+      None => acc,
+      Some(line) => Unexpand.each(lines, i + 1, o, append(acc, Unexpand.line(line, o))),
+    }
+  }
+
+  private fn line(line: text, o: UnexpandOpts) -> text {
+    Unexpand.walk(chars(line), 0, UnexpandAt(0, -1, "", true), o)
+  }
+
+  private fn walk(cs: List<text>, i: integer, at: UnexpandAt, o: UnexpandOpts) -> text {
+    match get(cs, i) {
+      None => Unexpand.flush(at).acc,
+      Some(c) => if Tabs.is_blank(c) && at.live {
+        Unexpand.blank(cs, i, c, at, o)
+      } else {
+        Unexpand.other(cs, i, c, at, o)
+      },
+    }
+  }
+
+  // The pending spaces written out as they are.
+  private fn flush(at: UnexpandAt) -> UnexpandAt {
+    if at.since < 0 {
+      at
+    } else {
+      UnexpandAt(at.col, -1, at.acc + repeat(" ", at.col - at.since), at.live)
+    }
+  }
+
+  // A character that is not converted: a word character, or any blank once conversion stopped.
+  private fn other(cs: List<text>, i: integer, c: text, at: UnexpandAt, o: UnexpandOpts) -> text {
+    let f = Unexpand.flush(at)
+    let col = if c == "\t" { Tabs.next(f.col, o.stops) } else { f.col + 1 }
+    Unexpand.walk(cs, i + 1, UnexpandAt(col, -1, f.acc + c, f.live && (o.all || Tabs.is_blank(c))), o)
+  }
+
+  private fn blank(cs: List<text>, i: integer, c: text, at: UnexpandAt, o: UnexpandOpts) -> text {
+    let since = if at.since < 0 { at.col } else { at.since }
+    let col = if c == "\t" { Tabs.next(at.col, o.stops) } else { at.col + 1 }
+    Unexpand.walk(cs, i + 1, Unexpand.settle(UnexpandAt(col, since, at.acc, at.live), c == "\t", o), o)
+  }
+
+  // At a tab stop the pending run becomes a tab (when it is two or more columns, or held a tab), else spaces.
+  private fn settle(at: UnexpandAt, had_tab: bool, o: UnexpandOpts) -> UnexpandAt {
+    if !(had_tab || Tabs.is_stop(at.col, o.stops)) {
+      at
+    } else if had_tab || at.col - at.since >= 2 {
+      UnexpandAt(at.col, -1, at.acc + "\t", at.live)
+    } else {
+      Unexpand.flush(at)
+    }
+  }
+}

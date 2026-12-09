@@ -1,0 +1,7 @@
+contract Source {
+  fn one() -> integer
+}
+
+class Impl satisfies Source {
+  private fn one() -> integer { 1 }
+}

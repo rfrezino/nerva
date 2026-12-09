@@ -1,0 +1,60 @@
+import utils.shuf
+
+test for Shuf {
+  test fn range_of "Shuf input ranges" each (spec, want) {
+    "1-3", Some(split_words("1 2 3"));
+    "5-5", Some(split_words("5"));
+    "5-4", Some(split_words(""));
+    "5-1", None;
+    "x", None;
+    "1-x", None;
+    "1", None;
+    "1-2-3", None;
+  } {
+    assert Shuf.range_of(spec) == want
+  }
+
+  test fn draw "Shuf takes items out of the pool in the order the random numbers say" each (picks, n, repeat, want) {
+    "0", 3, false, "a\nb\nc\n";
+    "2 0 0", 3, false, "c\na\nb\n";
+    "1", 2, false, "b\nc\n";
+    "1", 3, true, "b\nb\nb\n";
+    "2 1 0", 3, true, "c\nb\na\n";
+    "0", 0, false, "";
+    "0", 9, false, "a\nb\nc\n";
+  } {
+    bind Random to FixedRandom(picks)
+    assert Shuf.draw(split_words("a b c"), n, repeat, "") == want
+  }
+
+  test fn draw "Shuf of nothing is nothing" {
+    bind Random to FixedRandom("0")
+    assert Shuf.draw(split_words(""), 3, false, "") == ""
+    assert Shuf.draw(split_words(""), 3, true, "") == ""
+  }
+
+  test fn run "Shuf reads a file, standard input, operands and ranges" {
+    bind Filesystem to MemFs
+    bind Console to FixedStdin("x\ny\n")
+    bind Random to FixedRandom("0")
+    assert write_file("/mem/a", "1\n2\n") == Ok(())
+    assert Shuf.run(split_words("/mem/a")) == 0
+    assert Shuf.run(split_words("")) == 0
+    assert Shuf.run(split_words("-e a b c")) == 0
+    assert Shuf.run(split_words("-i 1-4 -n 2")) == 0
+    assert Shuf.run(split_words("-r -n 3 -e q")) == 0
+  }
+
+  test fn run "Shuf refuses bad command lines" {
+    bind Filesystem to MemFs
+    bind Console to MemConsole
+    bind Random to FixedRandom("0")
+    assert Shuf.run(split_words("-r -e q")) == 1
+    assert Shuf.run(split_words("-i 5-1")) == 1
+    assert Shuf.run(split_words("-n x -e q")) == 1
+    assert Shuf.run(split_words("-n -2 -e q")) == 1
+    assert Shuf.run(split_words("/mem/none")) == 1
+    assert Shuf.run(split_words("/mem/a /mem/b")) == 1
+    assert Shuf.run(split_words("--bad")) == 1
+  }
+}

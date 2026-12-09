@@ -10,10 +10,10 @@ A real command-line tool could not be written: `main` could not reach its argume
 Each capability is a built-in function in the style of `read_file`: a signature in `nerva-check/src/ty.rs::builtin`, a runtime arm in `nerva-interp/src/interp/`, a capability in `needs` where it touches the machine, and a test double where a test needs one.
 
 **Process I/O (`Env`, `Console`)**
-- `args() -> List<text>` needs `Env`; `read_stdin() -> Result<text, text>`, `out(text)`, `err(text)` need `Console` (`print` keeps its newline). `env_get(name) -> Option<text>` and `env_list() -> List<text>` need `Env`. In a layered project these raw `env_*` reads and `args()` are composition-only (E0606, RFC-025); layers read configuration through a config contract.
+- `args() -> List<text>` needs `Args` (its own capability since RFC-027, no longer `Env`); `read_stdin() -> Result<text, text>`, `out(text)`, `err(text)` need `Console` (`print` keeps its newline). `env_get(name) -> Option<text>` and `env_list() -> List<text>` need `Env`. In a layered project these raw `env_*` reads and `args()` are composition-only (E0606, RFC-025); layers read configuration through a config contract.
 - The value `main` returns is the exit status: an integer, bare or inside `Ok`; `Err` and a runtime error exit 1. There is no `exit` function (no control flow that escapes `main`).
 - `nerva run <dir> -- a b` passes `a b`; a built binary passes its own `argv[1..]`. Both fill the same process-wide cell.
-- Doubles: `bind Env to FixedArgs("a b")` (arguments split on spaces) and `bind Console to FixedStdin("text")`; `out` and `err` do nothing under test, as `print` does. Utilities therefore return text from pure functions and call `out` only from `run`.
+- Doubles: `bind Args to FixedArgs("a b")` (arguments split on spaces; a test that only passes arguments no longer needs `Env`) and `bind Console to FixedStdin("text")`; `out` and `err` do nothing under test, as `print` does. Utilities therefore return text from pure functions and call `out` only from `run`.
 
 **Text, integer, list (pure, no capability)**
 - Text (characters are Unicode scalar values): `length`, `text_bytes`, `trim`, `upper`, `lower`, `ends_with`, `contains_text`, `find`, `substring` (clamped), `replace`, `chars`, `repeat`, `compare` (-1, 0, 1 by bytes), `char_code`, `char_from`, `translate`, `delete_chars`, `squeeze_chars`. The lexer gains the escapes `\t` and `\r`.
@@ -22,6 +22,10 @@ Each capability is a built-in function in the style of `read_file`: a signature 
 
 **Filesystem (`Filesystem`)**
 `append_file`, `remove_file`, `remove_dir`, `create_dir`, `create_dir_all`, `rename`, `copy_file`, `list_dir` (names, byte order), `path_kind` (`file`, `dir`, `symlink`, `none`), `file_size`, `read_link`, `canonicalize`, `current_dir`, `make_link`, `touch`. Each returns `Result<T, text>` with the OS message without the `(os error N)` suffix. Under `bind Filesystem to MemFs` they work on the in-memory store (files are keys, an explicit directory is a key ending in `/`); `read_file` and `write_file` use the same message form on the real disk.
+
+**Randomness (`Random`)**
+- `random_int(lo, hi) -> integer` needs `Random`; both ends are included, `lo > hi` is a runtime error ("empty range"). On the host it is std-only (a clock-seeded xorshift with a counter): good for shuffling and temporary names, not cryptographic (`Crypto` is for that). Added for `shuf` and `mktemp` (RFC-027).
+- Double: `bind Random to FixedRandom("3 1 2")` hands out its integers in order, then repeats the last; a value outside the range is folded into it, an empty list gives `lo`. The argument is text of integers split on spaces, like `FixedArgs`, because Nerva has no list literal to pass.
 
 **Runtime**
 - The main and test threads run on a 3 GiB reserved stack with a call cap of 20 000 (was 1 000). Nerva has no `while`, so a loop over unbounded data is recursion; 1 000 calls limited every tool to a thousand lines. Spawned tasks keep 1 000.
@@ -40,7 +44,7 @@ Each capability is a built-in function in the style of `read_file`: a signature 
 ## Examples
 ```
 class Main {
-  fn main() -> integer needs Env, Console {
+  fn main() -> integer needs Args, Console {
     out(join_text(args(), " ") + "\n")
     count(args())
   }

@@ -12,7 +12,7 @@ fn foreign_rules(c: &nerva_parser::ClassDecl, d: &FnDecl, file: &str, out: &mut 
         return;
     }
     let sym = format!("{}.{}", c.name, d.name);
-    if c.satisfies.is_none() {
+    if c.satisfies.is_empty() {
         out.push(Diagnostic::error("E1001", file, d.pos.line, d.pos.col, format!("`unsafe extern` in `{}`, which does not satisfy a contract", c.name)).symbol(&sym).fix("make the class satisfy a contract, so callers depend on the contract and not on foreign code"));
     }
     if d.needs.is_empty() {
@@ -92,6 +92,10 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                     for m in &c.members {
                         if let nerva_parser::Member::Fn(d) = m {
                             foreign_rules(c, d, &f.name, &mut out);
+                            if d.private && !c.satisfies.is_empty() {
+                                let sym = format!("{}.{}", c.name, d.name);
+                                out.push(Diagnostic::error("E0610", &f.name, d.pos.line, d.pos.col, "`private` function in a class that satisfies a contract: contract operations are public").symbol(&sym).fix("remove `private`; move helpers to a plain class"));
+                            }
                         }
                         if let nerva_parser::Member::Test(t) = m {
                             out.push(

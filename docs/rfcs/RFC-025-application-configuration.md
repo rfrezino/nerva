@@ -15,8 +15,8 @@ Classes have no fields and contract calls are stateless, and `http_serve` calls 
 2. **Read.** `config_text`, `config_integer`, `config_bool`, `config_secret` (need `Config`). Reading before load, an undeclared key or the wrong type is a runtime error naming the key.
 3. **`Secret`.** A type whose values show as `<secret>` (`show`, assertion failures, traces). It is not text: no concatenation, comparison or text function accepts it. `reveal(Secret) -> text` is the only way out, explicit and greppable. Redaction is a property of the type (RFC-026): its `Debug` prints `<secret>` and it has no `Display`, so no print site can leak it.
 4. **Sources** are functions returning `List<text>`. `std/config.nrv` ships `ConfigSources.from_env()` (needs `Env`) and `ConfigSources.from_file(path)` (needs `Filesystem`; `#` comments skipped; a missing file is empty). A service source is any app function in composition/ that returns `List<text>`. Precedence is `concat` order: `concat(from_file("app.env"), from_env())` lets env win.
-5. **Config contracts.** `contract DbConfig { fn host() -> text ... }` in domain or application, `class AppDbConfig satisfies DbConfig { fn host() -> text needs Config { config_text("DB_HOST") } }` in infrastructure, `bind DbConfig to AppDbConfig` in the `application`. Consumers declare `needs DbConfig`, never `Env`. One class per contract; binding stays explicit.
-6. **E0606.** Raw environment access (`env_or`, `env_get`, `env_list`, `args`, `config_load`, or a `needs Env` declaration) in a domain, application, infrastructure or delivery file. Legal in composition/, tests/, unlayered files and external files (prelude, packages).
+5. **Config contracts.** `contract DbConfig { fn host() -> text ... }` in domain or application, `class AppDbConfig satisfies DbConfig { fn host() -> text needs Config { config_text("DB_HOST") } }` in infrastructure, `bind DbConfig to AppDbConfig` in the `application`. Consumers declare `needs DbConfig`, never `Env`. One class per contract is the default; since RFC-027 one class may also satisfy several config contracts (`satisfies DbConfig, CacheConfig`), with one explicit `bind` each.
+6. **E0606.** Raw environment access (`env_or`, `env_get`, `env_list`, `args`, `config_load`, or a `needs Env` or `needs Args` declaration) in a domain, application, infrastructure or delivery file. Legal in composition/, tests/, unlayered files and external files (prelude, packages).
 7. **Test doubles.** `bind Config to FixedConfig("KEY=v\nKEY2=v2")` is a pre-loaded store with typed reads and no schema. `bind Env to FixedEnv("A=1 B=2")` backs `env_get`/`env_list`/`env_or` so composition-root source functions are testable. `bind Config to MemConfig` is an empty store a test can fill with `config_load`.
 8. **Read-only.** There is no `env_set`, and the store has no mutation API after load.
 9. **Startup.** `Main.main` calls `AppConfig.load()?` first, so all problems are reported before any request is served.
@@ -50,7 +50,7 @@ Secrets are a distinct type, masked everywhere they could print, and revealed on
 Conformance cases `composition/env_outside_composition`, `composition/env_in_composition_ok`, `composition/config_contract_ok`, `effects/config_missing_needs`, `types/secret_not_text`, `testing/fixed_config`, `testing/config_load_all_problems`, `testing/secret_not_printed`, `testing/fixed_env`; `examples/items_api` and `services/registry` run with the same output under `nerva run` and a built binary.
 
 ## Unresolved
-- A separate `Args` capability (`args()` still needs `Env`).
+- ~~A separate `Args` capability~~ (done in RFC-027: `args()` needs `Args`).
 - A service source in std (needs an HTTP client capability).
 - Key naming beyond flat env-style names (`DB_HOST` vs `db.host`).
 - A true Config class with fields once RFC-011 lands.

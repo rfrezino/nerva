@@ -3,15 +3,16 @@ use super::*;
 impl Ck {
     pub(super) fn check_fn(&mut self, d: &FnDecl) {
         if let Some(sig) = self.fns.get(&d.name).cloned() {
-            self.check_fn_sig(d, sig);
+            let class = d.name.split('.').next().unwrap_or_default().to_string();
+            self.check_fn_sig(d, sig, class);
         }
     }
 
-    pub(super) fn check_fn_sig(&mut self, d: &FnDecl, sig: Sig) {
+    pub(super) fn check_fn_sig(&mut self, d: &FnDecl, sig: Sig, class: String) {
         if d.foreign.is_some() {
             return; // no body to check; `structure` validates the declaration
         }
-        self.ctx = Ctx::Fn { name: d.name.clone(), needs: sig.needs.clone(), ret: sig.ret.clone() };
+        self.ctx = Ctx::Fn { name: d.name.clone(), class, needs: sig.needs.clone(), ret: sig.ret.clone() };
         let mut scope = HashMap::new();
         for (p, t) in d.params.iter().zip(&sig.params) {
             scope.insert(p.name.clone(), t.clone());
@@ -76,12 +77,12 @@ impl Ck {
                 }
                 if let Some(ii) = self.impls.get(prov).cloned() {
                     self.visible(prov, &ii.module, *pos);
-                    if &ii.contract != cap {
-                        self.push(self.d("E0402", *pos, format!("`{prov}` satisfies `{}`, not `{cap}`", ii.contract)).symbol(prov));
+                    if !ii.contracts.contains(cap) {
+                        self.push(self.d("E0402", *pos, format!("`{prov}` satisfies `{}`, not `{cap}`", ii.contracts.join("`, `"))).symbol(prov));
                     } else if !args.is_empty() {
                         self.push(self.d("E0202", *pos, format!("`{prov}` takes no arguments")));
                     }
-                    if let Ctx::Test { bound } = &mut self.ctx {
+                    if let Ctx::Test { bound, .. } = &mut self.ctx {
                         bound.push(cap.clone());
                     }
                     return;
@@ -98,7 +99,7 @@ impl Ck {
                     }
                     _ => self.push(self.d("E0402", *pos, format!("`{prov}` is not a provider of {cap}")).symbol(prov)),
                 }
-                if let Ctx::Test { bound } = &mut self.ctx {
+                if let Ctx::Test { bound, .. } = &mut self.ctx {
                     bound.push(cap.clone());
                 }
             }

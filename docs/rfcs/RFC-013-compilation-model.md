@@ -9,7 +9,7 @@ Two goals meet here: fast feedback for agents (the Doc's hard requirement) and a
 ## Design
 - **Phases:** lex, parse, resolve, type and effect check, lower, execute (interpreter) or emit (backend, RFC-014).
 - **Serialized boundaries:** each phase's output has a versioned format (AST, typed IR, diagnostics, effect and symbol graph). Formats are documented and carry a schema version; the first implementation is JSON for inspection, with a binary form added if size or speed demands it.
-- **Separate compilation:** a module compiles against the public signatures and contract text of its dependencies, never their bodies. No cross-module inference (RFC-004).
+- **Separate compilation:** a module compiles against the public (non-`private`, RFC-028) signatures and contract text of its dependencies, never their bodies. No cross-module inference (RFC-004).
 - **Small units and limited generics:** module size guidance is advisory (decision 8); generics are monomorphized with a cap-and-report diagnostic for bloat.
 - **No procedural macros.**
 - **Incremental:** results are keyed by semantic hash of normalized meaning (RFC-008). The first plan builds the symbol and effect graph and test selection only; the hash cache is later.

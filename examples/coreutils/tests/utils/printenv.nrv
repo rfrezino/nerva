@@ -3,7 +3,7 @@ import utils.printenv
 
 test for Printenv {
   test "Unset variables make status one" {
-    bind Env to FixedArgs("")
+    bind Env to FixedEnv("")
     bind Console to MemConsole
     assert Printenv.names(split_words("NERVA_UNSET_VAR"), 0, "\n", 0) == 1
     assert Printenv.run(split_words("NERVA_UNSET_VAR")) == 1
@@ -15,7 +15,7 @@ test for Printenv {
   }
 
   test "Terminators" {
-    bind Env to FixedArgs("")
+    bind Env to FixedEnv("")
     assert Printenv.end(Flags.parse(split_words("-0"), "", "", "0")) == char_from(0)
     assert Printenv.end(Flags.parse(split_words("a"), "", "", "")) == "\n"
   }

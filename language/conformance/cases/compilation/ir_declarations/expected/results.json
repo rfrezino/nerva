@@ -10,7 +10,7 @@
      ],
      "name": "InvoiceService",
      "pure": false,
-     "satisfies": null
+     "satisfies": []
     }
    ],
    "declarations": [
@@ -32,7 +32,8 @@
      ],
      "pure": false,
      "returns": "Result<integer, text>",
-     "unsafe": false
+     "unsafe": false,
+     "visibility": "public"
     },
     {
      "kind": "fn",
@@ -43,7 +44,8 @@
      "params": [],
      "pure": false,
      "returns": "integer",
-     "unsafe": false
+     "unsafe": false,
+     "visibility": "public"
     }
    ],
    "imports": [
@@ -61,7 +63,7 @@
      ],
      "name": "App",
      "pure": false,
-     "satisfies": null
+     "satisfies": []
     }
    ],
    "declarations": [
@@ -75,7 +77,8 @@
      "params": [],
      "pure": false,
      "returns": "Result<unit, text>",
-     "unsafe": false
+     "unsafe": false,
+     "visibility": "public"
     },
     {
      "binds": [
@@ -143,7 +146,9 @@
      ],
      "name": "FileInvoiceRepository",
      "pure": false,
-     "satisfies": "InvoiceRepository"
+     "satisfies": [
+      "InvoiceRepository"
+     ]
     }
    ],
    "declarations": [
@@ -166,7 +171,8 @@
        ],
        "pure": false,
        "returns": "Result<integer, text>",
-       "unsafe": false
+       "unsafe": false,
+       "visibility": "public"
       },
       {
        "name": "stored",
@@ -176,12 +182,15 @@
        "params": [],
        "pure": false,
        "returns": "integer",
-       "unsafe": false
+       "unsafe": false,
+       "visibility": "public"
       }
      ],
      "kind": "implementation",
      "name": "FileInvoiceRepository",
-     "satisfies": "InvoiceRepository"
+     "satisfies": [
+      "InvoiceRepository"
+     ]
     }
    ],
    "imports": [
@@ -196,7 +205,9 @@
      "external": [],
      "name": "FixedInvoiceRepository",
      "pure": true,
-     "satisfies": "InvoiceRepository"
+     "satisfies": [
+      "InvoiceRepository"
+     ]
     }
    ],
    "declarations": [
@@ -217,7 +228,8 @@
        ],
        "pure": true,
        "returns": "Result<integer, text>",
-       "unsafe": false
+       "unsafe": false,
+       "visibility": "public"
       },
       {
        "name": "stored",
@@ -225,12 +237,15 @@
        "params": [],
        "pure": true,
        "returns": "integer",
-       "unsafe": false
+       "unsafe": false,
+       "visibility": "public"
       }
      ],
      "kind": "implementation",
      "name": "FixedInvoiceRepository",
-     "satisfies": "InvoiceRepository"
+     "satisfies": [
+      "InvoiceRepository"
+     ]
     }
    ],
    "imports": [

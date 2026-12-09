@@ -2,7 +2,7 @@ import main
 
 test for Main {
   test "Args and stdin come from doubles" {
-    bind Env to FixedArgs("a b")
+    bind Args to FixedArgs("a b")
     bind Console to FixedStdin("hello")
     assert Main.first() == "a,b"
     assert Main.input() == "hello"

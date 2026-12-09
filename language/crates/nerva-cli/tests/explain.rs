@@ -33,3 +33,18 @@ fn reaching_tests_include_the_declared_ones() {
     let reaching = ids("reaching");
     assert!(!ids("declared").is_empty() && ids("declared").iter().all(|d| reaching.contains(d)));
 }
+
+#[test]
+fn covering_is_the_intersection_of_declared_and_reaching() {
+    let out = explain(&["Cat.run", "--format=json"]);
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let ids = |k: &str| v["result"]["tests"][k].as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let (declared, reaching, covering) = (ids("declared"), ids("reaching"), ids("covering"));
+    assert!(!covering.is_empty());
+    assert!(covering.iter().all(|c| declared.contains(c) && reaching.contains(c)), "covering must be in both");
+    // a declared test that only exercises a helper never reaches `Cat.run`; a reaching test of a caller is not declared
+    assert!(declared.iter().any(|d| !covering.contains(d)) && reaching.iter().any(|r| !covering.contains(r)));
+    assert!(!covering.iter().any(|c| c.ends_with("No options means plain")));
+    let text = String::from_utf8_lossy(&explain(&["Cat.run"]).stdout).into_owned();
+    assert!(text.contains(&format!("tests covering ({}):", covering.len())), "{text}");
+}

@@ -1,0 +1,72 @@
+import utils.flags
+import utils.fsx
+import utils.inputs
+import utils.paths
+
+// `ln`: hard links only (`make_link`). `-s` and `-r` need symbolic links, which the filesystem capability cannot
+// create (and the in-memory double has no model for); `-f` replaces an existing destination, `-v` reports.
+class Ln {
+  fn run(args: List<text>) -> integer needs Filesystem, Console {
+    let p = Flags.parse(args, "", "", "")
+    let bad = Flags.status("ln", p, "s r f n v symbolic relative force no-dereference verbose")
+    if bad != 0 {
+      bad
+    } else if Flags.has(p, "s symbolic r relative") {
+      Inputs.failed("ln", "symbolic links are not supported")
+    } else if count(p.operands) == 0 {
+      Inputs.failed("ln", "missing file operand")
+    } else {
+      Ln.targets(p.operands, Flags.has(p, "f force"), Flags.has(p, "v verbose"))
+    }
+  }
+
+  // One operand links into the current directory; the last of several must be a directory unless there are two.
+  private fn targets(operands: List<text>, force: bool, verbose: bool) -> integer needs Filesystem, Console {
+    if count(operands) == 1 {
+      Ln.one(join_text(operands, ""), Paths.base(join_text(operands, "")), force, verbose)
+    } else if count(operands) == 2 && !Fsx.is_dir(Fsx.last(operands)) {
+      Ln.one(join_text(slice(operands, 0, 1), ""), Fsx.last(operands), force, verbose)
+    } else if Fsx.is_dir(Fsx.last(operands)) {
+      Ln.into(Fsx.sources(operands), 0, Fsx.last(operands), force, verbose)
+    } else {
+      Inputs.failed("ln", "target '" + Fsx.last(operands) + "' is not a directory")
+    }
+  }
+
+  private fn into(sources: List<text>, i: integer, dir: text, force: bool, verbose: bool) -> integer needs Filesystem, Console {
+    match get(sources, i) {
+      None => 0,
+      Some(s) => Inputs.to_status(Ln.one(s, Fsx.into_dir(dir, s), force, verbose), Ln.into(sources, i + 1, dir, force, verbose)),
+    }
+  }
+
+  private fn one(target: text, name: text, force: bool, verbose: bool) -> integer needs Filesystem, Console {
+    match Ln.replace(name, force) {
+      Ok(_) => Ln.make(target, name, verbose),
+      Err(e) => Inputs.failed("ln", "cannot remove '" + name + "': " + e),
+    }
+  }
+
+  // `-f`: an existing destination file goes first.
+  private fn replace(name: text, force: bool) -> Result<unit, text> needs Filesystem {
+    if force && Fsx.exists(name) && !Fsx.is_dir(name) { remove_file(name) } else { Ok(()) }
+  }
+
+  private fn make(target: text, name: text, verbose: bool) -> integer needs Filesystem, Console {
+    match make_link(target, name) {
+      Ok(_) => Ln.say(target, name, verbose),
+      Err(e) => Inputs.failed("ln", "failed to create hard link '" + name + "' => '" + target + "': " + e),
+    }
+  }
+
+  private fn say(target: text, name: text, verbose: bool) -> integer needs Console {
+    if verbose { Ln.show(target, name) } else { 0 }
+  }
+
+  private fn show(target: text, name: text) -> integer needs Console {
+    out(Ln.report(target, name))
+    0
+  }
+
+  private fn report(target: text, name: text) -> text { "'" + name + "' => '" + target + "'\n" }
+}

@@ -7,11 +7,18 @@ test for Registry {
     assert Registry.group("sort") == "filters"
     assert Registry.group("pwd") == "files"
     assert Registry.group("[") == "files"
+    assert Registry.group("fold") == "text"
+    assert Registry.group("pathchk") == "text"
+    assert Registry.group("join") == "tools"
+    assert Registry.group("mktemp") == "tools"
     assert Registry.group("nothing") == ""
   }
 
   test "Every utility is listed once in order" {
     assert contains(Registry.all(), "wc")
+    assert contains(Registry.all(), "tsort")
+    assert contains(Registry.all(), "shuf")
+    assert count(Registry.all()) == 47
     assert Registry.all() == sort_text(Registry.all())
   }
 }

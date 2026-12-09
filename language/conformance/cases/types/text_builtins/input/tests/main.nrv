@@ -51,7 +51,7 @@ test for Main {
   }
 
   test "Coreutils helpers" {
-    bind Env to FixedArgs("")
+    bind Env to FixedEnv("")
     assert char_code("A") == 65
     assert char_code("") == 0
     assert char_from(233) == "é"

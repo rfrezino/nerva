@@ -1,0 +1,15 @@
+import main
+
+test for Dice {
+  test "A fixed random gives its values in order and then repeats the last" {
+    bind Random to FixedRandom("3 5")
+    assert Dice.roll() == 3
+    assert Dice.roll() == 5
+    assert Dice.roll() == 5
+  }
+
+  test "A value outside the range is folded into it" {
+    bind Random to FixedRandom("7")
+    assert Dice.roll() == 1
+  }
+}

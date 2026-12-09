@@ -82,6 +82,31 @@ const CASES: &[(&[&str], &str, &str, i32)] = &[
     (&["true"], "", "", 0),
     (&["nope"], "", "", 1),
     (&["cat", "/nonexistent"], "", "", 1),
+    (&["fold", "-w", "4"], "abcdefghij\n", "abcd\nefgh\nij\n", 0),
+    (&["fold", "-s", "-w", "8"], "hello world foo\n", "hello \nworld \nfoo\n", 0),
+    (&["expand", "-t", "4"], "a\tb\n", "a   b\n", 0),
+    (&["expand", "-i"], "\tx\ty\n", "        x\ty\n", 0),
+    (&["unexpand", "-a"], "        x       y\n", "\tx\ty\n", 0),
+    (&["unexpand"], "        x\n", "\tx\n", 0),
+    (&["comm", "-", "/nonexistent"], "a\n", "", 1),
+    (&["tsort"], "a b\nb c\n", "a\nb\nc\n", 0),
+    (&["tsort"], "a b\nb a\n", "a\nb\n", 1),
+    (&["factor"], "360\n97\n", "360: 2 2 2 3 3 5\n97: 97\n", 0),
+    (&["factor", "x"], "", "", 1),
+    (&["pathchk", "-p", "a*b"], "", "", 1),
+    (&["pathchk", "a/b"], "", "", 0),
+    (&["expr", "2", "+", "3", "*", "4"], "", "14\n", 0),
+    (&["expr", "length", "hello"], "", "5\n", 0),
+    (&["expr", "1", "-", "1"], "", "0\n", 1),
+    (&["expr", "1", "/", "0"], "", "", 3),
+    (&["expr", "a", ":", "b"], "", "", 2),
+    (&["shuf"], "only\n", "only\n", 0),
+    (&["shuf", "-e", "x"], "", "x\n", 0),
+    (&["shuf", "-r", "-n", "2", "-e", "z"], "", "z\nz\n", 0),
+    (&["join", "-", "/nonexistent"], "1 a\n", "", 1),
+    (&["ln", "-s", "a", "b"], "", "", 1),
+    (&["split", "-b", "1"], "x\n", "", 1),
+    (&["mktemp", "/tmp/XX"], "", "", 1),
 ];
 
 #[test]
@@ -150,4 +175,89 @@ fn loops_over_a_large_input_do_not_overflow_the_stack() {
         assert_eq!(run, bin, "run and binary differ for {args:?}");
         assert!(!run.1.contains("stack overflow") && run.2 == 0, "{args:?}: {}", run.1.chars().take(200).collect::<String>());
     }
+}
+
+#[test]
+fn comm_reads_two_files() {
+    let dir = std::env::temp_dir().join(format!("nerva-cu-comm-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("a"), "a\nb\nc\n").unwrap();
+    std::fs::write(dir.join("b"), "b\nc\nd\n").unwrap();
+    for args in [&["comm", "a", "b"][..], &["comm", "-12", "a", "b"], &["comm", "-3", "a", "b"]] {
+        let (run, bin) = (exec(false, args, "", &dir), exec(true, args, "", &dir));
+        assert_eq!(run, bin, "{args:?}");
+    }
+    assert_eq!(exec(true, &["comm", "a", "b"], "", &dir).0, "a\n\t\tb\n\t\tc\n\td\n");
+    assert_eq!(exec(true, &["comm", "-12", "a", "b"], "", &dir).0, "b\nc\n");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The tools that touch files, run in a scratch directory through both modes.
+#[test]
+fn file_tools_behave_the_same_in_both_modes() {
+    let outputs: Vec<_> = [false, true]
+        .map(|via_binary| {
+            let dir = std::env::temp_dir().join(format!("nerva-cu-tools-{}-{via_binary}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("a"), "1 a\n2 b\n3 c\n").unwrap();
+            std::fs::write(dir.join("b"), "1 x\n3 y\n").unwrap();
+            let mut t = vec![];
+            for args in [
+                &["join", "a", "b"][..],
+                &["join", "-a", "1", "-e", "?", "-o", "0,2.2", "a", "b"],
+                &["join", "-v", "1", "a", "b"],
+                &["split", "-l", "2", "a", "piece"],
+                &["ln", "a", "hard"],
+                &["ln", "-v", "a", "hard2"],
+                &["ln", "a", "hard"],
+                &["shuf", "-i", "4-4"],
+                &["mktemp", "t.XXXXXX"],
+                &["mktemp", "-d", "--suffix=.d", "dir.XXXX"],
+                &["mktemp", "-u", "u.XXXXXX"],
+            ] {
+                t.push(exec(via_binary, args, "", &dir));
+            }
+            let mut names: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+            names.sort();
+            let content = |n: &str| std::fs::read_to_string(dir.join(n)).unwrap();
+            assert_eq!((content("pieceaa"), content("pieceab"), content("hard")), ("1 a\n2 b\n".into(), "3 c\n".into(), "1 a\n2 b\n3 c\n".into()));
+            assert!(names.iter().all(|n| !n.starts_with("u.")), "-u must not create anything");
+            let _ = std::fs::remove_dir_all(&dir);
+            (t, names.len(), t_names(&names))
+        })
+        .into();
+    assert_eq!(outputs[0].0[0].0, "1 a x\n3 c y\n");
+    assert_eq!(outputs[0].0[1].0, "1 x\n2 ?\n3 y\n");
+    assert_eq!(outputs[0].0[2].0, "2 b\n");
+    assert_eq!(outputs[0].0[7].0, "4\n");
+    let codes: Vec<i32> = outputs[0].0.iter().map(|t| t.2).collect();
+    assert_eq!(codes, [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]);
+    assert!(outputs[0].1 == outputs[1].1 && outputs[0].2 == outputs[1].2, "different files: {:?} {:?}", outputs[0].2, outputs[1].2);
+}
+
+/// File names with the random part blanked, so run and binary can be compared.
+fn t_names(names: &[String]) -> Vec<String> {
+    names.iter().map(|n| if n.starts_with("t.") || n.starts_with("dir.") { format!("{}*", &n[..n.find('.').unwrap()]) } else { n.clone() }).collect()
+}
+
+/// The coverage table in the README lists all 108 reference utilities, and the ones it calls done are exactly
+/// the ones the multicall program lists.
+#[test]
+fn readme_coverage_table_matches_the_registry() {
+    let readme = std::fs::read_to_string(project().join("README.md")).unwrap();
+    let rows: Vec<Vec<&str>> = readme
+        .lines()
+        .filter(|l| l.starts_with("| `"))
+        .map(|l| l.split('|').map(str::trim).collect())
+        .filter(|c: &Vec<&str>| matches!(c.get(2), Some(&"done" | &"missing" | &"out of scope")))
+        .collect();
+    assert_eq!(rows.len(), 108);
+    let done: Vec<&str> = rows.iter().filter(|c| c[2] == "done").map(|c| c[1].trim_matches('`')).collect();
+    let (out, _, _) = exec(false, &[], "", &std::env::temp_dir());
+    let listed: Vec<&str> = out.lines().skip(1).filter(|n| *n != "[").collect();
+    assert_eq!(done, listed, "README done rows differ from Registry.all()");
+    let counts = |s: &str| rows.iter().filter(|c| c[2] == s).count();
+    let line = format!("**{} done, {} missing, {} out of scope**", counts("done"), counts("missing"), counts("out of scope"));
+    assert!(readme.contains(&line), "README counts line should say {line}");
 }
