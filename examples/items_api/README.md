@@ -17,7 +17,11 @@ Bad JSON or a missing/too long name is `400`; a database failure is `500 {"error
 mysql -e "create database items_api"
 DB_HOST=127.0.0.1 DB_PORT=3306 DB_USER=root DB_PASSWORD= DB_NAME=items_api PORT=8080 nerva run examples/items_api
 ```
-The table is created on start. It listens on 127.0.0.1 only.
+The table is created on start.
+
+## Configuration
+
+All settings are listed once, with defaults, in `AppConfig.schema()` (`composition/app_config.nrv`): `PORT`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` (a `secret`), `DB_NAME`. Sources are read in order and the last wins: an optional `items_api.env` file in the working directory (`KEY=value` lines, `#` comments), then the environment. A bad value stops startup before any request, with every problem listed, e.g. `DB_PORT=abc` prints `DB_PORT must be an integer, found `abc``; secrets are never printed. Code outside `composition/` reads settings through the `DbConfig` and `HttpConfig` contracts, never the environment (RFC-025). It listens on 127.0.0.1 only.
 
 ## Layout
 
@@ -29,8 +33,12 @@ The table is created on start. It listens on 127.0.0.1 only.
 | `infrastructure/mysql_item_store.nrv` | `ItemStore` over MySQL; one connection per call |
 | `infrastructure/mysql_connection.nrv` | connect from env, run a statement, read one value |
 | `infrastructure/fixed_item_store.nrv` | canned store for the pure tests |
-| `composition/app.nrv` | binds the contracts and calls `http_serve` |
+| `domain/db_config.nrv`, `domain/http_config.nrv` | the config contracts |
+| `infrastructure/app_db_config.nrv`, `infrastructure/app_http_config.nrv` | config contracts over the loaded config |
+| `composition/app_config.nrv` | the config schema, defaults and sources |
+| `composition/app.nrv` | loads the config, binds the contracts and calls `http_serve` |
 | `tests/application/api.nrv` | 8 pure tests of every route and status |
+| `tests/infrastructure/app_db_config.nrv`, `tests/composition/app_config.nrv` | config contract reads, precedence, defaults, all-problems report |
 
 JSON is parsed and produced by MySQL (`JSON_EXTRACT`, `JSON_OBJECT`, `JSON_ARRAYAGG`); the body reaches SQL only through `sql_text`, which quotes and escapes it.
 

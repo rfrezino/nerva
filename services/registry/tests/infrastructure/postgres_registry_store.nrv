@@ -1,14 +1,18 @@
 import domain.registry_store
 import domain.postgres_client
+import domain.pg_config
+import infrastructure.app_pg_config
 import infrastructure.libpq
 import infrastructure.postgres_registry_store
 
-// Tests cannot read the environment, so this uses the default connection (the Tilt database on 127.0.0.1:5433).
+// Tests cannot read the environment, so FixedConfig gives the default connection (the Tilt database on 127.0.0.1:5433).
 // Without that database it passes on the "database unavailable" answer, which also proves the error path.
 test for PostgresRegistryStore {
   test "Search runs against the database or reports it unavailable" {
     bind Native to RealNative
     bind Database to RealDatabase
+    bind Config to FixedConfig("PG_HOST=127.0.0.1\nPG_PORT=5433\nPG_USER=postgres\nPG_PASSWORD=registry\nPG_DBNAME=registry")
+    bind PgConfig to AppPgConfig
     bind PostgresClient to LibPq
     bind RegistryStore to PostgresRegistryStore
     let answered = match RegistryStore.search("zz-no-such-thing") {
@@ -21,6 +25,8 @@ test for PostgresRegistryStore {
   test "Quotes in values do not escape the literal" {
     bind Native to RealNative
     bind Database to RealDatabase
+    bind Config to FixedConfig("PG_HOST=127.0.0.1\nPG_PORT=5433\nPG_USER=postgres\nPG_PASSWORD=registry\nPG_DBNAME=registry")
+    bind PgConfig to AppPgConfig
     bind PostgresClient to LibPq
     bind RegistryStore to PostgresRegistryStore
     let hostile = match RegistryStore.me("x' or 1=1 --") {

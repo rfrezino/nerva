@@ -1,0 +1,13 @@
+import std.config
+
+// The one list of everything the app configures, with its defaults. Add a key here, then to a config contract.
+class AppConfig {
+  fn schema() -> List<text> {
+    split_lines("PORT:integer=8080\nDB_HOST:text=127.0.0.1\nDB_PORT:integer=3306\nDB_USER:text=root\nDB_PASSWORD:secret=\nDB_NAME:text=items_api")
+  }
+
+  // Sources in order, the last wins: items_api.env (optional), then the environment.
+  fn load() -> Result<unit, text> needs Env, Filesystem, Config {
+    config_load(concat(ConfigSources.from_file("items_api.env"), ConfigSources.from_env()), AppConfig.schema())
+  }
+}

@@ -135,3 +135,19 @@ _Avoid_: Return code, errno
 **Multicall program**:
 One executable that holds several tools and picks one by its first argument, like `coreutils <utility>` in `examples/coreutils`.
 _Avoid_: Busybox-style, symlink dispatch
+
+**Application config**:
+The one read-only set of typed values the app runs on, loaded and validated once at startup by `config_load` from any mix of sources, then read with `config_text`, `config_integer`, `config_bool` and `config_secret` behind the `Config` capability (RFC-025).
+_Avoid_: Settings object, environment, global config
+
+**Config source**:
+A function that returns `KEY=value` lines for `config_load`, such as `ConfigSources.from_env()`, `ConfigSources.from_file(path)` or an app function that asks a service; a later source wins over an earlier one (RFC-025).
+_Avoid_: Config provider, loader
+
+**Config contract**:
+A narrow contract such as `DbConfig` that gives one consumer the values it needs, implemented over `config_*` in infrastructure and bound in the `application`, so consumers never touch `Env` (RFC-025).
+_Avoid_: Config class, settings interface
+
+**Secret**:
+The type of a config value that must not leak: it shows as `<secret>`, is not text, and only `reveal` turns it into text (RFC-025).
+_Avoid_: Password type, sensitive string

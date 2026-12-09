@@ -59,7 +59,7 @@ impl Ck {
                         Ty::Bool
                     }
                     BinOp::Eq | BinOp::Ne => {
-                        if !compat(&l, &r) {
+                        if !compat(&l, &r) || l == Ty::Secret || r == Ty::Secret {
                             self.push(self.d("E0201", right.pos, format!("cannot compare {l} with {r}")));
                         }
                         Ty::Bool

@@ -22,7 +22,7 @@ make -C services/registry/web install typecheck test build
 
 Needs Docker, `psql`, libpq, Rust, Node 20+ and Tilt. Your own Postgres is not touched.
 
-API environment: `PG_HOST` (127.0.0.1), `PG_PORT` (5433), `PG_USER` (postgres), `PG_PASSWORD` (registry), `PG_DBNAME` (registry), `PORT` (8080). Routes are listed in `api/openapi.yaml`; the base path is `/api/v1`, auth is `Authorization: Bearer <token>`.
+API configuration (schema in `composition/app_config.nrv`; sources: optional `registry.env` file, then the environment, last wins; a bad value stops startup listing every problem, RFC-025): `PG_HOST` (127.0.0.1), `PG_PORT` (5433), `PG_USER` (postgres), `PG_PASSWORD` (registry), `PG_DBNAME` (registry), `PORT` (8080). Routes are listed in `api/openapi.yaml`; the base path is `/api/v1`, auth is `Authorization: Bearer <token>`.
 
 ## Run with Docker Compose
 

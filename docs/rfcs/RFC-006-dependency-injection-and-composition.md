@@ -40,5 +40,5 @@ Conformance cases for each E06xx check; a binding swapped in a test leaves the p
 
 ## Unresolved
 - Whether `call` lifetime is enough, or per-task lifetimes (RFC-012) are needed.
-- Configuration values: bound as contracts or a separate input.
+- Configuration values: resolved by RFC-025 (one startup-loaded `Config` store read through config contracts bound like any other).
 - Syntax for plugin points.

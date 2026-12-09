@@ -1,25 +1,26 @@
 import domain.item_store
+import domain.db_config
+import domain.http_config
+import composition.app_config
+import infrastructure.app_db_config
+import infrastructure.app_http_config
 import domain.mysql_client
 import infrastructure.libmysqlclient
 import infrastructure.mysql_item_store
 
 class Main {
-  fn main() -> Result<unit, text> needs ItemStore, Http, Env {
+  fn main() -> Result<unit, text> needs ItemStore, HttpConfig, Http, Env, Filesystem, Config {
+    AppConfig.load()?
     ItemStore.migrate()?
-    http_serve(Main.to_port(), "Api.handle", 0)
+    http_serve(HttpConfig.port(), "Api.handle", 0)
     Ok(())
-  }
-
-  fn to_port() -> integer needs Env {
-    match to_integer(env_or("PORT", "8080")) {
-      Some(p) => p,
-      None => 8080,
-    }
   }
 }
 
 application ItemsApi {
   bind MysqlClient to LibMysqlClient
   bind ItemStore to MysqlItemStore
+  bind DbConfig to AppDbConfig
+  bind HttpConfig to AppHttpConfig
   start Main.main
 }

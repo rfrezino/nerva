@@ -28,11 +28,16 @@ impl Interp<'_> {
             }
             // only the real machine has an environment; a test sees none
             "env_get" => match (text()?, self.caps.host) {
+                (k, _) if self.caps.env.is_some() => self.caps.env.as_ref().and_then(|e| e.get(k)).map_or(Value::NoneV, |v| Value::SomeV(Box::new(Value::Str(v.clone())))),
                 (k, true) => std::env::var(k).map_or(Value::NoneV, |v| Value::SomeV(Box::new(Value::Str(v)))),
                 _ => Value::NoneV,
             },
             "env_list" => {
-                let all = if self.caps.host { std::env::vars().map(|(k, v)| Value::Str(format!("{k}={v}"))).collect() } else { vec![] };
+                let all = if let Some(e) = &self.caps.env {
+                    let mut kv: Vec<_> = e.iter().map(|(k, v)| format!("{k}={v}")).collect();
+                    kv.sort();
+                    kv.into_iter().map(Value::Str).collect()
+                } else if self.caps.host { std::env::vars().map(|(k, v)| Value::Str(format!("{k}={v}"))).collect() } else { vec![] };
                 Value::list(all)
             }
             "read_stdin" => match (&self.caps.stdin, self.caps.host) {

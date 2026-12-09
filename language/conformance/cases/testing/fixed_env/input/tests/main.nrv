@@ -1,0 +1,9 @@
+import main
+
+test for Sources {
+  test "FixedEnv feeds the environment source" {
+    bind Env to FixedEnv("A=1 HOME=/h")
+    assert Sources.first_key() == "A=1"
+    assert Sources.home() == "/h"
+  }
+}

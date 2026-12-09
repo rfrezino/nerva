@@ -1,0 +1,5 @@
+class Main {
+  fn bad() -> text needs Config { "x" + config_secret("K") }
+
+  fn same() -> bool needs Config { config_secret("K") == config_secret("J") }
+}

@@ -1,0 +1,4 @@
+contract DbConfig {
+  fn host() -> text
+  fn password() -> Secret
+}

@@ -1,0 +1,3 @@
+class Main {
+  fn host() -> text { config_text("DB_HOST") }
+}

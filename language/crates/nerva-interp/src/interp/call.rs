@@ -1,4 +1,5 @@
 use super::*;
+use crate::config::Kind;
 
 impl<'a> Interp<'a> {
     pub(crate) fn call(&mut self, name: &str, args: Vec<Value>) -> R {
@@ -110,8 +111,51 @@ impl<'a> Interp<'a> {
             }
             "env_or" => {
                 let (Value::Str(k), Value::Str(d)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("env_or needs text".into())) };
-                // only the real machine has an environment; a test sees the default
+                // only the real machine has an environment; a test sees the default, or its FixedEnv
+                if let Some(e) = &self.caps.env {
+                    return Ok(Value::Str(e.get(k).cloned().unwrap_or_else(|| d.clone())));
+                }
                 return Ok(Value::Str(if self.caps.host { std::env::var(k).unwrap_or_else(|_| d.clone()) } else { d.clone() }));
+            }
+            "config_load" => {
+                let strs = |v: &Value| match v {
+                    Value::List(l) => l.iter().map(|x| if let Value::Str(s) = x { Ok(s.clone()) } else { Err(Ctl::Fail("config_load needs lists of text".into())) }).collect::<Result<Vec<_>, _>>(),
+                    _ => Err(Ctl::Fail("config_load needs lists of text".into())),
+                };
+                let (entries, schema) = (strs(&args[0])?, strs(&args[1])?);
+                let mut cell = self.caps.config.lock().unwrap_or_else(|e| e.into_inner());
+                if cell.is_some() {
+                    return Err(Ctl::Fail("config already loaded".into()));
+                }
+                return Ok(match ConfigStore::load(&entries, &schema) {
+                    Ok(s) => {
+                        *cell = Some(s);
+                        Value::OkV(Box::new(Value::Unit))
+                    }
+                    Err(problems) => Value::ErrV(Box::new(Value::Str(problems))),
+                });
+            }
+            "config_text" | "config_integer" | "config_bool" | "config_secret" => {
+                let Value::Str(key) = &args[0] else { return Err(Ctl::Fail(format!("{name} needs text"))) };
+                let kind = match name {
+                    "config_text" => Kind::Text,
+                    "config_integer" => Kind::Integer,
+                    "config_bool" => Kind::Bool,
+                    _ => Kind::Secret,
+                };
+                let cell = self.caps.config.lock().unwrap_or_else(|e| e.into_inner());
+                let store = cell.as_ref().ok_or_else(|| Ctl::Fail(format!("config key `{key}` read before the config was loaded")))?;
+                let v = store.get(key, kind).map_err(Ctl::Fail)?;
+                return Ok(match kind {
+                    Kind::Text => Value::Str(v.into()),
+                    Kind::Integer => Value::Int(v.parse().unwrap_or(0)),
+                    Kind::Bool => Value::Bool(v == "true"),
+                    Kind::Secret => Value::Secret(v.into()),
+                });
+            }
+            "reveal" => {
+                let Value::Secret(s) = &args[0] else { return Err(Ctl::Fail("reveal needs a Secret".into())) };
+                return Ok(Value::Str(s.clone()));
             }
             "http_serve" => {
                 let (Value::Int(port), Value::Str(handler), Value::Int(limit)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail("http_serve needs a port, a handler name and a request limit".into())) };

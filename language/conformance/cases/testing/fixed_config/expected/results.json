@@ -1,0 +1,8 @@
+[
+ {
+  "category": "unpure",
+  "name": "Typed reads come from FixedConfig",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

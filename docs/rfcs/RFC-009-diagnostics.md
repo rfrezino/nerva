@@ -44,6 +44,7 @@ Code ranges: E00xx lexing and parsing, E01xx names and declarations, E02xx types
 | E0603 | Implementation or binding does not match its contract (unknown op, signature mismatch, missing op, bad target) |
 | E0604 | Binding cycle |
 | E0605 | `application` outside the composition root |
+| E0606 | Raw environment access (`env_or`, `env_get`, `env_list`, `args`, `config_load` or `needs Env`) inside a domain, application, infrastructure or delivery file |
 | E0701 | Function outside a class |
 | E0702 | Test outside a `test for` block (top level or inside a class) |
 | E0703 | Test file is not at `tests/<source path>` |

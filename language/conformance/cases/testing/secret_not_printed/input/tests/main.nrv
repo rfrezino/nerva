@@ -1,0 +1,9 @@
+import main
+
+test for Vault {
+  test "A secret is only readable through reveal" {
+    bind Config to FixedConfig("TOKEN=s3cret")
+    assert Vault.describe() == "token is set"
+    assert Vault.leaked() == false
+  }
+}

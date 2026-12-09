@@ -110,7 +110,7 @@ fn items_api_checks_and_its_pure_tests_pass_without_a_database() {
     assert!(run("check").status.success());
     let out = run("test");
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
-    assert_eq!(String::from_utf8_lossy(&out.stdout).matches("\"pass\"").count(), 8);
+    assert_eq!(String::from_utf8_lossy(&out.stdout).matches("\"pass\"").count(), 9);
 }
 
 /// `nerva test` derives each test's scope from its `test for` target and what it calls (ADR 0007).

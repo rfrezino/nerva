@@ -1,0 +1,8 @@
+[
+ {
+  "category": "unpure",
+  "name": "FixedEnv feeds the environment source",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

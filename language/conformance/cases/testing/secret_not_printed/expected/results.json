@@ -1,0 +1,8 @@
+[
+ {
+  "category": "unpure",
+  "name": "A secret is only readable through reveal",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

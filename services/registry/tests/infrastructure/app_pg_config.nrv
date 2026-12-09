@@ -1,0 +1,14 @@
+import domain.pg_config
+import infrastructure.app_pg_config
+
+test for AppPgConfig {
+  test "Reads typed values and reveals the secret" {
+    bind Config to FixedConfig("PG_HOST=db\nPG_PORT=5432\nPG_USER=u\nPG_PASSWORD=s3cret\nPG_DBNAME=r")
+    bind PgConfig to AppPgConfig
+    assert PgConfig.host() == "db"
+    assert PgConfig.port() == 5432
+    assert PgConfig.user() == "u"
+    assert reveal(PgConfig.password()) == "s3cret"
+    assert PgConfig.dbname() == "r"
+  }
+}

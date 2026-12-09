@@ -1,0 +1,7 @@
+class Vault {
+  fn leaked() -> bool needs Config { contains_text(Vault.describe(), "s3cret") }
+
+  fn describe() -> text needs Config {
+    if reveal(config_secret("TOKEN")) == "s3cret" { "token is set" } else { "no token" }
+  }
+}

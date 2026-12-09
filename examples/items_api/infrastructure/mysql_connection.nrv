@@ -1,14 +1,11 @@
 import domain.mysql_client
+import domain.db_config
 import application.rows
 
 class MysqlConnection {
-  fn open() -> Result<integer, text> needs MysqlClient, Env {
+  fn open() -> Result<integer, text> needs MysqlClient, DbConfig {
     let handle = MysqlClient.mysql_init(0)
-    let port = match to_integer(env_or("DB_PORT", "3306")) {
-      Some(p) => p,
-      None => 3306,
-    }
-    let connected = MysqlClient.mysql_real_connect(handle, env_or("DB_HOST", "127.0.0.1"), env_or("DB_USER", "root"), env_or("DB_PASSWORD", ""), env_or("DB_NAME", "items_api"), port, 0, 0)
+    let connected = MysqlClient.mysql_real_connect(handle, DbConfig.host(), DbConfig.user(), reveal(DbConfig.password()), DbConfig.name(), DbConfig.port(), 0, 0)
     if connected == 0 {
       MysqlClient.mysql_close(handle)
       Err("database unavailable")

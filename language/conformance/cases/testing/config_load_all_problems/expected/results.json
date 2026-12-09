@@ -1,0 +1,14 @@
+[
+ {
+  "category": "pure",
+  "name": "One Err lists every problem and hides secrets",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "name": "A valid load succeeds once",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

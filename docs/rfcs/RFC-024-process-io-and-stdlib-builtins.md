@@ -10,7 +10,7 @@ A real command-line tool could not be written: `main` could not reach its argume
 Each capability is a built-in function in the style of `read_file`: a signature in `nerva-check/src/ty.rs::builtin`, a runtime arm in `nerva-interp/src/interp/`, a capability in `needs` where it touches the machine, and a test double where a test needs one.
 
 **Process I/O (`Env`, `Console`)**
-- `args() -> List<text>` needs `Env`; `read_stdin() -> Result<text, text>`, `out(text)`, `err(text)` need `Console` (`print` keeps its newline). `env_get(name) -> Option<text>` and `env_list() -> List<text>` need `Env`.
+- `args() -> List<text>` needs `Env`; `read_stdin() -> Result<text, text>`, `out(text)`, `err(text)` need `Console` (`print` keeps its newline). `env_get(name) -> Option<text>` and `env_list() -> List<text>` need `Env`. In a layered project these raw `env_*` reads and `args()` are composition-only (E0606, RFC-025); layers read configuration through a config contract.
 - The value `main` returns is the exit status: an integer, bare or inside `Ok`; `Err` and a runtime error exit 1. There is no `exit` function (no control flow that escapes `main`).
 - `nerva run <dir> -- a b` passes `a b`; a built binary passes its own `argv[1..]`. Both fill the same process-wide cell.
 - Doubles: `bind Env to FixedArgs("a b")` (arguments split on spaces) and `bind Console to FixedStdin("text")`; `out` and `err` do nothing under test, as `print` does. Utilities therefore return text from pure functions and call `out` only from `run`.

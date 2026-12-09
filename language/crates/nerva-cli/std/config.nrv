@@ -1,0 +1,13 @@
+// Config sources (RFC-025): each returns `KEY=value` lines for `config_load`; later sources win, so
+// `concat(ConfigSources.from_file("app.env"), ConfigSources.from_env())` lets the environment override the file.
+class ConfigSources {
+  fn from_env() -> List<text> needs Env { env_list() }
+
+  // `#` comments are skipped, a missing or unreadable file is an empty source (an optional file).
+  fn from_file(path: text) -> List<text> needs Filesystem {
+    match read_file(path) {
+      Ok(t) => reject_prefix(split_lines(t), "#"),
+      Err(_) => split_lines(""),
+    }
+  }
+}

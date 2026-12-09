@@ -1,0 +1,12 @@
+import main
+
+test for AppSettings {
+  test "Typed reads come from FixedConfig" {
+    bind Config to FixedConfig("HOST=db.local\nPORT=3307\nDEBUG=true\nTOKEN=s3cret")
+    bind Settings to AppSettings
+    assert Settings.host() == "db.local"
+    assert Settings.port() == 3307
+    assert Settings.debug()
+    assert reveal(Settings.token()) == "s3cret"
+  }
+}

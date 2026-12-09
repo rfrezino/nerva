@@ -1,3 +1,4 @@
+use crate::config::ConfigStore;
 use crate::ffi::call_foreign;
 use crate::ops::{binary, dec_norm};
 use crate::pattern::pat_match;
@@ -21,6 +22,8 @@ struct Caps {
     fs: Option<Arc<Mutex<HashMap<String, String>>>>, // in-memory filesystem when a test binds MemFs; shared by tasks
     args: Option<Vec<String>>, // FixedArgs
     stdin: Option<String>,     // FixedStdin
+    env: Option<HashMap<String, String>>, // FixedEnv
+    config: Arc<Mutex<Option<ConfigStore>>>, // the application config, loaded once; shared by tasks and served requests
     host: bool, // `run` uses the real machine; tests only see what they bind
 }
 
@@ -196,6 +199,12 @@ impl<'a> Interp<'a> {
                     ("FixedClock", Some(Value::Int(n))) => self.caps.clock = Some(*n),
                     ("FixedArgs", Some(Value::Str(a))) => self.caps.args = Some(a.split_whitespace().map(String::from).collect()),
                     ("FixedStdin", Some(Value::Str(t))) => self.caps.stdin = Some(t.clone()),
+                    ("FixedConfig", Some(Value::Str(t))) => *self.caps.config.lock().unwrap_or_else(|e| e.into_inner()) = Some(ConfigStore::fixed(t)),
+                    ("FixedEnv", Some(Value::Str(t))) => {
+                        self.caps.env = Some(t.split_whitespace().filter_map(|p| p.split_once('=')).map(|(k, v)| (k.to_string(), v.to_string())).collect())
+                    }
+                    // MemConfig: the store stays empty so `config_load` can fill it
+                    ("MemConfig", _) => {}
                     ("MemFs", _) => self.caps.fs = Some(Arc::new(Mutex::new(HashMap::new()))),
                     _ => {}
                 }

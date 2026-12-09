@@ -1,0 +1,16 @@
+import main
+
+test for Boot {
+  test "One Err lists every problem and hides secrets" {
+    let text = Boot.problems(split_lines("PORT=abc\nDEBUG=maybe\nTOKEN=hunter2"))
+    assert contains_text(text, "HOST is required")
+    assert contains_text(text, "PORT must be an integer")
+    assert contains_text(text, "DEBUG must be true or false")
+    assert count(split_lines(text)) == 3
+    assert contains_text(text, "hunter2") == false
+  }
+
+  test "A valid load succeeds once" {
+    assert Boot.problems(split_lines("HOST=h\nPORT=1\nDEBUG=false\nTOKEN=t")) == ""
+  }
+}

@@ -102,6 +102,9 @@ impl Ck {
             return Ty::Any;
         };
         self.visible(name, &sig.module, pos);
+        if sig.module.is_empty() && RAW_ENV.contains(&name) {
+            self.raw_env(name, pos);
+        }
         for cap in &sig.needs {
             self.need(cap, name, pos);
         }

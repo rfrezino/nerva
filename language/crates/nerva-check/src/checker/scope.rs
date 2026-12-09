@@ -4,6 +4,7 @@ impl Ck {
     pub(super) fn set_file(&mut self, f: &SourceFile) {
         self.file = f.name.clone();
         self.module = module_of(&f.name);
+        self.external = f.external;
         self.imports = f.items.iter().filter_map(|i| if let Item::Import(im) = i { Some(im.path.clone()) } else { None }).collect();
     }
 
@@ -37,6 +38,15 @@ impl Ck {
         }
     }
 
+    /// E0606: raw environment access belongs in the composition root, tests and unlayered files, never in a layer.
+    pub(super) fn raw_env(&mut self, what: &str, pos: Pos) {
+        if self.external || !layer_of(&self.module).is_some_and(|l| LAYERS.contains(&l)) {
+            return;
+        }
+        let msg = format!("`{what}` reads the environment inside a layer; configuration is read through a config contract");
+        self.push(self.d("E0606", pos, msg).symbol(what).fix("declare a config contract and read it from the composition root"));
+    }
+
     pub(super) fn d(&self, code: &str, pos: Pos, msg: impl Into<String>) -> Diagnostic {
         Diagnostic::error(code, &self.file, pos.line, pos.col, msg)
     }
@@ -57,6 +67,7 @@ impl Ck {
             "text" => Ty::Text,
             "bool" => Ty::Bool,
             "unit" => Ty::Unit,
+            "Secret" => Ty::Secret,
             "Mutex" => {
                 want(0, self);
                 Ty::Mutex

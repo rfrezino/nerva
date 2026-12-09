@@ -2,7 +2,7 @@ use super::*;
 
 impl Ck {
     pub(super) fn declare(&mut self, p: &Program) {
-        let reserved = ["integer", "decimal", "text", "bool", "unit", "Option", "List", "Result", "Mutex", "RwLock", "Task", "Some", "None", "Ok", "Err"];
+        let reserved = ["integer", "decimal", "text", "bool", "unit", "Secret", "Option", "List", "Result", "Mutex", "RwLock", "Task", "Some", "None", "Ok", "Err"];
         // types first (fns refer to them)
         for f in &p.files {
             self.set_file(f);
@@ -198,6 +198,9 @@ impl Ck {
     }
 
     pub(super) fn check_need(&mut self, n: &Need) {
+        if n.name == "Env" {
+            self.raw_env("needs Env", n.pos);
+        }
         if !self.known_need(&n.name) {
             self.push(self.d("E0303", n.pos, format!("unknown capability or contract `{}`", n.name)).symbol(&n.name));
         } else if let Some(m) = self.contracts.get(&n.name).map(|c| c.module.clone()) {

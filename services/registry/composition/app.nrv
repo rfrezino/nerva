@@ -1,24 +1,25 @@
 import domain.registry_store
 import domain.postgres_client
+import domain.pg_config
+import domain.http_config
+import composition.app_config
+import infrastructure.app_pg_config
+import infrastructure.app_http_config
 import infrastructure.libpq
 import infrastructure.postgres_registry_store
 
 class Main {
-  fn main() -> Result<unit, text> needs RegistryStore, Http, Env {
-    http_serve(Main.to_port(), "Api.handle", 0)
+  fn main() -> Result<unit, text> needs RegistryStore, HttpConfig, Http, Env, Filesystem, Config {
+    AppConfig.load()?
+    http_serve(HttpConfig.port(), "Api.handle", 0)
     Ok(())
-  }
-
-  fn to_port() -> integer needs Env {
-    match to_integer(env_or("PORT", "8080")) {
-      Some(p) => p,
-      None => 8080,
-    }
   }
 }
 
 application Registry {
   bind PostgresClient to LibPq
   bind RegistryStore to PostgresRegistryStore
+  bind PgConfig to AppPgConfig
+  bind HttpConfig to AppHttpConfig
   start Main.main
 }

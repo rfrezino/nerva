@@ -1,5 +1,6 @@
 //! Tree-walking interpreter (RFC-014 stage 0). Runs only programs the checker accepted, so type
 //! and capability errors are not re-checked here.
+mod config;
 mod ffi;
 mod interp;
 mod ops;

@@ -1,0 +1,7 @@
+contract PgConfig {
+  fn host() -> text
+  fn port() -> integer
+  fn user() -> text
+  fn password() -> Secret
+  fn dbname() -> text
+}

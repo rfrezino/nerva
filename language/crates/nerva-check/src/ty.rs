@@ -11,6 +11,7 @@ pub enum Ty {
     Text,
     Bool,
     Unit,
+    Secret, // a config value that never prints; `reveal` turns it into text
     Opt(Box<Ty>),
     List(Box<Ty>),
     Res(Box<Ty>, Box<Ty>),
@@ -29,6 +30,7 @@ impl fmt::Display for Ty {
             Ty::Text => write!(f, "text"),
             Ty::Bool => write!(f, "bool"),
             Ty::Unit => write!(f, "unit"),
+            Ty::Secret => write!(f, "Secret"),
             Ty::Opt(t) => write!(f, "Option<{t}>"),
             Ty::List(t) => write!(f, "List<{t}>"),
             Ty::Res(t, e) => write!(f, "Result<{t}, {e}>"),
@@ -89,6 +91,12 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "strip_prefix" => (vec![Ty::Text, Ty::Text], Ty::Text, &[]),
         "sql_text" => (vec![Ty::Text], Ty::Text, &[]),
         "column" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Int], Ty::Text, &[]),
+        "config_load" => (vec![Ty::List(Box::new(Ty::Text)), Ty::List(Box::new(Ty::Text))], Ty::Res(Box::new(Ty::Unit), Box::new(Ty::Text)), &[]),
+        "config_text" => (vec![Ty::Text], Ty::Text, &["Config"]),
+        "config_integer" => (vec![Ty::Text], Ty::Int, &["Config"]),
+        "config_bool" => (vec![Ty::Text], Ty::Bool, &["Config"]),
+        "config_secret" => (vec![Ty::Text], Ty::Secret, &["Config"]),
+        "reveal" => (vec![Ty::Secret], Ty::Text, &[]),
         "env_or" => (vec![Ty::Text, Ty::Text], Ty::Text, &["Env"]),
         "http_serve" => (vec![Ty::Int, Ty::Text, Ty::Int], Ty::Unit, &["Http"]),
         "json_get" => (vec![Ty::Text, Ty::Text], Ty::Opt(Box::new(Ty::Text)), &[]),
@@ -147,6 +155,9 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
 pub fn provider(name: &str) -> Option<(&'static str, Vec<Ty>)> {
     match name {
         "FixedClock" => Some(("Clock", vec![Ty::Int])),
+        "FixedConfig" => Some(("Config", vec![Ty::Text])),
+        "MemConfig" => Some(("Config", vec![])),
+        "FixedEnv" => Some(("Env", vec![Ty::Text])),
         "FixedArgs" => Some(("Env", vec![Ty::Text])),
         "FixedStdin" => Some(("Console", vec![Ty::Text])),
         "MemConsole" => Some(("Console", vec![])),
@@ -170,3 +181,6 @@ pub(crate) fn ambient(head: &str) -> Option<&'static str> {
         _ => None,
     }
 }
+
+/// Built-ins that read the process environment or load the config store (E0606 outside the composition root).
+pub(crate) const RAW_ENV: &[&str] = &["env_or", "env_get", "env_list", "args", "config_load"];

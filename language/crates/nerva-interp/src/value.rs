@@ -5,6 +5,7 @@ use std::thread::JoinHandle;
 pub enum Value {
     Int(i64),
     Str(String),
+    Secret(String), // a config secret: never shown, only `reveal` yields the text
     Bool(bool),
     Dec(i128, u32), // mantissa and decimal places, trailing zeros stripped
     Rec(String, Vec<(String, Value)>),
@@ -66,6 +67,7 @@ pub(crate) fn show(v: &Value) -> String {
     match v {
         Value::Int(n) => n.to_string(),
         Value::Str(s) => nerva_parser::quote_text(s),
+        Value::Secret(_) => "<secret>".into(),
         Value::Bool(b) => b.to_string(),
         Value::Dec(m, s) => {
             let digits = format!("{:0>width$}", m.unsigned_abs(), width = *s as usize + 1);

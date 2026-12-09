@@ -1,0 +1,12 @@
+class Boot {
+  fn schema() -> List<text> { split_lines("HOST:text\nPORT:integer\nDEBUG:bool\nTOKEN:secret") }
+
+  fn load(entries: List<text>) -> Result<unit, text> { config_load(entries, Boot.schema()) }
+
+  fn problems(entries: List<text>) -> text {
+    match Boot.load(entries) {
+      Ok(_) => "",
+      Err(e) => e,
+    }
+  }
+}

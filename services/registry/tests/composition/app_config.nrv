@@ -1,0 +1,28 @@
+import domain.pg_config
+import infrastructure.app_pg_config
+import composition.app_config
+
+test for AppConfig {
+  test "Environment overrides the file and defaults fill the rest" {
+    bind Env to FixedEnv("PG_PORT=5432")
+    bind Filesystem to MemFs
+    bind Config to MemConfig
+    bind PgConfig to AppPgConfig
+    assert write_file("registry.env", "# local\nPG_PORT=1111\nPG_HOST=db") == Ok(())
+    assert AppConfig.load() == Ok(())
+    assert PgConfig.port() == 5432
+    assert PgConfig.host() == "db"
+    assert PgConfig.user() == "postgres"
+  }
+
+  test "Every problem is reported at once and no secret is printed" {
+    bind Env to FixedEnv("PG_PORT=abc PORT=x PG_PASSWORD=hunter2")
+    bind Filesystem to MemFs
+    bind Config to MemConfig
+    let message = match AppConfig.load() {
+      Ok(_) => "",
+      Err(e) => e,
+    }
+    assert message == "PORT must be an integer, found `x`\nPG_PORT must be an integer, found `abc`"
+  }
+}

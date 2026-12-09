@@ -36,6 +36,7 @@ enum Ctx {
 struct Ck {
     diags: Vec<Diagnostic>,
     file: String,
+    external: bool, // the current file is a package or the prelude, not the app's own
     types: HashMap<String, Ty>, // newtype name -> inner
     type_module: HashMap<String, String>,
     records: HashMap<String, Vec<(String, Ty)>>,
@@ -54,6 +55,7 @@ pub fn check(p: &Program) -> Vec<Diagnostic> {
     let mut c = Ck {
         diags: vec![],
         file: String::new(),
+        external: false,
         types: HashMap::new(),
         type_module: HashMap::new(),
         records: HashMap::new(),
