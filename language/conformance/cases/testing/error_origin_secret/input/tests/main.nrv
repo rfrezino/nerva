@@ -1,0 +1,8 @@
+import main
+
+test for Main {
+  test "Error trail of a secret" {
+    bind Config to FixedConfig("TOKEN=hunter2-sentinel")
+    assert Main.mid() == Ok(2)
+  }
+}

@@ -28,7 +28,11 @@ impl<'a> Interp<'a> {
             }
             ExprKind::Call { callee, args } => {
                 let vs = args.iter().map(|a| self.eval(a)).collect::<Result<Vec<_>, _>>()?;
-                self.call_tail(callee, vs)
+                let r = self.call_tail(callee, vs);
+                if let Ok(Value::ErrV(p)) = &r {
+                    self.note_err(callee, e.pos, p);
+                }
+                r
             }
             _ => self.eval(e),
         }
@@ -61,7 +65,11 @@ impl<'a> Interp<'a> {
             ExprKind::Var { name } => self.env.iter().rev().find_map(|s| s.get(name).cloned()).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("unbound `{name}`"))),
             ExprKind::Call { callee, args } => {
                 let vs = args.iter().map(|a| self.eval(a)).collect::<Result<Vec<_>, _>>()?;
-                self.call(callee, vs)
+                let r = self.call(callee, vs);
+                if let Ok(Value::ErrV(p)) = &r {
+                    self.note_err(callee, e.pos, p);
+                }
+                r
             }
             ExprKind::Spawn { callee, args } => {
                 let vs = args.iter().map(|a| self.eval(a)).collect::<Result<Vec<_>, _>>()?;
@@ -133,7 +141,10 @@ impl<'a> Interp<'a> {
             },
             ExprKind::Try { operand } => match self.eval(operand)? {
                 Value::OkV(v) => Ok(*v),
-                e @ Value::ErrV(_) => Err(Ctl::Ret(e)),
+                Value::ErrV(p) => {
+                    self.hop(&p, e.pos);
+                    Err(Ctl::Ret(Value::ErrV(p)))
+                }
                 _ => Err(Ctl::Fail(ErrorKind::Internal, "`?` on a non-Result".into())),
             },
         }

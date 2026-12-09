@@ -1,0 +1,42 @@
+[
+ {
+  "category": "pure",
+  "failure": {
+   "assertion": "Main.mid(1) == Ok(2)",
+   "col": 5,
+   "file": "tests/main.nrv",
+   "kind": "assertion",
+   "left": {
+    "source": "Main.mid(1)",
+    "value": "Err(\"bad input\")"
+   },
+   "line": 5,
+   "origin": {
+    "col": 50,
+    "file": "main.nrv",
+    "function": "Main.leaf",
+    "line": 2
+   },
+   "propagated": [
+    {
+     "col": 13,
+     "file": "main.nrv",
+     "function": "Main.mid",
+     "line": 5
+    }
+   ],
+   "right": {
+    "source": "Ok(2)",
+    "value": "Ok(2)"
+   },
+   "source": "    assert Main.mid(1) == Ok(2)"
+  },
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Error trail",
+  "line": 4,
+  "message": "assertion failed: tests/main.nrv:5:5\n  5 |     assert Main.mid(1) == Ok(2)\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  created at main.nrv:2:50 in Main.leaf\n  propagated by ? in Main.mid (main.nrv:5:13)\n    left : Main.mid(1) = Err(\"bad input\")\n    right: Ok(2)\n  test \"Error trail\"",
+  "name": "Error trail",
+  "scope": "unit",
+  "status": "fail"
+ }
+]

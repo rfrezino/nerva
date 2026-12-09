@@ -43,7 +43,29 @@ pub(crate) struct Interp<'a> {
     pub(crate) failure: Option<Failure>, // what the last failed assertion saw
     pub(crate) stmt_pos: Option<Pos>,    // the test-body statement being run, for errors raised deeper down
     pub(crate) trace: Vec<String>,       // functions an error unwound through, innermost first
+    trail: Option<Trail>,                // where the most recently created `Err` came from and the `?` it passed through
+    frames: Vec<&'a FnDecl>,             // user functions being run, innermost last
+    files: &'a [SourceFile],
 }
+
+/// Where an `Err` was created or passed through with `?`.
+#[derive(serde::Serialize, Debug, Clone)]
+pub struct Site {
+    pub function: String,
+    pub file: String,
+    pub line: u32,
+    pub col: u32,
+}
+
+/// Out of band, so `==`, `show` and `match` on `Err` do not change. Attached to a report only while its payload equals the reported Err's.
+struct Trail {
+    payload: Value,
+    origin: Site,
+    propagated: Vec<Site>,
+}
+
+/// Most `?` hops kept per trail. Shortcut: deeper hops are dropped; raise it if a real chain needs more.
+const MAX_HOPS: usize = 64;
 
 /// Everything an assertion saw when it failed; `run_tests` adds the test's own details.
 #[derive(serde::Serialize, Debug, Default, Clone)]
@@ -74,6 +96,11 @@ pub struct Failure {
     /// Set when the test stopped on a runtime error instead of a failed assertion.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    /// When a compared side is an `Err`: where it was created, and the `?` it passed through.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub origin: Option<Site>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub propagated: Vec<Site>,
 }
 
 /// A name an `each` row bound, and its value.
@@ -117,7 +144,7 @@ impl<'a> Interp<'a> {
                 Item::Test(_) | Item::Import(_) | Item::Contract(_) | Item::Application(_) | Item::Class(_) | Item::TestFor(_) => {}
             }
         }
-        Interp { fns, newtypes, impls, records, bindings: HashMap::new(), env: vec![HashMap::new()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![], row_names: vec![], failure: None, stmt_pos: None, trace: vec![] }
+        Interp { fns, newtypes, impls, records, bindings: HashMap::new(), env: vec![HashMap::new()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![], row_names: vec![], failure: None, stmt_pos: None, trace: vec![], trail: None, frames: vec![], files: &p.files }
     }
 
     pub(super) fn block(&mut self, b: &Block) -> R {
@@ -170,11 +197,13 @@ impl<'a> Interp<'a> {
             }
             Stmt::Assert { pos, expr, msg } => {
                 // a comparison is evaluated side by side, once, so a failure can show both values
+                let mut trail = None;
                 let (result, sides) = match &expr.kind {
                     ExprKind::Binary { op: op @ (BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge), left, right } => {
                         let (l, r) = (self.eval(left)?, self.eval(right)?);
                         let side = |e: &Expr, v: &Value| Side { source: render_expr(e), value: show(v) };
                         let sides = (side(left, &l), side(right, &r));
+                        trail = self.trail_for(&l).or_else(|| self.trail_for(&r));
                         (binary(*op, l, r)?, Some(sides))
                     }
                     _ => (self.eval(expr)?, None),
@@ -182,7 +211,7 @@ impl<'a> Interp<'a> {
                 if result != Value::Bool(true) {
                     let row = self.row_names.iter().filter_map(|n| self.env.iter().rev().find_map(|f| f.get(n)).map(|v| Binding { name: n.clone(), value: show(v) })).collect();
                     let (left, right) = sides.map_or((None, None), |(l, r)| (Some(l), Some(r)));
-                    self.failure = Some(Failure { line: pos.line, col: pos.col, assertion: render_expr(expr), kind: "assertion".into(), message: msg.clone(), left, right, row, ..Failure::default() });
+                    self.failure = Some(Failure { line: pos.line, col: pos.col, assertion: render_expr(expr), kind: "assertion".into(), message: msg.clone(), left, right, row, origin: trail.as_ref().map(|t| t.0.clone()), propagated: trail.map(|t| t.1).unwrap_or_default(), ..Failure::default() });
                     return Err(Ctl::Fail(ErrorKind::Internal, "assertion failed".into()));
                 }
             }
@@ -232,6 +261,48 @@ impl<'a> Interp<'a> {
         let task = TaskRef(Arc::new(Mutex::new(Some(handle))));
         self.scopes.last_mut().ok_or_else(|| Ctl::Fail(ErrorKind::Internal, "`spawn` outside a `scope`".into()))?.push(task.clone());
         Ok(Value::Task(task))
+    }
+
+    fn site(&self, pos: Pos) -> Site {
+        let (function, file) = self.frames.last().map_or(("<test>".to_string(), String::new()), |f| (f.name.clone(), self.fn_file(f)));
+        Site { function, file, line: pos.line, col: pos.col }
+    }
+
+    /// The file declaring `f`. Runs only when a site is recorded. Empty when not found.
+    fn fn_file(&self, f: &FnDecl) -> String {
+        let found = |fi: &&SourceFile| fi.items.iter().any(|i| match i {
+            Item::Fn(g) => std::ptr::eq(g, f),
+            Item::Implementation(m) => m.fns.iter().any(|g| std::ptr::eq(g, f)),
+            _ => false,
+        });
+        self.files.iter().find(found).map(|fi| fi.name.clone()).unwrap_or_default()
+    }
+
+    /// A builtin returned `Err(payload)` at `pos`: start a trail there. A user function's `Err` already has one.
+    pub(super) fn note_err(&mut self, callee: &str, pos: Pos, payload: &Value) {
+        if self.user_fn(callee).is_ok() {
+            return;
+        }
+        let origin = self.site(pos);
+        self.trail = Some(Trail { payload: payload.clone(), origin, propagated: vec![] });
+    }
+
+    /// `?` propagates `Err(payload)` at `pos`.
+    pub(super) fn hop(&mut self, payload: &Value, pos: Pos) {
+        if self.trail.as_ref().is_some_and(|t| t.payload == *payload) {
+            let s = self.site(pos);
+            if let Some(t) = self.trail.as_mut().filter(|t| t.propagated.len() < MAX_HOPS) {
+                t.propagated.push(s);
+            }
+        } else {
+            self.trail = None;
+        }
+    }
+
+    /// The trail of `v` when it is an `Err` whose payload is the one the trail describes.
+    pub(crate) fn trail_for(&self, v: &Value) -> Option<(Site, Vec<Site>)> {
+        let Value::ErrV(p) = v else { return None };
+        self.trail.as_ref().filter(|t| t.payload == **p).map(|t| (t.origin.clone(), t.propagated.clone()))
     }
 
     /// Number of parameters of `Contract.op` (through its binding) or of a free fn, if it exists.

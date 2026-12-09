@@ -1,0 +1,8 @@
+class Main {
+  fn leaf() -> Result<integer, Secret> needs Config { Err(config_secret("TOKEN")) }
+
+  fn mid() -> Result<integer, Secret> needs Config {
+    let v = Main.leaf()?
+    Ok(v + 1)
+  }
+}

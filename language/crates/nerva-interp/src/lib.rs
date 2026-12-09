@@ -10,5 +10,6 @@ mod s3;
 mod value;
 
 pub use interp::io::set_args;
+pub use interp::{Failure, Site};
 pub use run::{run_main, run_tests, TestOutcome};
 pub use value::{ErrorKind, Value};

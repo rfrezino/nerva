@@ -11,7 +11,7 @@ impl<'a> Interp<'a> {
         self.dispatch(name, args, true)
     }
 
-    fn user_fn(&self, name: &str) -> Result<&'a FnDecl, Ctl> {
+    pub(super) fn user_fn(&self, name: &str) -> Result<&'a FnDecl, Ctl> {
         if let Some((contract, op)) = name.split_once('.').filter(|_| !self.fns.contains_key(name)) {
             let imp = self.bindings.get(contract).ok_or_else(|| Ctl::Fail(ErrorKind::Capability, format!("no binding for `{contract}`")))?;
             self.impls[imp.as_str()].fns.iter().find(|f| f.name == op).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("`{imp}` has no `{op}`")))
@@ -281,6 +281,7 @@ impl<'a> Interp<'a> {
             return Err(Ctl::Fail(ErrorKind::StackOverflow, "stack overflow".into()));
         }
         self.depth += 1;
+        self.frames.push(f);
         // a call in tail position replaces this one: same depth, same Rust frame
         let r = loop {
             let mut scope = HashMap::new();
@@ -292,13 +293,17 @@ impl<'a> Interp<'a> {
             self.env = saved;
             match r {
                 Err(Ctl::Tail(n, a)) => match self.user_fn(&n) {
-                    Ok(next) => (f, args) = (next, a),
+                    Ok(next) => {
+                        (f, args) = (next, a);
+                        *self.frames.last_mut().unwrap() = f;
+                    }
                     Err(e) => break Err(e),
                 },
                 other => break other,
             }
         };
         self.depth -= 1;
+        self.frames.pop();
         match r {
             Err(Ctl::Ret(v)) => Ok(v),
             Err(Ctl::Fail(k, m)) => {

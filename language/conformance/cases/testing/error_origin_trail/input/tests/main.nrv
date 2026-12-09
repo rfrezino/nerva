@@ -1,0 +1,7 @@
+import main
+
+test for Main {
+  test "Error trail" {
+    assert Main.mid(1) == Ok(2)
+  }
+}

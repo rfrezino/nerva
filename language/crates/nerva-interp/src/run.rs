@@ -1,4 +1,4 @@
-use crate::interp::{items, Failure, Interp, Side};
+use crate::interp::{items, Failure, Interp, Side, Site};
 use crate::value::*;
 use nerva_parser::*;
 use serde::Serialize;
@@ -36,6 +36,18 @@ fn collapse(frames: Vec<String>) -> Vec<String> {
     lines
 }
 
+/// Where an `Err` was created and the `?` it passed through; at most 12 hops are listed.
+fn trail_lines(origin: &Site, propagated: &[Site]) -> String {
+    let mut out = format!("  created at {}:{}:{} in {}", origin.file, origin.line, origin.col, origin.function);
+    for s in propagated.iter().take(12) {
+        out += &format!("\n  propagated by ? in {} ({}:{}:{})", s.function, s.file, s.line, s.col);
+    }
+    if propagated.len() > 12 {
+        out += &format!("\n  ... {} more", propagated.len() - 12);
+    }
+    out
+}
+
 /// The multi-line text of a failure: location, the assertion, both sides, the row, and the test.
 fn describe(t: &TestDecl, f: &Failure) -> String {
     let mut out = match &f.error {
@@ -51,6 +63,9 @@ fn describe(t: &TestDecl, f: &Failure) -> String {
     }
     if !f.trace.is_empty() {
         out += &format!("\n  raised in {}", f.trace.join(", called from "));
+    }
+    if let Some(o) = &f.origin {
+        out += &format!("\n{}", trail_lines(o, &f.propagated));
     }
     if let (Some(l), Some(r)) = (&f.left, &f.right) {
         let side = |s: &Side| if s.source == s.value { s.value.clone() } else { format!("{} = {}", s.source, s.value) };
@@ -96,6 +111,10 @@ fn run_tests_here(p: &Program, only: Option<&[String]>, sources: &[(String, Stri
                 let mut f = it.failure.take().unwrap_or_else(|| Failure { line: t.pos.line, col: t.pos.col, ..Failure::default() });
                 f.file = t.file.clone();
                 f.function = t.func.clone();
+                // an Err built in the test body has no function to name a file
+                if let Some(o) = f.origin.as_mut().filter(|o| o.file.is_empty()) {
+                    o.file = t.file.clone();
+                }
                 if error.is_some() {
                     // a runtime error: point at the test statement that was running, and name the functions it passed through
                     if let Some(p) = it.stmt_pos {
@@ -144,7 +163,14 @@ fn run_main_here(p: &Program) -> Result<i32, (Option<ErrorKind>, String)> {
         None => default,
     };
     match it.call(entry, vec![]) {
-        Ok(Value::ErrV(e)) => Err((None, format!("main returned an error: {e:?}"))),
+        Ok(v @ Value::ErrV(_)) => {
+            let Value::ErrV(e) = &v else { unreachable!() };
+            let mut msg = format!("main returned an error: {e:?}");
+            if let Some((o, p)) = it.trail_for(&v) {
+                msg += &format!("\n{}", trail_lines(&o, &p));
+            }
+            Err((None, msg))
+        }
         Ok(Value::Int(n)) => Ok(n as i32),
         Ok(Value::OkV(v)) => Ok(if let Value::Int(n) = *v { n as i32 } else { 0 }),
         Ok(_) => Ok(0),

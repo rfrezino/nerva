@@ -20,6 +20,20 @@
     "value": "Err(\"/mem/none: not found\")"
    },
    "line": 13,
+   "origin": {
+    "col": 19,
+    "file": "main.nrv",
+    "function": "Main.load",
+    "line": 3
+   },
+   "propagated": [
+    {
+     "col": 19,
+     "file": "main.nrv",
+     "function": "Main.load",
+     "line": 3
+    }
+   ],
    "right": {
     "source": "Ok(split_words(\"\"))",
     "value": "Ok([])"
@@ -29,7 +43,7 @@
   "file": "tests/main.nrv",
   "id": "tests/main.nrv::Missing file",
   "line": 11,
-  "message": "assertion failed: tests/main.nrv:13:5\n  13 |     assert Main.load(\"/mem/none\") == Ok(split_words(\"\"))\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.load(\"/mem/none\") = Err(\"/mem/none: not found\")\n    right: Ok(split_words(\"\")) = Ok([])\n  test \"Missing file\"",
+  "message": "assertion failed: tests/main.nrv:13:5\n  13 |     assert Main.load(\"/mem/none\") == Ok(split_words(\"\"))\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  created at main.nrv:3:19 in Main.load\n  propagated by ? in Main.load (main.nrv:3:19)\n    left : Main.load(\"/mem/none\") = Err(\"/mem/none: not found\")\n    right: Ok(split_words(\"\")) = Ok([])\n  test \"Missing file\"",
   "name": "Missing file",
   "scope": "unit",
   "status": "fail"

@@ -160,6 +160,10 @@ _Avoid_: Test name (names repeat across files), test key
 The class of a runtime error or failed test: `assertion`, `overflow`, `no_match`, `stack_overflow`, `config`, `capability`, `io`, `task` or `internal`; printed as `runtime error[<kind>]` and `failure.kind` (RFC-026).
 _Avoid_: Error code (codes are diagnostics, E0xxx), exception type
 
+**Origin trail**:
+Where an `Err` was created and the `?` it passed through, printed when a test fails on that `Err` or `main` returns it; out of band, so `Err` values do not change (RFC-026).
+_Avoid_: Stack trace (that is `raised in`, for runtime errors), backtrace
+
 **Assertion message**:
 The plain string after an assertion, `assert x == 1 "why"`, shown when it fails (RFC-026).
 _Avoid_: Failure text, assert description

@@ -1,0 +1,8 @@
+class Main {
+  fn leaf(n: integer) -> Result<integer, text> { Err("bad input") }
+
+  fn mid(n: integer) -> Result<integer, text> {
+    let v = Main.leaf(n)?
+    Ok(v + 1)
+  }
+}
