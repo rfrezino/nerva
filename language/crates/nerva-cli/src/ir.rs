@@ -3,6 +3,12 @@ use serde_json::{json, Value};
 
 const IR_VERSION: u32 = 1;
 
+/// `{params, returns, needs, pure}` of one function, as `nerva explain` shows it.
+pub(crate) fn signature(d: &nerva_parser::FnDecl) -> Value {
+    let params: Vec<Value> = d.params.iter().map(|p| json!({"name": p.name, "type": ty(&p.ty)})).collect();
+    json!({"params": params, "returns": d.ret.as_ref().map(ty), "needs": d.needs.iter().map(|n| &n.name).collect::<Vec<_>>(), "pure": d.needs.is_empty()})
+}
+
 fn ty(t: &nerva_parser::TypeRef) -> String {
     if t.args.is_empty() { t.name.clone() } else { format!("{}<{}>", t.name, t.args.iter().map(ty).collect::<Vec<_>>().join(", ")) }
 }

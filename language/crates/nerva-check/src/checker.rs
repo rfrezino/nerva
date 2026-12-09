@@ -80,6 +80,12 @@ pub fn check(p: &Program) -> Vec<Diagnostic> {
                     c.ctx = Ctx::Test { bound: vec![] };
                     c.scopes = vec![HashMap::new()];
                     c.block(&t.body);
+                    if let (Some(func), Some(class)) = (&t.func, &t.target) {
+                        let known = c.fns.contains_key(&format!("{class}.{func}")) || c.impls.get(class).is_some_and(|i| i.fns.contains_key(func));
+                        if !known && !c.external {
+                            c.push(c.d("E0405", t.pos, format!("test fn `{func}` is not a function of `{class}`")).symbol(func));
+                        }
+                    }
                 }
                 Item::Implementation(i) => {
                     for f in &i.fns {

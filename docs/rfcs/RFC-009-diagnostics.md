@@ -17,7 +17,7 @@ Code ranges: E00xx lexing and parsing, E01xx names and declarations, E02xx types
 
 | Code | Meaning |
 |------|---------|
-| E0001 | Unexpected token (syntax error) |
+| E0001 | Unexpected token (syntax error); also an `each` row with the wrong number of values (`row has 1 value, 2 expected`) |
 | E0002 | Unterminated string literal |
 | E0003 | Unexpected character |
 | E0004 | Integer literal too large |
@@ -36,6 +36,7 @@ Code ranges: E00xx lexing and parsing, E01xx names and declarations, E02xx types
 | E0401 | Call needs a capability the test has not bound |
 | E0402 | `bind` target is not a provider of that capability |
 | E0404 | `bind` outside a test |
+| E0405 | `test fn` names a function the `test for` target does not have |
 | E0501 | Import crosses layers in a forbidden direction |
 | E0502 | Declaration in the wrong layer (contracts: domain or application; implementations: infrastructure or delivery) |
 | E0504 | Module dependency cycle |

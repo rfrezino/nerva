@@ -1,0 +1,11 @@
+import main
+
+test for Main {
+  test fn inc "Adds one" {
+    assert Main.inc(1) == 2
+  }
+
+  test fn twice "Adds two" {
+    assert Main.twice(1) == 3
+  }
+}

@@ -1,0 +1,3 @@
+class Other {
+  fn dec(n: integer) -> integer { n - 1 }
+}

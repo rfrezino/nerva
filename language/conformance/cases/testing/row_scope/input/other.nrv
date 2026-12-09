@@ -1,0 +1,5 @@
+import main
+
+class Other {
+  fn twice(n: integer) -> integer { Main.inc(Main.inc(n)) }
+}

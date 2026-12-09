@@ -19,7 +19,16 @@ impl P {
                 stmts.push(Stmt::Let { name, pos: npos, value: self.expr()? });
             } else if self.kw("assert") {
                 self.bump();
-                stmts.push(Stmt::Assert { pos: spos, expr: self.expr()? });
+                let expr = self.expr()?;
+                // a plain string literal on the expression's last line is the reason shown when it fails
+                let msg = match &self.cur().tok {
+                    Tok::Str(m) if self.cur().line == self.toks[self.p - 1].line => Some(m.clone()),
+                    _ => None,
+                };
+                if msg.is_some() {
+                    self.bump();
+                }
+                stmts.push(Stmt::Assert { pos: spos, expr, msg });
             } else if self.kw("for") {
                 self.bump();
                 let (var, _) = self.name()?;

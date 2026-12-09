@@ -1,0 +1,28 @@
+[
+ {
+  "category": "unpure",
+  "failure": {
+   "assertion": "Main.holder(1) == Main.holder(2)",
+   "col": 5,
+   "file": "tests/main.nrv",
+   "kind": "assertion",
+   "left": {
+    "source": "Main.holder(1)",
+    "value": "Holder(token: <secret>, n: 1)"
+   },
+   "line": 6,
+   "right": {
+    "source": "Main.holder(2)",
+    "value": "Holder(token: <secret>, n: 2)"
+   },
+   "source": "    assert Main.holder(1) == Main.holder(2)"
+  },
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Records with a secret compare",
+  "line": 4,
+  "message": "assertion failed: tests/main.nrv:6:5\n  6 |     assert Main.holder(1) == Main.holder(2)\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.holder(1) = Holder(token: <secret>, n: 1)\n    right: Main.holder(2) = Holder(token: <secret>, n: 2)\n  test \"Records with a secret compare\"",
+  "name": "Records with a secret compare",
+  "scope": "unit",
+  "status": "fail"
+ }
+]

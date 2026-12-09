@@ -1,6 +1,9 @@
 [
  {
   "category": "unpure",
+  "file": "tests/stamper.nrv",
+  "id": "tests/stamper.nrv::Stamps",
+  "line": 4,
   "name": "Stamps",
   "scope": "unit",
   "status": "pass"

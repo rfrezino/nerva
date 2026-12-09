@@ -1,0 +1,13 @@
+import main
+
+test for Main {
+  setup {
+    bind Config to FixedConfig("TOKEN=hunter2-sentinel")
+  }
+
+  test "A row binds a secret" each (s, want) {
+    config_secret("TOKEN"), 2;
+  } {
+    assert Main.size(s) == want
+  }
+}

@@ -1,0 +1,14 @@
+import main
+
+test for Main {
+  test "Adds one" {
+    assert Main.inc(1) == 2
+  }
+
+  test "Rows" each (n, want) {
+    0, 1;
+    4, 5;
+  } {
+    assert Main.inc(n) == want
+  }
+}

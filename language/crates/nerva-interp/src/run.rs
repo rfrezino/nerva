@@ -6,6 +6,10 @@ use std::sync::Arc;
 
 #[derive(Serialize, Debug)]
 pub struct TestOutcome {
+    /// `<file>::<name>`, unique across the program (see `TestDecl::id`).
+    pub id: String,
+    pub file: String,
+    pub line: u32,
     pub name: String,
     pub status: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -35,8 +39,8 @@ fn collapse(frames: Vec<String>) -> Vec<String> {
 /// The multi-line text of a failure: location, the assertion, both sides, the row, and the test.
 fn describe(t: &TestDecl, f: &Failure) -> String {
     let mut out = match &f.error {
-        Some(e) => format!("test stopped on an error: {e}\n  at {}:{}:{}", f.file, f.line, f.col),
-        None => format!("assertion failed: {}:{}:{}", f.file, f.line, f.col),
+        Some(e) => format!("test stopped on error[{}]: {e}\n  at {}:{}:{}", f.kind, f.file, f.line, f.col),
+        None => format!("assertion failed: {}:{}:{}{}", f.file, f.line, f.col, f.message.as_ref().map(|m| format!(": {m}")).unwrap_or_default()),
     };
     if let Some(src) = &f.source {
         // underline the statement: from its column to the end of the line
@@ -72,7 +76,7 @@ fn on_big_stack<T: Send>(f: impl FnOnce() -> T + Send) -> T {
     })
 }
 
-/// Runs tests in declaration order; `only` limits them by name.
+/// Runs tests in declaration order; `only` limits them by id.
 /// `sources` are (file name, text) pairs; a failure quotes its line from them.
 pub fn run_tests(p: &Program, only: Option<&[String]>, sources: &[(String, String)]) -> Vec<TestOutcome> {
     on_big_stack(|| run_tests_here(p, only, sources))
@@ -82,13 +86,13 @@ fn run_tests_here(p: &Program, only: Option<&[String]>, sources: &[(String, Stri
     let arc = Arc::new(p.clone());
     items(p)
         .filter_map(|i| if let Item::Test(t) = i { Some(t) } else { None })
-        .filter(|t| only.is_none_or(|o| o.contains(&t.name)))
+        .filter(|t| only.is_none_or(|o| o.contains(&t.id())))
         .map(|t| {
             let mut it = Interp::new(&arc, false);
             it.max_depth = MAX_DEPTH;
             it.prog = Some(arc.clone());
             it.row_names = t.row.as_ref().map(|r| r.names.clone()).unwrap_or_default();
-            let fail = |it: &mut Interp, error: Option<String>| {
+            let fail = |it: &mut Interp, error: Option<(ErrorKind, String)>| {
                 let mut f = it.failure.take().unwrap_or_else(|| Failure { line: t.pos.line, col: t.pos.col, ..Failure::default() });
                 f.file = t.file.clone();
                 f.function = t.func.clone();
@@ -99,26 +103,30 @@ fn run_tests_here(p: &Program, only: Option<&[String]>, sources: &[(String, Stri
                     }
                     f.trace = collapse(std::mem::take(&mut it.trace));
                 }
-                f.error = error;
+                if let Some((k, m)) = error {
+                    f.kind = k.as_str().into();
+                    f.error = Some(m);
+                }
                 f.source = sources.iter().find(|(n, _)| *n == f.file).and_then(|(_, s)| s.lines().nth(f.line.saturating_sub(1) as usize)).map(|l| l.trim_end().to_string());
-                TestOutcome { name: t.name.clone(), status: "fail", message: Some(describe(t, &f)), failure: Some(f) }
+                TestOutcome { id: t.id(), file: t.file.clone(), line: t.pos.line, name: t.name.clone(), status: "fail", message: Some(describe(t, &f)), failure: Some(f) }
             };
             match it.block(&t.body) {
-                Ok(_) => TestOutcome { name: t.name.clone(), status: "pass", message: None, failure: None },
-                Err(Ctl::Fail(_)) if it.failure.is_some() => fail(&mut it, None),
-                Err(Ctl::Fail(m)) => fail(&mut it, Some(m)),
-                Err(Ctl::Ret(_) | Ctl::Tail(..)) => fail(&mut it, Some("unexpected early return".into())),
+                Ok(_) => TestOutcome { id: t.id(), file: t.file.clone(), line: t.pos.line, name: t.name.clone(), status: "pass", message: None, failure: None },
+                Err(Ctl::Fail(..)) if it.failure.is_some() => fail(&mut it, None),
+                Err(Ctl::Fail(k, m)) => fail(&mut it, Some((k, m))),
+                Err(Ctl::Ret(_) | Ctl::Tail(..)) => fail(&mut it, Some((ErrorKind::Internal, "unexpected early return".into()))),
             }
         })
         .collect()
 }
 
 /// Runs `fn main()` against the real machine. An integer result (bare or inside `Ok`) is the exit status.
-pub fn run_main(p: &Program) -> Result<i32, String> {
+/// An `Err` carries the runtime error kind, or `None` when the program itself returned an error.
+pub fn run_main(p: &Program) -> Result<i32, (Option<ErrorKind>, String)> {
     on_big_stack(|| run_main_here(p))
 }
 
-fn run_main_here(p: &Program) -> Result<i32, String> {
+fn run_main_here(p: &Program) -> Result<i32, (Option<ErrorKind>, String)> {
     let arc = Arc::new(p.clone());
     let mut it = Interp::new(&arc, true);
     it.max_depth = MAX_DEPTH;
@@ -136,19 +144,19 @@ fn run_main_here(p: &Program) -> Result<i32, String> {
         None => default,
     };
     match it.call(entry, vec![]) {
-        Ok(Value::ErrV(e)) => Err(format!("main returned an error: {e:?}")),
+        Ok(Value::ErrV(e)) => Err((None, format!("main returned an error: {e:?}"))),
         Ok(Value::Int(n)) => Ok(n as i32),
         Ok(Value::OkV(v)) => Ok(if let Value::Int(n) = *v { n as i32 } else { 0 }),
         Ok(_) => Ok(0),
-        Err(Ctl::Fail(m)) => Err(m),
-        Err(Ctl::Ret(_) | Ctl::Tail(..)) => Err("unexpected early return".into()),
+        Err(Ctl::Fail(k, m)) => Err((Some(k), m)),
+        Err(Ctl::Ret(_) | Ctl::Tail(..)) => Err((Some(ErrorKind::Internal), "unexpected early return".into())),
     }
 }
 
 /// `join`: waits for the task and yields what its function returned.
 pub(crate) fn join_task(t: &TaskRef) -> R {
-    let handle = t.0.lock().unwrap_or_else(|e| e.into_inner()).take().ok_or_else(|| Ctl::Fail("task was already joined".into()))?;
-    handle.join().unwrap_or_else(|_| Err(Ctl::Fail("task panicked".into())))
+    let handle = t.0.lock().unwrap_or_else(|e| e.into_inner()).take().ok_or_else(|| Ctl::Fail(ErrorKind::Task, "task was already joined".into()))?;
+    handle.join().unwrap_or_else(|_| Err(Ctl::Fail(ErrorKind::Task, "task panicked".into())))
 }
 
 /// Used by `scope` for tasks nobody joined; a task already joined is fine.
@@ -156,9 +164,9 @@ pub(crate) fn join_task_if_running(t: &TaskRef) -> Result<(), Ctl> {
     let taken = t.0.lock().unwrap_or_else(|e| e.into_inner()).take();
     match taken {
         None => Ok(()),
-        Some(h) => match h.join().unwrap_or_else(|_| Err(Ctl::Fail("task panicked".into()))) {
+        Some(h) => match h.join().unwrap_or_else(|_| Err(Ctl::Fail(ErrorKind::Task, "task panicked".into()))) {
             // nobody looked at this task's result, so the scope reports an error it returned
-            Ok(Value::ErrV(e)) => Err(Ctl::Fail(format!("task returned an error: {e:?}"))),
+            Ok(Value::ErrV(e)) => Err(Ctl::Fail(ErrorKind::Task, format!("task returned an error: {e:?}"))),
             Ok(_) => Ok(()),
             Err(e) => Err(e),
         },

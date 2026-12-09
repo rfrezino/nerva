@@ -1,6 +1,9 @@
 [
  {
   "category": "unpure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Stamps order",
+  "line": 4,
   "name": "Stamps order",
   "scope": "unit",
   "status": "pass"
@@ -11,6 +14,7 @@
    "assertion": "Main.stamp(1) == 5",
    "col": 5,
    "file": "tests/main.nrv",
+   "kind": "assertion",
    "left": {
     "source": "Main.stamp(1)",
     "value": "101"
@@ -22,6 +26,9 @@
    },
    "source": "    assert Main.stamp(1) == 5"
   },
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Fails on purpose",
+  "line": 9,
   "message": "assertion failed: tests/main.nrv:11:5\n  11 |     assert Main.stamp(1) == 5\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.stamp(1) = 101\n    right: 5\n  test \"Fails on purpose\"",
   "name": "Fails on purpose",
   "scope": "unit",

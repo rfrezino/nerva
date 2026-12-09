@@ -1,6 +1,9 @@
 [
  {
   "category": "unpure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Args and stdin come from doubles",
+  "line": 4,
   "name": "Args and stdin come from doubles",
   "scope": "unit",
   "status": "pass"

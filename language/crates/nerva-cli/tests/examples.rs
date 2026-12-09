@@ -106,7 +106,7 @@ fn mysql_package_checks_and_tests_against_the_real_client_library() {
 #[test]
 fn items_api_checks_and_its_pure_tests_pass_without_a_database() {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/items_api");
-    let run = |c: &str| Command::new(env!("CARGO_BIN_EXE_nerva")).args([c, "--category=pure"]).arg(dir).output().unwrap();
+    let run = |c: &str| Command::new(env!("CARGO_BIN_EXE_nerva")).args([c, "--category=pure", "--format=json"]).arg(dir).output().unwrap();
     assert!(run("check").status.success());
     let out = run("test");
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));

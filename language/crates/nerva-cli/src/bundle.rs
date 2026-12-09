@@ -41,8 +41,11 @@ pub(crate) fn run_embedded() -> Option<i32> {
     nerva_interp::set_args(std::env::args().skip(1).collect());
     Some(match nerva_interp::run_main(&nerva_parser::lower(&raw)) {
         Ok(code) => code,
-        Err(m) => {
-            eprintln!("runtime error: {m}");
+        Err((kind, m)) => {
+            match kind {
+                Some(k) => eprintln!("runtime error[{}]: {m}", k.as_str()),
+                None => eprintln!("runtime error: {m}"),
+            }
             1
         }
     })

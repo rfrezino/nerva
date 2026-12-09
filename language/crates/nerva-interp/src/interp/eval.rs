@@ -10,7 +10,7 @@ impl<'a> Interp<'a> {
                 return Ok(arm);
             }
         }
-        Err(Ctl::Fail("no match arm matched".into()))
+        Err(Ctl::Fail(ErrorKind::NoMatch, "no match arm matched".into()))
     }
 
     /// `eval` for an expression in tail position: a call to a user function becomes `Ctl::Tail`.
@@ -39,17 +39,17 @@ impl<'a> Interp<'a> {
             ExprKind::Unit => Ok(Value::Unit),
             ExprKind::Dec { value } => {
                 let (whole, frac) = value.split_once('.').unwrap_or((value, ""));
-                let m: i128 = format!("{whole}{frac}").parse().map_err(|_| Ctl::Fail("decimal literal too large".into()))?;
+                let m: i128 = format!("{whole}{frac}").parse().map_err(|_| Ctl::Fail(ErrorKind::Internal, "decimal literal too large".into()))?;
                 Ok(dec_norm(m, frac.len() as u32))
             }
             ExprKind::Var { name } if name.contains('.') => {
                 let mut segs = name.split('.');
                 let head = segs.next().unwrap_or("");
-                let mut v = self.env.iter().rev().find_map(|s| s.get(head).cloned()).ok_or_else(|| Ctl::Fail(format!("unbound `{name}`")))?;
+                let mut v = self.env.iter().rev().find_map(|s| s.get(head).cloned()).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("unbound `{name}`")))?;
                 for field in segs {
                     v = match v {
-                        Value::Rec(_, fs) => fs.into_iter().find(|(f, _)| f == field).map(|(_, x)| x).ok_or_else(|| Ctl::Fail(format!("no field `{field}`")))?,
-                        _ => return Err(Ctl::Fail(format!("`{field}` on a non-record"))),
+                        Value::Rec(_, fs) => fs.into_iter().find(|(f, _)| f == field).map(|(_, x)| x).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("no field `{field}`")))?,
+                        _ => return Err(Ctl::Fail(ErrorKind::Internal, format!("`{field}` on a non-record"))),
                     };
                 }
                 Ok(v)
@@ -58,7 +58,7 @@ impl<'a> Interp<'a> {
             ExprKind::Str { value } => Ok(Value::Str(value.clone())),
             ExprKind::Bool { value } => Ok(Value::Bool(*value)),
             ExprKind::Var { name } if name == "None" => Ok(Value::NoneV),
-            ExprKind::Var { name } => self.env.iter().rev().find_map(|s| s.get(name).cloned()).ok_or_else(|| Ctl::Fail(format!("unbound `{name}`"))),
+            ExprKind::Var { name } => self.env.iter().rev().find_map(|s| s.get(name).cloned()).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("unbound `{name}`"))),
             ExprKind::Call { callee, args } => {
                 let vs = args.iter().map(|a| self.eval(a)).collect::<Result<Vec<_>, _>>()?;
                 self.call(callee, vs)
@@ -74,13 +74,13 @@ impl<'a> Interp<'a> {
                 let tasks = self.scopes.pop().unwrap_or_default();
                 let mut failure = None;
                 for t in tasks {
-                    if let Err(Ctl::Fail(m)) = join_task_if_running(&t) {
+                    if let Err(Ctl::Fail(_, m)) = join_task_if_running(&t) {
                         failure.get_or_insert(m);
                     }
                 }
                 match (r, failure) {
                     (Err(e), _) => Err(e),
-                    (Ok(_), Some(m)) => Err(Ctl::Fail(format!("a task failed: {m}"))),
+                    (Ok(_), Some(m)) => Err(Ctl::Fail(ErrorKind::Task, format!("a task failed: {m}"))),
                     (Ok(v), None) => Ok(v),
                 }
             }
@@ -99,7 +99,7 @@ impl<'a> Interp<'a> {
                         let _guard = l.0.write().unwrap_or_else(|e| e.into_inner());
                         self.block(body)
                     }
-                    _ => Err(Ctl::Fail("`with` needs a Mutex, or a RwLock with `read` or `write`".into())),
+                    _ => Err(Ctl::Fail(ErrorKind::Internal, "`with` needs a Mutex, or a RwLock with `read` or `write`".into())),
                 }
             }
             ExprKind::Binary { op: op @ (BinOp::And | BinOp::Or), left, right } => {
@@ -113,8 +113,8 @@ impl<'a> Interp<'a> {
             }
             ExprKind::Not { operand } => Ok(Value::Bool(self.eval(operand)? != Value::Bool(true))),
             ExprKind::Field { operand, name } => match self.eval(operand)? {
-                Value::Rec(_, fs) => fs.into_iter().find(|(f, _)| f == name).map(|(_, x)| x).ok_or_else(|| Ctl::Fail(format!("no field `{name}`"))),
-                _ => Err(Ctl::Fail(format!("`{name}` on a non-record"))),
+                Value::Rec(_, fs) => fs.into_iter().find(|(f, _)| f == name).map(|(_, x)| x).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("no field `{name}`"))),
+                _ => Err(Ctl::Fail(ErrorKind::Internal, format!("`{name}` on a non-record"))),
             },
             ExprKind::If { cond, then, els } => {
                 if self.eval(cond)? == Value::Bool(true) { self.block(then) } else { self.block(els) }
@@ -127,14 +127,14 @@ impl<'a> Interp<'a> {
                 r
             }
             ExprKind::Neg { operand } => match self.eval(operand)? {
-                Value::Int(n) => n.checked_neg().map(Value::Int).ok_or_else(|| Ctl::Fail("integer overflow".into())),
+                Value::Int(n) => n.checked_neg().map(Value::Int).ok_or_else(|| Ctl::Fail(ErrorKind::Overflow, "integer overflow".into())),
                 Value::Dec(m, s) => Ok(Value::Dec(-m, s)),
-                _ => Err(Ctl::Fail("cannot negate".into())),
+                _ => Err(Ctl::Fail(ErrorKind::Internal, "cannot negate".into())),
             },
             ExprKind::Try { operand } => match self.eval(operand)? {
                 Value::OkV(v) => Ok(*v),
                 e @ Value::ErrV(_) => Err(Ctl::Ret(e)),
-                _ => Err(Ctl::Fail("`?` on a non-Result".into())),
+                _ => Err(Ctl::Fail(ErrorKind::Internal, "`?` on a non-Result".into())),
             },
         }
     }

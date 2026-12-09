@@ -1,6 +1,9 @@
 [
  {
   "category": "pure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Literal arms first last and wildcard",
+  "line": 4,
   "name": "Literal arms first last and wildcard",
   "scope": "unit",
   "status": "pass"

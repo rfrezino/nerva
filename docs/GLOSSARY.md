@@ -151,3 +151,23 @@ _Avoid_: Config class, settings interface
 **Secret**:
 The type of a config value that must not leak: it shows as `<secret>`, is not text, and only `reveal` turns it into text (RFC-025).
 _Avoid_: Password type, sensitive string
+
+**Test id**:
+`<file>::<name>` of a test (rows end in `[row N]`); `nerva test --test=<id>`, `--affected` and the results use it (RFC-026).
+_Avoid_: Test name (names repeat across files), test key
+
+**Error kind**:
+The class of a runtime error or failed test: `assertion`, `overflow`, `no_match`, `stack_overflow`, `config`, `capability`, `io`, `task` or `internal`; printed as `runtime error[<kind>]` and `failure.kind` (RFC-026).
+_Avoid_: Error code (codes are diagnostics, E0xxx), exception type
+
+**Assertion message**:
+The plain string after an assertion, `assert x == 1 "why"`, shown when it fails (RFC-026).
+_Avoid_: Failure text, assert description
+
+**Explain**:
+`nerva explain <path> <Class.fn|Class>`: location, signature, needs, callers, callees, covering tests and the command to run after a change (RFC-026).
+_Avoid_: Inspect (that shows declarations only), describe
+
+**Watch mode**:
+`nerva check --watch`: re-runs the check when a source changes and prints one report per run, one JSON line each with `--format=json` (RFC-026).
+_Avoid_: Daemon, language server

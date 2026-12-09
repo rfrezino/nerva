@@ -13,10 +13,10 @@ impl<'a> Interp<'a> {
 
     fn user_fn(&self, name: &str) -> Result<&'a FnDecl, Ctl> {
         if let Some((contract, op)) = name.split_once('.').filter(|_| !self.fns.contains_key(name)) {
-            let imp = self.bindings.get(contract).ok_or_else(|| Ctl::Fail(format!("no binding for `{contract}`")))?;
-            self.impls[imp.as_str()].fns.iter().find(|f| f.name == op).ok_or_else(|| Ctl::Fail(format!("`{imp}` has no `{op}`")))
+            let imp = self.bindings.get(contract).ok_or_else(|| Ctl::Fail(ErrorKind::Capability, format!("no binding for `{contract}`")))?;
+            self.impls[imp.as_str()].fns.iter().find(|f| f.name == op).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("`{imp}` has no `{op}`")))
         } else {
-            self.fns.get(name).copied().ok_or_else(|| Ctl::Fail(format!("unknown fn `{name}`")))
+            self.fns.get(name).copied().ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("unknown fn `{name}`")))
         }
     }
 
@@ -29,11 +29,11 @@ impl<'a> Interp<'a> {
             "to_decimal" => {
                 return match &args[0] {
                     Value::Int(n) => Ok(Value::Dec(*n as i128, 0)),
-                    _ => Err(Ctl::Fail("to_decimal needs an integer".into())),
+                    _ => Err(Ctl::Fail(ErrorKind::Internal, "to_decimal needs an integer".into())),
                 };
             }
             "decimal_to_text" => {
-                let Value::Dec(m, s) = &args[0] else { return Err(Ctl::Fail("decimal_to_text needs a decimal".into())) };
+                let Value::Dec(m, s) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "decimal_to_text needs a decimal".into())) };
                 let digits = format!("{:0>width$}", m.unsigned_abs(), width = *s as usize + 1);
                 let (int, frac) = digits.split_at(digits.len() - *s as usize);
                 let sign = if *m < 0 { "-" } else { "" };
@@ -42,7 +42,7 @@ impl<'a> Interp<'a> {
             "to_text" => {
                 return match &args[0] {
                     Value::Int(n) => Ok(Value::Str(n.to_string())),
-                    _ => Err(Ctl::Fail("to_text needs an integer".into())),
+                    _ => Err(Ctl::Fail(ErrorKind::Internal, "to_text needs an integer".into())),
                 };
             }
             "now" => {
@@ -51,7 +51,7 @@ impl<'a> Interp<'a> {
                     (None, true) => Ok(Value::Int(
                         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64),
                     )),
-                    _ => Err(Ctl::Fail("Clock is not available".into())),
+                    _ => Err(Ctl::Fail(ErrorKind::Capability, "Clock is not available".into())),
                 };
             }
             "print" => {
@@ -63,46 +63,46 @@ impl<'a> Interp<'a> {
             "args" | "env_get" | "env_list" | "read_stdin" | "out" | "err" => return self.io(name, &args),
             "append_file" | "remove_file" | "remove_dir" | "create_dir" | "create_dir_all" | "rename" | "copy_file" | "list_dir" | "path_kind" | "file_size" | "read_link" | "canonicalize" | "current_dir" | "make_link" | "touch" => return self.fs(name, &args),
             "split_words" => {
-                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail("split_words needs text".into())) };
+                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "split_words needs text".into())) };
                 return Ok(Value::list(t.split_whitespace().map(|w| Value::Str(w.into())).collect()));
             }
             "split_lines" => {
-                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail("split_lines needs text".into())) };
+                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "split_lines needs text".into())) };
                 return Ok(Value::list(t.lines().map(|l| Value::Str(l.into())).collect()));
             }
             "split_text" => {
-                let (Value::Str(t), Value::Str(sep)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("split_text needs text and a separator".into())) };
+                let (Value::Str(t), Value::Str(sep)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "split_text needs text and a separator".into())) };
                 if sep.is_empty() {
-                    return Err(Ctl::Fail("split_text needs a non-empty separator".into()));
+                    return Err(Ctl::Fail(ErrorKind::Internal, "split_text needs a non-empty separator".into()));
                 }
                 return Ok(Value::list(t.split(sep.as_str()).map(|w| Value::Str(w.into())).collect()));
             }
             "range" => {
-                let Value::Int(n) = &args[0] else { return Err(Ctl::Fail("range needs an integer".into())) };
+                let Value::Int(n) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "range needs an integer".into())) };
                 return Ok(Value::list((0..*n).map(Value::Int).collect()));
             }
             "contains" => {
-                let (Value::List(l), x) = (&args[0], &args[1]) else { return Err(Ctl::Fail("contains needs a list".into())) };
+                let (Value::List(l), x) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "contains needs a list".into())) };
                 return Ok(Value::Bool(l.contains(x)));
             }
             "to_integer" => {
-                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail("to_integer needs text".into())) };
+                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "to_integer needs text".into())) };
                 return Ok(t.parse::<i64>().map_or(Value::NoneV, |n| Value::SomeV(Box::new(Value::Int(n)))));
             }
             "starts_with" => {
-                let (Value::Str(t), Value::Str(p)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("starts_with needs text".into())) };
+                let (Value::Str(t), Value::Str(p)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "starts_with needs text".into())) };
                 return Ok(Value::Bool(t.starts_with(p.as_str())));
             }
             "strip_prefix" => {
-                let (Value::Str(t), Value::Str(p)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("strip_prefix needs text".into())) };
+                let (Value::Str(t), Value::Str(p)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "strip_prefix needs text".into())) };
                 return Ok(Value::Str(t.strip_prefix(p.as_str()).unwrap_or(t).to_string()));
             }
             "sql_text" => {
-                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail("sql_text needs text".into())) };
+                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "sql_text needs text".into())) };
                 return Ok(Value::Str(sql_quote(t)));
             }
             "column" => {
-                let (Value::List(l), Value::Int(i)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("column needs a list and an integer".into())) };
+                let (Value::List(l), Value::Int(i)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "column needs a list and an integer".into())) };
                 return Ok(Value::Str(match l.get(*i as usize) {
                     Some(Value::Str(s)) => s.clone(),
                     Some(Value::SomeV(x)) => if let Value::Str(s) = &**x { s.clone() } else { String::new() },
@@ -110,7 +110,7 @@ impl<'a> Interp<'a> {
                 }));
             }
             "env_or" => {
-                let (Value::Str(k), Value::Str(d)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("env_or needs text".into())) };
+                let (Value::Str(k), Value::Str(d)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "env_or needs text".into())) };
                 // only the real machine has an environment; a test sees the default, or its FixedEnv
                 if let Some(e) = &self.caps.env {
                     return Ok(Value::Str(e.get(k).cloned().unwrap_or_else(|| d.clone())));
@@ -119,13 +119,13 @@ impl<'a> Interp<'a> {
             }
             "config_load" => {
                 let strs = |v: &Value| match v {
-                    Value::List(l) => l.iter().map(|x| if let Value::Str(s) = x { Ok(s.clone()) } else { Err(Ctl::Fail("config_load needs lists of text".into())) }).collect::<Result<Vec<_>, _>>(),
-                    _ => Err(Ctl::Fail("config_load needs lists of text".into())),
+                    Value::List(l) => l.iter().map(|x| if let Value::Str(s) = x { Ok(s.clone()) } else { Err(Ctl::Fail(ErrorKind::Internal, "config_load needs lists of text".into())) }).collect::<Result<Vec<_>, _>>(),
+                    _ => Err(Ctl::Fail(ErrorKind::Internal, "config_load needs lists of text".into())),
                 };
                 let (entries, schema) = (strs(&args[0])?, strs(&args[1])?);
                 let mut cell = self.caps.config.lock().unwrap_or_else(|e| e.into_inner());
                 if cell.is_some() {
-                    return Err(Ctl::Fail("config already loaded".into()));
+                    return Err(Ctl::Fail(ErrorKind::Config, "config already loaded".into()));
                 }
                 return Ok(match ConfigStore::load(&entries, &schema) {
                     Ok(s) => {
@@ -136,7 +136,7 @@ impl<'a> Interp<'a> {
                 });
             }
             "config_text" | "config_integer" | "config_bool" | "config_secret" => {
-                let Value::Str(key) = &args[0] else { return Err(Ctl::Fail(format!("{name} needs text"))) };
+                let Value::Str(key) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs text"))) };
                 let kind = match name {
                     "config_text" => Kind::Text,
                     "config_integer" => Kind::Integer,
@@ -144,28 +144,28 @@ impl<'a> Interp<'a> {
                     _ => Kind::Secret,
                 };
                 let cell = self.caps.config.lock().unwrap_or_else(|e| e.into_inner());
-                let store = cell.as_ref().ok_or_else(|| Ctl::Fail(format!("config key `{key}` read before the config was loaded")))?;
-                let v = store.get(key, kind).map_err(Ctl::Fail)?;
+                let store = cell.as_ref().ok_or_else(|| Ctl::Fail(ErrorKind::Config, format!("config key `{key}` read before the config was loaded")))?;
+                let v = store.get(key, kind).map_err(|m| Ctl::Fail(ErrorKind::Config, m))?;
                 return Ok(match kind {
                     Kind::Text => Value::Str(v.into()),
                     Kind::Integer => Value::Int(v.parse().unwrap_or(0)),
                     Kind::Bool => Value::Bool(v == "true"),
-                    Kind::Secret => Value::Secret(v.into()),
+                    Kind::Secret => Value::Secret(Secret::new(v)),
                 });
             }
             "reveal" => {
-                let Value::Secret(s) = &args[0] else { return Err(Ctl::Fail("reveal needs a Secret".into())) };
-                return Ok(Value::Str(s.clone()));
+                let Value::Secret(s) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "reveal needs a Secret".into())) };
+                return Ok(Value::Str(s.reveal().to_string()));
             }
             "http_serve" => {
-                let (Value::Int(port), Value::Str(handler), Value::Int(limit)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail("http_serve needs a port, a handler name and a request limit".into())) };
+                let (Value::Int(port), Value::Str(handler), Value::Int(limit)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail(ErrorKind::Internal, "http_serve needs a port, a handler name and a request limit".into())) };
                 if !self.caps.host {
-                    return Err(Ctl::Fail("http_serve needs the real machine; tests cannot open a port".into()));
+                    return Err(Ctl::Fail(ErrorKind::Capability, "http_serve needs the real machine; tests cannot open a port".into()));
                 }
                 return self.serve(*port, handler, *limit);
             }
             "json_get" => {
-                let (Value::Str(doc), Value::Str(k)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("json_get needs text".into())) };
+                let (Value::Str(doc), Value::Str(k)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "json_get needs text".into())) };
                 let found = serde_json::from_str::<serde_json::Value>(doc).ok().and_then(|v| match v.get(k.as_str())? {
                     serde_json::Value::String(s) => Some(s.clone()),
                     serde_json::Value::Number(n) => Some(n.to_string()),
@@ -175,20 +175,20 @@ impl<'a> Interp<'a> {
                 return Ok(found.map_or(Value::NoneV, |s| Value::SomeV(Box::new(Value::Str(s)))));
             }
             "json_set" => {
-                let (Value::Str(doc), Value::Str(k), Value::Str(v)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail("json_set needs text".into())) };
-                let mut j: serde_json::Value = serde_json::from_str(doc).map_err(|_| Ctl::Fail("json_set: not JSON".into()))?;
-                let obj = j.as_object_mut().ok_or_else(|| Ctl::Fail("json_set: not a JSON object".into()))?;
+                let (Value::Str(doc), Value::Str(k), Value::Str(v)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail(ErrorKind::Internal, "json_set needs text".into())) };
+                let mut j: serde_json::Value = serde_json::from_str(doc).map_err(|_| Ctl::Fail(ErrorKind::Internal, "json_set: not JSON".into()))?;
+                let obj = j.as_object_mut().ok_or_else(|| Ctl::Fail(ErrorKind::Internal, "json_set: not a JSON object".into()))?;
                 obj.insert(k.clone(), serde_json::Value::String(v.clone()));
                 return Ok(Value::Str(j.to_string()));
             }
             "s3_presign" => {
-                let (Value::Str(method), Value::Str(key), Value::Int(expires)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail("s3_presign needs a method, a key and a lifetime".into())) };
+                let (Value::Str(method), Value::Str(key), Value::Int(expires)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail(ErrorKind::Internal, "s3_presign needs a method, a key and a lifetime".into())) };
                 if !self.caps.host {
-                    return Err(Ctl::Fail("s3_presign needs the real machine".into()));
+                    return Err(Ctl::Fail(ErrorKind::Capability, "s3_presign needs the real machine".into()));
                 }
-                let env = |k: &str| std::env::var(k).map_err(|_| Ctl::Fail(format!("{k} is not set")));
+                let env = |k: &str| std::env::var(k).map_err(|_| Ctl::Fail(ErrorKind::Config, format!("{k} is not set")));
                 let (endpoint, bucket) = (env("S3_ENDPOINT")?, env("S3_BUCKET")?);
-                let (scheme, host) = endpoint.split_once("://").ok_or_else(|| Ctl::Fail("S3_ENDPOINT must look like https://host".into()))?;
+                let (scheme, host) = endpoint.split_once("://").ok_or_else(|| Ctl::Fail(ErrorKind::Config, "S3_ENDPOINT must look like https://host".into()))?;
                 let region = std::env::var("S3_REGION").unwrap_or_else(|_| "auto".into());
                 let (access, secret) = (env("S3_ACCESS_KEY")?, env("S3_SECRET_KEY")?);
                 let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
@@ -197,7 +197,7 @@ impl<'a> Interp<'a> {
                 return Ok(Value::Str(s3::presign(method, scheme, host.trim_end_matches('/'), &path, &creds, (*expires).clamp(1, 604800) as u64, &s3::amz_date(now))));
             }
             "join_text" => {
-                let (Value::List(l), Value::Str(sep)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("join_text needs a list and text".into())) };
+                let (Value::List(l), Value::Str(sep)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "join_text needs a list and text".into())) };
                 // an absent value (SQL NULL) is shown as `NULL`
                 let parts: Vec<String> = l.iter().map(|v| match v {
                     Value::Str(s) => s.clone(),
@@ -208,7 +208,7 @@ impl<'a> Interp<'a> {
                 return Ok(Value::Str(parts.join(sep)));
             }
             "row_fields" => {
-                let (Value::Int(row), Value::Int(n)) = (&args[0], &args[1]) else { return Err(Ctl::Fail("row_fields needs two integers".into())) };
+                let (Value::Int(row), Value::Int(n)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "row_fields needs two integers".into())) };
                 // shortcut: trusts the caller that `row` is a C `char**` with `n` entries (e.g. a MYSQL_ROW); a wrong address crashes the process
                 let fields = (0..*n as usize).map(|i| unsafe {
                     let p = if *row == 0 { std::ptr::null() } else { *(*row as *const *const std::os::raw::c_char).add(i) };
@@ -226,23 +226,23 @@ impl<'a> Interp<'a> {
             }
             "mutex" => return Ok(Value::Lock(LockRef(Arc::new(Mutex::new(()))))),
             "join" => {
-                let Value::Task(t) = &args[0] else { return Err(Ctl::Fail("join needs a task".into())) };
+                let Value::Task(t) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "join needs a task".into())) };
                 return join_task(t);
             }
             "count" => {
-                let Value::List(l) = &args[0] else { return Err(Ctl::Fail("count needs a list".into())) };
+                let Value::List(l) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "count needs a list".into())) };
                 return Ok(Value::Int(l.len() as i64));
             }
             "temp_path" => {
-                let Value::Str(name) = &args[0] else { return Err(Ctl::Fail("bad name".into())) };
+                let Value::Str(name) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "bad name".into())) };
                 return match (&self.caps.fs, self.caps.host) {
                     (Some(_), _) => Ok(Value::Str(format!("/mem/{name}"))),
                     (None, true) => Ok(Value::Str(std::env::temp_dir().join(name).to_string_lossy().into())),
-                    _ => Err(Ctl::Fail("Filesystem is not available".into())),
+                    _ => Err(Ctl::Fail(ErrorKind::Capability, "Filesystem is not available".into())),
                 };
             }
             "read_file" | "write_file" => {
-                let Value::Str(path) = &args[0] else { return Err(Ctl::Fail("bad path".into())) };
+                let Value::Str(path) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "bad path".into())) };
                 let content = if let Some(Value::Str(c)) = args.get(1) { Some(c.clone()) } else { None };
                 let err = |e: String| Value::ErrV(Box::new(Value::Str(e)));
                 let ok = |v: Value| Value::OkV(Box::new(v));
@@ -254,7 +254,7 @@ impl<'a> Interp<'a> {
                     (Some(m), _, None) => Ok(m.lock().unwrap_or_else(|e| e.into_inner()).get(path).map_or_else(|| err(format!("{path}: not found")), |c| ok(Value::Str(c.clone())))),
                     (None, true, Some(c)) => Ok(std::fs::write(path, c).map_or_else(|e| err(fs::oserr(e)), |_| ok(Value::Unit))),
                     (None, true, None) => Ok(std::fs::read_to_string(path).map_or_else(|e| err(fs::oserr(e)), |s| ok(Value::Str(s)))),
-                    _ => Err(Ctl::Fail("Filesystem is not available".into())),
+                    _ => Err(Ctl::Fail(ErrorKind::Capability, "Filesystem is not available".into())),
                 };
             }
             _ => {
@@ -278,7 +278,7 @@ impl<'a> Interp<'a> {
             return Err(Ctl::Tail(name.to_string(), args));
         }
         if self.depth >= self.max_depth {
-            return Err(Ctl::Fail("stack overflow".into()));
+            return Err(Ctl::Fail(ErrorKind::StackOverflow, "stack overflow".into()));
         }
         self.depth += 1;
         // a call in tail position replaces this one: same depth, same Rust frame
@@ -301,9 +301,9 @@ impl<'a> Interp<'a> {
         self.depth -= 1;
         match r {
             Err(Ctl::Ret(v)) => Ok(v),
-            Err(Ctl::Fail(m)) => {
+            Err(Ctl::Fail(k, m)) => {
                 self.trace.push(f.name.clone());
-                Err(Ctl::Fail(m))
+                Err(Ctl::Fail(k, m))
             }
             other => other,
         }

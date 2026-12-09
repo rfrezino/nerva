@@ -1,0 +1,3 @@
+class Main {
+  fn size(s: Secret) -> integer { 1 }
+}

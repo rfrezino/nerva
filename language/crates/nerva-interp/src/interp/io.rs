@@ -15,7 +15,7 @@ impl Interp<'_> {
     pub(super) fn io(&self, name: &str, args: &[Value]) -> R {
         let text = || match args.first() {
             Some(Value::Str(s)) => Ok(s.as_str()),
-            _ => Err(Ctl::Fail(format!("{name} needs text"))),
+            _ => Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs text"))),
         };
         Ok(match name {
             "args" => {
@@ -68,7 +68,7 @@ impl Interp<'_> {
                 }
                 Value::Unit
             }
-            _ => return Err(Ctl::Fail(format!("unknown io built-in {name}"))),
+            _ => return Err(Ctl::Fail(ErrorKind::Internal, format!("unknown io built-in {name}"))),
         })
     }
 }

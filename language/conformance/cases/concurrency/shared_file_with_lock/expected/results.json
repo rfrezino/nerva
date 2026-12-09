@@ -1,24 +1,36 @@
 [
  {
   "category": "unpure",
+  "file": "tests/log_file.nrv",
+  "id": "tests/log_file.nrv::Appends lines in order",
+  "line": 4,
   "name": "Appends lines in order",
   "scope": "unit",
   "status": "pass"
  },
  {
   "category": "unpure",
+  "file": "tests/log_file.nrv",
+  "id": "tests/log_file.nrv::Reading a missing file is an error",
+  "line": 13,
   "name": "Reading a missing file is an error",
   "scope": "unit",
   "status": "pass"
  },
  {
   "category": "pure",
+  "file": "tests/sums.nrv",
+  "id": "tests/sums.nrv::A spawned task returns its value",
+  "line": 4,
   "name": "A spawned task returns its value",
   "scope": "unit",
   "status": "pass"
  },
  {
   "category": "unpure",
+  "file": "tests/workers.nrv",
+  "id": "tests/workers.nrv::Concurrent writers lose no lines",
+  "line": 5,
   "name": "Concurrent writers lose no lines",
   "scope": "integration",
   "status": "pass"

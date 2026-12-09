@@ -1,0 +1,7 @@
+import main
+
+test for Main {
+  test fn dec "Subtracts one" {
+    assert Main.inc(1) == 2
+  }
+}

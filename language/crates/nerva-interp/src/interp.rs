@@ -52,6 +52,11 @@ pub struct Failure {
     pub line: u32,
     pub col: u32,
     pub assertion: String,
+    /// `assertion`, or the kind of the runtime error that stopped the test (see `Kind`).
+    pub kind: String,
+    /// The reason given as `assert <expr> "<why>"`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub left: Option<Side>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -163,7 +168,7 @@ impl<'a> Interp<'a> {
             Stmt::Expr { expr } => {
                 self.eval(expr)?;
             }
-            Stmt::Assert { pos, expr } => {
+            Stmt::Assert { pos, expr, msg } => {
                 // a comparison is evaluated side by side, once, so a failure can show both values
                 let (result, sides) = match &expr.kind {
                     ExprKind::Binary { op: op @ (BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge), left, right } => {
@@ -177,12 +182,12 @@ impl<'a> Interp<'a> {
                 if result != Value::Bool(true) {
                     let row = self.row_names.iter().filter_map(|n| self.env.iter().rev().find_map(|f| f.get(n)).map(|v| Binding { name: n.clone(), value: show(v) })).collect();
                     let (left, right) = sides.map_or((None, None), |(l, r)| (Some(l), Some(r)));
-                    self.failure = Some(Failure { line: pos.line, col: pos.col, assertion: render_expr(expr), left, right, row, ..Failure::default() });
-                    return Err(Ctl::Fail("assertion failed".into()));
+                    self.failure = Some(Failure { line: pos.line, col: pos.col, assertion: render_expr(expr), kind: "assertion".into(), message: msg.clone(), left, right, row, ..Failure::default() });
+                    return Err(Ctl::Fail(ErrorKind::Internal, "assertion failed".into()));
                 }
             }
             Stmt::For { var, iter, body, .. } => {
-                let Value::List(items) = self.eval(iter)? else { return Err(Ctl::Fail("`for` needs a list".into())) };
+                let Value::List(items) = self.eval(iter)? else { return Err(Ctl::Fail(ErrorKind::Internal, "`for` needs a list".into())) };
                 for item in items.iter().cloned() {
                     self.env.push(HashMap::from([(var.clone(), item)]));
                     let r = self.block(body);
@@ -215,7 +220,7 @@ impl<'a> Interp<'a> {
 
     /// Starts `name(args)` on its own thread with the same bindings and a shared view of the capabilities.
     pub(super) fn spawn(&mut self, name: &str, args: Vec<Value>) -> R {
-        let prog = self.prog.clone().ok_or_else(|| Ctl::Fail("`spawn` needs a running program".into()))?;
+        let prog = self.prog.clone().ok_or_else(|| Ctl::Fail(ErrorKind::Internal, "`spawn` needs a running program".into()))?;
         let (bindings, caps, name) = (self.bindings.clone(), self.caps.clone(), name.to_string());
         let handle = std::thread::spawn(move || {
             let mut it = Interp::new(&prog, caps.host);
@@ -225,7 +230,7 @@ impl<'a> Interp<'a> {
             it.call(&name, args)
         });
         let task = TaskRef(Arc::new(Mutex::new(Some(handle))));
-        self.scopes.last_mut().ok_or_else(|| Ctl::Fail("`spawn` outside a `scope`".into()))?.push(task.clone());
+        self.scopes.last_mut().ok_or_else(|| Ctl::Fail(ErrorKind::Internal, "`spawn` outside a `scope`".into()))?.push(task.clone());
         Ok(Value::Task(task))
     }
 

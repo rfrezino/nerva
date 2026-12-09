@@ -3,13 +3,13 @@
 use crate::value::*;
 
 fn s<'a>(v: &'a Value, f: &str) -> Result<&'a str, Ctl> {
-    if let Value::Str(t) = v { Ok(t) } else { Err(Ctl::Fail(format!("{f} needs text"))) }
+    if let Value::Str(t) = v { Ok(t) } else { Err(Ctl::Fail(ErrorKind::Internal, format!("{f} needs text"))) }
 }
 fn n(v: &Value, f: &str) -> Result<i64, Ctl> {
-    if let Value::Int(i) = v { Ok(*i) } else { Err(Ctl::Fail(format!("{f} needs an integer"))) }
+    if let Value::Int(i) = v { Ok(*i) } else { Err(Ctl::Fail(ErrorKind::Internal, format!("{f} needs an integer"))) }
 }
 fn l<'a>(v: &'a Value, f: &str) -> Result<&'a Vec<Value>, Ctl> {
-    if let Value::List(x) = v { Ok(x) } else { Err(Ctl::Fail(format!("{f} needs a list"))) }
+    if let Value::List(x) = v { Ok(x) } else { Err(Ctl::Fail(ErrorKind::Internal, format!("{f} needs a list"))) }
 }
 fn st(x: impl Into<String>) -> R {
     Ok(Value::Str(x.into()))
@@ -116,7 +116,7 @@ pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
         "compare" => (|| Ok(Value::Int(s(&a[0], name)?.cmp(s(&a[1], name)?) as i64)))(),
         "div" => (|| checked(n(&a[0], name)?.checked_div(n(&a[1], name)?), "division by zero or overflow"))(),
         "rem" => (|| checked(n(&a[0], name)?.checked_rem(n(&a[1], name)?), "division by zero or overflow"))(),
-        "abs" => n(&a[0], name).and_then(|x| x.checked_abs().map(Value::Int).ok_or_else(|| Ctl::Fail("integer overflow".into()))),
+        "abs" => n(&a[0], name).and_then(|x| x.checked_abs().map(Value::Int).ok_or_else(|| Ctl::Fail(ErrorKind::Overflow, "integer overflow".into()))),
         "min" => (|| Ok(Value::Int(n(&a[0], name)?.min(n(&a[1], name)?))))(),
         "max" => (|| Ok(Value::Int(n(&a[0], name)?.max(n(&a[1], name)?))))(),
         "append" => l(&a[0], name).map(|x| Value::list(x.iter().cloned().chain([a[1].clone()]).collect())),

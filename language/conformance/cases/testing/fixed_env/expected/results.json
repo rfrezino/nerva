@@ -1,6 +1,9 @@
 [
  {
   "category": "unpure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::FixedEnv feeds the environment source",
+  "line": 4,
   "name": "FixedEnv feeds the environment source",
   "scope": "unit",
   "status": "pass"

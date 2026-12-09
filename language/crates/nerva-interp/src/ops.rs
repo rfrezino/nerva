@@ -16,7 +16,7 @@ fn dec_align(a: (i128, u32), b: (i128, u32)) -> Option<(i128, i128, u32)> {
 }
 
 fn dec_op(op: BinOp, a: (i128, u32), b: (i128, u32)) -> R {
-    let ovf = || Ctl::Fail("decimal overflow".into());
+    let ovf = || Ctl::Fail(ErrorKind::Overflow, "decimal overflow".into());
     Ok(match op {
         BinOp::Mul => dec_norm(a.0.checked_mul(b.0).ok_or_else(ovf)?, a.1 + b.1),
         _ => {
@@ -28,7 +28,7 @@ fn dec_op(op: BinOp, a: (i128, u32), b: (i128, u32)) -> R {
                 BinOp::Gt => Value::Bool(x > y),
                 BinOp::Le => Value::Bool(x <= y),
                 BinOp::Ge => Value::Bool(x >= y),
-                _ => return Err(Ctl::Fail("bad operands".into())),
+                _ => return Err(Ctl::Fail(ErrorKind::Internal, "bad operands".into())),
             }
         }
     })
@@ -41,7 +41,7 @@ pub(crate) fn binary(op: BinOp, l: Value, r: Value) -> R {
         }
     }
     use Value::*;
-    let ovf = || Ctl::Fail("integer overflow".into());
+    let ovf = || Ctl::Fail(ErrorKind::Overflow, "integer overflow".into());
     Ok(match (op, l, r) {
         (BinOp::Add, Int(a), Int(b)) => Int(a.checked_add(b).ok_or_else(ovf)?),
         (BinOp::Add, Str(a), Str(b)) => Str(a + &b),
@@ -53,6 +53,6 @@ pub(crate) fn binary(op: BinOp, l: Value, r: Value) -> R {
         (BinOp::Gt, Int(a), Int(b)) => Bool(a > b),
         (BinOp::Le, Int(a), Int(b)) => Bool(a <= b),
         (BinOp::Ge, Int(a), Int(b)) => Bool(a >= b),
-        _ => return Err(Ctl::Fail("bad operands".into())),
+        _ => return Err(Ctl::Fail(ErrorKind::Internal, "bad operands".into())),
     })
 }

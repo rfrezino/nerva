@@ -1,0 +1,3 @@
+class Main {
+  fn boom(s: Secret, n: integer) -> integer { n + 1 }
+}

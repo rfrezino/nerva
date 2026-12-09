@@ -6,4 +6,9 @@ test for Vault {
     assert Vault.describe() == "token is set"
     assert Vault.leaked() == false
   }
+
+  test "A failing assertion about a secret shows no secret" {
+    bind Config to FixedConfig("TOKEN=s3cret")
+    assert Vault.describe() == "no token"
+  }
 }

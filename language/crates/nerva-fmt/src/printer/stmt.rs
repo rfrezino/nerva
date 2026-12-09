@@ -60,9 +60,12 @@ impl Printer {
                 self.expr(value, 0, ind);
             }
             Stmt::Expr { expr } => self.expr(expr, 0, ind),
-            Stmt::Assert { expr, .. } => {
+            Stmt::Assert { expr, msg, .. } => {
                 self.out.push_str("assert ");
                 self.expr(expr, 0, ind);
+                if let Some(m) = msg {
+                    self.out.push_str(&format!(" {}", nerva_parser::quote_text(m)));
+                }
             }
             Stmt::Bind { cap, provider, args, .. } => {
                 self.out.push_str(&format!("bind {cap} to {provider}"));

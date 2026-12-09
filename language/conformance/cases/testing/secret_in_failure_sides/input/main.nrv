@@ -1,0 +1,5 @@
+type Holder { token: Secret, n: integer }
+
+class Main {
+  fn holder(n: integer) -> Holder needs Config { Holder(config_secret("TOKEN"), n) }
+}

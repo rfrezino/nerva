@@ -1,0 +1,68 @@
+{
+ "callees": [],
+ "callers": [],
+ "col": 7,
+ "file": "main.nrv",
+ "functions": [
+  {
+   "signature": {
+    "needs": [],
+    "params": [
+     {
+      "name": "n",
+      "type": "integer"
+     }
+    ],
+    "pure": true,
+    "returns": "integer"
+   },
+   "symbol": "Main.inc"
+  },
+  {
+   "signature": {
+    "needs": [],
+    "params": [
+     {
+      "name": "n",
+      "type": "integer"
+     }
+    ],
+    "pure": true,
+    "returns": "integer"
+   },
+   "symbol": "Main.twice"
+  }
+ ],
+ "kind": "class",
+ "layer": null,
+ "line": 1,
+ "module": "main",
+ "run": "nerva test <path> --affected --changed=Main",
+ "symbol": "Main",
+ "tests": {
+  "declared": [
+   {
+    "file": "tests/main.nrv",
+    "id": "tests/main.nrv::Adds one",
+    "line": 4
+   },
+   {
+    "file": "tests/main.nrv",
+    "id": "tests/main.nrv::Adds two",
+    "line": 8
+   }
+  ],
+  "reaching": [
+   {
+    "file": "tests/main.nrv",
+    "id": "tests/main.nrv::Adds one",
+    "line": 4
+   },
+   {
+    "file": "tests/main.nrv",
+    "id": "tests/main.nrv::Adds two",
+    "line": 8
+   }
+  ]
+ }
+}

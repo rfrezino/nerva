@@ -1,6 +1,9 @@
 [
  {
   "category": "unpure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Uses stamp",
+  "line": 4,
   "name": "Uses stamp",
   "scope": "unit",
   "status": "pass"

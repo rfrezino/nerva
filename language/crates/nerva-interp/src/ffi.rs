@@ -13,8 +13,8 @@ extern "C" {
 #[cfg(unix)]
 pub(crate) fn call_foreign(f: &FnDecl, fo: &Foreign, args: Vec<Value>) -> R {
     use std::ffi::CString;
-    let fail = |m: String| Ctl::Fail(m);
-    let cstr = |s: &str| CString::new(s).map_err(|_| Ctl::Fail("text with a NUL byte cannot cross the C boundary".into()));
+    let fail = |m: String| Ctl::Fail(ErrorKind::Io, m);
+    let cstr = |s: &str| CString::new(s).map_err(|_| Ctl::Fail(ErrorKind::Internal, "text with a NUL byte cannot cross the C boundary".into()));
     // `lib` may list candidates separated by `|`; the first that loads wins (portable across machines)
     // SAFETY: dlopen/dlsym only look names up; a null path means the process itself.
     let mut handle = std::ptr::null_mut();
@@ -81,5 +81,5 @@ pub(crate) fn call_foreign(f: &FnDecl, fo: &Foreign, args: Vec<Value>) -> R {
 
 #[cfg(not(unix))]
 pub(crate) fn call_foreign(_: &FnDecl, _: &Foreign, _: Vec<Value>) -> R {
-    Err(Ctl::Fail("foreign calls need a unix host".into()))
+    Err(Ctl::Fail(ErrorKind::Capability, "foreign calls need a unix host".into()))
 }

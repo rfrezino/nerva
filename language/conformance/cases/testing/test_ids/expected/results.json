@@ -1,0 +1,38 @@
+[
+ {
+  "category": "pure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Adds one",
+  "line": 4,
+  "name": "Adds one",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Rows [row 1]",
+  "line": 8,
+  "name": "Rows [row 1]",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Rows [row 2]",
+  "line": 8,
+  "name": "Rows [row 2]",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "file": "tests/other.nrv",
+  "id": "tests/other.nrv::Subtracts one",
+  "line": 4,
+  "name": "Subtracts one",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

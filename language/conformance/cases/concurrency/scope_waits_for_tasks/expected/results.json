@@ -1,6 +1,9 @@
 [
  {
   "category": "pure",
+  "file": "tests/sums.nrv",
+  "id": "tests/sums.nrv::A spawned task returns its value",
+  "line": 4,
   "name": "A spawned task returns its value",
   "scope": "unit",
   "status": "pass"

@@ -5,6 +5,7 @@ use std::path::Path;
 
 mod build;
 mod check;
+mod explain;
 mod fetch;
 mod format;
 mod graph;
@@ -57,6 +58,14 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
             Ok(_) => {}
         }
     }
+    if args.iter().any(|a| a == "--watch") {
+        if cmd != "check" {
+            eprintln!("--watch is only supported by check");
+            return 2;
+        }
+        let once: Vec<String> = args.iter().filter(|a| *a != "--watch").cloned().collect();
+        crate::watch::watch(Path::new(path), || run(once.clone()));
+    }
     match cmd.as_str() {
         "new" => return new::run(path),
         "fetch" => return fetch::run(&args, path),
@@ -84,6 +93,7 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         "format" => format::run(c),
         "check" => check::run(c),
         "inspect" => inspect::run(c),
+        "explain" => explain::run(c),
         "impact" => impact::run(c),
         "graph" => graph::run(c),
         "test" => test::run(c),

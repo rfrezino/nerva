@@ -1,0 +1,5 @@
+class Main {
+  fn inc(n: integer) -> integer { n + 1 }
+
+  fn twice(n: integer) -> integer { Main.inc(Main.inc(n)) }
+}

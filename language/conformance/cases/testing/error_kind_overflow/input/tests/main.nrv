@@ -1,0 +1,7 @@
+import main
+
+test for Main {
+  test "Overflows" {
+    assert Main.inc(9223372036854775807) == 0
+  }
+}

@@ -188,13 +188,13 @@ impl Interp<'_> {
     pub(super) fn fs(&self, name: &str, a: &[Value]) -> R {
         let t = |i: usize| match a.get(i) {
             Some(Value::Str(s)) => Ok(s.as_str()),
-            _ => Err(Ctl::Fail(format!("{name} needs text"))),
+            _ => Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs text"))),
         };
         let (p, q) = (if a.is_empty() { "" } else { t(0)? }, if a.len() > 1 { t(1)? } else { "" });
         let r = match (&self.caps.fs, self.caps.host) {
             (Some(m), _) => mem(&mut m.lock().unwrap_or_else(|e| e.into_inner()), name, p, q),
             (None, true) => real(name, p, q),
-            _ => return Err(Ctl::Fail("Filesystem is not available".into())),
+            _ => return Err(Ctl::Fail(ErrorKind::Capability, "Filesystem is not available".into())),
         };
         Ok(match (r, name) {
             (Ok(v), "path_kind") => v,

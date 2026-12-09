@@ -1,0 +1,7 @@
+import main
+
+test for Main {
+  test "Fails with a reason" {
+    assert Main.inc(1) == 3 "inc adds exactly one"
+  }
+}

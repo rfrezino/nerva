@@ -1,6 +1,9 @@
 [
  {
   "category": "unpure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Round trip",
+  "line": 4,
   "name": "Round trip",
   "scope": "unit",
   "status": "pass"
@@ -11,6 +14,7 @@
    "assertion": "Main.load(\"/mem/none\") == Ok(split_words(\"\"))",
    "col": 5,
    "file": "tests/main.nrv",
+   "kind": "assertion",
    "left": {
     "source": "Main.load(\"/mem/none\")",
     "value": "Err(\"/mem/none: not found\")"
@@ -22,6 +26,9 @@
    },
    "source": "    assert Main.load(\"/mem/none\") == Ok(split_words(\"\"))"
   },
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Missing file",
+  "line": 11,
   "message": "assertion failed: tests/main.nrv:13:5\n  13 |     assert Main.load(\"/mem/none\") == Ok(split_words(\"\"))\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.load(\"/mem/none\") = Err(\"/mem/none: not found\")\n    right: Ok(split_words(\"\")) = Ok([])\n  test \"Missing file\"",
   "name": "Missing file",
   "scope": "unit",

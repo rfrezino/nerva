@@ -1,0 +1,8 @@
+import main
+
+test for Main {
+  test "An error after reading a secret" {
+    bind Config to FixedConfig("TOKEN=hunter2-sentinel")
+    assert Main.boom(config_secret("TOKEN"), 9223372036854775807) == 0
+  }
+}

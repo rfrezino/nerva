@@ -1,3 +1,11 @@
 [
- {"category": "pure", "name": "Files and directories in memory", "scope": "unit", "status": "pass"}
+ {
+  "category": "pure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Files and directories in memory",
+  "line": 4,
+  "name": "Files and directories in memory",
+  "scope": "unit",
+  "status": "pass"
+ }
 ]

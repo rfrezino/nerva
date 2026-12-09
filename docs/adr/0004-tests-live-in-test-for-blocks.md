@@ -18,6 +18,6 @@ The aim is the same as ADR 0003: an agent working on a class and an agent writin
 
 - Supersedes the "a `test` may live inside a class or at the top level" line in ADR 0003. E0702 is a fifth hard error, added to RFC-000 decision 16.
 - A test file imports the module of its target (visibility rules are unchanged), so the target's module appears as a dependency of the test.
-- Test names stay globally unique (E0103).
+- Test names stay globally unique (E0103). Tools address a test by its id, `<file>::<name>`, which sits beside E0103 (RFC-026).
 - The file location is now fixed by ADR 0005 (`tests/` mirroring the source path). Not enforced: that the tests in a `test for X` block actually call X. The target is a declaration of intent, not a coverage proof.
 - `nerva impact` does not yet add an edge from a `test for X` block to X; a test is selected through the functions it calls.

@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 6;
+pub const AST_VERSION: u32 = 8;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -182,9 +182,18 @@ pub struct TestDecl {
     pub each: Option<Each>,
     /// Set by `lower` on a test expanded from `each`: which row it is, and the names bound from it.
     pub row: Option<RowInfo>,
+    /// Set by `lower` from the enclosing `test for` block: the class or application under test.
+    pub target: Option<String>,
     pub file: String,
     pub pos: Pos,
     pub body: Block,
+}
+
+impl TestDecl {
+    /// The stable id of a test: `<file>::<name>`; selection and results use it, since names repeat across files.
+    pub fn id(&self) -> String {
+        format!("{}::{}", self.file, self.name.replace('\n', "\\n"))
+    }
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -213,7 +222,7 @@ pub struct Block {
 pub enum Stmt {
     Let { name: String, pos: Pos, value: Expr },
     Expr { expr: Expr },
-    Assert { pos: Pos, expr: Expr },
+    Assert { pos: Pos, expr: Expr, msg: Option<String> },
     For { pos: Pos, var: String, iter: Expr, body: Block },
     Bind { pos: Pos, cap: String, cap_pos: Pos, provider: String, args: Vec<Expr> },
 }

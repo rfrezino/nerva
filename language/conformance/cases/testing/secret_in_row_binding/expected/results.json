@@ -1,0 +1,38 @@
+[
+ {
+  "category": "pure",
+  "failure": {
+   "assertion": "Main.size(s) == want",
+   "col": 5,
+   "file": "tests/main.nrv",
+   "kind": "assertion",
+   "left": {
+    "source": "Main.size(s)",
+    "value": "1"
+   },
+   "line": 11,
+   "right": {
+    "source": "want",
+    "value": "2"
+   },
+   "row": [
+    {
+     "name": "s",
+     "value": "<secret>"
+    },
+    {
+     "name": "want",
+     "value": "2"
+    }
+   ],
+   "source": "    assert Main.size(s) == want"
+  },
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::A row binds a secret [row 1]",
+  "line": 8,
+  "message": "assertion failed: tests/main.nrv:11:5\n  11 |     assert Main.size(s) == want\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.size(s) = 1\n    right: want = 2\n  row 1: s = <secret>, want = 2\n  test \"A row binds a secret [row 1]\"",
+  "name": "A row binds a secret [row 1]",
+  "scope": "unit",
+  "status": "fail"
+ }
+]

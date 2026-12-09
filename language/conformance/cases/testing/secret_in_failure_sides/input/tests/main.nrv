@@ -1,0 +1,8 @@
+import main
+
+test for Main {
+  test "Records with a secret compare" {
+    bind Config to FixedConfig("TOKEN=hunter2-sentinel")
+    assert Main.holder(1) == Main.holder(2)
+  }
+}

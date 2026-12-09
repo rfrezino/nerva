@@ -1,0 +1,7 @@
+import other
+
+test for Other {
+  test "Subtracts one" {
+    assert Other.dec(2) == 1
+  }
+}

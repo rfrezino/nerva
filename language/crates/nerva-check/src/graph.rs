@@ -86,7 +86,7 @@ pub fn build(p: &Program) -> Graph {
                 }
             }
             Item::Test(t) => {
-                let me = format!("test:{}", t.name);
+                let me = format!("test:{}", t.id());
                 nodes.insert(me.clone());
                 for s in &t.body.stmts {
                     if let Stmt::Bind { cap, provider, .. } = s {
@@ -276,35 +276,39 @@ pub fn categories(g: &Graph) -> HashMap<String, &'static str> {
 /// How far a test reaches (ADR 0007): `acceptance` when its `test for` target is an application;
 /// `integration` when it calls into a class other than its target; `unit` otherwise. Bound doubles are
 /// implementations, not classes, so they never make a test an integration test.
-/// Takes the unlowered program: lowering drops the `test for` target.
-pub fn scopes(raw: &Program, g: &Graph) -> HashMap<String, &'static str> {
+/// Takes the lowered program: `TestDecl.target` carries the `test for` target, rows included.
+pub fn scopes(p: &Program, g: &Graph) -> HashMap<String, &'static str> {
     let mut adj: HashMap<&str, Vec<&Edge>> = HashMap::new();
     for e in &g.edges {
         adj.entry(&e.from).or_default().push(e);
     }
-    let items = || raw.files.iter().flat_map(|f| &f.items);
+    let items = || p.files.iter().flat_map(|f| &f.items);
     let apps: HashSet<&str> = items().filter_map(|i| if let Item::Application(a) = i { Some(a.name.as_str()) } else { None }).collect();
     let mut out = HashMap::new();
-    for tf in items().filter_map(|i| if let Item::TestFor(t) = i { Some(t) } else { None }) {
-        for t in &tf.tests {
-            if apps.contains(tf.target.as_str()) {
-                out.insert(t.name.clone(), "acceptance");
+    for t in items().filter_map(|i| if let Item::Test(t) = i { Some(t) } else { None }) {
+        let id = t.id();
+        // a test outside a `test for` block has no target: nothing to compare against, so it is a unit test
+        let Some(target) = &t.target else {
+            out.insert(id, "unit");
+            continue;
+        };
+        if apps.contains(target.as_str()) {
+            out.insert(id, "acceptance");
+            continue;
+        }
+        let prefix = format!("fn:{target}.");
+        let (mut seen, mut stack) = (HashSet::new(), vec![format!("test:{id}")]);
+        let mut other = false;
+        while let Some(n) = stack.pop() {
+            if !seen.insert(n.clone()) {
                 continue;
             }
-            let prefix = format!("fn:{}.", tf.target);
-            let (mut seen, mut stack) = (HashSet::new(), vec![format!("test:{}", t.name)]);
-            let mut other = false;
-            while let Some(n) = stack.pop() {
-                if !seen.insert(n.clone()) {
-                    continue;
-                }
-                other |= n.starts_with("fn:") && !n.starts_with(&prefix);
-                for e in adj.get(n.as_str()).into_iter().flatten().filter(|e| e.kind == "calls" || e.kind == "uses") {
-                    stack.push(e.to.clone());
-                }
+            other |= n.starts_with("fn:") && !n.starts_with(&prefix);
+            for e in adj.get(n.as_str()).into_iter().flatten().filter(|e| e.kind == "calls" || e.kind == "uses") {
+                stack.push(e.to.clone());
             }
-            out.insert(t.name.clone(), if other { "integration" } else { "unit" });
         }
+        out.insert(id, if other { "integration" } else { "unit" });
     }
     out
 }
@@ -353,4 +357,28 @@ pub fn affected_files(p: &Program, changed: &[String]) -> Option<HashSet<String>
         }
         files.extend(more);
     }
+}
+
+fn neighbours(g: &Graph, node: &str, forward: bool) -> Vec<String> {
+    let mut out: Vec<String> = g
+        .edges
+        .iter()
+        .filter(|e| e.kind == "calls" && if forward { e.from == node } else { e.to == node })
+        .map(|e| if forward { &e.to } else { &e.from })
+        .filter(|n| !n.starts_with("test:"))
+        .map(|n| n.strip_prefix("fn:").unwrap_or(n).to_string())
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// Who calls `node` (`fn:Class.f` or `impl:Class`), tests excluded; functions bare, implementations as `impl:Class`.
+pub fn callers(g: &Graph, node: &str) -> Vec<String> {
+    neighbours(g, node, false)
+}
+
+/// What `node` calls, in the same form as `callers`.
+pub fn callees(g: &Graph, node: &str) -> Vec<String> {
+    neighbours(g, node, true)
 }

@@ -259,7 +259,7 @@ impl P {
         let name = name.clone();
         self.bump();
         let each = if self.kw("each") { Some(self.each_rows()?) } else { None };
-        Ok(Item::Test(TestDecl { name, func, each, row: None, file: self.file.clone(), pos, body: self.block()? }))
+        Ok(Item::Test(TestDecl { name, func, each, row: None, target: None, file: self.file.clone(), pos, body: self.block()? }))
     }
 
     /// `each (a, b) { 1, 2; 3, 4; }`: every row holds one expression per name.
@@ -274,10 +274,15 @@ impl P {
         self.want("{")?;
         let mut rows = vec![];
         while !self.eat("}") {
+            let first = self.cur().clone();
             let mut row = vec![self.expr()?];
-            while row.len() < names.len() {
-                self.want(",")?;
+            while self.eat(",") {
                 row.push(self.expr()?);
+            }
+            if row.len() != names.len() {
+                let n = row.len();
+                let msg = format!("row has {n} value{}, {} expected", if n == 1 { "" } else { "s" }, names.len());
+                return Err(Diagnostic::error("E0001", &self.file, first.line, first.col, msg));
             }
             self.want(";")?;
             rows.push(row);

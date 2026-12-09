@@ -9,10 +9,10 @@ impl<'a> Interp<'a> {
     /// handler must not block the next request. `limit` 0 means forever.
     pub(super) fn serve(&mut self, port: i64, handler: &str, limit: i64) -> R {
         use std::io::{Read, Write};
-        let arity = self.arity(handler).filter(|n| matches!(n, 3 | 4)).ok_or_else(|| Ctl::Fail(format!("http_serve handler `{handler}` must exist and take 3 (method, path, body) or 4 (plus auth) parameters")))?;
+        let arity = self.arity(handler).filter(|n| matches!(n, 3 | 4)).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("http_serve handler `{handler}` must exist and take 3 (method, path, body) or 4 (plus auth) parameters")))?;
         // 127.0.0.1 unless HTTP_BIND says otherwise (a container sets 0.0.0.0 and publishes the port itself)
         let bind = std::env::var("HTTP_BIND").unwrap_or_else(|_| "127.0.0.1".into());
-        let listener = std::net::TcpListener::bind((bind.as_str(), port as u16)).map_err(|e| Ctl::Fail(format!("cannot listen on {bind}:{port}: {e}")))?;
+        let listener = std::net::TcpListener::bind((bind.as_str(), port as u16)).map_err(|e| Ctl::Fail(ErrorKind::Io, format!("cannot listen on {bind}:{port}: {e}")))?;
         eprintln!("listening on http://{bind}:{port}");
         let mut served = 0;
         for stream in listener.incoming() {
@@ -60,7 +60,7 @@ impl<'a> Interp<'a> {
                     _ => malformed(),
                 },
                 Ok(_) | Err(Ctl::Ret(_) | Ctl::Tail(..)) => (500, "application/json".into(), String::new(), b"{\"error\":\"handler must return an HttpResponse\"}".to_vec()),
-                Err(Ctl::Fail(m)) => {
+                Err(Ctl::Fail(_, m)) => {
                     eprintln!("handler failed: {m}");
                     (500, "application/json".into(), String::new(), b"{\"error\":\"internal error\"}".to_vec())
                 }

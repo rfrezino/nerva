@@ -5,6 +5,7 @@ mod load;
 mod output;
 mod registry;
 mod toolchain;
+mod watch;
 
 fn main() {
     if let Some(code) = bundle::run_embedded() {

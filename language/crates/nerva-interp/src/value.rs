@@ -5,7 +5,7 @@ use std::thread::JoinHandle;
 pub enum Value {
     Int(i64),
     Str(String),
-    Secret(String), // a config secret: never shown, only `reveal` yields the text
+    Secret(Secret), // a config secret: never shown, only `reveal` yields the text
     Bool(bool),
     Dec(i128, u32), // mantissa and decimal places, trailing zeros stripped
     Rec(String, Vec<(String, Value)>),
@@ -18,6 +18,26 @@ pub enum Value {
     Lock(LockRef),
     RwLock(RwLockRef),
     Task(TaskRef),
+}
+
+/// The text of a config secret. `Debug` prints `<secret>` and there is no `Display`, so no `{:?}` or `{}` of a
+/// value can leak it; `reveal` is the only way out.
+#[derive(Clone, PartialEq)]
+pub struct Secret(String);
+
+impl Secret {
+    pub(crate) fn new(s: impl Into<String>) -> Self {
+        Secret(s.into())
+    }
+    pub(crate) fn reveal(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for Secret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("<secret>")
+    }
 }
 
 /// A lock shared between tasks (`mutex()`); two handles are equal when they are the same lock.
@@ -50,9 +70,37 @@ impl PartialEq for TaskRef {
 #[derive(Debug)]
 pub(crate) enum Ctl {
     Ret(Value), // early return from `?`
-    Fail(String),
+    Fail(ErrorKind, String),
     Tail(String, Vec<Value>), // a call in tail position; only `call` consumes it
 }
+/// What went wrong at run time, for `runtime error[<kind>]` and `failure.kind`; defensive checks are `Internal`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ErrorKind {
+    Overflow,
+    NoMatch,
+    StackOverflow,
+    Config,
+    Capability,
+    Io,
+    Task,
+    Internal,
+}
+
+impl ErrorKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ErrorKind::Overflow => "overflow",
+            ErrorKind::NoMatch => "no_match",
+            ErrorKind::StackOverflow => "stack_overflow",
+            ErrorKind::Config => "config",
+            ErrorKind::Capability => "capability",
+            ErrorKind::Io => "io",
+            ErrorKind::Task => "task",
+            ErrorKind::Internal => "internal",
+        }
+    }
+}
+
 pub(crate) type R = Result<Value, Ctl>;
 
 impl Value {

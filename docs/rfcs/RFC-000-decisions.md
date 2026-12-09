@@ -38,6 +38,7 @@ Draft. Source: Nerva Design Overview and Open Issues (rev 29). Syntax in all RFC
 30. **The `nerva` command is a launcher that resolves the project's pinned toolchain by default.** `nerva.toml` pins an exact `nerva = "N.N.N"`; the launcher runs that version from a local cache and downloads it (checksum-pinned in `nerva.lock`) when missing, so developers never manage language versions by hand and projects with different versions coexist. No install/use/global commands. Source: user request, RFC-019.
 31. **A project may hold several versions of one package: each is an instance with private dependencies, and the app picks versions in imports with `import <module> from <owner.name> version "<req>" as <alias>`.** Names are isolated by renaming the declared names of multi-instance packages at load (no checker or interpreter change), types of different versions are distinct, and there are no adapters; contracts of different versions are separate contracts (RFC-002 non-goal unchanged). Source: user request, RFC-015.
 32. **Application configuration is one startup-loaded, read-only store behind the `Config` capability, filled from any source (env, file, service), read through narrow per-consumer contracts; raw `Env` access is only for the composition root.** Source: user request, RFC-025.
+33. **The toolchain exposes stable test ids, assertion messages, error kinds, `nerva explain` and `check --watch`, and the interpreter and a built binary report errors identically.** Secrets are redacted by type. Source: user request, RFC-026.
 
 ## Deferred
 - Concrete syntax.

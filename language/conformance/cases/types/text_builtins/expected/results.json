@@ -1,6 +1,38 @@
 [
- {"category": "pure", "name": "Text functions", "scope": "unit", "status": "pass"},
- {"category": "pure", "name": "Integer functions", "scope": "unit", "status": "pass"},
- {"category": "pure", "name": "List functions", "scope": "unit", "status": "pass"},
- {"category": "pure", "name": "Coreutils helpers", "scope": "unit", "status": "pass"}
+ {
+  "category": "pure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Text functions",
+  "line": 4,
+  "name": "Text functions",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Integer functions",
+  "line": 27,
+  "name": "Integer functions",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::List functions",
+  "line": 37,
+  "name": "List functions",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::Coreutils helpers",
+  "line": 53,
+  "name": "Coreutils helpers",
+  "scope": "unit",
+  "status": "pass"
+ }
 ]
