@@ -19,7 +19,7 @@
 | [RFC-014](RFC-014-backends.md) | Backends (interpreter, dev, release) | Draft | |
 | [RFC-015](RFC-015-packaging-and-distribution.md) | Packaging and distribution (source, checksum, binaries) | Draft | |
 | RFC-016 | Package signing and supply-chain (title provisional) | Reserved | |
-| RFC-017 | Embedded documentation (title provisional) | Reserved | |
+| [RFC-017](RFC-017-embedded-documentation.md) | Embedded documentation: per-version agent docs (`nerva docs`) | Draft | |
 | RFC-018 | Registry governance (title provisional) | Reserved | |
 | [RFC-019](RFC-019-toolchain-resolution.md) | Toolchain resolution (the `nerva` launcher; CLI surface still reserved) | Draft | |
 | RFC-020 | Agent workflow and conformance pipeline (title provisional) | Reserved | |

@@ -1,0 +1,78 @@
+# Errors and diagnostics
+
+## Two kinds of error
+
+- **Your program's errors are values.** A function that can fail returns `Result<T, E>` (usually `E = text`). There are no exceptions. Handle a `Result` with `match`, or propagate with `?` (only on a `Result`; E0205 otherwise). Ignoring one is E0204.
+- **A runtime error** (overflow, no matching arm, recursion too deep) stops the program: `runtime error[<kind>]: <message>` on stderr, exit 1. `main` returning an `Err` exits 1 too. In a test it fails that test with the same kind.
+
+```text
+fn load(path: text) -> Result<integer, text> needs Filesystem {
+  let body = read_file(path)?          // Err flows out of load
+  match to_integer(trim(body)) {
+    Some(n) => Ok(n),
+    None => Err(path + ": not a number"),
+  }
+}
+```
+
+## Reading a diagnostic
+
+`nerva check <path>` prints `file:line:col: error[CODE]: message`, the source line and a `fix:` line. `--format=json` gives `{"schema_version": 1, "diagnostics": [{code, severity, file, line, col, message, symbol?, suggested_fix?}], "result": ...}`, sorted by file, line, column, code. Only the code, file, line and column are stable; messages may be reworded. Fix the first error first: later ones often disappear. Exit code 0 means no errors; warnings (`W07xx`) do not fail a build.
+
+```text
+main.nrv:3:27: error[E0301]: `Main.stamp` needs Clock, but fn `Main.total` does not declare it
+  3 |   fn total() -> integer { Main.stamp() }
+    |                           ^
+  fix: add `needs Clock` to fn Main.total
+```
+
+## Codes
+
+Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05xx layers, E06xx contracts and composition, E07xx structure, E08xx concurrency, E09xx format, E10xx foreign calls.
+
+| Code | Meaning | Fix |
+|---|---|---|
+| E0001 | unexpected token; an `each` row with the wrong number of values | fix the syntax at that position |
+| E0002 | unterminated string | close the `"` |
+| E0003 | unexpected character | remove it |
+| E0004 | integer literal too large | use a smaller value |
+| E0005 | file cannot be read | check the path |
+| E0101 | unknown name or function, or its module is not imported | qualify `Class.fn`; add `import a.b` |
+| E0102 | unknown type, or wrong number of type arguments | declare the type; `List<T>` takes one |
+| E0103 | duplicate definition (type, class, fn or test name) | rename one |
+| E0201 | type mismatch | change the expression or the declared type |
+| E0202 | wrong number of arguments | match the signature |
+| E0203 | `match` not exhaustive | add the missing arms or `_` |
+| E0204 | a `Result` is ignored | `match` it or `?` it |
+| E0205 | `?` misused: applied to a non-`Result` (such as an `Option`) | `match` the `Option`; use `?` only on a `Result` |
+| E0301 | call needs a capability the fn does not declare | add `needs X` |
+| E0302 | ambient authority access | use the built-in, declare the capability |
+| E0303 | unknown capability | use a listed capability or a contract |
+| E0401 | test calls something needing an unbound capability | `bind X to <double>` |
+| E0402 | `bind` target does not provide that capability | use a real double |
+| E0404 | `bind` outside a test | move it into a test |
+| E0405 | `test fn` names a function the class lacks | fix the name |
+| E0501 | import points outward across layers | add a contract in the inner layer, bind in `composition/` |
+| E0502 | declaration in the wrong layer | move the contract inward or the implementation outward |
+| E0504 | modules import each other | break the cycle with a contract |
+| E0601 | contract needed but never bound | add `bind C to Impl` to the `application` (or the test) |
+| E0602 | contract bound twice | keep one |
+| E0603 | class does not match its contract | align operation names and signatures |
+| E0604 | binding cycle | split the dependency |
+| E0605 | `application` outside `composition/` | move it |
+| E0606 | raw environment access inside a layer | read it in `composition/` |
+| E0607 | `application` binds a capability | bind a contract of your own instead |
+| E0608 | contract listed twice in `satisfies` | remove the duplicate |
+| E0609 | `private` function used outside its class | make it public or call it from its class |
+| E0610 | `private` on a function of a class that satisfies a contract | remove `private` |
+| E0701 | function outside a class | move it into a class |
+| E0702 | test outside a `test for` block | wrap it |
+| E0703 | test file not at `tests/<source path>` | move it |
+| E0801 | `spawn` outside a `scope` | wrap it in `scope { }` |
+| E0802 | `write_file` inside a `with read` block | use `with write` |
+| E0901 | file not canonically formatted | `nerva format <path>` |
+| E1001 | `unsafe extern` in a class that does not satisfy a contract | satisfy a contract |
+| E1002 | foreign fn declares no `needs` | add a `needs` |
+| E1003 | foreign fn uses a type that cannot cross the C boundary | use a plain type |
+
+Warnings: W0701 nesting too deep, W0702 function too long, W0703 too many parameters, W0704 complexity too high, W0705 unused `let`, W0706 unused import, W0707 more than one class in a file, W0709 test file holds more than a `test for` block, W0710 unused dependency.

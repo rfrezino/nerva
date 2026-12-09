@@ -1,0 +1,150 @@
+# Nerva {{version}} agent docs
+
+Nerva is a typed, effect-tracked language for programs written and maintained by agents. One canonical format, one way per construct, errors with stable codes. This page is enough to write, check and test a program. Deeper pages: `nerva docs --list`.
+
+## The loop
+
+```text
+nerva check <path> --format=json   # types, effects, layers, format. Fix every error, then
+nerva test <path>                  # run the tests
+nerva run <path>                   # run the program (calls Main.main)
+nerva format <path>                # rewrite files into the one canonical format
+```
+
+`<path>` is a project directory (or one file). `check` also fails with E0901 when a file is not canonically formatted: run `nerva format` after editing. A diagnostic has a `code`, `file`, `line`, `col`, `message` and often a `suggested_fix`. Explain any symbol with `nerva explain <path> Class.fn`.
+
+## A minimal project
+
+A module is a file; its name is its path (`main.nrv` is module `main`, `domain/invoice.nrv` is `domain.invoice`). Every `fn` lives in a `class`. Calls are always qualified: `Main.greet("x")`. Tests live in the mirrored path under `tests/`.
+
+```nrv main.nrv
+type Point { x: integer, y: integer }
+
+class Main {
+  fn greet(name: text) -> text { "hello, " + name }
+
+  fn parse_age(s: text) -> Result<integer, text> {
+    match to_integer(s) {
+      Some(n) => Ok(n),
+      None => Err("not a number: " + s),
+    }
+  }
+
+  fn double_age(s: text) -> Result<integer, text> {
+    let n = Main.parse_age(s)?
+    Ok(n * 2)
+  }
+
+  fn shift(p: Point, dx: integer) -> Point { Point(p.x + dx, p.y) }
+
+  fn main() needs Console { print(Main.greet("world")) }
+}
+```
+
+```nrv tests/main.nrv
+import main
+
+test for Main {
+  test "Greets by name" {
+    assert Main.greet("ada") == "hello, ada"
+  }
+
+  test "Bad age is an error" {
+    assert Main.double_age("x") == Err("not a number: x") "must say what was wrong"
+  }
+
+  test "Prints through the console" {
+    bind Console to MemConsole
+    Main.main()
+    assert Main.double_age("4") == Ok(8)
+  }
+
+  test "Moves a point" {
+    assert Main.shift(Point(1, 2), 3).x == 4
+  }
+}
+```
+
+## Language in one screen
+
+| Thing | Form |
+|---|---|
+| Types | `integer` (64 bit), `decimal`, `text`, `bool`, `unit` (value `()`), `List<T>`, `Option<T>` (`Some(x)`, `None`), `Result<T, E>` (`Ok(x)`, `Err(e)`) |
+| Record | `type Point { x: integer, y: integer }`; build `Point(1, 2)`, read `p.x` |
+| Alias | `type CustomerId = integer` (a distinct type; `raw(id)` unwraps it) |
+| Binding | `let n = expr`. No mutation, no `while`: recurse, or `for x in xs { ... }` over a `List` |
+| Conditional | `if c { a } else { b }` is an expression; `else if` chains |
+| Match | `match v { Some(n) => n, None => 0 }`; must be exhaustive (E0203); `_` matches anything; patterns nest (`Ok(Some(n))`) and accept text and integer literals |
+| Operators | `+ - *`, `== != < > <= >=`, `&& || !`; `+` joins text. No division operator: `div(a, b)` and `rem(a, b)` return `Result` |
+| Result | `expr?` returns the `Err` early from a function that returns `Result`; an ignored `Result` is E0204 |
+| Visibility | `private fn` is callable only inside its class and that class's tests (E0609) |
+| Comments | `// to end of line` |
+| Files | `.nrv`, UTF-8, 2-space indent, no tabs. The last expression of a block is its value |
+
+A file holds one class (W0707). A function that returns something ends with its value expression, with no `return`. List and text helpers are plain functions: `count`, `get(xs, i)` (an `Option`), `append`, `concat`, `slice`, `reverse`, `range(n)`, `length(t)`, `split_words`, `split_lines`, `split_text(t, sep)`, `join_text(xs, sep)`, `trim`, `upper`, `lower`, `replace`, `starts_with`, `contains_text`, `substring`, `to_text(n)`, `to_integer(t)` (an `Option`). More in `nerva docs syntax`.
+
+## Effects: `needs`
+
+A function that touches the outside world declares the capability after its return type: `fn main() needs Console, Filesystem`. Calling something that needs a capability from a function that does not declare it is E0301; the fix is to add the `needs`. Capabilities: `Console` (`print`, `out`, `err`, `read_stdin`), `Filesystem` (`read_file`, `write_file`, `list_dir`, ...), `Clock` (`now`, `pause`), `Env`, `Args`, `Random`, `Config`, `Http`. A pure function (no `needs`) can be tested with no setup. Capabilities come from the host at run time; there is nothing to bind in a program.
+
+In a test, replace a capability with a double using `bind`; an unbound capability is E0401:
+
+```text
+bind Console to MemConsole
+bind Filesystem to MemFs
+bind Clock to FixedClock(100)
+```
+
+## Your own contracts and composition
+
+A `contract` lists operations; a class `satisfies` it; an `application` in `composition/` binds the implementation. Callers say `needs ContractName` and call `ContractName.op(...)`. Tests rebind with `bind Contract to OtherClass`.
+
+```text
+contract Repo { fn save(id: integer) -> Result<integer, text> }
+class FileRepo satisfies Repo { fn save(id: integer) -> Result<integer, text> needs Filesystem { ... } }
+application Billing { bind Repo to FileRepo  start App.main }
+```
+
+## Layers
+
+With the folders `domain`, `application`, `infrastructure`, `delivery`, `composition`, a file's layer is its top folder. Imports point inward only (E0501): `domain` imports nothing outward, `infrastructure` may import `domain` and `application`. Contracts live in `domain` or `application` (E0502 otherwise), their implementations in `infrastructure` or `delivery`, the `application` block only in `composition` (E0605). A small program with files at the project root has no layers and needs none. `nerva new <path>` makes the folders. Details: `nerva docs layers`.
+
+## Tests
+
+One `test for Class { ... }` block per file, in `tests/<source path>` (E0703 elsewhere, E0702 for a loose test). Start the file with `import <module>` of the code under test. `assert <expr>` takes an optional message string after it. Table tests and shared setup:
+
+```text
+test for Main {
+  setup { let base = 10 }
+  test fn inc "Adds one" each (n, want) {
+    0, 11;
+    5, 16;
+  } {
+    assert Main.inc(base + n) == want
+  }
+}
+```
+
+`test fn inc "..."` names the function a test covers (E0405 when it does not exist). Run one test with `nerva test <path> --test='tests/main.nrv::Greets by name'`; ids are `<file>::<name>`. A failure prints the failing expression, both sides and its kind. More: `nerva docs tests`.
+
+## Errors an agent hits
+
+| Code | Meaning | Fix |
+|---|---|---|
+| E0901 | file not canonically formatted | `nerva format <path>` |
+| E0101 | unknown name or function, or a missing `import` | qualify (`Class.fn`), add `import a.b` |
+| E0201 | type mismatch | change the expression or the declared type |
+| E0203 | match not exhaustive | add the missing arms or `_` |
+| E0204 | a `Result` is ignored | `match` it or use `?` |
+| E0301 | call needs a capability the fn does not declare | add `needs X` to the fn |
+| E0401 | test calls something needing an unbound capability | add `bind X to <double>` in the test |
+| E0701 | fn outside a class | move it into a class |
+| E0703 | test file in the wrong place | move it to `tests/<source path>` |
+
+All codes: `nerva docs errors`. Read one failing test with `nerva test <path>`; add `--format=json` for fields (`id`, `file`, `line`, `failure.kind`, `failure.message`).
+
+## Other commands
+
+`nerva build <path> --out=<file>` makes one self-contained executable with the same behaviour as `nerva run`. `nerva +<version> <command>` runs a specific toolchain. `nerva new <path>` starts a project; `nerva fetch`, `package`, `publish` manage dependencies and the registry. `nerva graph|impact|inspect` answer structure questions as JSON. `nerva check <path> --watch` re-checks on every change. See `nerva docs commands`.
+
+Topics: `nerva docs --list`.

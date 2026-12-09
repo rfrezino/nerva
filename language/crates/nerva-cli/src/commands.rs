@@ -5,6 +5,7 @@ use std::path::Path;
 
 mod build;
 mod check;
+mod docs;
 mod explain;
 mod fetch;
 mod format;
@@ -39,6 +40,9 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
     }
     if args.first().is_some_and(|a| a == "toolchain") {
         return toolchain::run(&args);
+    }
+    if args.first().is_some_and(|a| a == "docs") {
+        return docs::run(&args);
     }
     let (Some(cmd), Some(path)) = (args.first(), args.iter().skip(1).find(|a| !a.starts_with("--"))) else {
         eprintln!("{USAGE}");

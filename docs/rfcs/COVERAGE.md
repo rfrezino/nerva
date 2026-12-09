@@ -52,4 +52,6 @@ Maps "Designing a Programming Language for the AI Era" (the long proposal) to th
 | RFC-020 | Agent coordination | out of language scope (decision 9); RFC-020 here is the agent workflow and conformance pipeline |
 
 ## Still open
-Reserved with no draft: RFC-012 concurrency, RFC-015 package format, RFC-016 signing, RFC-017 embedded docs, RFC-018 registry governance, RFC-019 toolchain CLI, RFC-020 agent workflow. Not built: formatter, `check --changed`, `new`, `build`, `format`, `inspect`, `package`, `docs`; layers, composition and complexity checks (RFC-005, RFC-006, RFC-023).
+Reserved with no draft: RFC-012 concurrency, RFC-015 package format, RFC-016 signing, RFC-018 registry governance, RFC-019 toolchain CLI, RFC-020 agent workflow. Not built: formatter, `check --changed`, `new`, `build`, `format`, `inspect`, `package`; layers, composition and complexity checks (RFC-005, RFC-006, RFC-023).
+
+RFC-017 (embedded documentation, `nerva docs`) is drafted.
