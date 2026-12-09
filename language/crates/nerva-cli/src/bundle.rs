@@ -57,12 +57,18 @@ pub(crate) fn write(inputs: &[Input], out: &std::path::Path) -> std::io::Result<
     bytes.extend_from_slice(&json);
     bytes.extend_from_slice(&(json.len() as u64).to_le_bytes());
     bytes.extend_from_slice(MAGIC);
-    let mut f = std::fs::File::create(out)?;
+    // Write beside the target and rename over it: rewriting the file in place would kill a copy of the same
+    // binary that is still running (macOS) and hands out a half-written executable if the build is interrupted.
+    let tmp = out.with_extension(format!("tmp-{}", std::process::id()));
+    let mut f = std::fs::File::create(&tmp)?;
     f.write_all(&bytes)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         f.set_permissions(std::fs::Permissions::from_mode(0o755))?;
     }
-    Ok(())
+    drop(f);
+    std::fs::rename(&tmp, out).inspect_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+    })
 }

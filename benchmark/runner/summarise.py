@@ -12,7 +12,7 @@ print("| lane | phase | runs | pass rate | time (s) | cost ($) | in tok | out to
 print("|---|---|---|---|---|---|---|---|---|---|---|---|")
 for lane in ["go", "python", "nerva"]:
     for ph in ["build", "change"]:
-        ps = [r["phases"][ph] for r in runs if r["lane"] == lane]
+        ps = [r["phases"][ph] for r in runs if r["lane"] == lane and ph in r["phases"]]
         if not ps: continue
         g = lambda k: [p.get(k) for p in ps]
         rate = [p["acceptance"]["passed"] / p["acceptance"]["total"] if p["acceptance"].get("total") else 0 for p in ps]

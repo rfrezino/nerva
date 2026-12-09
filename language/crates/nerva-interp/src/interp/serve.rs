@@ -3,13 +3,14 @@ use super::*;
 impl<'a> Interp<'a> {
     /// Serves HTTP on 127.0.0.1 one request at a time, calling `handler(method, path, body)` or, when the handler
     /// declares a fourth parameter, `handler(method, path, body, auth)` with the `Authorization` header value
-    /// (empty when absent). It returns an `HttpResponse`. Shortcut: sequential, no keep-alive, no TLS, only the
+    /// (empty when absent), or with a fifth, `handler(method, path, body, auth, query)` with the raw query string
+    /// without the `?` (empty when absent, still percent-encoded). `path` never contains the query. It returns an `HttpResponse`. Shortcut: sequential, no keep-alive, no TLS, only the
     /// Authorization header is passed on, bodies up to 4 MiB; binary responses go through the `@bytes` body (see
     /// `http_bytes` in the prelude); upgrade with the concurrency work (RFC-012) when a
     /// handler must not block the next request. `limit` 0 means forever.
     pub(super) fn serve(&mut self, port: i64, handler: &str, limit: i64) -> R {
         use std::io::{Read, Write};
-        let arity = self.arity(handler).filter(|n| matches!(n, 3 | 4)).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("http_serve handler `{handler}` must exist and take 3 (method, path, body) or 4 (plus auth) parameters")))?;
+        let arity = self.arity(handler).filter(|n| matches!(n, 3..=5)).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("http_serve handler `{handler}` must exist and take 3 (method, path, body), 4 (plus auth) or 5 (plus query) parameters")))?;
         // 127.0.0.1 unless HTTP_BIND says otherwise (a container sets 0.0.0.0 and publishes the port itself)
         let bind = std::env::var("HTTP_BIND").unwrap_or_else(|_| "127.0.0.1".into());
         let listener = std::net::TcpListener::bind((bind.as_str(), port as u16)).map_err(|e| Ctl::Fail(ErrorKind::Io, format!("cannot listen on {bind}:{port}: {e}")))?;
@@ -40,13 +41,16 @@ impl<'a> Interp<'a> {
             }
             let Some(h) = head_end else { continue };
             let head = String::from_utf8_lossy(&buf[..h]).to_string();
-            let (method, path, auth) = parse_head(&head);
+            let (method, path, auth, query) = parse_head(&head);
             let body = String::from_utf8_lossy(&buf[h..(h + want).min(buf.len())]).to_string();
             // access log on stderr: method, path, status, time; never the body or the Authorization header
             let (started, what) = (std::time::Instant::now(), format!("{method} {path}"));
             let mut args = vec![Value::Str(method), Value::Str(path), Value::Str(body)];
-            if arity == 4 {
+            if arity >= 4 {
                 args.push(Value::Str(auth));
+            }
+            if arity == 5 {
+                args.push(Value::Str(query));
             }
             let (status, ctype, disp, out) = match self.call(handler, args) {
                 Ok(Value::Rec(_, f)) => match (f.iter().find(|(k, _)| k == "status"), f.iter().find(|(k, _)| k == "body")) {
@@ -107,13 +111,14 @@ fn render(status: i64, content_type: &str, disposition: &str, body: &[u8]) -> Ve
     out
 }
 
-/// Splits a request head into (method, path without query, Authorization value; empty when absent).
-fn parse_head(head: &str) -> (String, String, String) {
+/// Splits a request head into (method, path without query, Authorization value, raw query without `?`); the last two are empty when absent.
+fn parse_head(head: &str) -> (String, String, String, String) {
     let mut lines = head.lines();
     let mut parts = lines.next().unwrap_or("").split_whitespace();
     let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
     let auth = lines.find_map(|l| l.split_once(':').filter(|(k, _)| k.trim().eq_ignore_ascii_case("authorization")).map(|(_, v)| v.trim().to_string())).unwrap_or_default();
-    (method.into(), target.split('?').next().unwrap_or("").into(), auth)
+    let (path, query) = target.split_once('?').unwrap_or((target, ""));
+    (method.into(), path.into(), auth, query.into())
 }
 
 fn reason(status: i64) -> &'static str {
@@ -137,10 +142,11 @@ mod http_tests {
     use super::*;
 
     #[test]
-    fn head_gives_method_path_and_auth() {
-        let (m, p, a) = parse_head("POST /api/v1/x?q=1 HTTP/1.1\r\nHost: h\r\nAUTHORIZATION:  Bearer AbC \r\n\r\n");
-        assert_eq!((m.as_str(), p.as_str(), a.as_str()), ("POST", "/api/v1/x", "Bearer AbC"));
-        assert_eq!(parse_head("GET / HTTP/1.1\r\n\r\n").2, "");
+    fn head_gives_method_path_auth_and_query() {
+        let (m, p, a, q) = parse_head("POST /api/v1/x?q=1&r=a%20b HTTP/1.1\r\nHost: h\r\nAUTHORIZATION:  Bearer AbC \r\n\r\n");
+        assert_eq!((m.as_str(), p.as_str(), a.as_str(), q.as_str()), ("POST", "/api/v1/x", "Bearer AbC", "q=1&r=a%20b"));
+        let bare = parse_head("GET / HTTP/1.1\r\n\r\n");
+        assert_eq!((bare.2.as_str(), bare.3.as_str()), ("", ""));
     }
 
     #[test]

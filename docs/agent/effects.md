@@ -36,6 +36,30 @@ fn read_config() -> Result<text, text> needs Filesystem, Console
 
 Each test starts with nothing bound: bindings and state never leak between tests.
 
+## Serving HTTP
+
+`http_serve(port, "Class.fn", 0)` (capability `Http`) serves on `127.0.0.1` until stopped, one request at a time; `0` means no request limit. The handler is named by a string, so the compiler does not check it: it must exist, be public, and take 3, 4 or 5 `text` parameters, in this order: `method`, `path`, `body`, then optionally `auth` (the `Authorization` header, `""` when absent) and `query` (the raw query string without `?`, still percent-encoded, `""` when absent). `path` never contains the query. Declare 5 parameters to read filters such as `?done=true`. It returns `HttpResponse(status, body)`, which needs `import std.http`; the body is sent as `application/json`. Read the port with `env_or("PORT", "8080")` and `to_integer`. Parse JSON bodies with `json_get`, and build replies with `+`.
+
+```nrv api.nrv
+import std.http
+
+class Api {
+  fn handle(method: text, path: text, body: text, auth: text, query: text) -> HttpResponse {
+    if method == "GET" && query == "done=true" {
+      HttpResponse(200, "[]")
+    } else {
+      HttpResponse(404, "{\"error\": \"not found\"}")
+    }
+  }
+}
+```
+
+```nrv server.nrv
+class Server {
+  fn serve(port: integer) needs Http { http_serve(port, "Api.handle", 0) }
+}
+```
+
 ## Example
 
 ```nrv main.nrv
