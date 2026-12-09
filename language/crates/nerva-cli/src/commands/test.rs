@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use super::Ctx;
 
 pub(super) fn run(c: Ctx) -> i32 {
-    let Ctx { args, json, raw: c_raw, prog, failed, diags, .. } = c;
+    let Ctx { args, json, raw: c_raw, prog, failed, diags, sources: c_sources, .. } = c;
     let flag = |p: &str| args.iter().find_map(|a| a.strip_prefix(p).map(String::from));
     if failed {
         emit(json, diags, None);
@@ -37,7 +37,7 @@ pub(super) fn run(c: Ctx) -> i32 {
         let pool: Vec<String> = only.unwrap_or_else(|| map.keys().cloned().collect());
         only = Some(pool.into_iter().filter(|n| map.get(n.as_str()).is_some_and(|k| *k == want)).collect());
     }
-    let results = nerva_interp::run_tests(&prog, only.as_deref());
+    let results = nerva_interp::run_tests(&prog, only.as_deref(), &c_sources);
     let bad = results.iter().any(|r| r.status == "fail");
     let results: Vec<Value> = results
         .into_iter()

@@ -1,32 +1,45 @@
 import utils.test
 
 test for Test {
-  test "Strings" {
+  setup {
     bind Filesystem to MemFs
-    assert Test.expression(split_words("")).ok == false
-    assert Test.expression(split_words("x")).ok
-    assert Test.expression(split_text("", "x")).ok == false
-    assert Test.expression(split_words("-n abc")).ok
-    assert Test.expression(split_words("-z abc")).ok == false
-    assert Test.expression(split_words("a = a")).ok
-    assert Test.expression(split_words("a == b")).ok == false
-    assert Test.expression(split_words("a != b")).ok
   }
 
-  test "Integers" {
-    bind Filesystem to MemFs
-    assert Test.expression(split_words("3 -eq 3")).ok
-    assert Test.expression(split_words("3 -ne 3")).ok == false
-    assert Test.expression(split_words("2 -lt 3")).ok
-    assert Test.expression(split_words("2 -gt 3")).ok == false
-    assert Test.expression(split_words("3 -le 3")).ok
-    assert Test.expression(split_words("3 -ge 4")).ok == false
-    assert Test.expression(split_words("x -eq 3")).error == "x: integer expression expected"
-    assert Test.expression(split_words("3 -eq y")).error == "y: integer expression expected"
+  test fn expression "String tests" each (words, want) {
+    "x", true;
+    "-n abc", true;
+    "-z abc", false;
+    "a = a", true;
+    "a == b", false;
+    "a != b", true;
+  } {
+    assert Test.expression(split_words(words)).ok == want
+  }
+
+  test fn expression "An empty expression is false" {
+    assert Test.expression(split_words("")).ok == false
+    assert Test.expression(split_text("", "x")).ok == false
+  }
+
+  test fn expression "Integer comparisons" each (words, want) {
+    "3 -eq 3", true;
+    "3 -ne 3", false;
+    "2 -lt 3", true;
+    "2 -gt 3", false;
+    "3 -le 3", true;
+    "3 -ge 4", false;
+  } {
+    assert Test.expression(split_words(words)).ok == want
+  }
+
+  test fn expression "A non-integer operand is an error" each (words, message) {
+    "x -eq 3", "x: integer expression expected";
+    "3 -eq y", "y: integer expression expected";
+  } {
+    assert Test.expression(split_words(words)).error == message
   }
 
   test "Files" {
-    bind Filesystem to MemFs
     assert write_file("/mem/f", "abc") == Ok(())
     assert write_file("/mem/e", "") == Ok(())
     assert create_dir("/mem/d") == Ok(())
@@ -41,26 +54,25 @@ test for Test {
     assert Test.expression(split_words("-r /mem/f")).ok
   }
 
-  test "Connectives" {
-    bind Filesystem to MemFs
-    assert Test.expression(split_words("! -z x")).ok
-    assert Test.expression(split_words("!")).ok
-    assert Test.expression(split_words("a = a -a b = b")).ok
-    assert Test.expression(split_words("a = b -o b = b")).ok
-    assert Test.expression(split_words("a = b -a b = b")).ok == false
-    assert Test.expression(split_words("( a = b -o b = b ) -a x")).ok
-    assert Test.expression(split_words("! ( a = a )")).ok == false
+  test fn expression "Connectives and negation" each (words, want) {
+    "! -z x", true;
+    "!", true;
+    "a = a -a b = b", true;
+    "a = b -o b = b", true;
+    "a = b -a b = b", false;
+    "( a = b -o b = b ) -a x", true;
+    "! ( a = a )", false;
+  } {
+    assert Test.expression(split_words(words)).ok == want
   }
 
   test "Malformed" {
-    bind Filesystem to MemFs
     assert Test.expression(split_words("a b")).error == "extra argument 'b'"
     assert Test.expression(split_words("( a")).error == "')' expected"
     assert Test.expression(split_words("a = a -a")).error == "argument expected"
   }
 
   test "Statuses" {
-    bind Filesystem to MemFs
     bind Console to MemConsole
     assert Test.run(split_words("a = a")) == 0
     assert Test.run(split_words("a = b")) == 1

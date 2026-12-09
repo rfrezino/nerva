@@ -1,4 +1,4 @@
-use crate::interp::{items, Interp};
+use crate::interp::{items, Failure, Interp, Side};
 use crate::value::*;
 use nerva_parser::*;
 use serde::Serialize;
@@ -10,6 +10,54 @@ pub struct TestOutcome {
     pub status: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+    /// The same facts as `message`, structured: where it failed, what each side was, which row.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub failure: Option<Failure>,
+}
+
+/// Consecutive repeats become `name (x N)`, as Python folds "previous line repeated"; at most 12 entries stay.
+fn collapse(frames: Vec<String>) -> Vec<String> {
+    let mut out: Vec<(String, usize)> = vec![];
+    for f in frames {
+        match out.last_mut() {
+            Some((n, c)) if *n == f => *c += 1,
+            _ => out.push((f, 1)),
+        }
+    }
+    let more = out.len().saturating_sub(12);
+    let mut lines: Vec<String> = out.into_iter().take(12).map(|(n, c)| if c > 1 { format!("{n} (x{c})") } else { n }).collect();
+    if more > 0 {
+        lines.push(format!("... {more} more"));
+    }
+    lines
+}
+
+/// The multi-line text of a failure: location, the assertion, both sides, the row, and the test.
+fn describe(t: &TestDecl, f: &Failure) -> String {
+    let mut out = match &f.error {
+        Some(e) => format!("test stopped on an error: {e}\n  at {}:{}:{}", f.file, f.line, f.col),
+        None => format!("assertion failed: {}:{}:{}", f.file, f.line, f.col),
+    };
+    if let Some(src) = &f.source {
+        // underline the statement: from its column to the end of the line
+        let width = src.chars().count().saturating_sub(f.col as usize - 1);
+        out += &format!("\n{}", nerva_diagnostics::snippet(f.line, f.col, src, width));
+    } else if f.error.is_none() {
+        out += &format!("\n  assert {}", f.assertion);
+    }
+    if !f.trace.is_empty() {
+        out += &format!("\n  raised in {}", f.trace.join(", called from "));
+    }
+    if let (Some(l), Some(r)) = (&f.left, &f.right) {
+        let side = |s: &Side| if s.source == s.value { s.value.clone() } else { format!("{} = {}", s.source, s.value) };
+        out += &format!("\n    left : {}\n    right: {}", side(l), side(r));
+    }
+    if !f.row.is_empty() {
+        let idx = t.row.as_ref().map_or(0, |r| r.index);
+        out += &format!("\n  row {idx}: {}", f.row.iter().map(|b| format!("{} = {}", b.name, b.value)).collect::<Vec<_>>().join(", "));
+    }
+    let head = f.function.as_ref().map(|n| format!("fn {n} ")).unwrap_or_default();
+    out + &format!("\n  test {head}{}", nerva_parser::quote_text(&t.name))
 }
 
 /// Deepest recursion of the main and test threads. Nerva has no `while`, so a loop over unbounded data is
@@ -25,11 +73,12 @@ fn on_big_stack<T: Send>(f: impl FnOnce() -> T + Send) -> T {
 }
 
 /// Runs tests in declaration order; `only` limits them by name.
-pub fn run_tests(p: &Program, only: Option<&[String]>) -> Vec<TestOutcome> {
-    on_big_stack(|| run_tests_here(p, only))
+/// `sources` are (file name, text) pairs; a failure quotes its line from them.
+pub fn run_tests(p: &Program, only: Option<&[String]>, sources: &[(String, String)]) -> Vec<TestOutcome> {
+    on_big_stack(|| run_tests_here(p, only, sources))
 }
 
-fn run_tests_here(p: &Program, only: Option<&[String]>) -> Vec<TestOutcome> {
+fn run_tests_here(p: &Program, only: Option<&[String]>, sources: &[(String, String)]) -> Vec<TestOutcome> {
     let arc = Arc::new(p.clone());
     items(p)
         .filter_map(|i| if let Item::Test(t) = i { Some(t) } else { None })
@@ -38,11 +87,27 @@ fn run_tests_here(p: &Program, only: Option<&[String]>) -> Vec<TestOutcome> {
             let mut it = Interp::new(&arc, false);
             it.max_depth = MAX_DEPTH;
             it.prog = Some(arc.clone());
-            let r = it.block(&t.body);
-            match r {
-                Ok(_) => TestOutcome { name: t.name.clone(), status: "pass", message: None },
-                Err(Ctl::Fail(m)) => TestOutcome { name: t.name.clone(), status: "fail", message: Some(m) },
-                Err(Ctl::Ret(_) | Ctl::Tail(..)) => TestOutcome { name: t.name.clone(), status: "fail", message: Some("unexpected early return".into()) },
+            it.row_names = t.row.as_ref().map(|r| r.names.clone()).unwrap_or_default();
+            let fail = |it: &mut Interp, error: Option<String>| {
+                let mut f = it.failure.take().unwrap_or_else(|| Failure { line: t.pos.line, col: t.pos.col, ..Failure::default() });
+                f.file = t.file.clone();
+                f.function = t.func.clone();
+                if error.is_some() {
+                    // a runtime error: point at the test statement that was running, and name the functions it passed through
+                    if let Some(p) = it.stmt_pos {
+                        (f.line, f.col) = (p.line, p.col);
+                    }
+                    f.trace = collapse(std::mem::take(&mut it.trace));
+                }
+                f.error = error;
+                f.source = sources.iter().find(|(n, _)| *n == f.file).and_then(|(_, s)| s.lines().nth(f.line.saturating_sub(1) as usize)).map(|l| l.trim_end().to_string());
+                TestOutcome { name: t.name.clone(), status: "fail", message: Some(describe(t, &f)), failure: Some(f) }
+            };
+            match it.block(&t.body) {
+                Ok(_) => TestOutcome { name: t.name.clone(), status: "pass", message: None, failure: None },
+                Err(Ctl::Fail(_)) if it.failure.is_some() => fail(&mut it, None),
+                Err(Ctl::Fail(m)) => fail(&mut it, Some(m)),
+                Err(Ctl::Ret(_) | Ctl::Tail(..)) => fail(&mut it, Some("unexpected early return".into())),
             }
         })
         .collect()

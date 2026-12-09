@@ -59,3 +59,28 @@ impl Value {
         Value::List(Arc::new(items))
     }
 }
+
+/// A value as Nerva source would write it, for failure messages.
+pub(crate) fn show(v: &Value) -> String {
+    let many = |xs: &[Value]| xs.iter().map(show).collect::<Vec<_>>().join(", ");
+    match v {
+        Value::Int(n) => n.to_string(),
+        Value::Str(s) => nerva_parser::quote_text(s),
+        Value::Bool(b) => b.to_string(),
+        Value::Dec(m, s) => {
+            let digits = format!("{:0>width$}", m.unsigned_abs(), width = *s as usize + 1);
+            let (int, frac) = digits.split_at(digits.len() - *s as usize);
+            let sign = if *m < 0 { "-" } else { "" };
+            if *s == 0 { format!("{sign}{int}") } else { format!("{sign}{int}.{frac}") }
+        }
+        Value::Rec(n, fs) => format!("{n}({})", fs.iter().map(|(k, x)| format!("{k}: {}", show(x))).collect::<Vec<_>>().join(", ")),
+        Value::List(xs) => format!("[{}]", many(xs)),
+        Value::Unit => "()".into(),
+        Value::SomeV(x) => format!("Some({})", show(x)),
+        Value::NoneV => "None".into(),
+        Value::OkV(x) => format!("Ok({})", show(x)),
+        Value::ErrV(x) => format!("Err({})", show(x)),
+        Value::Lock(_) | Value::RwLock(_) => "<lock>".into(),
+        Value::Task(_) => "<task>".into(),
+    }
+}

@@ -13,7 +13,33 @@
  },
  {
   "category": "pure",
-  "message": "assertion failed at 13:5",
+  "failure": {
+   "assertion": "Main.inc(base + n) == want",
+   "col": 5,
+   "file": "tests/main.nrv",
+   "function": "inc",
+   "left": {
+    "source": "Main.inc(base + n)",
+    "value": "8"
+   },
+   "line": 13,
+   "right": {
+    "source": "want",
+    "value": "99"
+   },
+   "row": [
+    {
+     "name": "n",
+     "value": "-3"
+    },
+    {
+     "name": "want",
+     "value": "99"
+    }
+   ],
+   "source": "    assert Main.inc(base + n) == want"
+  },
+  "message": "assertion failed: tests/main.nrv:13:5\n  13 |     assert Main.inc(base + n) == want\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.inc(base + n) = 8\n    right: want = 99\n  row 3: n = -3, want = 99\n  test fn inc \"Adds one to base plus n [row 3]\"",
   "name": "Adds one to base plus n [row 3]",
   "scope": "unit",
   "status": "fail"

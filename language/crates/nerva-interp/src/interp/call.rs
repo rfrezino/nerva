@@ -257,6 +257,10 @@ impl<'a> Interp<'a> {
         self.depth -= 1;
         match r {
             Err(Ctl::Ret(v)) => Ok(v),
+            Err(Ctl::Fail(m)) => {
+                self.trace.push(f.name.clone());
+                Err(Ctl::Fail(m))
+            }
             other => other,
         }
     }

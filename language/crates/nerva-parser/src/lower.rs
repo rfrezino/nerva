@@ -41,21 +41,21 @@ pub fn lower(p: &Program) -> Program {
 
 /// A test with `each` rows becomes one test per row; `setup` statements and the row's `let`s go first.
 fn expand(t: &TestDecl, setup: Option<&Block>) -> Vec<TestDecl> {
-    let with = |name: String, lets: Vec<Stmt>| {
+    let with = |name: String, row: Option<RowInfo>, lets: Vec<Stmt>| {
         let mut stmts: Vec<Stmt> = setup.map(|b| b.stmts.clone()).unwrap_or_default();
         stmts.extend(lets);
         stmts.extend(t.body.stmts.iter().cloned());
-        TestDecl { name, func: t.func.clone(), each: None, pos: t.pos, body: Block { stmts, ..t.body.clone() } }
+        TestDecl { name, func: t.func.clone(), each: None, row, file: t.file.clone(), pos: t.pos, body: Block { stmts, ..t.body.clone() } }
     };
     match &t.each {
-        None => vec![with(t.name.clone(), vec![])],
+        None => vec![with(t.name.clone(), None, vec![])],
         Some(e) => e
             .rows
             .iter()
             .enumerate()
             .map(|(i, row)| {
                 let lets = e.names.iter().zip(row).map(|(n, v)| Stmt::Let { name: n.clone(), pos: t.pos, value: v.clone() }).collect();
-                with(format!("{} [row {}]", t.name, i + 1), lets)
+                with(format!("{} [row {}]", t.name, i + 1), Some(RowInfo { index: i + 1, names: e.names.clone() }), lets)
             })
             .collect(),
     }

@@ -1,15 +1,17 @@
 import utils.tr
 
 test for Tr {
-  test "Expands sets" {
-    assert Tr.expand("a-e") == "abcde"
-    assert Tr.expand("a-c0-2") == "abc012"
-    assert Tr.expand("[:digit:]") == "0123456789"
-    assert Tr.expand("[:upper:]x") == "ABCDEFGHIJKLMNOPQRSTUVWXYZx"
-    assert Tr.expand("a-") == "a-"
-    assert Tr.expand("\\n") == "\n"
-    assert Tr.expand("\\\\") == "\\"
-    assert Tr.expand("-a") == "-a"
+  test fn expand "Expands sets" each (set, want) {
+    "a-e", "abcde";
+    "a-c0-2", "abc012";
+    "[:digit:]", "0123456789";
+    "[:upper:]x", "ABCDEFGHIJKLMNOPQRSTUVWXYZx";
+    "a-", "a-";
+    "\\n", "\n";
+    "\\\\", "\\";
+    "-a", "-a";
+  } {
+    assert Tr.expand(set) == want
   }
 
   test "Translates" {
@@ -25,11 +27,13 @@ test for Tr {
     assert Tr.apply("aaxxbb", "a", "x", true, true) == "xbb"
   }
 
-  test "Operand counts" {
-    assert Tr.operands_needed(false, false) == 2
-    assert Tr.operands_needed(true, false) == 1
-    assert Tr.operands_needed(false, true) == 1
-    assert Tr.operands_needed(true, true) == 2
+  test fn operands_needed "Operand counts" each (delete, squeeze, want) {
+    false, false, 2;
+    true, false, 1;
+    false, true, 1;
+    true, true, 2;
+  } {
+    assert Tr.operands_needed(delete, squeeze) == want
   }
 
   test "Tr command line" {

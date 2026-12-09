@@ -7,7 +7,22 @@
  },
  {
   "category": "unpure",
-  "message": "assertion failed at 13:5",
+  "failure": {
+   "assertion": "Main.load(\"/mem/none\") == Ok(split_words(\"\"))",
+   "col": 5,
+   "file": "tests/main.nrv",
+   "left": {
+    "source": "Main.load(\"/mem/none\")",
+    "value": "Err(\"/mem/none: not found\")"
+   },
+   "line": 13,
+   "right": {
+    "source": "Ok(split_words(\"\"))",
+    "value": "Ok([])"
+   },
+   "source": "    assert Main.load(\"/mem/none\") == Ok(split_words(\"\"))"
+  },
+  "message": "assertion failed: tests/main.nrv:13:5\n  13 |     assert Main.load(\"/mem/none\") == Ok(split_words(\"\"))\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.load(\"/mem/none\") = Err(\"/mem/none: not found\")\n    right: Ok(split_words(\"\")) = Ok([])\n  test \"Missing file\"",
   "name": "Missing file",
   "scope": "unit",
   "status": "fail"

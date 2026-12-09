@@ -18,6 +18,18 @@ pub struct Diagnostic {
     pub symbol: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub suggested_fix: Option<String>,
+    /// The text of line `line`, filled in by the CLI so a reader (or an agent) need not open the file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+}
+
+/// A source line with carets under `width` columns from `col` (1-based), like Python's syntax errors:
+///   13 |     assert f(x) == y
+///      |     ^^^^^^^^^^^^^^^^
+pub fn snippet(line: u32, col: u32, text: &str, width: usize) -> String {
+    let no = line.to_string();
+    let indent: String = text.chars().take(col.saturating_sub(1) as usize).map(|c| if c == '\t' { '\t' } else { ' ' }).collect();
+    format!("  {no} | {text}\n  {} | {indent}{}", " ".repeat(no.len()), "^".repeat(width.max(1)))
 }
 
 impl Diagnostic {
@@ -31,6 +43,7 @@ impl Diagnostic {
             message: message.into(),
             symbol: None,
             suggested_fix: None,
+            source: None,
         }
     }
     /// Valid code the compiler suggests improving (RFC-023); never fails a build.
@@ -56,6 +69,9 @@ impl Diagnostic {
 impl fmt::Display for Diagnostic {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}:{}:{}: {}[{}]: {}", self.file, self.line, self.col, self.severity, self.code, self.message)?;
+        if let Some(src) = &self.source {
+            write!(f, "\n{}", snippet(self.line, self.col, src, 1))?;
+        }
         if let Some(fix) = &self.suggested_fix {
             write!(f, "\n  fix: {fix}")?;
         }

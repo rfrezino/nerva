@@ -313,6 +313,7 @@ name = "nerva-interp"
 version = "0.1.0"
 dependencies = [
  "hex",
+ "nerva-diagnostics",
  "nerva-parser",
  "serde",
  "serde_json",

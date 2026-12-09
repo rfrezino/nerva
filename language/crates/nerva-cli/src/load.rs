@@ -93,6 +93,10 @@ pub(crate) fn parse_inputs(inputs: &[Input]) -> (Program, Vec<Diagnostic>, Vec<(
     if let Some(t) = &table {
         mangle(&mut files, t, &aliases, &texts, &mut diags);
     }
+    // syntax errors name files that never parsed, so the line is quoted here from every text read
+    for d in &mut diags {
+        d.source = texts.get(&d.file).and_then(|t| t.lines().nth(d.line.saturating_sub(1) as usize)).map(|l| l.trim_end().to_string());
+    }
     (Program { files }, diags, sources)
 }
 

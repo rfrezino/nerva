@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 5;
+pub const AST_VERSION: u32 = 6;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -180,8 +180,18 @@ pub struct TestDecl {
     pub func: Option<String>,
     /// `each (a, b) { 1, 2; 3, 4; }`: one test per row, with the row's values bound to the names (`lower` expands it).
     pub each: Option<Each>,
+    /// Set by `lower` on a test expanded from `each`: which row it is, and the names bound from it.
+    pub row: Option<RowInfo>,
+    pub file: String,
     pub pos: Pos,
     pub body: Block,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct RowInfo {
+    /// 1-based, as in the `[row N]` suffix of the test name.
+    pub index: usize,
+    pub names: Vec<String>,
 }
 
 #[derive(Serialize, Clone, Debug)]

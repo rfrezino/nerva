@@ -72,6 +72,12 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         let ext: std::collections::HashSet<&str> = raw.files.iter().filter(|f| f.external).map(|f| f.name.as_str()).collect();
         diags.retain(|d| d.is_error() || !ext.contains(d.file.as_str()));
     }
+    for d in &mut diags {
+        let text = sources.iter().find(|(n, _)| *n == d.file).and_then(|(_, t)| t.lines().nth(d.line.saturating_sub(1) as usize));
+        if d.source.is_none() {
+            d.source = text.map(|t| t.trim_end().to_string());
+        }
+    }
     let failed = diags.iter().any(|d| d.is_error());
     let c = Ctx { args: &args, path, json, raw, prog, diags, sources, failed };
     match cmd.as_str() {

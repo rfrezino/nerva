@@ -36,6 +36,50 @@ pub(crate) struct Interp<'a> {
     pub(crate) max_depth: usize, // call-depth cap; the real stack behind it is sized by `run::on_big_stack`
     pub(crate) prog: Option<Arc<Program>>, // set so `spawn` can hand the program to a new thread
     scopes: Vec<Vec<TaskRef>>,  // tasks started in each open `scope`
+    pub(crate) row_names: Vec<String>, // names an `each` row bound, shown when an assertion fails
+    pub(crate) failure: Option<Failure>, // what the last failed assertion saw
+    pub(crate) stmt_pos: Option<Pos>,    // the test-body statement being run, for errors raised deeper down
+    pub(crate) trace: Vec<String>,       // functions an error unwound through, innermost first
+}
+
+/// Everything an assertion saw when it failed; `run_tests` adds the test's own details.
+#[derive(serde::Serialize, Debug, Default, Clone)]
+pub struct Failure {
+    pub file: String,
+    pub line: u32,
+    pub col: u32,
+    pub assertion: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub left: Option<Side>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub right: Option<Side>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub row: Vec<Binding>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub function: Option<String>,
+    /// On a runtime error: the functions it unwound through, innermost first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub trace: Vec<String>,
+    /// The text of the failing line.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    /// Set when the test stopped on a runtime error instead of a failed assertion.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// A name an `each` row bound, and its value.
+#[derive(serde::Serialize, Debug, Clone)]
+pub struct Binding {
+    pub name: String,
+    pub value: String,
+}
+
+/// One side of a failed comparison: its source and the value it had.
+#[derive(serde::Serialize, Debug, Clone)]
+pub struct Side {
+    pub source: String,
+    pub value: String,
 }
 
 pub(crate) fn items(p: &Program) -> impl Iterator<Item = &Item> {
@@ -65,7 +109,7 @@ impl<'a> Interp<'a> {
                 Item::Test(_) | Item::Import(_) | Item::Contract(_) | Item::Application(_) | Item::Class(_) | Item::TestFor(_) => {}
             }
         }
-        Interp { fns, newtypes, impls, records, bindings: HashMap::new(), env: vec![HashMap::new()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![] }
+        Interp { fns, newtypes, impls, records, bindings: HashMap::new(), env: vec![HashMap::new()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![], row_names: vec![], failure: None, stmt_pos: None, trace: vec![] }
     }
 
     pub(super) fn block(&mut self, b: &Block) -> R {
@@ -102,6 +146,12 @@ impl<'a> Interp<'a> {
     }
 
     pub(super) fn stmt(&mut self, s: &Stmt) -> Result<(), Ctl> {
+        if self.depth == 0 {
+            self.stmt_pos = Some(match s {
+                Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } => *pos,
+                Stmt::Expr { expr } => expr.pos,
+            });
+        }
         match s {
             Stmt::Let { name, value, .. } => {
                 let v = self.eval(value)?;
@@ -111,8 +161,21 @@ impl<'a> Interp<'a> {
                 self.eval(expr)?;
             }
             Stmt::Assert { pos, expr } => {
-                if self.eval(expr)? != Value::Bool(true) {
-                    return Err(Ctl::Fail(format!("assertion failed at {}:{}", pos.line, pos.col)));
+                // a comparison is evaluated side by side, once, so a failure can show both values
+                let (result, sides) = match &expr.kind {
+                    ExprKind::Binary { op: op @ (BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge), left, right } => {
+                        let (l, r) = (self.eval(left)?, self.eval(right)?);
+                        let side = |e: &Expr, v: &Value| Side { source: render_expr(e), value: show(v) };
+                        let sides = (side(left, &l), side(right, &r));
+                        (binary(*op, l, r)?, Some(sides))
+                    }
+                    _ => (self.eval(expr)?, None),
+                };
+                if result != Value::Bool(true) {
+                    let row = self.row_names.iter().filter_map(|n| self.env.iter().rev().find_map(|f| f.get(n)).map(|v| Binding { name: n.clone(), value: show(v) })).collect();
+                    let (left, right) = sides.map_or((None, None), |(l, r)| (Some(l), Some(r)));
+                    self.failure = Some(Failure { line: pos.line, col: pos.col, assertion: render_expr(expr), left, right, row, ..Failure::default() });
+                    return Err(Ctl::Fail("assertion failed".into()));
                 }
             }
             Stmt::For { var, iter, body, .. } => {

@@ -259,7 +259,7 @@ impl P {
         let name = name.clone();
         self.bump();
         let each = if self.kw("each") { Some(self.each_rows()?) } else { None };
-        Ok(Item::Test(TestDecl { name, func, each, pos, body: self.block()? }))
+        Ok(Item::Test(TestDecl { name, func, each, row: None, file: self.file.clone(), pos, body: self.block()? }))
     }
 
     /// `each (a, b) { 1, 2; 3, 4; }`: every row holds one expression per name.

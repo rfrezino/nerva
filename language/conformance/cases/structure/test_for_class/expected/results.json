@@ -7,7 +7,22 @@
  },
  {
   "category": "pure",
-  "message": "assertion failed at 9:5",
+  "failure": {
+   "assertion": "Calc.add(1, 2) == 4",
+   "col": 5,
+   "file": "tests/main.nrv",
+   "left": {
+    "source": "Calc.add(1, 2)",
+    "value": "3"
+   },
+   "line": 9,
+   "right": {
+    "source": "4",
+    "value": "4"
+   },
+   "source": "    assert Calc.add(1, 2) == 4"
+  },
+  "message": "assertion failed: tests/main.nrv:9:5\n  9 |     assert Calc.add(1, 2) == 4\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Calc.add(1, 2) = 3\n    right: 4\n  test \"Fails on purpose\"",
   "name": "Fails on purpose",
   "scope": "unit",
   "status": "fail"

@@ -7,7 +7,22 @@
  },
  {
   "category": "unpure",
-  "message": "assertion failed at 11:5",
+  "failure": {
+   "assertion": "Main.stamp(1) == 5",
+   "col": 5,
+   "file": "tests/main.nrv",
+   "left": {
+    "source": "Main.stamp(1)",
+    "value": "101"
+   },
+   "line": 11,
+   "right": {
+    "source": "5",
+    "value": "5"
+   },
+   "source": "    assert Main.stamp(1) == 5"
+  },
+  "message": "assertion failed: tests/main.nrv:11:5\n  11 |     assert Main.stamp(1) == 5\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.stamp(1) = 101\n    right: 5\n  test \"Fails on purpose\"",
   "name": "Fails on purpose",
   "scope": "unit",
   "status": "fail"

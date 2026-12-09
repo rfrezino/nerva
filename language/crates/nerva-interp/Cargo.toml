@@ -5,6 +5,7 @@ edition = "2021"
 
 [dependencies]
 nerva-parser = { path = "../nerva-parser" }
+nerva-diagnostics = { path = "../nerva-diagnostics" }
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
 hex = "0.4"
