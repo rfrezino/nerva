@@ -25,3 +25,21 @@ fn main_error_prints_its_origin_trail_when_run_and_when_built() {
     assert_eq!(errs[0].matches("propagated by ? in").count(), 2, "{}", errs[0]);
     assert_eq!(errs[0], errs[1]);
 }
+
+/// The trail is out of band: `==` and `show` on an `Err` are unchanged, and `Err(e) => Err(e)` starts a new trail.
+#[test]
+fn trail_does_not_change_values_and_a_rewrap_starts_a_new_trail() {
+    let dir = std::env::temp_dir().join(format!("nerva-error-origin-edge-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("tests")).unwrap();
+    let src = "class Main {\n  fn leaf() -> Result<integer, text> { Err(\"bad\") }\n\n  fn wrap() -> Result<integer, text> {\n    match Main.leaf() {\n      Ok(v) => Ok(v),\n      Err(e) => Err(e),\n    }\n  }\n}\n";
+    let tests = "import main\n\ntest for Main {\n  test fn wrap \"Equality ignores the trail\" {\n    assert Main.wrap() == Err(\"bad\")\n    assert Main.leaf() == Main.wrap()\n  }\n\n  test fn wrap \"A rewrap starts a new trail\" {\n    assert Main.wrap() == Ok(1)\n  }\n}\n";
+    std::fs::write(dir.join("main.nrv"), src).unwrap();
+    std::fs::write(dir.join("tests/main.nrv"), tests).unwrap();
+    let out = Command::new(NERVA).arg("test").arg(&dir).output().unwrap();
+    let text = String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
+    assert!(text.contains("PASS tests/main.nrv::Equality ignores the trail"), "{text}");
+    assert!(text.contains("FAIL tests/main.nrv::A rewrap starts a new trail"), "{text}");
+    assert!(text.contains("left : Main.wrap() = Err(\"bad\")"), "{text}");
+    assert_eq!(text.matches("created at main.nrv:7:").count(), 1, "{text}");
+    assert_eq!(text.matches("propagated by ?").count(), 0, "{text}");
+}
