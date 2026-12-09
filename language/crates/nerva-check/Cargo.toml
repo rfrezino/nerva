@@ -7,3 +7,6 @@ edition = "2021"
 nerva-diagnostics = { path = "../nerva-diagnostics" }
 nerva-parser = { path = "../nerva-parser" }
 serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+nerva-lexer = { path = "../nerva-lexer" }

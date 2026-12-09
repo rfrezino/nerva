@@ -3,6 +3,7 @@ use super::*;
 impl Ck {
     /// Composition checks (RFC-006): bindings are valid, complete for what `start` reaches, and acyclic.
     pub(super) fn check_app(&mut self, a: &AppDecl, p: &Program) {
+        self.in_fn = a.name.clone();
         if layer_of(&self.module).is_some_and(|l| l != COMPOSITION) {
             self.push(self.d("E0605", a.pos, "`application` belongs in the composition root").symbol(&a.name));
         }
@@ -18,6 +19,10 @@ impl Ck {
                 continue;
             };
             self.visible(&b.contract, &ci.module, b.contract_pos);
+            self.use_type(&b.contract, b.contract_pos, "bind");
+            if self.impls.contains_key(&b.implementation) {
+                self.use_type(&b.implementation, b.impl_pos, "bind");
+            }
             match self.impls.get(&b.implementation).cloned() {
                 None => self.push(self.d("E0102", b.impl_pos, format!("unknown implementation `{}`", b.implementation)).symbol(&b.implementation)),
                 Some(ii) if !ii.contracts.contains(&b.contract) => {
@@ -37,6 +42,9 @@ impl Ck {
         let impl_fns: HashMap<&str, &ImplDecl> = p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Implementation(m) = i { Some((m.name.as_str(), m)) } else { None }).collect();
         let at = a.start.as_ref().map_or(a.pos, |s| s.pos);
         if let Some(s) = &a.start {
+            if fns.contains_key(s.name.as_str()) {
+                self.use_fn(&s.name, s.pos, "start");
+            }
             match fns.get(s.name.as_str()) {
                 None => self.push(self.d("E0101", s.pos, format!("unknown function `{}`", s.name)).symbol(&s.name)),
                 Some(f) if !f.params.is_empty() => self.push(self.d("E0202", s.pos, "the start function takes no arguments").symbol(&s.name)),

@@ -6,9 +6,11 @@ mod checker;
 mod layers;
 mod lint;
 mod structure;
+mod refs;
 mod ty;
 
-pub use checker::check;
+pub use checker::{check, check_refs};
+pub use refs::{Decl, Refs, Site};
 pub use layers::{layer_of, module_of, COMPOSITION, LAYERS, TESTS};
 pub use structure::structure;
 pub use ty::{provider, Sig, Ty, CAPS};

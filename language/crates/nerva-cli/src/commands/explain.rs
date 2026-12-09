@@ -17,7 +17,7 @@ struct Found<'a> {
 }
 
 pub(super) fn run(c: Ctx) -> i32 {
-    let Ctx { args, json, raw, prog, failed, diags, .. } = c;
+    let Ctx { args, json, raw, prog, failed, diags, refs, .. } = c;
     let flag = |p: &str| args.iter().find_map(|a| a.strip_prefix(p).map(String::from));
     let positional = args.iter().skip(1).filter(|a| !a.starts_with("--")).nth(1).cloned();
     let Some(sym) = flag("--symbol=").or(positional) else {
@@ -48,10 +48,7 @@ pub(super) fn run(c: Ctx) -> i32 {
     let (kind, (file, pos)) = match (own.iter().find(|f| f.full == sym), class) {
         (Some(f), _) => ("function", (f.file, f.decl.pos)),
         (None, Some(c)) => ("class", c),
-        (None, None) => {
-            eprintln!("no function or class named {sym} (use nerva inspect for records and contracts)");
-            return 1;
-        }
+        (None, None) => return other(&sym, json, diags, &refs, args.iter().any(|a| a == "--refs")),
     };
     let class_of = |full: &str| full.split_once('.').map(|(c, _)| c.to_string());
     let nodes: BTreeSet<&str> = own.iter().map(|f| f.node.as_str()).collect();
@@ -79,13 +76,65 @@ pub(super) fn run(c: Ctx) -> i32 {
     } else {
         out["functions"] = json!(own.iter().map(|f| json!({"symbol": f.full, "signature": signature(f.decl)})).collect::<Vec<_>>());
     }
+    if args.iter().any(|a| a == "--refs") {
+        let prefixes: &[&str] = if kind == "function" { &["fn:", "op:"] } else { &["class:", "impl:"] };
+        let keys: Vec<String> = refs.resolve(&sym).into_iter().filter(|k| prefixes.iter().any(|p| k.starts_with(p))).collect();
+        add_refs(&mut out, &refs, &keys, kind == "function");
+    }
+    show(json, diags, out)
+}
+
+fn show(json: bool, diags: Vec<nerva_diagnostics::Diagnostic>, out: Value) -> i32 {
     if json {
         emit(true, diags, Some(out));
     } else {
         emit(false, diags, None);
         print_text(&out);
+        for r in out["references"].as_array().into_iter().flatten() {
+            let who = r["in"].as_str().filter(|w| !w.is_empty()).map(|w| format!("  {w}")).unwrap_or_default();
+            println!("{}:{}:{}: {}{who}", r["file"].as_str().unwrap_or_default(), r["line"], r["col"], r["kind"].as_str().unwrap_or_default());
+        }
     }
     0
+}
+
+/// `--refs`: every site the checker recorded for the symbol (declaration included), straight from the table.
+fn add_refs(out: &mut Value, refs: &nerva_check::Refs, keys: &[String], function: bool) {
+    let mut sites: Vec<nerva_check::Site> = keys.iter().flat_map(|k| refs.sites(k)).collect();
+    sites.sort_by(|a, b| (&a.file, a.line, a.col, a.len).cmp(&(&b.file, b.line, b.col, b.len)));
+    sites.dedup_by(|a, b| (&a.file, a.line, a.col, a.len) == (&b.file, b.line, b.col, b.len));
+    out["declared"] = json!({"file": out["file"], "line": out["line"], "col": out["col"]});
+    out["references"] = json!(sites);
+    if function && !refs.unresolved_handlers.is_empty() {
+        out["unresolved_handlers"] = json!(refs.unresolved_handlers);
+    }
+}
+
+/// Records, contracts, newtypes, implementations, applications, fields, operations and locals: not functions
+/// or classes of the call graph, so only the declaration and (with `--refs`) the references are shown.
+fn other(sym: &str, json: bool, diags: Vec<nerva_diagnostics::Diagnostic>, refs: &nerva_check::Refs, with_refs: bool) -> i32 {
+    let keys: Vec<String> = refs.resolve(sym).into_iter().filter(|k| !refs.decls[k].external).collect();
+    let [key] = &keys[..] else {
+        if keys.is_empty() {
+            eprintln!("no function or class named {sym} (try a record, contract, Class.fn, Contract.op, Record.field or Class.fn#local)");
+        } else {
+            eprintln!("{sym} names {} declarations: {}", keys.len(), keys.join(", "));
+        }
+        return 1;
+    };
+    let d = &refs.decls[key];
+    let at = &d.sites[0];
+    let mut out = json!({
+        "symbol": sym, "kind": d.kind, "file": at.file, "line": at.line, "col": at.col,
+        "layer": nerva_check::layer_of(&at.file), "module": nerva_check::module_of(&at.file),
+        "callers": [], "callees": [],
+        "tests": {"declared": [], "reaching": [], "covering": []},
+        "run": format!("nerva explain <path> {sym} --refs"),
+    });
+    if with_refs {
+        add_refs(&mut out, refs, &keys, false);
+    }
+    show(json, diags, out)
 }
 
 fn print_text(v: &Value) {

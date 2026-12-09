@@ -1,0 +1,67 @@
+{
+ "applied": false,
+ "dry_run": true,
+ "edits": 5,
+ "files": [
+  {
+   "edits": 3,
+   "file": "main.nrv",
+   "sites": [
+    {
+     "after": "bump",
+     "before": "inc",
+     "col": 6,
+     "kind": "declaration",
+     "len": 3,
+     "line": 2
+    },
+    {
+     "after": "bump",
+     "before": "inc",
+     "col": 42,
+     "kind": "call",
+     "len": 3,
+     "line": 4
+    },
+    {
+     "after": "bump",
+     "before": "inc",
+     "col": 51,
+     "kind": "call",
+     "len": 3,
+     "line": 4
+    }
+   ]
+  },
+  {
+   "edits": 2,
+   "file": "tests/main.nrv",
+   "sites": [
+    {
+     "after": "bump",
+     "before": "inc",
+     "col": 11,
+     "kind": "test_fn",
+     "len": 3,
+     "line": 4
+    },
+    {
+     "after": "bump",
+     "before": "inc",
+     "col": 17,
+     "kind": "call",
+     "len": 3,
+     "line": 5
+    }
+   ]
+  }
+ ],
+ "kind": "function",
+ "not_edited": {
+  "comments_mentioning": 0
+ },
+ "reformatted": [],
+ "run": "nerva check <path>",
+ "symbol": "Main.inc",
+ "to": "bump"
+}

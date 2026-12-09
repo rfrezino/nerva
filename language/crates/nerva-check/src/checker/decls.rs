@@ -23,6 +23,7 @@ impl Ck {
                     } else {
                         self.types.insert(t.name.clone(), inner);
                         self.type_module.insert(t.name.clone(), self.module.clone());
+                        self.decl(format!("type:{}", t.name), "newtype", t.pos, &t.name, false);
                     }
                 }
             }
@@ -35,6 +36,7 @@ impl Ck {
             for item in &f.items {
                 match item {
                     Item::Fn(d) => {
+                        self.in_fn = d.name.clone();
                         let params: Vec<Ty> = d.params.iter().map(|x| self.resolve(&x.ty)).collect();
                         for (x, t) in d.params.iter().zip(&params) {
                             self.recommend(&x.name, x.pos, t);
@@ -49,8 +51,14 @@ impl Ck {
                             self.push(self.d("E0103", d.pos, format!("`{}` is already defined", d.name)).symbol(&d.name));
                         } else {
                             self.fns.insert(d.name.clone(), Sig { params, ret, needs, module: self.module.clone(), private: d.private, class: d.name.split('.').next().unwrap_or_default().to_string() });
+                            let bare = d.name.rsplit('.').next().unwrap_or(&d.name);
+                            self.decl(format!("fn:{}", d.name), "function", d.pos, bare, d.foreign.is_some());
+                            if let (Some(cp), Some((class, _))) = (d.class_pos, d.name.split_once('.')) {
+                                self.decl(format!("class:{class}"), "class", cp, class, false);
+                            }
                         }
                     }
+                    Item::Application(a) => self.decl(format!("app:{}", a.name), "application", a.pos, &a.name, false),
                     Item::Test(t) => {
                         if tests.contains(&t.name) {
                             self.push(self.d("E0103", t.pos, format!("test `{}` is already defined", t.name)));
@@ -74,6 +82,7 @@ impl Ck {
                 } else {
                     self.records.insert(r.name.clone(), vec![]);
                     self.type_module.insert(r.name.clone(), self.module.clone());
+                    self.decl(format!("record:{}", r.name), "record", r.pos, &r.name, false);
                 }
             }
         }
@@ -85,7 +94,9 @@ impl Ck {
                     continue; // duplicate, already reported
                 }
                 let mut fields: Vec<(String, Ty)> = vec![];
+                self.in_fn = r.name.clone();
                 for fd in &r.fields {
+                    self.decl(format!("field:{}.{}", r.name, fd.name), "field", fd.pos, &fd.name, false);
                     let t = self.resolve(&fd.ty);
                     self.recommend(&fd.name, fd.pos, &t);
                     if fields.iter().any(|(n, _)| *n == fd.name) {
@@ -111,7 +122,10 @@ impl Ck {
                     self.push(self.d("E0502", c.pos, format!("contracts belong in domain or application, not {l}")).symbol(&c.name));
                 }
                 let mut ops = HashMap::new();
+                self.in_fn = c.name.clone();
+                self.decl(format!("contract:{}", c.name), "contract", c.pos, &c.name, false);
                 for o in &c.ops {
+                    self.decl(format!("op:{}.{}", c.name, o.name), "operation", o.pos, &o.name, false);
                     let sig = self.op_sig(&o.params, &o.ret, vec![]);
                     if ops.insert(o.name.clone(), sig).is_some() {
                         self.push(self.d("E0103", o.pos, format!("operation `{}` is already defined", o.name)));
@@ -134,9 +148,18 @@ impl Ck {
                 if let Some(l) = layer_of(&self.module).filter(|l| !["infrastructure", "delivery"].contains(l)) {
                     self.push(self.d("E0502", i.pos, format!("implementations belong in infrastructure or delivery, not {l}")).symbol(&i.name));
                 }
+                self.in_fn = i.name.clone();
+                self.decl(format!("impl:{}", i.name), "implementation", i.pos, &i.name, false);
                 let known = self.impl_contracts(i);
                 let mut fns: HashMap<String, Sig> = HashMap::new();
                 for f in &i.fns {
+                    self.in_fn = format!("{}.{}", i.name, f.name);
+                    for (cn, c) in known.iter().filter(|(_, c)| c.ops.contains_key(&f.name)) {
+                        let _ = c;
+                        let key = format!("op:{cn}.{}", f.name);
+                        self.decl(key.clone(), "operation", f.pos, &f.name, false);
+                        self.refs.impl_ops.entry(format!("{}.{}", i.name, f.name)).or_default().push(key);
+                    }
                     for n in &f.needs {
                         self.check_need(n);
                     }
@@ -173,6 +196,7 @@ impl Ck {
                 None => self.push(self.d("E0102", r.pos, format!("unknown contract `{}`", r.name)).symbol(&r.name)),
                 Some(c) => {
                     self.visible(&r.name, &c.module, r.pos);
+                    self.use_type(&r.name, r.pos, "satisfies");
                     known.push((r.name.clone(), c));
                 }
             }
@@ -230,6 +254,7 @@ impl Ck {
             self.push(self.d("E0303", n.pos, format!("unknown capability or contract `{}`", n.name)).symbol(&n.name));
         } else if let Some(m) = self.contracts.get(&n.name).map(|c| c.module.clone()) {
             self.visible(&n.name, &m, n.pos);
+            self.use_type(&n.name, n.pos, "needs");
         }
     }
 

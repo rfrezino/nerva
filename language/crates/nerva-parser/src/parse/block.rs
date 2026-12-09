@@ -31,15 +31,15 @@ impl P {
                 stmts.push(Stmt::Assert { pos: spos, expr, msg });
             } else if self.kw("for") {
                 self.bump();
-                let (var, _) = self.name()?;
+                let (var, var_pos) = self.name()?;
                 self.want_kw("in")?;
                 let iter = self.expr()?;
-                stmts.push(Stmt::For { pos: spos, var, iter, body: self.block()? });
+                stmts.push(Stmt::For { pos: spos, var, var_pos, iter, body: self.block()? });
             } else if self.kw("bind") {
                 self.bump();
                 let (cap, cap_pos) = self.ref_name()?;
                 self.want_kw("to")?;
-                let (provider, _) = self.ref_name()?;
+                let (provider, provider_pos) = self.ref_name()?;
                 let mut args = vec![];
                 if self.eat("(") {
                     while !self.sym(")") {
@@ -50,7 +50,7 @@ impl P {
                     }
                     self.want(")")?;
                 }
-                stmts.push(Stmt::Bind { pos: spos, cap, cap_pos, provider, args });
+                stmts.push(Stmt::Bind { pos: spos, cap, cap_pos, provider, provider_pos, args });
             } else {
                 let e = self.expr()?;
                 while self.eat(";") {}

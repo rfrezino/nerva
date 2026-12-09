@@ -173,6 +173,9 @@ pub struct FnDecl {
     /// `private fn`: callable only from its own class and that class's tests (RFC-028).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub private: bool,
+    /// Position of the class name, set by `lower` on a function it moved out of a class (RFC-029).
+    #[serde(skip)]
+    pub class_pos: Option<Pos>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -196,6 +199,11 @@ pub struct TestDecl {
     pub file: String,
     pub pos: Pos,
     pub body: Block,
+    /// Positions of the `test fn` name and of the `test for` target, for the reference table (RFC-029).
+    #[serde(skip)]
+    pub func_pos: Option<Pos>,
+    #[serde(skip)]
+    pub target_pos: Option<Pos>,
 }
 
 impl TestDecl {
@@ -232,8 +240,8 @@ pub enum Stmt {
     Let { name: String, pos: Pos, value: Expr },
     Expr { expr: Expr },
     Assert { pos: Pos, expr: Expr, msg: Option<String> },
-    For { pos: Pos, var: String, iter: Expr, body: Block },
-    Bind { pos: Pos, cap: String, cap_pos: Pos, provider: String, args: Vec<Expr> },
+    For { pos: Pos, var: String, #[serde(skip)] var_pos: Pos, iter: Expr, body: Block },
+    Bind { pos: Pos, cap: String, cap_pos: Pos, provider: String, #[serde(skip)] provider_pos: Pos, args: Vec<Expr> },
 }
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
@@ -277,9 +285,9 @@ pub enum ExprKind {
     Neg { operand: Box<Expr> },
     Not { operand: Box<Expr> },
     /// `call(x).name`: a record field of any expression (a plain variable's fields are `var.name`).
-    Field { operand: Box<Expr>, name: String },
+    Field { operand: Box<Expr>, name: String, #[serde(skip)] name_pos: Pos },
     /// `spawn Class.fn(args)`: starts a task and yields its handle. Only legal inside a `scope`.
-    Spawn { callee: String, args: Vec<Expr> },
+    Spawn { callee: String, #[serde(skip)] callee_pos: Pos, args: Vec<Expr> },
     /// `scope { ... }`: tasks spawned inside finish before the scope ends (structured concurrency).
     Scope { body: Block },
     /// `with lock { ... }`: holds the mutex for the block and releases it on every way out.
@@ -311,7 +319,7 @@ pub enum Pat {
     Str { value: String },
     Int { value: i64 },
     /// A lowercase name inside a constructor pattern: binds the matched value.
-    Var { name: String },
+    Var { name: String, #[serde(skip)] pos: Pos },
     /// `Some(p)`, `Ok(p)`, `Err(p)`, `None`; the inner pattern may be nested: `Ok(Some(x))`, `Ok(true)`.
     Ctor { name: String, binding: Option<Box<Pat>> },
 }

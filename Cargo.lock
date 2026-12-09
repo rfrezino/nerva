@@ -254,6 +254,7 @@ name = "nerva-check"
 version = "0.1.0"
 dependencies = [
  "nerva-diagnostics",
+ "nerva-lexer",
  "nerva-parser",
  "serde",
 ]

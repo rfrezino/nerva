@@ -1,0 +1,2 @@
+command = "rename"
+args = ["--symbol=Main.inc", "--to=bump", "--dry-run"]

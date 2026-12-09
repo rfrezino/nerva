@@ -65,8 +65,8 @@ impl P {
                 e = Expr { pos: e.pos, kind: ExprKind::Try { operand: Box::new(e) } };
             } else if self.sym(".") {
                 self.bump();
-                let (name, _) = self.name()?;
-                e = Expr { pos: e.pos, kind: ExprKind::Field { operand: Box::new(e), name } };
+                let (name, name_pos) = self.name()?;
+                e = Expr { pos: e.pos, kind: ExprKind::Field { operand: Box::new(e), name, name_pos } };
             } else {
                 return Ok(e);
             }
@@ -149,7 +149,7 @@ impl P {
                 self.bump();
                 let call = self.postfix()?;
                 match call.kind {
-                    ExprKind::Call { callee, args } => ExprKind::Spawn { callee, args },
+                    ExprKind::Call { callee, args } => ExprKind::Spawn { callee, callee_pos: call.pos, args },
                     _ => return Err(Diagnostic::error("E0001", &self.file, call.pos.line, call.pos.col, "`spawn` needs a function call, like `spawn Class.fn(x)`")),
                 }
             }

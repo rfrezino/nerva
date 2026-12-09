@@ -44,7 +44,7 @@ test for Main {
 | `nerva test <path> --scope=unit` | `unit`, `integration` or `acceptance` |
 | `nerva test <path> --format=json` | `result` lists one object per test: `id`, `file`, `line`, `name`, `category`, `scope`, `status` and, on failure, `failure.kind`, `failure.message` |
 
-`nerva explain <path> Class.fn` lists the tests `declared` for, `reaching` and `covering` a function, and the `run:` line to execute them.
+`nerva rename` also updates `test for` targets and `test fn` names. `nerva explain <path> Class.fn` lists the tests `declared` for, `reaching` and `covering` a function, and the `run:` line to execute them.
 
 ## Reading a failure
 

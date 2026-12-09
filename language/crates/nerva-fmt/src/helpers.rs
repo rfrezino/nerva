@@ -69,7 +69,7 @@ pub(crate) fn pat(p: &Pat) -> String {
         Pat::Int { value } => value.to_string(),
         Pat::Str { value } => quote(value),
         Pat::Ctor { name, binding: None } => name.clone(),
-        Pat::Var { name } => name.clone(),
+        Pat::Var { name, .. } => name.clone(),
         Pat::Ctor { name, binding: Some(b) } => format!("{name}({})", pat(b)),
     }
 }

@@ -7,7 +7,7 @@ use std::path::Path;
 /// Standard library written in Nerva, always loaded; used with `import std.<name>`.
 const PRELUDE: &[(&str, &str)] = &[("std/money.nrv", include_str!("../std/money.nrv")), ("std/http.nrv", include_str!("../std/http.nrv")), ("std/config.nrv", include_str!("../std/config.nrv"))];
 
-pub(crate) const USAGE: &str = "usage: nerva [+version] check|test|run|graph|impact|inspect|explain|format|new|build|package|publish|fetch <path> | nerva toolchain list|fetch [<version>] | nerva docs [<topic>|--list] | nerva --version [--format=json] [--dump=ast|ir] [--affected] [--changed=a,b] [--category=pure|unpure] [--test=<id,...>] [--watch] [--scope=unit|integration|acceptance] [--out=<file>]";
+pub(crate) const USAGE: &str = "usage: nerva [+version] check|test|run|graph|impact|inspect|explain|rename|format|new|build|package|publish|fetch <path> | nerva toolchain list|fetch [<version>] | nerva docs [<topic>|--list] | nerva --version [--format=json] [--dump=ast|ir] [--affected] [--changed=a,b] [--category=pure|unpure] [--test=<id,...>] [--watch] [--scope=unit|integration|acceptance] [--out=<file>] [--refs] [--dry-run] [--symbol=<symbol>] [--to=<new-name>]";
 
 fn collect(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     let Ok(rd) = std::fs::read_dir(dir) else { return };

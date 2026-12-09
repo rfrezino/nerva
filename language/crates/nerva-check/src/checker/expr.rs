@@ -10,7 +10,10 @@ impl Ck {
             ExprKind::Bool { .. } => Ty::Bool,
             ExprKind::Var { name } if name.contains('.') => self.field_path(name, e.pos),
             ExprKind::Var { name } => match self.lookup(name) {
-                Some(t) => t,
+                Some(t) => {
+                    self.use_local(name, e.pos);
+                    t
+                }
                 None if name == "None" => Ty::Opt(Box::new(Ty::Any)),
                 None => {
                     self.push(self.d("E0101", e.pos, format!("unknown name `{name}`")).symbol(name));
@@ -18,10 +21,11 @@ impl Ck {
                 }
             },
             ExprKind::Call { callee, args } => self.call(callee, args, e.pos),
-            ExprKind::Spawn { callee, args } => {
+            ExprKind::Spawn { callee, callee_pos, args } => {
                 if self.task_scopes == 0 {
                     self.push(self.d("E0801", e.pos, "`spawn` is only allowed inside a `scope` block").fix("wrap the spawns in `scope { ... }`, which waits for them"));
                 }
+                self.callee_at = Some(*callee_pos);
                 Ty::Task(Box::new(self.call(callee, args, e.pos)))
             }
             ExprKind::Scope { body } => {
@@ -87,9 +91,9 @@ impl Ck {
                 self.want(&t, &Ty::Bool, operand.pos);
                 Ty::Bool
             }
-            ExprKind::Field { operand, name } => {
+            ExprKind::Field { operand, name, name_pos } => {
                 let t = self.expr(operand);
-                self.field_of(&t, name, e.pos)
+                self.field_of(&t, name, e.pos, *name_pos)
             }
             ExprKind::Neg { operand } => {
                 let t = self.expr(operand);
@@ -127,18 +131,24 @@ impl Ck {
             self.push(self.d("E0101", pos, format!("unknown name `{head}`")).symbol(head));
             return Ty::Any;
         };
+        self.use_local(head, pos);
+        let mut col = pos.col + head.chars().count() as u32 + 1;
         for field in segs {
-            t = self.field_of(&t, field, pos);
+            t = self.field_of(&t, field, pos, Pos { line: pos.line, col });
+            col += field.chars().count() as u32 + 1;
         }
         t
     }
 
     /// The type of `field` on a value of type `t`.
-    pub(super) fn field_of(&mut self, t: &Ty, field: &str, pos: Pos) -> Ty {
+    pub(super) fn field_of(&mut self, t: &Ty, field: &str, pos: Pos, at: Pos) -> Ty {
         match t {
             Ty::Any => Ty::Any,
-            Ty::Named(n) if self.records.contains_key(n) => match self.records[n].iter().find(|(f, _)| f == field) {
-                Some((_, ft)) => ft.clone(),
+            Ty::Named(n) if self.records.contains_key(n) => match self.records[n].iter().find(|(f, _)| f == field).map(|(_, ft)| ft.clone()) {
+                Some(ft) => {
+                    self.use_field(n, field, at);
+                    ft
+                }
                 None => {
                     self.push(self.d("E0101", pos, format!("`{n}` has no field `{field}`")).symbol(field));
                     Ty::Any

@@ -11,9 +11,9 @@ Output of `nerva <command> --format=json`:
 ```
 { "schema_version": 1, "diagnostics": [ ... ], "result": <command payload, optional> }
 ```
-Each diagnostic: `code`, `severity` (`error` for now; `warning` and `recommendation` reserved), `file`, `line`, `col` (1-based), `message`, optional `symbol`, optional `suggested_fix`. Diagnostics are sorted by file, line, column, code. The compiler conformance suite compares `code`, `file`, `line` and `col` only.
+Each diagnostic: `code`, `severity` (`error` for now; `warning` and `recommendation` reserved), `file`, `line`, `col` (1-based), `message`, optional `symbol`, optional `suggested_fix`, optional `related` (a list of `{file, line, col, message}` for further locations, omitted when empty; RFC-029). Diagnostics are sorted by file, line, column, code. The compiler conformance suite compares `code`, `file`, `line` and `col` only.
 
-Code ranges: E00xx lexing and parsing, E01xx names and declarations, E02xx types, E03xx effects, E04xx tests. E05xx architecture (RFC-005), E06xx composition and member visibility (RFC-006, RFC-028), E0701 free function (ADR 0003), E0702 loose test (ADR 0004), E0703 misplaced test file (ADR 0005), E0801 spawn outside a scope and E0802 write under a read lock (RFC-012), W07xx structural warnings and R07xx recommendations (RFC-023), E09xx formatting, E10xx foreign declarations (RFC-003). Only errors fail a build; warnings and recommendations do not.
+Code ranges: E00xx lexing and parsing, E01xx names and declarations, E02xx types, E03xx effects, E04xx tests. E05xx architecture (RFC-005), E06xx composition and member visibility (RFC-006, RFC-028), E0701 free function (ADR 0003), E0702 loose test (ADR 0004), E0703 misplaced test file (ADR 0005), E0801 spawn outside a scope and E0802 write under a read lock (RFC-012), W07xx structural warnings and R07xx recommendations (RFC-023), E09xx formatting, E10xx foreign declarations (RFC-003), E11xx reference graph and rename (RFC-029). Only errors fail a build; warnings and recommendations do not.
 
 | Code | Meaning |
 |------|---------|
@@ -58,6 +58,10 @@ Code ranges: E00xx lexing and parsing, E01xx names and declarations, E02xx types
 | E1001 | `unsafe extern` in a class that does not satisfy a contract |
 | E1002 | Foreign fn declares no `needs` |
 | E1003 | Foreign fn uses a type that cannot cross the C boundary |
+| E1101 | `rename`: the symbol is not found, or the name matches several declarations (RFC-029) |
+| E1102 | `rename`: the new name is not valid, or is already declared where it would be used (RFC-029) |
+| E1103 | `rename`: the symbol is defined in a package, the prelude or foreign code (RFC-029) |
+| E1104 | `rename`: it cannot be applied safely: the project already fails, an `http_serve` handler cannot be edited, a file changed, or the result fails check (RFC-029) |
 | E0901 | File is not in canonical format |
 | W0701 | Nesting too deep |
 | W0702 | Function too long |
@@ -86,5 +90,5 @@ An agent can branch on `code` and apply `suggested_fix` without parsing prose.
 
 ## Unresolved
 - `warning` and `recommendation` severities and their codes.
-- Multi-location diagnostics (a primary and related spans).
+- Multi-location diagnostics: closed by `related` (RFC-029); only the refusals of `rename` fill it so far.
 - Syntax errors stop at the first one per file; whether to recover.

@@ -1,0 +1,101 @@
+{
+ "callees": [],
+ "callers": [
+  "Main.twice"
+ ],
+ "col": 6,
+ "declared": {
+  "col": 6,
+  "file": "main.nrv",
+  "line": 2
+ },
+ "file": "main.nrv",
+ "kind": "function",
+ "layer": null,
+ "line": 2,
+ "module": "main",
+ "references": [
+  {
+   "col": 6,
+   "file": "main.nrv",
+   "in": "",
+   "kind": "declaration",
+   "len": 3,
+   "line": 2
+  },
+  {
+   "col": 42,
+   "file": "main.nrv",
+   "in": "Main.twice",
+   "kind": "call",
+   "len": 3,
+   "line": 4
+  },
+  {
+   "col": 51,
+   "file": "main.nrv",
+   "in": "Main.twice",
+   "kind": "call",
+   "len": 3,
+   "line": 4
+  },
+  {
+   "col": 11,
+   "file": "tests/main.nrv",
+   "in": "test \"Adds one\"",
+   "kind": "test_fn",
+   "len": 3,
+   "line": 4
+  },
+  {
+   "col": 17,
+   "file": "tests/main.nrv",
+   "in": "test \"Adds one\"",
+   "kind": "call",
+   "len": 3,
+   "line": 5
+  }
+ ],
+ "run": "nerva test <path> --affected --changed=Main.inc",
+ "signature": {
+  "needs": [],
+  "params": [
+   {
+    "name": "n",
+    "type": "integer"
+   }
+  ],
+  "pure": true,
+  "returns": "integer",
+  "visibility": "public"
+ },
+ "symbol": "Main.inc",
+ "tests": {
+  "covering": [
+   {
+    "file": "tests/main.nrv",
+    "id": "tests/main.nrv::Adds one",
+    "line": 4
+   }
+  ],
+  "declared": [
+   {
+    "file": "tests/main.nrv",
+    "id": "tests/main.nrv::Adds one",
+    "line": 4
+   }
+  ],
+  "reaching": [
+   {
+    "file": "tests/main.nrv",
+    "id": "tests/main.nrv::Adds one",
+    "line": 4
+   },
+   {
+    "file": "tests/main.nrv",
+    "id": "tests/main.nrv::Adds two",
+    "line": 8
+   }
+  ]
+ }
+}

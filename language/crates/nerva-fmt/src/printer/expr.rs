@@ -21,7 +21,7 @@ impl Printer {
             }
             ExprKind::Neg { operand } => format!("-{}", self.inline(operand, 7)?),
             ExprKind::Not { operand } => format!("!{}", self.inline(operand, 7)?),
-            ExprKind::Field { operand, name } => format!("{}.{name}", self.inline(operand, 8)?),
+            ExprKind::Field { operand, name, .. } => format!("{}.{name}", self.inline(operand, 8)?),
             ExprKind::Try { operand } => format!("{}?", self.inline(operand, 8)?),
             ExprKind::If { cond, then, els } => {
                 if self.comments_within(then) || self.comments_within(els) {
@@ -33,7 +33,7 @@ impl Printer {
                     None => format!("if {} {{ {} }} else {{ {} }}", self.inline(cond, 0)?, one(then)?, one(els)?),
                 }
             }
-            ExprKind::Spawn { callee, args } => {
+            ExprKind::Spawn { callee, args, .. } => {
                 let a: Option<Vec<String>> = args.iter().map(|a| self.inline(a, 0)).collect();
                 format!("spawn {callee}({})", a?.join(", "))
             }
@@ -59,7 +59,7 @@ impl Printer {
                 self.list(args, ind);
                 self.out.push(')');
             }
-            ExprKind::Spawn { callee, args } => {
+            ExprKind::Spawn { callee, args, .. } => {
                 self.out.push_str(&format!("spawn {callee}("));
                 self.list(args, ind);
                 self.out.push(')');
@@ -93,7 +93,7 @@ impl Printer {
                 self.out.push('!');
                 self.expr(operand, 7, ind);
             }
-            ExprKind::Field { operand, name } => {
+            ExprKind::Field { operand, name, .. } => {
                 self.expr(operand, 8, ind);
                 self.out.push_str(&format!(".{name}"));
             }

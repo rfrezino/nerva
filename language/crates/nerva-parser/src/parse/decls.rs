@@ -114,7 +114,7 @@ impl P {
 
     pub(super) fn fn_decl_inner(&mut self) -> R<FnDecl> {
         let (name, pos, params, ret, needs) = self.fn_header()?;
-        Ok(FnDecl { name, pos, params, ret, needs, body: self.block()?, foreign: None, private: false })
+        Ok(FnDecl { name, pos, params, ret, needs, body: self.block()?, foreign: None, private: false, class_pos: None })
     }
 
     /// `unsafe extern "C" ["lib"] fn name(...) -> T needs X` — a declaration without a body.
@@ -135,7 +135,7 @@ impl P {
         };
         let (name, pos, params, ret, needs) = self.fn_header()?;
         let body = Block { pos, end: pos, stmts: vec![], tail: None };
-        Ok(FnDecl { name, pos, params, ret, needs, body, foreign: Some(Foreign { lib }), private: false })
+        Ok(FnDecl { name, pos, params, ret, needs, body, foreign: Some(Foreign { lib }), private: false, class_pos: None })
     }
 
     pub(super) fn fn_decl(&mut self) -> R<Item> {
@@ -266,18 +266,19 @@ impl P {
 
     pub(super) fn test_decl(&mut self) -> R<Item> {
         self.want_kw("test")?;
-        let func = if self.kw("fn") {
+        let (func, func_pos) = if self.kw("fn") {
             self.bump();
-            Some(self.name()?.0)
+            let (n, p) = self.name()?;
+            (Some(n), Some(p))
         } else {
-            None
+            (None, None)
         };
         let pos = self.pos();
         let Tok::Str(name) = &self.cur().tok else { return self.fail("a quoted test description") };
         let name = name.clone();
         self.bump();
         let each = if self.kw("each") { Some(self.each_rows()?) } else { None };
-        Ok(Item::Test(TestDecl { name, func, each, row: None, target: None, file: self.file.clone(), pos, body: self.block()? }))
+        Ok(Item::Test(TestDecl { name, func, each, row: None, target: None, file: self.file.clone(), pos, body: self.block()?, func_pos, target_pos: None }))
     }
 
     /// `each (a, b) { 1, 2; 3, 4; }`: every row holds one expression per name.

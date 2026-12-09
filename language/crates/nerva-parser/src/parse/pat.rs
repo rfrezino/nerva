@@ -29,7 +29,7 @@ impl P {
             }
             _ => {}
         }
-        let (name, _) = self.name()?;
+        let (name, npos) = self.name()?;
         if name == "_" {
             return Ok(Pat::Wild);
         }
@@ -41,7 +41,7 @@ impl P {
             None
         };
         if inner && binding.is_none() && name.starts_with(|c: char| c.is_lowercase()) {
-            return Ok(Pat::Var { name });
+            return Ok(Pat::Var { name, pos: npos });
         }
         Ok(Pat::Ctor { name, binding })
     }

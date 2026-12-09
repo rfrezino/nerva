@@ -8,7 +8,7 @@ mod decls;
 mod expr;
 mod pat;
 
-const KEYWORDS: &[&str] =
+pub const KEYWORDS: &[&str] =
     &["fn", "type", "test", "let", "bind", "assert", "match", "if", "else", "needs", "to", "true", "false", "for", "in", "import", "contract", "class", "satisfies", "application", "start", "spawn", "scope", "with", "unsafe", "extern"];
 
 type R<T> = Result<T, Diagnostic>;

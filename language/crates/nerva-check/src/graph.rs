@@ -38,7 +38,7 @@ pub(crate) fn calls_block(b: &Block, out: &mut Vec<String>) {
 
 fn calls_expr(e: &Expr, out: &mut Vec<String>) {
     match &e.kind {
-        ExprKind::Call { callee, args } | ExprKind::Spawn { callee, args } => {
+        ExprKind::Call { callee, args } | ExprKind::Spawn { callee, args, .. } => {
             out.push(callee.clone());
             args.iter().for_each(|a| calls_expr(a, out));
         }

@@ -145,6 +145,6 @@ All codes: `nerva docs errors`. Read one failing test with `nerva test <path>`; 
 
 ## Other commands
 
-`nerva build <path> --out=<file>` makes one self-contained executable with the same behaviour as `nerva run`. `nerva +<version> <command>` runs a specific toolchain. `nerva new <path>` starts a project; `nerva fetch`, `package`, `publish` manage dependencies and the registry. `nerva graph|impact|inspect` answer structure questions as JSON. `nerva check <path> --watch` re-checks on every change. See `nerva docs commands`.
+`nerva explain <path> <symbol> --refs` lists every use of a symbol and `nerva rename <path> <symbol> <new>` renames it everywhere or refuses (E1101 to E1104); use them instead of grep and manual edits (`nerva docs commands`). `nerva build <path> --out=<file>` makes one self-contained executable with the same behaviour as `nerva run`. `nerva +<version> <command>` runs a specific toolchain. `nerva new <path>` starts a project; `nerva fetch`, `package`, `publish` manage dependencies and the registry. `nerva graph|impact|inspect` answer structure questions as JSON. `nerva check <path> --watch` re-checks on every change. See `nerva docs commands`.
 
 Topics: `nerva docs --list`.

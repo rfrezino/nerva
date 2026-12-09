@@ -5,7 +5,7 @@ use nerva_parser::*;
 pub(crate) fn pat_match(p: &Pat, v: &Value, out: &mut Vec<(String, Value)>) -> bool {
     match (p, v) {
         (Pat::Wild, _) => true,
-        (Pat::Var { name }, v) => {
+        (Pat::Var { name, .. }, v) => {
             out.push((name.clone(), v.clone()));
             true
         }

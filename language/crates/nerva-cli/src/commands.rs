@@ -15,6 +15,7 @@ mod inspect;
 mod new;
 mod package;
 mod publish;
+mod rename;
 mod run;
 mod test;
 mod toolchain;
@@ -31,6 +32,8 @@ struct Ctx<'a> {
     diags: Vec<Diagnostic>,
     sources: Vec<(String, String)>,
     failed: bool,
+    /// What the checker resolved, with positions (RFC-029); empty when the program did not load.
+    refs: nerva_check::Refs,
 }
 
 pub(crate) fn run(args: Vec<String>) -> i32 {
@@ -78,8 +81,9 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
     let json = args.iter().any(|a| a == "--format=json");
     let (raw, mut diags, sources) = load(Path::new(path));
     let prog = nerva_parser::lower(&raw);
+    let mut refs = nerva_check::Refs::default();
     if diags.is_empty() {
-        diags = nerva_check::check(&prog);
+        (diags, refs) = nerva_check::check_refs(&prog);
         diags.extend(nerva_check::structure(&raw));
         // warnings in package files are the package's own business
         let ext: std::collections::HashSet<&str> = raw.files.iter().filter(|f| f.external).map(|f| f.name.as_str()).collect();
@@ -92,13 +96,14 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         }
     }
     let failed = diags.iter().any(|d| d.is_error());
-    let c = Ctx { args: &args, path, json, raw, prog, diags, sources, failed };
+    let c = Ctx { args: &args, path, json, raw, prog, diags, sources, failed, refs };
     match cmd.as_str() {
         "format" => format::run(c),
         "check" => check::run(c),
         "inspect" => inspect::run(c),
         "explain" => explain::run(c),
         "impact" => impact::run(c),
+        "rename" => rename::run(c),
         "graph" => graph::run(c),
         "test" => test::run(c),
         "run" => run::run(c),

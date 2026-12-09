@@ -28,7 +28,7 @@ main.nrv:3:27: error[E0301]: `Main.stamp` needs Clock, but fn `Main.total` does 
 
 ## Codes
 
-Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05xx layers, E06xx contracts and composition, E07xx structure, E08xx concurrency, E09xx format, E10xx foreign calls.
+Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05xx layers, E06xx contracts and composition, E07xx structure, E08xx concurrency, E09xx format, E10xx foreign calls, E11xx `nerva rename`.
 
 | Code | Meaning | Fix |
 |---|---|---|
@@ -74,5 +74,9 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E1001 | `unsafe extern` in a class that does not satisfy a contract | satisfy a contract |
 | E1002 | foreign fn declares no `needs` | add a `needs` |
 | E1003 | foreign fn uses a type that cannot cross the C boundary | use a plain type |
+| E1101 | `rename`: symbol not found, or ambiguous | qualify it (`Class.fn`, `Class.fn#x`) |
+| E1102 | `rename`: new name invalid or already declared | choose another name |
+| E1103 | `rename`: package, prelude or foreign symbol | rename only your own symbols |
+| E1104 | `rename` cannot be applied safely (project failing, handler string, result fails check) | follow the `fix:` and retry |
 
 Warnings: W0701 nesting too deep, W0702 function too long, W0703 too many parameters, W0704 complexity too high, W0705 unused `let`, W0706 unused import, W0707 more than one class in a file, W0709 test file holds more than a `test for` block, W0710 unused dependency.

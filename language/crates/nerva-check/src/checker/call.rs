@@ -10,11 +10,15 @@ impl Ck {
     }
 
     pub(super) fn call(&mut self, name: &str, args: &[Expr], pos: Pos) -> Ty {
+        let (at, kind) = self.callee_at.take().map_or((pos, "call"), |p| (p, "spawn"));
         let ats: Vec<Ty> = args.iter().map(|a| self.expr(a)).collect();
         if let Some((head, op)) = name.split_once('.').filter(|_| !self.fns.contains_key(name)) {
             if let Some(ci) = self.contracts.get(head).cloned() {
                 self.visible(head, &ci.module, pos);
                 self.need(head, name, pos);
+                if ci.ops.contains_key(op) {
+                    self.use_op(head, op, at, kind);
+                }
                 let Some(sig) = ci.ops.get(op) else {
                     self.push(self.d("E0101", pos, format!("`{head}` has no operation `{op}`")).symbol(name));
                     return Ty::Any;
@@ -82,6 +86,7 @@ impl Ck {
         if let Some(fields) = self.records.get(name).cloned() {
             let m = self.type_module[name].clone();
             self.visible(name, &m, pos);
+            self.use_type(name, at, kind);
             if self.arity(name, args, fields.len(), pos) {
                 for ((a, t), (_, ft)) in args.iter().zip(&ats).zip(&fields) {
                     self.want(t, ft, a.pos);
@@ -92,6 +97,7 @@ impl Ck {
         if let Some(inner) = self.types.get(name).cloned() {
             let m = self.type_module[name].clone();
             self.visible(name, &m, pos);
+            self.use_type(name, at, kind);
             if self.arity(name, args, 1, pos) {
                 self.want(&ats[0], &inner, args[0].pos);
             }
@@ -102,6 +108,12 @@ impl Ck {
             return Ty::Any;
         };
         let before = self.diags.len();
+        if self.fns.contains_key(name) {
+            self.use_fn(name, at, kind);
+        }
+        if name == "http_serve" && !self.external {
+            self.http_handler(args);
+        }
         self.visible(name, &sig.module, pos);
         let caller = match &self.ctx {
             Ctx::Fn { class, .. } => Some(class.clone()),

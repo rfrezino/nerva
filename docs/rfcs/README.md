@@ -31,5 +31,6 @@
 | [RFC-026](RFC-026-agent-facing-toolchain.md) | Agent-facing toolchain: test ids, error kinds, explain, watch | Draft | |
 | [RFC-027](RFC-027-backlog-closure.md) | Backlog closure: coreutils coverage, multi-contract satisfies, capability binds, Args | Draft | |
 | [RFC-028](RFC-028-member-visibility.md) | Member visibility: `private` functions | Draft | |
+| [RFC-029](RFC-029-reference-graph-refactoring.md) | Reference graph and refactoring: `explain --refs`, `rename` | Draft | |
 
 New RFCs follow [TEMPLATE.md](TEMPLATE.md) (adds Security and performance, Acceptance criteria). RFC-001 to RFC-004, RFC-009 to RFC-011, RFC-013, RFC-014 and RFC-021 predate it and lack those two sections. See [COVERAGE.md](COVERAGE.md) for how the original proposal maps to these RFCs.

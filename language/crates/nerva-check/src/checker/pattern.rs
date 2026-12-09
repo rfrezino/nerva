@@ -5,7 +5,10 @@ impl Ck {
     pub(super) fn bind_pat(&mut self, p: &Pat, t: &Ty, pos: Pos) {
         match p {
             Pat::Wild => {}
-            Pat::Var { name } => self.bind(name, t.clone()),
+            Pat::Var { name, pos } => {
+                self.decl_local(name, *pos, "local");
+                self.bind(name, t.clone())
+            }
             Pat::Bool { value } => {
                 if !compat(t, &Ty::Bool) {
                     self.push(self.d("E0201", pos, format!("pattern `{value}` does not match {t}")));

@@ -1,0 +1,343 @@
+//! `nerva rename <path> <symbol> <new>` (RFC-029): edits exactly the positions the checker recorded for the
+//! symbol, re-checks the whole project in memory, and writes only if it still passes. It never searches text.
+use super::Ctx;
+use crate::load::{parse_inputs, read_inputs, Input};
+use crate::output::emit;
+use nerva_check::{Decl, Site};
+use nerva_diagnostics::Diagnostic;
+use serde_json::json;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+/// The file of a refusal that points at no place in the project.
+const NOWHERE: &str = "<rename>";
+
+const TYPE_KINDS: [&str; 6] = ["class", "impl", "contract", "record", "type", "app"];
+
+/// An error diagnostic with the source line quoted, so an agent need not open the file.
+fn diag(code: &str, at: Option<&Site>, fallback: &str, msg: String, fix: &str, sources: &[(String, String)]) -> Diagnostic {
+    let (file, line, col) = at.map_or((fallback, 1, 1), |s| (s.file.as_str(), s.line, s.col));
+    let mut d = Diagnostic::error(code, file, line, col, msg).fix(fix);
+    d.source = sources.iter().find(|(n, _)| n == file).and_then(|(_, t)| t.lines().nth(line.saturating_sub(1) as usize)).map(|t| t.trim_end().to_string());
+    d
+}
+
+fn disk(path: &Path, name: &str) -> PathBuf {
+    if path.is_dir() { path.join(name) } else { path.to_path_buf() }
+}
+
+/// Why `new` cannot be a name here, if it cannot.
+fn invalid(new: &str, old: &str, kind: &str) -> Option<&'static str> {
+    let mut cs = new.chars();
+    let first = cs.next();
+    if new.is_empty() {
+        Some("it is empty")
+    } else if new.contains('.') {
+        Some("it contains a dot")
+    } else if !first.is_some_and(|c| c.is_alphabetic() || c == '_') || !new.chars().all(|c| c.is_alphanumeric() || c == '_') {
+        Some("it is not a name")
+    } else if nerva_parser::KEYWORDS.contains(&new) || new == "_" {
+        Some("it is a keyword")
+    } else if new == old {
+        Some("it is the current name")
+    } else if matches!(kind, "parameter" | "local") && (first.is_some_and(char::is_uppercase) || new == "None") {
+        Some("a variable starts with a lowercase letter")
+    } else if matches!(kind, "contract" | "implementation") && nerva_check::CAPS.contains(&new) {
+        Some("it is a built-in capability")
+    } else {
+        None
+    }
+}
+
+/// The key of a declaration that `new` would clash with, if there is one.
+fn clash(refs: &nerva_check::Refs, key: &str, d: &Decl, new: &str) -> Option<String> {
+    let owner = key.split_once(':').map_or(key, |x| x.1);
+    let candidates: Vec<String> = match d.kind {
+        "function" => match owner.rsplit_once('.') {
+            Some((class, _)) => vec![format!("fn:{class}.{new}")],
+            None => TYPE_KINDS.iter().chain(&["fn"]).map(|k| format!("{k}:{new}")).collect(),
+        },
+        "operation" => vec![format!("op:{}.{new}", owner.rsplit_once('.').map_or("", |x| x.0))],
+        "field" => vec![format!("field:{}.{new}", owner.rsplit_once('.').map_or("", |x| x.0))],
+        "parameter" | "local" => vec![format!("local:{}#{new}", owner.rsplit_once('#').map_or("", |x| x.0))],
+        _ => TYPE_KINDS.iter().chain(&["fn"]).map(|k| format!("{k}:{new}")).collect(),
+    };
+    candidates.into_iter().find(|k| refs.decls.contains_key(k))
+}
+
+/// Replaces `old` with `new` at each site (character columns), highest position first so earlier ones stay valid.
+fn apply(text: &str, sites: &[&Site], old: &str, new: &str) -> Result<String, Site> {
+    let mut lines: Vec<Vec<char>> = text.split('\n').map(|l| l.chars().collect()).collect();
+    let mut order: Vec<&&Site> = sites.iter().collect();
+    order.sort_by(|a, b| (b.line, b.col).cmp(&(a.line, a.col)));
+    let want: Vec<char> = old.chars().collect();
+    for s in order {
+        let line = lines.get_mut(s.line as usize - 1).ok_or_else(|| (**s).clone())?;
+        let (from, to) = (s.col as usize - 1, s.col as usize - 1 + s.len as usize);
+        if line.get(from..to) != Some(&want[..]) {
+            return Err((**s).clone());
+        }
+        line.splice(from..to, new.chars());
+    }
+    Ok(lines.into_iter().map(|l| l.into_iter().collect::<String>()).collect::<Vec<_>>().join("\n"))
+}
+
+/// Parse, lower, check and structure-check a whole project held in memory; the errors, if any.
+fn recheck(inputs: &[Input]) -> Vec<Diagnostic> {
+    let (raw, mut diags, _) = parse_inputs(inputs);
+    if diags.is_empty() {
+        diags = nerva_check::check(&nerva_parser::lower(&raw));
+        diags.extend(nerva_check::structure(&raw));
+    }
+    diags.retain(Diagnostic::is_error);
+    diags
+}
+
+/// Writes every file or none: temp files beside the targets first, then renames, restoring on a failed rename.
+fn write_all(path: &Path, files: &[(String, String, String)], sources: &[(String, String)]) -> Result<(), Box<Diagnostic>> {
+    let write_err = |name: &str, e: std::io::Error, restored: usize| diag("E0005", None, name, format!("cannot write `{name}`: {e}; {restored} file(s) already restored"), &format!("check the permissions of `{name}` and retry"), sources).tap(|d| d.file = name.to_string());
+    for (name, old, _) in files {
+        if std::fs::read_to_string(disk(path, name)).ok().as_deref() != Some(old.as_str()) {
+            let d = diag("E1104", None, name, format!("cannot rename: `{name}` changed after analysis; nothing was written"), "re-run `nerva rename` with the same arguments", sources);
+            return Err(Box::new(d.tap(|d| d.file = name.to_string())));
+        }
+    }
+    let tmp = |name: &str| PathBuf::from(format!("{}.tmp-{}", disk(path, name).display(), std::process::id()));
+    for (i, (name, _, new)) in files.iter().enumerate() {
+        let res = std::fs::write(tmp(name), new).and_then(|_| std::fs::set_permissions(tmp(name), std::fs::metadata(disk(path, name))?.permissions()));
+        if let Err(e) = res {
+            files[..=i].iter().for_each(|(n, _, _)| drop(std::fs::remove_file(tmp(n))));
+            return Err(Box::new(write_err(name, e, 0)));
+        }
+    }
+    for (i, (name, _, _)) in files.iter().enumerate() {
+        if let Err(e) = std::fs::rename(tmp(name), disk(path, name)) {
+            files[i..].iter().for_each(|(n, _, _)| drop(std::fs::remove_file(tmp(n))));
+            files[..i].iter().for_each(|(n, old, _)| drop(std::fs::write(disk(path, n), old)));
+            return Err(Box::new(write_err(name, e, i)));
+        }
+    }
+    Ok(())
+}
+
+trait Tap: Sized {
+    fn tap(mut self, f: impl FnOnce(&mut Self)) -> Self {
+        f(&mut self);
+        self
+    }
+}
+impl<T> Tap for T {}
+
+pub(super) fn run(c: Ctx) -> i32 {
+    let Ctx { args, path, json, diags, sources, failed, refs, .. } = c;
+    let flag = |p: &str| args.iter().find_map(|a| a.strip_prefix(p).map(String::from));
+    let positional: Vec<&String> = args.iter().skip(1).filter(|a| !a.starts_with("--")).collect();
+    let (sym, new) = match (flag("--symbol="), flag("--to="), positional.len()) {
+        (Some(s), Some(n), _) => (s, n),
+        (None, None, 3) => (positional[1].clone(), positional[2].clone()),
+        _ => {
+            eprintln!("rename needs <path> <symbol> <new-name>\n{}", crate::load::USAGE);
+            return 2;
+        }
+    };
+    let dry = args.iter().any(|a| a == "--dry-run");
+    let refuse = |d: Diagnostic| {
+        emit(json, vec![d], None);
+        1
+    };
+    if failed {
+        let errors: Vec<&Diagnostic> = diags.iter().filter(|d| d.is_error()).collect();
+        let first = errors[0];
+        let msg = format!("cannot rename `{sym}`: the project has {} error(s) before the change; nothing was written", errors.len());
+        let mut d = Diagnostic::error("E1104", &first.file, first.line, first.col, msg).fix(format!("fix the errors above, run `nerva check {path}`, then retry"));
+        d.source = first.source.clone();
+        let mut all = diags.clone();
+        all.push(d);
+        emit(json, all, None);
+        return 1;
+    }
+    let keys = refs.resolve(&sym);
+    let site_of = |k: &str| refs.decls[k].sites.first().cloned();
+    let Some(key) = keys.first().filter(|_| keys.len() == 1) else {
+        if keys.is_empty() {
+            let close = refs.close_matches(&sym);
+            let fix = match close.first() {
+                Some(m) => format!("run `nerva explain {path} {m} --refs`, or qualify as `Class.fn`"),
+                None => "qualify it as `Class.fn`, `Contract.op`, `Record.field` or `Class.fn#local`".to_string(),
+            };
+            return refuse(diag("E1101", None, NOWHERE, format!("cannot rename `{sym}`: no class, record, contract, function or field with that name; nothing was written"), &fix, &sources));
+        }
+        let mut d = diag("E1101", site_of(&keys[0]).as_ref(), NOWHERE, format!("cannot rename `{sym}`: it names {} declarations; nothing was written", keys.len()), &format!("qualify it, for example `Class.{sym}`"), &sources);
+        for k in &keys[1..] {
+            if let Some(s) = site_of(k) {
+                d = d.also(&s.file, s.line, s.col, format!("`{k}` is declared here"));
+            }
+        }
+        return refuse(d);
+    };
+    let decl = &refs.decls[key];
+    let at = site_of(key);
+    if decl.external || decl.foreign {
+        let first = at.as_ref().map_or("", |s| s.file.as_str());
+        let whose = if decl.foreign { "foreign code" } else if first.starts_with("std/") { "the prelude" } else { "a package" };
+        let fix = "rename only symbols in your own files; to rename the Nerva wrapper, rename the fn that calls it";
+        return refuse(diag("E1103", at.as_ref(), NOWHERE, format!("cannot rename `{sym}`: it is defined in {whose}; nothing was written"), fix, &sources));
+    }
+    if matches!(decl.kind, "parameter" | "local") && decl.sites.len() > 1 {
+        let mut d = diag("E1101", at.as_ref(), NOWHERE, format!("cannot rename `{sym}`: the name is bound {} times in the function; nothing was written", decl.sites.len()), "give the bindings distinct names by hand, then rename one", &sources);
+        for s in &decl.sites[1..] {
+            d = d.also(&s.file, s.line, s.col, "bound here too");
+        }
+        return refuse(d);
+    }
+    if let Some(why) = invalid(&new, &decl.bare, decl.kind) {
+        let fix = "choose a name that starts with a letter, has no dot and is not a keyword";
+        return refuse(diag("E1102", at.as_ref(), NOWHERE, format!("cannot rename `{sym}` to `{new}`: `{new}` is not a valid name ({why}); nothing was written"), fix, &sources));
+    }
+    if let Some(other) = clash(&refs, key, decl, &new) {
+        let there = site_of(&other);
+        let mut d = diag("E1102", there.as_ref(), NOWHERE, format!("cannot rename `{sym}` to `{new}`: `{new}` is already declared here; nothing was written"), &format!("choose another name, or rename `{new}` first"), &sources);
+        if let Some(s) = &at {
+            d = d.also(&s.file, s.line, s.col, format!("`{sym}` is declared here"));
+        }
+        return refuse(d);
+    }
+    if matches!(decl.kind, "function" | "class") && !refs.unresolved_handlers.is_empty() {
+        let h = &refs.unresolved_handlers[0];
+        let d = diag("E1104", Some(h), NOWHERE, format!("cannot rename `{sym}`: `http_serve` names functions at a place that cannot be edited safely; nothing was written"), "make the handler a plain \"Class.fn\" string literal, then retry", &sources);
+        return refuse(d);
+    }
+
+    // one edit per recorded site; the table, not the text, says where
+    let sites = refs.sites(key);
+    let mut by_file: BTreeMap<&str, Vec<&Site>> = BTreeMap::new();
+    sites.iter().for_each(|s| by_file.entry(s.file.as_str()).or_default().push(s));
+    let (mut inputs, _) = read_inputs(Path::new(path));
+    let mut edited: Vec<(String, String, String)> = vec![]; // name, before, after
+    for (name, fsites) in &by_file {
+        let Some(before) = sources.iter().find(|(n, _)| n == name).map(|(_, t)| t.clone()) else {
+            return refuse(diag("E1104", fsites.first().copied(), NOWHERE, format!("cannot rename `{sym}`: `{name}` is not one of the project's own files; nothing was written"), "rename by hand", &sources));
+        };
+        if !inputs.iter().any(|i| i.0 == *name && i.1 == before) {
+            return refuse(diag("E1104", None, name, format!("cannot rename `{sym}`: `{name}` changed after analysis; nothing was written"), &format!("re-run `nerva rename {path} {sym} {new}`"), &sources).tap(|d| d.file = name.to_string()));
+        }
+        match apply(&before, fsites, &decl.bare, &new) {
+            Ok(after) => edited.push((name.to_string(), before, after)),
+            Err(bad) => {
+                let (code, msg, fix) = if bad.kind == "handler_string" {
+                    ("E1104", format!("cannot rename `{sym}`: `http_serve` names it at a place that cannot be edited safely; nothing was written"), "make the handler a plain \"Class.fn\" string literal, then retry")
+                } else {
+                    ("E1104", format!("cannot rename `{sym}`: the text at this position is not `{}`; nothing was written", decl.bare), "rename by hand")
+                };
+                return refuse(diag(code, Some(&bad), path, msg, fix, &sources));
+            }
+        }
+    }
+    let put = |inputs: &mut Vec<Input>, edited: &[(String, String, String)]| {
+        for (name, _, after) in edited {
+            if let Some(i) = inputs.iter_mut().find(|i| i.0 == *name) {
+                i.1 = after.clone();
+            }
+        }
+    };
+    let undone = |errs: &[Diagnostic]| {
+        let e = &errs[0];
+        let msg = format!("rename of `{sym}` to `{new}` was undone: the project fails check afterwards ({} at {}:{}:{}); nothing was written", e.code, e.file, e.line, e.col);
+        let mut d = diag("E1104", None, &e.file, msg, "report the first error above, or rename by hand", &sources);
+        (d.line, d.col, d.source) = (e.line, e.col, e.source.clone().or(d.source));
+        sites.iter().take(20).for_each(|s| d = d.clone().also(&s.file, s.line, s.col, "edited site"));
+        d
+    };
+    put(&mut inputs, &edited);
+    let errs = recheck(&inputs);
+    if !errs.is_empty() {
+        return refuse(undone(&errs));
+    }
+    // canonical formatting for the edited files only (a longer name can change how a block fits)
+    let mut reformatted = vec![];
+    for (name, _, after) in edited.iter_mut() {
+        if let Ok(f) = nerva_fmt::format(name, after) {
+            if f != *after {
+                *after = f;
+                reformatted.push(name.clone());
+            }
+        }
+    }
+    put(&mut inputs, &edited);
+    let errs = recheck(&inputs);
+    if !errs.is_empty() {
+        return refuse(undone(&errs));
+    }
+    let comments: usize = sources.iter().map(|(n, t)| nerva_lexer::lex_with_comments(n, t).2.iter().filter(|c| c.text.contains(&decl.bare)).count()).sum();
+    if !dry {
+        if let Err(d) = write_all(Path::new(path), &edited, &sources) {
+            return refuse(*d);
+        }
+    }
+    let files: Vec<_> = by_file
+        .iter()
+        .map(|(name, fs)| {
+            let sites: Vec<_> = fs.iter().map(|s| json!({"line": s.line, "col": s.col, "len": s.len, "before": decl.bare, "after": new, "kind": s.kind})).collect();
+            json!({"file": name, "edits": fs.len(), "sites": sites})
+        })
+        .collect();
+    let run = "nerva check <path>";
+    let result = json!({
+        "symbol": sym, "to": new, "kind": decl.kind, "dry_run": dry, "applied": !dry, "edits": sites.len(), "files": files,
+        "reformatted": reformatted, "not_edited": {"comments_mentioning": comments}, "run": run,
+    });
+    if json {
+        emit(true, vec![], Some(result));
+    } else {
+        for s in &sites {
+            println!("{}:{}:{}: {} -> {new} ({})", s.file, s.line, s.col, decl.bare, s.kind);
+        }
+        if comments > 0 {
+            println!("not edited: {comments} comment(s) mention `{}`", decl.bare);
+        }
+        println!("{}run: {run}", if dry { "dry run, nothing written\n" } else { "" });
+    }
+    0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn site(line: u32, col: u32, len: u32) -> Site {
+        Site { file: "f.nrv".into(), line, col, len, kind: "call", in_fn: String::new() }
+    }
+
+    #[test]
+    fn names_are_validated_before_anything_is_looked_up() {
+        assert_eq!(invalid("let", "x", "function"), Some("it is a keyword"));
+        assert_eq!(invalid("a.b", "x", "function"), Some("it contains a dot"));
+        assert_eq!(invalid("2x", "x", "function"), Some("it is not a name"));
+        assert_eq!(invalid("x", "x", "function"), Some("it is the current name"));
+        assert_eq!(invalid("Upper", "x", "local"), Some("a variable starts with a lowercase letter"));
+        assert_eq!(invalid("Clock", "Store", "contract"), Some("it is a built-in capability"));
+        assert_eq!(invalid("Clock", "Shop", "application"), None);
+        assert_eq!(invalid("naïve_ok", "x", "function"), None);
+    }
+
+    #[test]
+    fn edits_use_character_columns_and_refuse_text_that_is_not_the_old_name() {
+        // `é` is two bytes: a byte offset would cut it
+        let text = "let s = \"é\" + Foo.bar() + Foo.bar()\n";
+        let (a, b) = (site(1, 15, 3), site(1, 27, 3));
+        assert_eq!(apply(text, &[&a, &b], "Foo", "Quux").unwrap(), "let s = \"é\" + Quux.bar() + Quux.bar()\n");
+        assert_eq!(apply(text, &[&site(1, 16, 3)], "Foo", "Quux").unwrap_err().col, 16);
+        assert!(apply(text, &[&site(9, 1, 3)], "Foo", "Quux").is_err());
+    }
+
+    #[test]
+    fn a_file_that_changed_on_disk_after_analysis_stops_the_write() {
+        let dir = std::env::temp_dir().join(format!("nerva-rename-unit-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a.nrv"), "changed").unwrap();
+        let files = vec![("a.nrv".to_string(), "analysed".to_string(), "renamed".to_string())];
+        let d = write_all(&dir, &files, &[]).unwrap_err();
+        assert!(d.code == "E1104" && d.message.contains("changed after analysis") && d.file == "a.nrv");
+        assert_eq!(std::fs::read_to_string(dir.join("a.nrv")).unwrap(), "changed");
+    }
+}

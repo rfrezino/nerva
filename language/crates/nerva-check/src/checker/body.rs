@@ -2,6 +2,7 @@ use super::*;
 
 impl Ck {
     pub(super) fn check_fn(&mut self, d: &FnDecl) {
+        self.in_fn = d.name.clone();
         if let Some(sig) = self.fns.get(&d.name).cloned() {
             let class = d.name.split('.').next().unwrap_or_default().to_string();
             self.check_fn_sig(d, sig, class);
@@ -16,6 +17,7 @@ impl Ck {
         let mut scope = HashMap::new();
         for (p, t) in d.params.iter().zip(&sig.params) {
             scope.insert(p.name.clone(), t.clone());
+            self.decl_local(&p.name, p.pos, "parameter");
         }
         self.scopes = vec![scope];
         let got = self.block(&d.body);
@@ -35,8 +37,9 @@ impl Ck {
 
     pub(super) fn stmt(&mut self, s: &Stmt) {
         match s {
-            Stmt::Let { name, value, .. } => {
+            Stmt::Let { name, pos, value } => {
                 let t = self.expr(value);
+                self.decl_local(name, *pos, "local");
                 self.bind(name, t);
             }
             Stmt::Expr { expr } => {
@@ -44,7 +47,7 @@ impl Ck {
                     self.push(self.d("E0204", expr.pos, "a Result must be handled, not ignored").fix("match on it, or propagate with `?`"));
                 }
             }
-            Stmt::For { var, iter, body, .. } => {
+            Stmt::For { var, var_pos, iter, body, .. } => {
                 let elem = match self.expr(iter) {
                     Ty::List(e) => *e,
                     Ty::Any => Ty::Any,
@@ -54,6 +57,7 @@ impl Ck {
                     }
                 };
                 self.scopes.push(HashMap::new());
+                self.decl_local(var, *var_pos, "local");
                 self.bind(var, elem);
                 if matches!(self.block(body), Ty::Res(..)) {
                     let pos = body.tail.as_ref().map_or(body.pos, |t| t.pos);
@@ -65,11 +69,17 @@ impl Ck {
                 let t = self.expr(expr);
                 self.want(&t, &Ty::Bool, expr.pos);
             }
-            Stmt::Bind { pos, cap, cap_pos, provider: prov, args } => {
+            Stmt::Bind { pos, cap, cap_pos, provider: prov, provider_pos, args } => {
                 let ats: Vec<Ty> = args.iter().map(|a| self.expr(a)).collect();
                 if !matches!(self.ctx, Ctx::Test { .. }) {
                     self.push(self.d("E0404", *pos, "`bind` is only allowed inside a test"));
                     return;
+                }
+                if self.contracts.contains_key(cap) {
+                    self.use_type(cap, *cap_pos, "bind");
+                }
+                if self.impls.contains_key(prov) {
+                    self.use_type(prov, *provider_pos, "bind");
                 }
                 if !self.known_need(cap) {
                     self.push(self.d("E0303", *cap_pos, format!("unknown capability or contract `{cap}`")).symbol(cap));

@@ -7,7 +7,7 @@ mod render;
 
 pub use ast::*;
 pub use lower::lower;
-pub use parse::parse;
+pub use parse::{parse, KEYWORDS};
 pub use render::{quote as quote_text, render_expr};
 
 #[cfg(test)]

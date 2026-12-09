@@ -21,7 +21,9 @@ nerva run .                     # run Main.main, or the application's start func
 | `test <path>` | run tests; `--test=<id,...>`, `--affected --changed=<symbol,...>`, `--category=pure\|unpure`, `--scope=unit\|integration\|acceptance` (see `nerva docs tests`) |
 | `run <path>` | interpret the program; arguments after `--` reach `args()` (needs `needs Args`) |
 | `format <path>` | rewrite files canonically; prints how many changed |
-| `explain <path> Class.fn` | signature, callers, callees, layer and the tests declared, reaching and covering it, plus the `run:` command; a class name lists its functions |
+| `explain <path> Class.fn` | signature, callers, callees, layer and the tests declared, reaching and covering it, plus the `run:` command; a class name lists its functions; records, contracts, newtypes, fields and locals (`Class.fn#x`) are explained too |
+| `explain <path> <symbol> --refs` | the same, then every use of the symbol as `file:line:col: kind  who` (the declaration included); with `--format=json` a `references` list |
+| `rename <path> <symbol> <new> [--dry-run]` | rename a symbol at every use the compiler recorded, or refuse and write nothing; see Renaming |
 | `inspect <path> <symbol>` | the declaration as JSON (parameters, `needs`, return type) |
 | `graph <path>` | the call and test graph as JSON |
 | `impact <path> --changed=<symbol,...>` | which tests a change reaches, as JSON |
@@ -32,6 +34,23 @@ nerva run .                     # run Main.main, or the application's start func
 | `toolchain list`, `toolchain fetch [<version>]` | installed toolchains; download one |
 | `docs [<topic>\|--list]` | this documentation |
 | `--version` | the toolchain version |
+
+## Renaming
+
+`nerva rename <path> <symbol> <new>` edits exactly the places `nerva explain <path> <symbol> --refs` lists, re-checks the whole project in memory and writes only if it still passes `nerva check`; then run `nerva check <path>` (the `run:` line). `--dry-run` writes nothing and prints the same sites. `nerva rename --symbol=<symbol> --to=<new> <path>` is the same with the path last. Exit 0 renamed, 1 refused (nothing written), 2 bad usage. Never grep or edit by hand first.
+
+`<symbol>` is `Name` (class, contract, record, newtype, implementation, application), `Class.fn`, `Contract.op`, `Record.field`, or a parameter or local as `Class.fn#name`. `<new>` is the bare new name. Edited files are reformatted, so they stay canonical.
+
+Refusals are diagnostics with a `fix:` and `also:` lines for the other locations:
+
+| Code | Meaning | What to do |
+|---|---|---|
+| E1101 | not found, or the name matches several declarations (a local bound twice) | qualify it as `Class.fn`, or follow the close match |
+| E1102 | the new name is not valid, or is already declared there | choose another name, or rename the other one first |
+| E1103 | a package, prelude or foreign (`unsafe extern`) symbol | rename only your own symbols |
+| E1104 | the project already fails check, an `http_serve` handler cannot be edited, or the result would fail check | fix the errors, make the handler a plain `"Class.fn"` literal, or rename by hand |
+
+Not renamed: modules and files, test names, comments (counted in `not_edited`), import aliases and locals inside tests. `http_serve(port, "Class.fn", limit)` handler strings are edited, since the compiler records them.
 
 ## Versions
 

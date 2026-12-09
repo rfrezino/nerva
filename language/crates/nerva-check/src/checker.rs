@@ -4,7 +4,8 @@ use crate::lint;
 use crate::ty::*;
 use nerva_diagnostics::{sort, Diagnostic};
 use nerva_parser::*;
-use std::collections::HashMap;
+use crate::refs::{Refs, Site};
+use std::collections::{HashMap, HashSet};
 
 mod app;
 mod body;
@@ -12,6 +13,7 @@ mod call;
 mod decls;
 mod expr;
 mod pattern;
+mod record;
 mod scope;
 
 #[derive(Clone)]
@@ -49,9 +51,19 @@ struct Ck {
     ctx: Ctx,
     task_scopes: usize, // how many `scope` blocks enclose the code being checked
     read_locks: usize,  // how many `with read` blocks enclose the code being checked
+    refs: Refs,
+    in_fn: String,                // the function or test being checked, for the reference table
+    classes: HashSet<String>,     // plain classes (those that satisfy nothing have no declaration item after lowering)
+    apps: HashSet<String>,
+    callee_at: Option<Pos>,       // the callee token of the `spawn` being checked
 }
 
 pub fn check(p: &Program) -> Vec<Diagnostic> {
+    check_refs(p).0
+}
+
+/// `check`, and the reference table the checker recorded on the way (RFC-029).
+pub fn check_refs(p: &Program) -> (Vec<Diagnostic>, Refs) {
     let mut c = Ck {
         diags: vec![],
         file: String::new(),
@@ -68,6 +80,11 @@ pub fn check(p: &Program) -> Vec<Diagnostic> {
         ctx: Ctx::Test { bound: vec![], target: None },
         task_scopes: 0,
         read_locks: 0,
+        refs: Refs::default(),
+        in_fn: String::new(),
+        classes: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Fn(d) = i { d.name.split_once('.').map(|(c, _)| c.to_string()) } else { None }).collect(),
+        apps: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Application(a) = i { Some(a.name.clone()) } else { None }).collect(),
+        callee_at: None,
     };
     c.declare(p);
     c.check_imports(p);
@@ -77,11 +94,18 @@ pub fn check(p: &Program) -> Vec<Diagnostic> {
             match item {
                 Item::Fn(d) => c.check_fn(d),
                 Item::Test(t) => {
+                    c.in_fn = format!("test \"{}\"", t.name);
+                    if let (Some(target), Some(at)) = (&t.target, t.target_pos) {
+                        c.use_type(target, at, "test_target");
+                    }
                     c.ctx = Ctx::Test { bound: vec![], target: t.target.clone() };
                     c.scopes = vec![HashMap::new()];
                     c.block(&t.body);
                     if let (Some(func), Some(class)) = (&t.func, &t.target) {
                         let known = c.fns.contains_key(&format!("{class}.{func}")) || c.impls.get(class).is_some_and(|i| i.fns.contains_key(func));
+                        if let Some(at) = t.func_pos {
+                            c.use_test_fn(class, func, at);
+                        }
                         if !known && !c.external {
                             c.push(c.d("E0405", t.pos, format!("test fn `{func}` is not a function of `{class}`")).symbol(func));
                         }
@@ -89,6 +113,7 @@ pub fn check(p: &Program) -> Vec<Diagnostic> {
                 }
                 Item::Implementation(i) => {
                     for f in &i.fns {
+                        c.in_fn = format!("{}.{}", i.name, f.name);
                         if let Some(sig) = c.impls.get(&i.name).and_then(|ii| ii.fns.get(&f.name)).cloned() {
                             c.check_fn_sig(f, sig, i.name.clone());
                         }
@@ -101,5 +126,6 @@ pub fn check(p: &Program) -> Vec<Diagnostic> {
     }
     c.diags.extend(lint::lint(p));
     sort(&mut c.diags);
-    c.diags
+    c.refs.finish();
+    (c.diags, c.refs)
 }

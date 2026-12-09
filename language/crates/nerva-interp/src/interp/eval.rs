@@ -71,7 +71,7 @@ impl<'a> Interp<'a> {
                 }
                 r
             }
-            ExprKind::Spawn { callee, args } => {
+            ExprKind::Spawn { callee, args, .. } => {
                 let vs = args.iter().map(|a| self.eval(a)).collect::<Result<Vec<_>, _>>()?;
                 self.spawn(callee, vs)
             }
@@ -120,7 +120,7 @@ impl<'a> Interp<'a> {
                 binary(*op, l, r)
             }
             ExprKind::Not { operand } => Ok(Value::Bool(self.eval(operand)? != Value::Bool(true))),
-            ExprKind::Field { operand, name } => match self.eval(operand)? {
+            ExprKind::Field { operand, name, .. } => match self.eval(operand)? {
                 Value::Rec(_, fs) => fs.into_iter().find(|(f, _)| f == name).map(|(_, x)| x).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("no field `{name}`"))),
                 _ => Err(Ctl::Fail(ErrorKind::Internal, format!("`{name}` on a non-record"))),
             },

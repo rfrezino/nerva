@@ -196,6 +196,14 @@ _Avoid_: Mixin, auto-binding
 `bind Console to X` in an `application`: forbidden (E0607), because capabilities come from the host and doubles exist only in tests (RFC-006, RFC-027).
 _Avoid_: Provider override
 
+**Reference table**:
+What the checker records while it resolves names: every use of a symbol with the exact position of the name token. `nerva explain <path> <symbol> --refs` prints it and `nerva rename` edits from it; nothing searches or lexes text to find references (RFC-029).
+_Avoid_: Find usages by grep
+
+**Rename**:
+`nerva rename <path> <symbol> <new>`: edits every recorded use, re-checks the project in memory, writes only if it passes; otherwise a refusal (E1101 to E1104) and nothing written (RFC-029).
+_Avoid_: Search and replace
+
 **Covering tests**:
 In `nerva explain`, the tests that are both declared for a symbol (named by `test fn`, or class-level) and reaching it (the static call graph); `declared` and `reaching` are different questions and neither contains the other (RFC-026).
 _Avoid_: Coverage (that is a measurement of executed lines)

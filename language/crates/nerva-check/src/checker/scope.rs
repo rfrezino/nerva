@@ -97,6 +97,7 @@ impl Ck {
             n if self.types.contains_key(n) || self.records.contains_key(n) => {
                 let m = self.type_module[n].clone();
                 self.visible(n, &m, t.pos);
+                self.use_type(n, t.pos, "type");
                 Ty::Named(n.into())
             }
             n => {
