@@ -1,10 +1,23 @@
 # How to run the benchmark from a Claude session
 
-Use when `claude -p` (the automatic runner) is not allowed to run Bash. You act as the **orchestrator**: one fresh subagent per lane and phase,
-timing and tokens read from its transcript. Never read `acceptance/`, and never show it to a subagent.
+Run this in an **interactive** `claude` session, not `claude -p` (unattended runs are not allowed to run Bash here). You act as the
+**orchestrator**: one fresh subagent per lane and phase, with tokens and time read from its transcript afterwards.
+Never read `acceptance/`, and never show it to a subagent.
 
-Start the session from `benchmark/` (ideally `claude --setting-sources project --disable-slash-commands`, so personal instructions do not leak in).
-Set `ROOT=<repo>/benchmark`, a model (the same for every lane; say which), and `RUNS=3`.
+Start from `benchmark/` with `claude`. Pick one:
+- **Clean (recommended for fair numbers):** `claude --setting-sources project --disable-slash-commands`. Personal instructions and plugins do not leak into the agents, but you will approve more permission prompts, because your user allow rules are not loaded.
+- **Normal `claude`:** fewer prompts, but your personal instructions (for example a "be lazy" mode) shape every agent's tokens. Same for every lane, yet it makes the numbers less general.
+
+Your first message in that session chooses the lanes, runs and model (the lane decides the language, through its lane note below):
+
+```
+Follow benchmark/RUN.md.
+Lanes: go, python, nerva        # or just: python
+Runs per lane: 3                # use 1 for a first check
+Model for the subagents: claude-sonnet-5-5
+```
+
+Then `ROOT=<repo>/benchmark`.
 
 ## For each lane in `go`, `python`, `nerva`, and each run `n` in 1..RUNS
 Lanes are independent: run the three lanes in parallel, the runs of one lane one after another.
@@ -17,7 +30,7 @@ Lanes are independent: run the three lanes in parallel, the runs of one lane one
 
    `<LANE NOTE>`: go: `Use Go (standard library only). Run: export ASDF_GOLANG_VERSION=1.27.3 before any go command.` ·
    python: `Use Python 3 (standard library only).` ·
-   nerva: `Use Nerva, a new language. The nerva CLI is installed (run nerva for usage). Its documentation is in <repo>/docs; read GLOSSARY.md and the RFCs you need.`
+   nerva: `Use Nerva, a new programming language you do not know. The `nerva` CLI is installed. Before writing any code, run `nerva docs` and read it (deeper pages: `nerva docs --list`, then `nerva docs <topic>`); use `nerva check` and `nerva test` as you work. Do not read the repository's docs/ folder.`
 3. When it returns, note its agent id. Find its transcript: `find ~/.claude/projects -name "agent-<id>*.jsonl"`.
 4. Score and record: `python3 $ROOT/runner/record.py <lane> <n> build <transcript>`
 5. **Change phase.** Launch a second fresh subagent: `Work only inside $ROOT/work/<lane>-<n>. A project already exists there; read it first. Read $ROOT/spec/CHANGE.md and apply it. <LANE NOTE> Keep ./run.sh working. Never open $ROOT/acceptance. Say "done" when finished.`

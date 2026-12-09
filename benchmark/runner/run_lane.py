@@ -11,8 +11,7 @@ CYCLE = re.compile(r"\b(go (test|vet|build)|pytest|python3? -m (pytest|unittest)
 LANE_NOTE = {
     "go": "Use Go (standard library only).",
     "python": "Use Python 3 (standard library only).",
-    "nerva": (f"Use Nerva, a new programming language. The `nerva` CLI is installed (run `nerva` for usage). Its documentation is in "
-              f"{REPO}/docs (read GLOSSARY.md and the RFCs you need). You may read that folder and nothing else outside your working directory."),
+    "nerva": ("Use Nerva, a new programming language you do not know. The `nerva` CLI is installed. Before writing any code, run `nerva docs` and read it (deeper pages: `nerva docs --list`, then `nerva docs <topic>`); use `nerva check` and `nerva test` as you work. Do not read the repository's docs/ folder."),
 }
 HARNESS = ("\n\nAlso create an executable `./run.sh` in the project root that starts the server (building first if needed) "
            "on the port in $PORT and keeps running in the foreground. Work only inside the current directory.")
@@ -29,7 +28,6 @@ def claude(prompt, a, cwd, session, raw_path):
            "--max-turns", str(a.max_turns), "--max-budget-usd", str(a.budget_usd),
            "--setting-sources", "project", "--disable-slash-commands", "--strict-mcp-config",
            "--permission-mode", "bypassPermissions"]  # allow everything (user's choice); --dangerously-skip-permissions was ignored by this CLI
-    if a.lane == "nerva": cmd += ["--add-dir", os.path.join(REPO, "docs")]
     if session: cmd += ["--resume", session]
     env = dict(os.environ, CLAUDE_CODE_DISABLE_AUTO_MEMORY="1", ASDF_GOLANG_VERSION=os.environ.get("ASDF_GOLANG_VERSION", "1.27.3"))
     out, timed_out = "", False
@@ -73,7 +71,8 @@ def score(phase, workdir):
     except Exception as e:
         return {"total": 0, "passed": 0, "error": f"scoring crashed: {e}", "failures": []}
     finally:
-        os.killpg(srv.pid, signal.SIGKILL)
+        try: os.killpg(srv.pid, signal.SIGKILL)
+        except PermissionError: srv.kill()  # macOS can refuse killpg for an exec'd binary
 
 def main():
     ap = argparse.ArgumentParser()
