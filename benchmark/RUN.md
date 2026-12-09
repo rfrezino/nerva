@@ -28,15 +28,24 @@ Lanes are independent: run the three lanes in parallel, the runs of one lane one
    > directory that starts the server (building first if needed) on the port in $PORT and keeps running in the foreground.
    > Never open `$ROOT/acceptance`. Say "done" when finished.
 
+   **Nerva lane:** start EVERY Nerva subagent prompt (build, change and refactor) with: `FIRST, before reading anything else or writing any code, run `nerva docs` and read all of its output: it is the language reference for the installed version (deeper pages: `nerva docs --list`, then `nerva docs <topic>`). Then`
+
    `<LANE NOTE>`: go: `Use Go (standard library only). Run: export ASDF_GOLANG_VERSION=1.27.3 before any go command.` ·
    python: `Use Python 3 (standard library only).` ·
-   nerva: `Use Nerva, a new programming language you do not know. The `nerva` CLI is installed. Before writing any code, run `nerva docs` and read it (deeper pages: `nerva docs --list`, then `nerva docs <topic>`); use `nerva check` and `nerva test` as you work. Do not read the repository's docs/ folder.`
+   nerva: `Use Nerva, a new programming language you do not know. The `nerva` CLI is installed; use `nerva check` and `nerva test` as you work. Do not read the repository's docs/ folder.`
 3. When it returns, note its agent id. Find its transcript: `find ~/.claude/projects -name "agent-<id>*.jsonl"`.
 4. Score and record: `python3 $ROOT/runner/record.py <lane> <n> build <transcript>`
 5. **Change phase.** Launch a second fresh subagent: `Work only inside $ROOT/work/<lane>-<n>. A project already exists there; read it first. Read $ROOT/spec/CHANGE.md and apply it. <LANE NOTE> Keep ./run.sh working. Never open $ROOT/acceptance. Say "done" when finished.`
 6. `python3 $ROOT/runner/record.py <lane> <n> change <its transcript>`
 
 If a subagent hits a permission prompt, approve it; do not edit the project yourself. Never fix the agent's code.
+
+## Refactor phase (after the change phase)
+7. Snapshot: `mkdir -p $ROOT/work/.snapshots && rm -rf $ROOT/work/.snapshots/<lane>-<n> && cp -r $ROOT/work/<lane>-<n> $ROOT/work/.snapshots/<lane>-<n>`
+8. Launch a third fresh subagent: `Work only inside $ROOT/work/<lane>-<n>. A project already exists there; read it first. Read $ROOT/spec/REFACTOR.md and do what it says. <LANE NOTE> Keep ./run.sh working. Never open $ROOT/acceptance or $ROOT/work/.snapshots. Say "done" when finished.`
+9. `python3 $ROOT/runner/record.py <lane> <n> refactor <its transcript>`. It re-runs the HTTP suite (behaviour unchanged) plus a static check that the old names are gone from code and the new ones exist. Stale mentions of the old names in comments and the README are counted separately and not scored.
+
+The automatic `claude -p` runner (`run-lane.sh`) does not have this phase yet.
 
 ## When all runs are done
 `$ROOT/runner/summarise.sh` prints the table (pass rate, time, tokens, turns, tool calls, check/test cycles; mean and range). Paste it back with the model name.

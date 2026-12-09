@@ -11,7 +11,7 @@ CYCLE = re.compile(r"\b(go (test|vet|build)|pytest|python3? -m (pytest|unittest)
 LANE_NOTE = {
     "go": "Use Go (standard library only).",
     "python": "Use Python 3 (standard library only).",
-    "nerva": ("Use Nerva, a new programming language you do not know. The `nerva` CLI is installed. Before writing any code, run `nerva docs` and read it (deeper pages: `nerva docs --list`, then `nerva docs <topic>`); use `nerva check` and `nerva test` as you work. Do not read the repository's docs/ folder."),
+    "nerva": ("Use Nerva, a new programming language you do not know. The `nerva` CLI is installed; use `nerva check` and `nerva test` as you work. Do not read the repository's docs/ folder."),
 }
 HARNESS = ("\n\nAlso create an executable `./run.sh` in the project root that starts the server (building first if needed) "
            "on the port in $PORT and keeps running in the foreground. Work only inside the current directory.")
@@ -24,6 +24,8 @@ def toolchain_ok(lane):
     return shutil.which({"go": "go", "python": "python3", "nerva": "nerva"}[lane]) is not None
 
 def claude(prompt, a, cwd, session, raw_path):
+    if a.lane == "nerva":
+        prompt = "FIRST, before reading anything else or writing any code, run `nerva docs` and read all of its output: it is the language reference for the installed version (deeper pages: `nerva docs --list`, then `nerva docs <topic>`). Then " + prompt[0].lower() + prompt[1:]
     cmd = ["claude", "-p", prompt, "--model", a.model, "--output-format", "stream-json", "--verbose",
            "--max-turns", str(a.max_turns), "--max-budget-usd", str(a.budget_usd),
            "--setting-sources", "project", "--disable-slash-commands", "--strict-mcp-config",

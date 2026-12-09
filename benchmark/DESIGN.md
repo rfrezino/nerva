@@ -34,6 +34,8 @@ Decide whether Nerva is actually better for coding agents. "Better" is split int
 
 **Scoring:** a hidden acceptance suite, language-neutral (HTTP requests against the running server, run by the harness). Scored after each phase: pass rate per phase.
 
+3. *Refactor* (interactive flow only). Same project, `spec/REFACTOR.md`: the agent reports the current names of its task-holding type and its title-validation function in `refactor.json`, then renames them to `TaskRepository` and `check_title`. Scored by the same HTTP suite (behaviour unchanged) plus a static check (old names gone from code, new names present; comments ignored). Stale mentions of the old names in comments and the README are reported as a separate number, not scored. Tests how cheaply each lane can do a rename: grep and edit for Go and Python, and for Nerva whatever `nerva docs` tells the agent (`nerva rename`).
+
 **Lanes**
 - Go and Python: standard toolchain, no extra docs.
 - Nerva: the `nerva` CLI plus read access to the repo's `docs/`. Stated variable, recorded in each result.
