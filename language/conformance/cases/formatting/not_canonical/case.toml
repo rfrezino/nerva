@@ -1,2 +1,2 @@
 command = "check"
-args = []
+args = ["--read-only"]

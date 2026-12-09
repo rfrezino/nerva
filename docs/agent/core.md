@@ -5,13 +5,13 @@ Nerva is a typed, effect-tracked language for programs written and maintained by
 ## The loop
 
 ```text
-nerva check <path> --format=json   # types, effects, layers, format. Fix every error, then
+nerva check <path> --format=json   # types, effects, layers; rewrites layout itself. Fix every error, then
 nerva test <path>                  # run the tests
 nerva run <path>                   # run the program (calls Main.main)
 nerva format <path>                # rewrite files into the one canonical format
 ```
 
-`<path>` is a project directory (or one file). `check` also fails with E0901 when a file is not canonically formatted: run `nerva format` after editing. A diagnostic has a `code`, `file`, `line`, `col`, `message` and often a `suggested_fix`. Explain any symbol with `nerva explain <path> Class.fn`.
+`<path>` is a project directory (or one file). `check` rewrites every own file into the canonical format before analysing (it prints `formatted: <files>`; `--format=json` has `result.formatted`), so write code in any layout and never run `nerva format` yourself. CI uses `nerva check <path> --read-only`: no writes, E0901 for a file not canonical. A diagnostic has a `code`, `file`, `line`, `col`, `message` and often a `suggested_fix`. Explain any symbol with `nerva explain <path> Class.fn`.
 
 ## A minimal project
 
@@ -131,7 +131,7 @@ test for Main {
 
 | Code | Meaning | Fix |
 |---|---|---|
-| E0901 | file not canonically formatted | `nerva format <path>` |
+| E0901 | file not canonically formatted (`--read-only`) | `nerva check <path>` (rewrites) |
 | E0101 | unknown name or function, or a missing `import` | qualify (`Class.fn`), add `import a.b` |
 | E0201 | type mismatch | change the expression or the declared type |
 | E0203 | match not exhaustive | add the missing arms or `_` |

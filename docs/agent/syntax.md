@@ -1,6 +1,6 @@
 # Syntax reference
 
-Everything the parser accepts, with the one canonical spelling. `nerva format <path>` rewrites any file to it (width 100, 2-space indent, no tabs).
+Everything the parser accepts, with the one canonical spelling. `nerva check <path>` (or `nerva format <path>`) rewrites any file to it (width 100, 2-space indent, no tabs).
 
 ## Files and modules
 

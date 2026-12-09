@@ -7,10 +7,10 @@ use serde_json::json;
 use super::Ctx;
 
 pub(super) fn run(c: Ctx) -> i32 {
-    let Ctx { args, path, json, raw, prog, sources, mut diags, .. } = c;
+    let Ctx { args, path, json, raw, prog, sources, mut diags, formatted, .. } = c;
     let flag = |p: &str| args.iter().find_map(|a| a.strip_prefix(p).map(String::from));
     // canonical formatting is an error (RFC-023), reported once per file
-    for (name, src) in &sources {
+    for (name, src) in sources.iter().filter(|_| args.iter().any(|a| a == "--read-only")) {
         if nerva_fmt::format(name, src).is_ok_and(|f| &f != src) {
             diags.push(Diagnostic::error("E0901", name, 1, 1, "file is not canonically formatted").fix("run `nerva format`"));
         }
@@ -30,6 +30,17 @@ pub(super) fn run(c: Ctx) -> i32 {
         (false, Some("ir")) => Some(ir(&prog.files.iter().filter(|f| !f.external).collect::<Vec<_>>())),
         _ => None,
     };
+    let result = match result {
+        Some(serde_json::Value::Object(mut o)) if !formatted.is_empty() => {
+            o.insert("formatted".into(), json!(formatted));
+            Some(serde_json::Value::Object(o))
+        }
+        None if !formatted.is_empty() => Some(json!({ "formatted": formatted })),
+        r => r,
+    };
+    if !json && !formatted.is_empty() {
+        eprintln!("formatted: {}", formatted.join(", "));
+    }
     emit(json, diags, result);
     failed as i32
 }

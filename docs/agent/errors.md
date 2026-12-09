@@ -70,7 +70,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0703 | test file not at `tests/<source path>` | move it |
 | E0801 | `spawn` outside a `scope` | wrap it in `scope { }` |
 | E0802 | `write_file` inside a `with read` block | use `with write` |
-| E0901 | file not canonically formatted | `nerva format <path>` |
+| E0901 | file not canonically formatted (`--read-only`) | `nerva check <path>` (rewrites) |
 | E1001 | `unsafe extern` in a class that does not satisfy a contract | satisfy a contract |
 | E1002 | foreign fn declares no `needs` | add a `needs` |
 | E1003 | foreign fn uses a type that cannot cross the C boundary | use a plain type |

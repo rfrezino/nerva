@@ -21,7 +21,7 @@ Draft. Source: Nerva Design Overview and Open Issues (rev 29). Syntax in all RFC
 13. **One mechanism for capabilities and application contracts** (`needs` / `bind`). Source: ADR 0002.
 14. **Rev 29 and RFC-000 are authoritative**; the original long proposal feeds missing content but does not override decisions. Source: planning session.
 15. **RFC numbering follows the README, not the long proposal's Appendix B.** See COVERAGE.md. Source: planning session.
-16. **Complexity limits are advisory; hard errors only for cycles, architecture violations, canonical formatting and functions outside a class (decision 21) and tests outside a `test for` block (decision 22) or at the wrong path (decision 23).** Extends decision 8. Source: planning session, RFC-023.
+16. **Complexity limits are advisory; hard errors only for cycles, architecture violations, canonical formatting (enforced by `check --read-only`; plain `check` rewrites layout, RFC-030) and functions outside a class (decision 21) and tests outside a `test for` block (decision 22) or at the wrong path (decision 23).** Extends decision 8. Source: planning session, RFC-023.
 17. **Module ownership stays outside the language** (project metadata). Extends decision 9. Source: planning session.
 18. **Dependency resolution is compile-time by default; runtime only for declared plugin points.** Source: RFC-006.
 19. **`Money` and `Currency` are standard-library types**; the language has decimal and nominal types. Source: RFC-023.

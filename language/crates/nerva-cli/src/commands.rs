@@ -34,6 +34,8 @@ struct Ctx<'a> {
     failed: bool,
     /// What the checker resolved, with positions (RFC-029); empty when the program did not load.
     refs: nerva_check::Refs,
+    /// Files `check` rewrote into canonical form (RFC-030).
+    formatted: Vec<String>,
 }
 
 pub(crate) fn run(args: Vec<String>) -> i32 {
@@ -70,7 +72,7 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
             eprintln!("--watch is only supported by check");
             return 2;
         }
-        let once: Vec<String> = args.iter().filter(|a| *a != "--watch").cloned().collect();
+        let once: Vec<String> = args.iter().filter(|a| *a != "--watch").cloned().chain(["--read-only".to_string()]).collect();
         crate::watch::watch(Path::new(path), || run(once.clone()));
     }
     match cmd.as_str() {
@@ -79,7 +81,9 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         _ => {}
     }
     let json = args.iter().any(|a| a == "--format=json");
+    let (formatted, write_diags) = if cmd == "check" && !args.iter().any(|a| a == "--read-only") { crate::load::autoformat(Path::new(path)) } else { (vec![], vec![]) };
     let (raw, mut diags, sources) = load(Path::new(path));
+    diags.extend(write_diags);
     let prog = nerva_parser::lower(&raw);
     let mut refs = nerva_check::Refs::default();
     if diags.is_empty() {
@@ -96,7 +100,7 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         }
     }
     let failed = diags.iter().any(|d| d.is_error());
-    let c = Ctx { args: &args, path, json, raw, prog, diags, sources, failed, refs };
+    let c = Ctx { args: &args, path, json, raw, prog, diags, sources, failed, refs, formatted };
     match cmd.as_str() {
         "format" => format::run(c),
         "check" => check::run(c),

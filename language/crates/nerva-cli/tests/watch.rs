@@ -38,3 +38,17 @@ fn watch_is_only_for_check() {
     assert_eq!(out.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&out.stderr).contains("--watch is only supported by check"));
 }
+
+#[test]
+fn watch_is_read_only() {
+    let dir = std::env::temp_dir().join(format!("nerva-watch-ro-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("main.nrv");
+    let messy = "class Main{fn   inc(n:integer)->integer{n+1}}";
+    std::fs::write(&file, messy).unwrap();
+    let mut child = Guard(Command::new(NERVA).args(["check", "--watch", "--format=json"]).arg(&dir).stdout(Stdio::piped()).spawn().unwrap());
+    let out = child.0.stdout.take().unwrap();
+    let first = BufReader::new(out).lines().next().unwrap().unwrap();
+    assert!(first.contains("E0901"), "{first}");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), messy);
+}

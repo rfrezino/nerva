@@ -143,7 +143,7 @@ fn examples_check_and_test() {
             std::fs::write(p, src).unwrap();
         }
         let d = dir.to_str().unwrap();
-        let check = run(&["check", d]);
+        let check = run(&["check", "--read-only", d]);
         assert!(check.status.success(), "{name}.md: nerva check failed:\n{}{}", String::from_utf8_lossy(&check.stdout), String::from_utf8_lossy(&check.stderr));
         if dir.join("tests").is_dir() {
             let test = run(&["test", d]);

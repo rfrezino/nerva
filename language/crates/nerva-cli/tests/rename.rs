@@ -157,7 +157,7 @@ fn explain_refs_covers_every_kind_of_use() {
 
 fn assert_clean(dir: &Path) {
     let d = dir.to_str().unwrap();
-    let check = nerva(&["check", d]);
+    let check = nerva(&["check", "--read-only", d]);
     assert!(check.status.success(), "{}", text(&check));
     assert!(!text(&check).contains("E0901"), "files must stay formatted: {}", text(&check));
     let test = nerva(&["test", d]);
@@ -200,7 +200,7 @@ fn a_longer_name_that_changes_how_blocks_fit_leaves_files_formatted() {
     let (code, v) = json(&["rename", d, "Orders.count", long]);
     assert_eq!(code, 0, "{v}");
     assert!(v["result"]["reformatted"].as_array().unwrap().iter().any(|f| f == "application/orders.nrv"), "{v}");
-    let check = nerva(&["check", d]);
+    let check = nerva(&["check", "--read-only", d]);
     assert!(check.status.success() && !text(&check).contains("E0901"), "{}", text(&check));
     let (code, _) = json(&["rename", d, &format!("Orders.{long}"), "count"]);
     assert_eq!(code, 0);
@@ -458,7 +458,7 @@ fn round_trip(root: &Path, rel: &str, cap: usize) -> (usize, usize) {
             refused += 1;
             continue;
         }
-        let check = nerva(&["check", d]);
+        let check = nerva(&["check", "--read-only", d]);
         assert!(check.status.success() && !text(&check).contains("E0901"), "{rel}: after renaming {sym}: {}", text(&check));
         let back = match sym.rsplit_once(['.', '#']) {
             Some((head, _)) if sym.contains('#') => format!("{head}#{new}"),

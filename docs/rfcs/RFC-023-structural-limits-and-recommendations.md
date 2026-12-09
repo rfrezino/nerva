@@ -12,7 +12,7 @@ The compiler should own the fundamentals that linters usually carry, without tur
 
 | Rule | Level |
 |------|-------|
-| Canonical formatting (`nerva check`; `nerva format` rewrites) | error |
+| Canonical formatting (`nerva check` rewrites it; `nerva check --read-only` fails with E0901) | error |
 | Module dependency cycles | error |
 | Architecture violations (RFC-005) | error |
 | Nesting depth, function length, cyclomatic complexity, parameter count | warning, thresholds configurable within compiler-defined bounds |

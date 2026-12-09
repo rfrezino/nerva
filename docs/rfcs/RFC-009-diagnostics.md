@@ -62,7 +62,7 @@ Code ranges: E00xx lexing and parsing, E01xx names and declarations, E02xx types
 | E1102 | `rename`: the new name is not valid, or is already declared where it would be used (RFC-029) |
 | E1103 | `rename`: the symbol is defined in a package, the prelude or foreign code (RFC-029) |
 | E1104 | `rename`: it cannot be applied safely: the project already fails, an `http_serve` handler cannot be edited, a file changed, or the result fails check (RFC-029) |
-| E0901 | File is not in canonical format |
+| E0901 | File is not in canonical format (`check --read-only`; RFC-030) |
 | W0701 | Nesting too deep |
 | W0702 | Function too long |
 | W0703 | Too many parameters |

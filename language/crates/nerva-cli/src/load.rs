@@ -7,7 +7,7 @@ use std::path::Path;
 /// Standard library written in Nerva, always loaded; used with `import std.<name>`.
 const PRELUDE: &[(&str, &str)] = &[("std/money.nrv", include_str!("../std/money.nrv")), ("std/http.nrv", include_str!("../std/http.nrv")), ("std/config.nrv", include_str!("../std/config.nrv"))];
 
-pub(crate) const USAGE: &str = "usage: nerva [+version] check|test|run|graph|impact|inspect|explain|rename|format|new|build|package|publish|fetch <path> | nerva toolchain list|fetch [<version>] | nerva docs [<topic>|--list] | nerva --version [--format=json] [--dump=ast|ir] [--affected] [--changed=a,b] [--category=pure|unpure] [--test=<id,...>] [--watch] [--scope=unit|integration|acceptance] [--out=<file>] [--refs] [--dry-run] [--symbol=<symbol>] [--to=<new-name>]";
+pub(crate) const USAGE: &str = "usage: nerva [+version] check|test|run|graph|impact|inspect|explain|rename|format|new|build|package|publish|fetch <path> | nerva toolchain list|fetch [<version>] | nerva docs [<topic>|--list] | nerva --version [--format=json] [--dump=ast|ir] [--affected] [--changed=a,b] [--category=pure|unpure] [--test=<id,...>] [--watch] [--scope=unit|integration|acceptance] [--out=<file>] [--refs] [--dry-run] [--read-only] [--symbol=<symbol>] [--to=<new-name>]";
 
 fn collect(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     let Ok(rd) = std::fs::read_dir(dir) else { return };
@@ -55,6 +55,33 @@ pub(crate) fn read_inputs(path: &Path) -> (Vec<Input>, Vec<Diagnostic>) {
         read_packages(path, &mut inputs, &mut diags);
     }
     (inputs, diags)
+}
+
+/// Rewrites each own file that parses into canonical form (RFC-030); returns the names rewritten.
+/// A file that does not lex or parse is left alone: its syntax error is the report.
+pub(crate) fn autoformat(path: &Path) -> (Vec<String>, Vec<Diagnostic>) {
+    let (inputs, _) = read_inputs(path);
+    let (mut done, mut diags) = (vec![], vec![]);
+    for (name, src, _) in inputs.iter().filter(|i| !i.2 && i.0 != TABLE) {
+        let Ok(canon) = nerva_fmt::format(name, src) else { continue };
+        if &canon == src {
+            continue;
+        }
+        let disk = if path.is_dir() { path.join(name) } else { path.to_path_buf() };
+        let tmp = disk.with_extension(format!("nrv.tmp-{}", std::process::id()));
+        // temp file beside the target, same permissions, then an atomic rename
+        let res = std::fs::write(&tmp, &canon)
+            .and_then(|_| std::fs::set_permissions(&tmp, std::fs::metadata(&disk)?.permissions()))
+            .and_then(|_| std::fs::rename(&tmp, &disk));
+        match res {
+            Ok(()) => done.push(name.clone()),
+            Err(e) => {
+                let _ = std::fs::remove_file(&tmp);
+                diags.push(Diagnostic::error("E0005", name, 1, 1, &format!("cannot write `{name}`: {e}")).fix("check the permissions of the file and retry, or use `--read-only`"));
+            }
+        }
+    }
+    (done, diags)
 }
 
 /// Lexes and parses the prelude plus `inputs`. Returns the program, load/parse diagnostics and the
