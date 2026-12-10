@@ -20,7 +20,17 @@ impl P {
     }
     pub(super) fn fail<T>(&self, want: &str) -> R<T> {
         let t = self.cur();
-        Err(Diagnostic::error("E0001", &self.file, t.line, t.col, format!("expected {want}, found {}", show(&t.tok))))
+        let mut d = Diagnostic::error("E0001", &self.file, t.line, t.col, format!("expected {want}, found {}", show(&t.tok)));
+        match &t.tok {
+            Tok::Ident(k) if KEYWORDS.contains(&k.as_str()) && want == "a name" => {
+                d = d.fix(format!("`{k}` is a reserved word and cannot be a name; pick another (reserved: {})", KEYWORDS.join(", ")));
+            }
+            Tok::Sym("{") if want == "an expression" => {
+                d = d.fix("this position takes an expression, not a `{ ... }` block: a match arm is `pattern => expression`; put statements in a helper fn and call it");
+            }
+            _ => {}
+        }
+        Err(d)
     }
     pub(super) fn eat(&mut self, s: &str) -> bool {
         let hit = self.sym(s);

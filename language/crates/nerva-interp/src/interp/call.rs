@@ -179,9 +179,38 @@ impl<'a> Interp<'a> {
                     serde_json::Value::String(s) => Some(s.clone()),
                     serde_json::Value::Number(n) => Some(n.to_string()),
                     serde_json::Value::Bool(b) => Some(b.to_string()),
-                    _ => None,
+                    serde_json::Value::Null => None,
+                    nested => Some(nested.to_string()),
                 });
                 return Ok(found.map_or(Value::NoneV, |s| Value::SomeV(Box::new(Value::Str(s)))));
+            }
+            "json_kind" => {
+                let (Value::Str(doc), Value::Str(k)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "json_kind needs text".into())) };
+                // the JSON type of a top-level field, which json_get erases; none when the key is absent or doc is not an object
+                let kind = serde_json::from_str::<serde_json::Value>(doc).ok().and_then(|v| {
+                    Some(match v.get(k.as_str())? {
+                        serde_json::Value::String(_) => "string",
+                        serde_json::Value::Number(_) => "number",
+                        serde_json::Value::Bool(_) => "boolean",
+                        serde_json::Value::Null => "null",
+                        serde_json::Value::Object(_) => "object",
+                        serde_json::Value::Array(_) => "array",
+                    })
+                });
+                return Ok(kind.map_or(Value::NoneV, |s| Value::SomeV(Box::new(Value::Str(s.into())))));
+            }
+            "json_valid" => {
+                let Value::Str(doc) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "json_valid needs text".into())) };
+                return Ok(Value::Bool(serde_json::from_str::<serde_json::Value>(doc).is_ok()));
+            }
+            "json_items" => {
+                let Value::Str(doc) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "json_items needs text".into())) };
+                // a JSON array becomes its elements as text (strings unquoted, objects and arrays as JSON); anything else is empty
+                let items = match serde_json::from_str::<serde_json::Value>(doc) {
+                    Ok(serde_json::Value::Array(a)) => a.into_iter().map(|v| Value::Str(match v { serde_json::Value::String(s) => s, o => o.to_string() })).collect(),
+                    _ => vec![],
+                };
+                return Ok(Value::List(items.into()));
             }
             "json_set" => {
                 let (Value::Str(doc), Value::Str(k), Value::Str(v)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail(ErrorKind::Internal, "json_set needs text".into())) };

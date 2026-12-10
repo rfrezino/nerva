@@ -16,7 +16,14 @@ pub(crate) fn emit(json: bool, mut diags: Vec<Diagnostic>, result: Option<Value>
         let r = Report { schema_version: SCHEMA_VERSION, diagnostics: diags, result };
         println!("{}", if stream { serde_json::to_string(&r) } else { serde_json::to_string_pretty(&r) }.unwrap());
     } else {
-        diags.iter().for_each(|d| eprintln!("{d}"));
+        // with any error present, recommendations collapse to one count line
+        let hide = diags.iter().any(|d| d.is_error());
+        let noise = |d: &Diagnostic| hide && d.severity == "recommendation";
+        diags.iter().filter(|d| !noise(d)).for_each(|d| eprintln!("{d}"));
+        let hidden = diags.iter().filter(|d| noise(d)).count();
+        if hidden > 0 {
+            eprintln!("({hidden} recommendation(s) hidden until the errors are fixed)");
+        }
         if stream {
             let errors = diags.iter().filter(|d| d.is_error()).count();
             eprintln!("checked: {errors} error(s), {} warning(s)", diags.iter().filter(|d| d.severity == "warning").count());

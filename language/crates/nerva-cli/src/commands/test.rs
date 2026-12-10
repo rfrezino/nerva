@@ -28,7 +28,8 @@ pub(super) fn run(c: Ctx) -> i32 {
     }
     if let Some(ids) = flag("--test=") {
         let known: Vec<String> = user.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Test(t) = i { Some(t.id()) } else { None }).collect();
-        let ids: Vec<String> = ids.split(',').filter(|s| !s.is_empty()).map(String::from).collect();
+        // an id may itself contain commas: a value that is exactly one known id is taken whole
+        let ids: Vec<String> = if known.contains(&ids) { vec![ids] } else { ids.split(',').filter(|s| !s.is_empty()).map(String::from).collect() };
         if let Some(bad) = ids.iter().find(|i| !known.contains(i)) {
             eprintln!("unknown test id `{bad}`");
             return 2;

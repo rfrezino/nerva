@@ -104,6 +104,9 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "env_or" => (vec![Ty::Text, Ty::Text], Ty::Text, &["Env"]),
         "http_serve" => (vec![Ty::Int, Ty::Text, Ty::Int], Ty::Unit, &["Http"]),
         "json_get" => (vec![Ty::Text, Ty::Text], Ty::Opt(Box::new(Ty::Text)), &[]),
+        "json_kind" => (vec![Ty::Text, Ty::Text], Ty::Opt(Box::new(Ty::Text)), &[]),
+        "json_items" => (vec![Ty::Text], Ty::List(Box::new(Ty::Text)), &[]),
+        "json_valid" => (vec![Ty::Text], Ty::Bool, &[]),
         "json_set" => (vec![Ty::Text, Ty::Text, Ty::Text], Ty::Text, &[]),
         "s3_presign" => (vec![Ty::Text, Ty::Text, Ty::Int], Ty::Text, &["Env", "Clock"]),
         "join_text" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Text], Ty::Text, &[]),
@@ -167,10 +170,10 @@ pub fn provider(name: &str) -> Option<(&'static str, Vec<Ty>)> {
         "FixedRandom" => Some(("Random", vec![Ty::Text])),
         "FixedStdin" => Some(("Console", vec![Ty::Text])),
         "MemConsole" => Some(("Console", vec![])),
+        "MemState" => Some(("State", vec![])),
         "MemFs" => Some(("Filesystem", vec![])),
         "RealNative" => Some(("Native", vec![])),
         "RealDatabase" => Some(("Database", vec![])),
-        "MemState" => Some(("State", vec![])),
         _ => None,
     }
 }

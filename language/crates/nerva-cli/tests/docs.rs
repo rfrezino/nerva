@@ -47,8 +47,8 @@ fn core_first_line_has_version() {
 fn list_names_every_topic() {
     let text = stdout(&["docs", "--list"]);
     let names: Vec<&str> = text.lines().map(|l| l.split_whitespace().next().unwrap()).collect();
-    assert_eq!(names.len(), 8, "{text}");
-    for want in std::iter::once("core").chain(TOPICS) {
+    assert_eq!(names.len(), 9, "{text}");
+    for want in std::iter::once("core").chain(TOPICS).chain(["all"]) {
         assert!(names.contains(&want), "missing {want} in\n{text}");
     }
 }
@@ -60,6 +60,15 @@ fn each_topic_prints_its_file() {
         let file = std::fs::read_to_string(format!("{DOCS}/{t}.md")).unwrap();
         assert_eq!(text, file, "topic {t} must print docs/agent/{t}.md unchanged");
         assert!(text.starts_with("# "), "topic {t} must start with a title");
+    }
+}
+
+#[test]
+fn all_prints_every_page() {
+    let text = stdout(&["docs", "all"]);
+    assert!(text.starts_with(&stdout(&["docs"])), "all must start with core");
+    for t in TOPICS {
+        assert!(text.contains(&stdout(&["docs", t])), "all is missing topic {t}");
     }
 }
 

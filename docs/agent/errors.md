@@ -79,4 +79,4 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E1103 | `rename`: package, prelude or foreign symbol | rename only your own symbols |
 | E1104 | `rename` cannot be applied safely (project failing, handler string, result fails check) | follow the `fix:` and retry |
 
-Warnings: W0701 nesting too deep, W0702 function too long, W0703 too many parameters, W0704 complexity too high, W0705 unused `let`, W0706 unused import, W0707 more than one class in a file, W0709 test file holds more than a `test for` block, W0710 unused dependency.
+With any error present, text output hides recommendations (R-codes) behind one count line; fix errors first. Warnings: W0701 nesting too deep, W0702 function too long, W0703 too many parameters, W0704 complexity too high, W0705 unused `let`, W0706 unused import, W0707 more than one class in a file, W0709 test file holds more than a `test for` block, W0710 unused dependency.

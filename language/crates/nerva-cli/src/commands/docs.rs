@@ -1,4 +1,4 @@
-//! `nerva docs [<topic>|--list]` (RFC-017): the agent-facing language docs, compiled into the toolchain.
+//! `nerva docs [<topic>|all|--list]` (RFC-017): the agent-facing language docs, compiled into the toolchain.
 //! The sources are `docs/agent/*.md`; `{{version}}` is replaced by the toolchain version when printed.
 
 /// (name, description, text). The first entry is the default topic.
@@ -25,9 +25,15 @@ pub(super) fn run(args: &[String]) -> i32 {
         for (name, about, _) in TOPICS {
             println!("{name:<8} {about}");
         }
+        println!("{:<8} every page above, in one output", "all");
         return 0;
     }
     let want = topics.first().map_or("core", |t| t.as_str());
+    if want == "all" {
+        let pages: Vec<&str> = TOPICS.iter().map(|t| t.2).collect();
+        print!("{}", pages.join("\n").replace("{{version}}", crate::toolchain::VERSION));
+        return 0;
+    }
     let Some((_, _, text)) = TOPICS.iter().find(|t| t.0 == want) else {
         let names: Vec<&str> = TOPICS.iter().map(|t| t.0).collect();
         eprintln!("nerva docs: no topic named `{want}` (topics: {})", names.join(", "));

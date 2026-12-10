@@ -38,7 +38,7 @@ test for Main {
 | Command | Does |
 |---|---|
 | `nerva test <path>` | all tests; `PASS|FAIL <id>`, then `N passed, M failed` |
-| `nerva test <path> --test='<id>,<id>'` | only these ids (an unknown id exits 2) |
+| `nerva test <path> --test='<id>,<id>'` | only these ids (an unknown id exits 2). An id that itself contains a comma: pass it alone, whole |
 | `nerva test <path> --affected --changed=Class.fn` | only tests whose call graph reaches that symbol |
 | `nerva test <path> --category=pure` | `pure` (no capability bound) or `unpure` |
 | `nerva test <path> --scope=unit` | `unit`, `integration` or `acceptance` |

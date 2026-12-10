@@ -1,6 +1,6 @@
 # Nerva {{version}} agent docs
 
-Nerva is a typed, effect-tracked language for programs written and maintained by agents. One canonical format, one way per construct, errors with stable codes. This page is enough to write, check and test a program. Deeper pages: `nerva docs --list`.
+Nerva is a typed, effect-tracked language for programs written and maintained by agents. One canonical format, one way per construct, errors with stable codes. This page is enough to write, check and test a program. Deeper pages: `nerva docs --list`; `nerva docs all` prints every page at once.
 
 ## The loop
 

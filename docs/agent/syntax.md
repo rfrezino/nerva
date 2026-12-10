@@ -54,7 +54,9 @@ Pure (no `needs`):
 | text | `length`, `trim`, `upper`, `lower`, `replace(t, from, to)`, `substring(t, start, len)`, `find(t, needle)` (`Option<integer>`), `starts_with`, `ends_with`, `contains_text`, `strip_prefix`, `repeat(t, n)`, `chars`, `compare`, `to_integer(t)` (`Option<integer>`) |
 | splitting | `split_words`, `split_lines`, `split_text(t, sep)`, `join_text(xs, sep)` |
 | lists | `count`, `get(xs, i)` (`Option`), `append(xs, x)`, `concat(xs, ys)`, `slice(xs, start, len)`, `reverse`, `range(n)`, `contains(xs, t)`, `sort_text`, `sort_integer` |
-| json | `json_get(doc, key)` (`Option<text>`), `json_set(doc, key, value)` |
+| json | `json_get(doc, key)` (`Option<text>`: strings and numbers as text, nested objects and arrays as JSON text, null as none; the JSON type is lost, so `5` and `"5"` look alike), `json_kind(doc, key)` (`Option<text>`: `"string"`, `"number"`, `"boolean"`, `"null"`, `"object"` or `"array"`; none when the key is absent; use it to reject a wrong-typed field), `json_items(doc)` (a JSON array as `List<text>`, objects as JSON text), `json_valid(doc)` (`bool`), `json_set(doc, key, value)` |
+
+Reserved words, never usable as names (E0001): `fn type test let bind assert match if else needs to true false for in import contract class satisfies application start spawn scope with unsafe extern`. There are no list literals (`[` is E0003): start from `split_words("")` and `append`. A match arm is `pattern => expression`, not a `{ }` block.
 
 With a capability: `Console` `print` `out` `err` `read_stdin`; `Filesystem` `read_file` `write_file` `append_file` `list_dir` `create_dir` `remove_file` `rename` `copy_file` `path_kind` `file_size` `temp_path` `current_dir`; `Clock` `now` `pause`; `Random` `random_int(lo, hi)`; `Args` `args`; `Env` `env_or` `env_get` `env_list`; `Config` `config_text` `config_integer` `config_bool` `config_secret`. `reveal(secret)` unwraps a `Secret`.
 
