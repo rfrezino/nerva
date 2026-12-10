@@ -12,6 +12,7 @@ mod body;
 mod call;
 mod decls;
 mod expr;
+mod fn_arg;
 mod pattern;
 mod record;
 mod scope;

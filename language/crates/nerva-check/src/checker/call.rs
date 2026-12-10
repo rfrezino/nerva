@@ -11,7 +11,12 @@ impl Ck {
 
     pub(super) fn call(&mut self, name: &str, args: &[Expr], pos: Pos) -> Ty {
         let (at, kind) = self.callee_at.take().map_or((pos, "call"), |p| (p, "spawn"));
-        let ats: Vec<Ty> = args.iter().map(|a| self.expr(a)).collect();
+        // the callback of map/filter/all/any is a function name, not a value: it is resolved in `fn_arg`
+        let hof = FN_ARG_BUILTINS.contains(&name) && args.len() == 2 && !self.fns.contains_key(name);
+        let ats: Vec<Ty> = args.iter().enumerate().map(|(i, a)| if hof && i == 1 { Ty::Any } else { self.expr(a) }).collect();
+        if hof {
+            return self.fn_arg(name, args, &ats[0]);
+        }
         if let Some((head, op)) = name.split_once('.').filter(|_| !self.fns.contains_key(name)) {
             if let Some(ci) = self.contracts.get(head).cloned() {
                 self.visible(head, &ci.module, pos);
@@ -121,13 +126,8 @@ impl Ck {
             self.http_handler(args);
         }
         self.visible(name, &sig.module, pos);
-        let caller = match &self.ctx {
-            Ctx::Fn { class, .. } => Some(class.clone()),
-            Ctx::Test { target, .. } => target.clone(),
-        };
-        if self.diags.len() == before && sig.private && caller.as_deref() != Some(sig.class.as_str()) {
-            let c = &sig.class;
-            self.push(self.d("E0609", pos, format!("`{name}` is private to class `{c}`")).symbol(name).fix(format!("make `{name}` public by removing `private`, or call it from `{c}` or its `test for {c}`")));
+        if self.diags.len() == before {
+            self.private_check(name, &sig, pos);
         }
         if sig.module.is_empty() && RAW_ENV.contains(&name) {
             self.raw_env(name, pos);
@@ -147,6 +147,18 @@ impl Ck {
             ("slice" | "reverse", Some(t @ Ty::List(_)), _) => t.clone(),
             ("get", Some(Ty::List(e)), _) => Ty::Opt(e.clone()),
             _ => sig.ret,
+        }
+    }
+
+    /// E0609 when a `private` function is used outside its class (or that class's `test for`).
+    pub(super) fn private_check(&mut self, name: &str, sig: &Sig, pos: Pos) {
+        let caller = match &self.ctx {
+            Ctx::Fn { class, .. } => Some(class.clone()),
+            Ctx::Test { target, .. } => target.clone(),
+        };
+        if sig.private && caller.as_deref() != Some(sig.class.as_str()) {
+            let c = &sig.class;
+            self.push(self.d("E0609", pos, format!("`{name}` is private to class `{c}`")).symbol(name).fix(format!("make `{name}` public by removing `private`, or call it from `{c}` or its `test for {c}`")));
         }
     }
 }

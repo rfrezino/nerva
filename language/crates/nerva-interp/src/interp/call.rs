@@ -22,6 +22,7 @@ impl<'a> Interp<'a> {
 
     fn dispatch(&mut self, name: &str, mut args: Vec<Value>, tail: bool) -> R {
         match name {
+            "map" | "filter" | "all" | "any" if !self.fns.contains_key(name) => return self.hof(name, &args),
             "Some" => return Ok(Value::SomeV(Box::new(args.remove(0)))),
             "Ok" => return Ok(Value::OkV(Box::new(args.remove(0)))),
             "Err" => return Ok(Value::ErrV(Box::new(args.remove(0)))),

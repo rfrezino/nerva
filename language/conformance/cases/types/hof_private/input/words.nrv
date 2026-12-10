@@ -1,0 +1,13 @@
+class Words {
+  fn upper(s: text) -> text { upper(s) }
+
+  fn long(s: text) -> bool { length(s) > 3 }
+
+  fn two(a: text, b: text) -> text { a }
+
+  fn num(n: integer) -> integer { n }
+
+  private fn hid(s: text) -> text { s }
+
+  fn say(s: text) -> text needs Console { s }
+}

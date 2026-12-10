@@ -1,0 +1,5 @@
+import words
+
+class Main {
+  fn run(xs: List<text>) -> List<text> { map(xs, Words.say) }
+}

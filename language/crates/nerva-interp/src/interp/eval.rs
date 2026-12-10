@@ -14,6 +14,18 @@ impl<'a> Interp<'a> {
         Err(Ctl::Fail(ErrorKind::NoMatch, "no match arm matched".into()))
     }
 
+    /// Argument values of a call. For `map|filter|all|any` the second argument is a function name, passed as text unevaluated.
+    fn eval_call_args(&mut self, callee: &str, args: &[Expr]) -> Result<Vec<Value>, Ctl> {
+        let fn_arg = FN_ARG_BUILTINS.contains(&callee) && !self.fns.contains_key(callee);
+        args.iter()
+            .enumerate()
+            .map(|(i, a)| match (&a.kind, fn_arg && i == 1) {
+                (ExprKind::Var { name }, true) => Ok(Value::Str(name.clone())),
+                _ => self.eval(a),
+            })
+            .collect()
+    }
+
     /// `eval` for an expression in tail position: a call to a user function becomes `Ctl::Tail`.
     pub(super) fn eval_tail(&mut self, e: &Expr) -> R {
         match &e.kind {
@@ -30,7 +42,7 @@ impl<'a> Interp<'a> {
                 r
             }
             ExprKind::Call { callee, args } => {
-                let vs = args.iter().map(|a| self.eval(a)).collect::<Result<Vec<_>, _>>()?;
+                let vs = self.eval_call_args(callee, args)?;
                 let r = self.call_tail(callee, vs);
                 if let Ok(Value::ErrV(p)) = &r {
                     self.note_err(callee, e.pos, p);
@@ -67,7 +79,7 @@ impl<'a> Interp<'a> {
             ExprKind::Var { name } if name == "None" => Ok(Value::NoneV),
             ExprKind::Var { name } => self.env.iter().rev().find_map(|s| s.get(name).cloned()).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("unbound `{name}`"))),
             ExprKind::Call { callee, args } => {
-                let vs = args.iter().map(|a| self.eval(a)).collect::<Result<Vec<_>, _>>()?;
+                let vs = self.eval_call_args(callee, args)?;
                 let r = self.call(callee, vs);
                 if let Ok(Value::ErrV(p)) = &r {
                     self.note_err(callee, e.pos, p);

@@ -97,3 +97,10 @@ fn private_modifier_round_trips_with_comment() {
     let src = "class C {\n  // helper\n  private fn h() -> integer { 1 }\n\n  private unsafe extern \"C\" fn g() -> integer needs X\n}\n";
     assert_eq!(fmt(src), src);
 }
+
+#[test]
+fn function_name_argument_is_idempotent() {
+    let once = fmt("class A{fn f(s:text)->bool{true}\nfn g(xs:List<text>)->bool{any(xs,A.f)}}");
+    assert!(once.contains("any(xs, A.f)"), "{once}");
+    assert_eq!(fmt(&once), once);
+}

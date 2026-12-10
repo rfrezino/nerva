@@ -146,6 +146,10 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "get" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Int], Ty::Opt(Box::new(Ty::Any)), &[]),
         "slice" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Int, Ty::Int], Ty::List(Box::new(Ty::Any)), &[]),
         "reverse" => (vec![Ty::List(Box::new(Ty::Any))], Ty::List(Box::new(Ty::Any)), &[]),
+        // the callback is a function name, typed in `Ck::fn_arg`
+        "map" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any], Ty::List(Box::new(Ty::Any)), &[]),
+        "filter" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any], Ty::List(Box::new(Ty::Any)), &[]),
+        "all" | "any" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any], Ty::Bool, &[]),
         "sort_text" => (vec![Ty::List(Box::new(Ty::Text))], Ty::List(Box::new(Ty::Text)), &[]),
         "sort_integer" => (vec![Ty::List(Box::new(Ty::Int))], Ty::List(Box::new(Ty::Int)), &[]),
         "append_file" | "rename" | "copy_file" | "make_link" => (vec![Ty::Text, Ty::Text], Ty::Res(Box::new(Ty::Unit), Box::new(Ty::Text)), &["Filesystem"]),

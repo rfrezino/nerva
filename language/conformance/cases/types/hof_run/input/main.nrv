@@ -1,0 +1,4 @@
+class Words {
+  fn upper(s: text) -> text { upper(s) }
+  fn long(s: text) -> bool { length(s) > 3 }
+}

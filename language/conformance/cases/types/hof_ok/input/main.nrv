@@ -1,0 +1,9 @@
+import words
+
+class Main {
+  fn run(xs: List<text>) -> bool {
+    let a = map(xs, Words.upper)
+    let b = filter(a, Words.long)
+    all(b, Words.long) && any(xs, Words.long)
+  }
+}

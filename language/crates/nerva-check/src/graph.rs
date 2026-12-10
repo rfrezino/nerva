@@ -26,6 +26,11 @@ impl Visit for Calls<'_> {
         if let ExprKind::Call { callee, .. } | ExprKind::Spawn { callee, .. } = &e.kind {
             self.0.push(callee.clone());
         }
+        if let ExprKind::Call { callee, args } = &e.kind {
+            if let (true, Some(Expr { kind: ExprKind::Var { name }, .. })) = (FN_ARG_BUILTINS.contains(&callee.as_str()), args.get(1)) {
+                self.0.push(name.clone());
+            }
+        }
     }
 }
 

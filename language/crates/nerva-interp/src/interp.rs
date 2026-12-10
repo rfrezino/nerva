@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex, RwLock};
 mod call;
 mod eval;
 mod fs;
+mod hof;
 pub(crate) mod io;
 mod serve;
 mod text;

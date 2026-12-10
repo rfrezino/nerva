@@ -181,4 +181,12 @@ mod tests {
         // external locals are not declared: a package is never renamed, so its bindings need no table
         assert!(!r.decls.keys().any(|k| k.starts_with("local:Lib")));
     }
+
+    #[test]
+    fn a_function_passed_to_map_is_an_fn_ref_site() {
+        let src = "class A {\n  fn f(s: text) -> text { s }\n  fn g(xs: List<text>) -> List<text> { map(xs, A.f) }\n}\n";
+        let r = table(&[("a.nrv", src, false)]);
+        assert_eq!(sites(&r, "fn:A.f", "a.nrv"), [(2, 6, 1, "declaration"), (3, 50, 1, "fn_ref")]);
+        assert_eq!(sites(&r, "class:A", "a.nrv").last(), Some(&(3, 48, 1, "fn_ref")));
+    }
 }

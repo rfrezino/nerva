@@ -69,6 +69,9 @@ pub fn walk_expr<V: Visit + ?Sized>(v: &mut V, e: &Expr) {
     }
 }
 
+/// Built-ins whose second argument is a function name (`map(xs, Words.upper)`), not a value.
+pub const FN_ARG_BUILTINS: [&str; 4] = ["map", "filter", "all", "any"];
+
 #[cfg(test)]
 mod tests {
     use super::*;
