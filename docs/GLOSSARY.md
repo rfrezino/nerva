@@ -204,6 +204,10 @@ _Avoid_: Find usages by grep
 `nerva rename <path> <symbol> <new>`: edits every recorded use, re-checks the project in memory, writes only if it passes; otherwise a refusal (E1101 to E1104) and nothing written (RFC-029).
 _Avoid_: Search and replace
 
+**Test coverage**:
+The share of functions, branches (`match` arms, `if` sides) and statements of your own files that the tests that ran executed. `nerva test <path> --coverage[=N]` reports it and fails under N percent; it exists only in `nerva test`, never in `nerva run` or a built binary (RFC-031).
+_Avoid_: Covering tests (that is the declared and reaching tests of one symbol)
+
 **Covering tests**:
 In `nerva explain`, the tests that are both declared for a symbol (named by `test fn`, or class-level) and reaching it (the static call graph); `declared` and `reaching` are different questions and neither contains the other (RFC-026).
 _Avoid_: Coverage (that is a measurement of executed lines)

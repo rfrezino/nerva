@@ -237,7 +237,7 @@ impl Ck {
         let n = name.to_lowercase();
         let money = ["price", "amount", "total", "cost", "balance", "fee", "tax", "salary"].iter().any(|k| n == *k || n.ends_with(&format!("_{k}")));
         let id = n == "id" || n.ends_with("_id");
-        let advice = if money && matches!(ty, Ty::Int | Ty::Dec) { "Money (std.money)" } else if id { "a domain type such as `type CustomerId = integer`" } else { return };
+        let advice = if money && matches!(ty, Ty::Int | Ty::Dec) { "Money (std.money)".to_string() } else if id { format!("a domain type such as `type CustomerId = {ty}`: build one with `CustomerId(x)`, unwrap it with `raw(id)`") } else { return };
         let msg = format!("`{name}` is {ty}; consider {advice}");
         self.push(Diagnostic::recommendation("R0701", &self.file, pos.line, pos.col, msg).symbol(name));
     }
