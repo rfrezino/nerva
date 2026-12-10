@@ -163,7 +163,7 @@ pub fn lex_with_comments(file: &str, src: &str) -> (Vec<Token>, Vec<Diagnostic>,
         } else {
             let mut d = Diagnostic::error("E0003", file, line, col, format!("unexpected character `{c}`"));
             if c == '[' || c == ']' {
-                d = d.fix("Nerva has no list literals: start from `split_words(\"\")` and `append(list, item)`");
+                d = d.fix("Nerva has no list literals or `xs[i]`: take an item with `get(xs, i)` (an Option, unwrap with `match`); start a list from `split_words(\"\")` and `append(list, item)`");
             }
             errs.push(d);
             cur.bump();

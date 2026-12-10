@@ -118,7 +118,17 @@ impl Ck {
     pub(super) fn want(&mut self, got: &Ty, exp: &Ty, pos: Pos) -> bool {
         let ok = compat(got, exp);
         if !ok {
-            self.push(self.d("E0201", pos, format!("expected {exp}, found {got}")));
+            let mut d = self.d("E0201", pos, format!("expected {exp}, found {got}"));
+            match got {
+                Ty::Opt(x) if compat(x, exp) => {
+                    d = d.fix("unwrap the Option with `match`: `match <value> { Some(v) => ..., None => ... }`");
+                }
+                Ty::Bool if matches!(exp, Ty::Text | Ty::Int) => {
+                    d = d.fix("there is no bool-to-text builtin; to get text from a bool use `if b { \"true\" } else { \"false\" }`");
+                }
+                _ => {}
+            }
+            self.push(d);
         }
         ok
     }

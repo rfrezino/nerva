@@ -65,6 +65,46 @@ test for Main {
 }
 ```
 
+## Several files
+
+A project is every `.nrv` in the folder. A file lists `import <module>` at the top for every other module whose names it uses (classes, types, aliases, records); imports are not transitive, and a test file needs its own. `import std.http` is needed to name or build `HttpResponse` (likewise `std.money`, `std.config`). An import none of whose names is used is warning W0706 (exit code still 0): delete it. A missing one is E0101 with the fix `add import <module>`, reported once per use: add it once, then re-check.
+
+```nrv notes.nrv
+type NoteId = integer
+
+class Notes {
+  fn title(id: NoteId) -> text { "note " + to_text(raw(id)) }
+}
+```
+
+```nrv reply.nrv
+import std.http
+import notes
+
+class Reply {
+  fn show(id: NoteId) -> HttpResponse { HttpResponse(200, Notes.title(id)) }
+}
+```
+
+```nrv tests/reply.nrv
+import reply
+import notes
+import std.http
+
+test for Reply {
+  test "Shows the title" {
+    assert Reply.show(NoteId(3)) == HttpResponse(200, "note 3")
+  }
+}
+```
+
+```text
+reply.nrv:4:15: error[E0101]: `NoteId` is defined in module `notes`, which is not imported
+  fix: add `import notes`
+tests/reply.nrv:3:8: warning[W0706]: import `std.http` is never used
+  fix: remove the import
+```
+
 ## Language in one screen
 
 | Thing | Form |
@@ -81,13 +121,13 @@ test for Main {
 | Comments | `// to end of line` |
 | Files | `.nrv`, UTF-8, 2-space indent, no tabs. The last expression of a block is its value |
 
-A file holds one class (W0707). A function that returns something ends with its value expression, with no `return`. List and text helpers are plain functions: `count`, `get(xs, i)` (an `Option`), `append`, `concat`, `slice`, `reverse`, `range(n)`, `length(t)`, `split_words`, `split_lines`, `split_text(t, sep)`, `join_text(xs, sep)`, `trim`, `upper`, `lower`, `replace`, `starts_with`, `contains_text`, `substring`, `to_text(n)`, `to_integer(t)` (an `Option`). More in `nerva docs syntax`.
+A file holds one class (W0707). A function that returns something ends with its value expression, with no `return`. List and text helpers are plain functions: `count`, `get(xs, i)` (an `Option`), `append`, `concat`, `slice`, `reverse`, `range(n)`, `length(t)`, `split_words`, `split_lines`, `split_text(t, sep)`, `join_text(xs, sep)`, `trim`, `upper`, `lower`, `replace(t, from, to)`, `starts_with(t, prefix)`, `contains_text(t, needle)`, `substring`, `to_text(n)`, `to_integer(t)` (an `Option`). Argument order, clamping and sign rules (`slice`, `substring`, `to_integer`) and the reserved-word list (E0001) are in `nerva docs syntax`, whose builtin table also has the JSON helpers (`json_get`, `json_kind`, `json_kinds`, `json_array`, `json_items`, `json_valid`, `json_set`) and more text helpers (`ends_with`, `repeat`, `find`).
 
 ## Effects: `needs`
 
 A function that touches the outside world declares the capability after its return type: `fn main() needs Console, Filesystem`. Calling something that needs a capability from a function that does not declare it is E0301; the fix is to add the `needs`. Capabilities: `Console` (`print`, `out`, `err`, `read_stdin`), `Filesystem` (`read_file`, `write_file`, `list_dir`, ...), `Clock` (`now`, `pause`), `Env`, `Args`, `Random`, `Config`, `Http` (`http_serve`), `State` (`state_get`, `state_set`: in-memory values that last as long as the program, e.g. across served requests; tests `bind State to MemState()`). A pure function (no `needs`) can be tested with no setup. Capabilities come from the host at run time; there is nothing to bind in a program.
 
-In a test, replace a capability with a double using `bind`; an unbound capability is E0401:
+In a test, replace a capability with a double using `bind`; every capability has one (list: `nerva docs effects`, including `MemHttp` for `Http`); an unbound capability is E0401:
 
 ```text
 bind Console to MemConsole

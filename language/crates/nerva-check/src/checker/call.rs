@@ -35,7 +35,13 @@ impl Ck {
                     let msg = format!("`{name}` reaches the outside world without a capability");
                     self.push(self.d("E0302", pos, msg).symbol(name).fix(format!("declare `needs {cap}` and use the {cap} capability's operation")));
                 }
-                None => self.push(self.d("E0101", pos, format!("unknown name `{name}`")).symbol(name)),
+                None => {
+                    let mut d = self.d("E0101", pos, format!("unknown name `{name}`")).symbol(name);
+                    if self.lookup(head).is_some() {
+                        d = d.fix(format!("Nerva has no methods; call a plain function, e.g. `unwrap_or({head}, d)` instead of `{name}(...)`"));
+                    }
+                    self.push(d);
+                }
             }
             return Ty::Any;
         }

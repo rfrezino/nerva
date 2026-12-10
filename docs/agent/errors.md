@@ -32,7 +32,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 
 | Code | Meaning | Fix |
 |---|---|---|
-| E0001 | unexpected token; an `each` row with the wrong number of values | fix the syntax at that position |
+| E0001 | unexpected token; an `each` row with the wrong number of values | fix the syntax at that position; `x.f(...)` is a method call: Nerva has no methods, call a plain function, e.g. `unwrap_or(x, d)` instead of `x.unwrap_or(d)` |
 | E0002 | unterminated string | close the `"` |
 | E0003 | unexpected character | remove it |
 | E0004 | integer literal too large | use a smaller value |
@@ -40,7 +40,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0101 | unknown name or function, or its module is not imported | qualify `Class.fn`; add `import a.b` |
 | E0102 | unknown type, or wrong number of type arguments | declare the type; `List<T>` takes one |
 | E0103 | duplicate definition (type, class, fn or test name), or a name reserved for a built-in (`Task`, `List`, `Option`, `Result`, `Mutex`, `RwLock`, `Secret`, `integer`, `decimal`, `text`, `bool`, `unit`, `Some`, `None`, `Ok`, `Err`) | rename one, for example `TaskItem` |
-| E0201 | type mismatch | change the expression or the declared type |
+| E0201 | type mismatch (for an `Option` or a `bool` where text is expected the diagnostic names the fix) | change the expression or the declared type; `match` an `Option` |
 | E0202 | wrong number of arguments | match the signature |
 | E0203 | `match` not exhaustive | add the missing arms or `_` |
 | E0204 | a `Result` is ignored | `match` it or `?` it |
@@ -80,5 +80,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E1104 | `rename` cannot be applied safely (project failing, handler string, result fails check) | follow the `fix:` and retry |
 
 With any error present, text output hides recommendations (R-codes) behind one count line; fix errors first. Warnings: W0701 nesting too deep, W0702 function too long, W0703 too many parameters, W0704 complexity too high, W0705 unused `let`, W0706 unused import, W0707 more than one class in a file, W0709 test file holds more than a `test for` block, W0710 unused dependency.
+
+R0701 fires on a parameter, field or `let` named `id`, `*_id` or a money word (`price`, `amount`, `total` ...) whose type is `integer`, `decimal` or `text`. Clear it with a domain type (`type CustomerId = integer`, built with `CustomerId(x)`, unwrapped with `raw(x)`) or a more specific name. Recommendations are advice, not errors; a project that gates on zero recommendations must act on them.
 
 W0701 counts `if`, `for`, `match` arm bodies, `scope` and `with` as one level each, and they add up when nested: a `match` inside a `match` arm is two levels. Nested patterns such as `Ok(Some(x))` do not count. The limit is 3. A router (a function that picks one of many branches from an input, such as a command dispatcher) wants helper functions: keep it a flat `match` whose arms are single calls to helpers of the same class, one helper per branch. That keeps W0701, W0702 (40 statements) and W0704 (complexity 10) green.

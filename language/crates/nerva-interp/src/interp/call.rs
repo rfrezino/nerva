@@ -216,6 +216,28 @@ impl<'a> Interp<'a> {
                 };
                 return Ok(Value::List(items.into()));
             }
+            "json_kinds" => {
+                let Value::Str(doc) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "json_kinds needs text".into())) };
+                // one parse for every element of a JSON array (the per-element form of json_kind); anything else is empty
+                let kinds = match serde_json::from_str::<serde_json::Value>(doc) {
+                    Ok(serde_json::Value::Array(a)) => a.iter().map(|v| Value::Str(match v {
+                        serde_json::Value::String(_) => "string",
+                        serde_json::Value::Number(_) => "number",
+                        serde_json::Value::Bool(_) => "boolean",
+                        serde_json::Value::Null => "null",
+                        serde_json::Value::Object(_) => "object",
+                        serde_json::Value::Array(_) => "array",
+                    }.into())).collect(),
+                    _ => vec![],
+                };
+                return Ok(Value::List(kinds.into()));
+            }
+            "json_array" => {
+                let Value::List(items) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "json_array needs a list of text".into())) };
+                // each item becomes a JSON string, escaped once, in one pass
+                let strs = items.iter().map(|v| match v { Value::Str(s) => Ok(serde_json::Value::String(s.clone())), _ => Err(Ctl::Fail(ErrorKind::Internal, "json_array needs a list of text".into())) }).collect::<Result<Vec<_>, _>>()?;
+                return Ok(Value::Str(serde_json::Value::Array(strs).to_string()));
+            }
             "json_set" => {
                 let (Value::Str(doc), Value::Str(k), Value::Str(v)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail(ErrorKind::Internal, "json_set needs text".into())) };
                 let mut j: serde_json::Value = serde_json::from_str(doc).map_err(|_| Ctl::Fail(ErrorKind::Internal, "json_set: not JSON".into()))?;

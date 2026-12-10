@@ -106,6 +106,8 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "json_get" => (vec![Ty::Text, Ty::Text], Ty::Opt(Box::new(Ty::Text)), &[]),
         "json_kind" => (vec![Ty::Text, Ty::Text], Ty::Opt(Box::new(Ty::Text)), &[]),
         "json_items" => (vec![Ty::Text], Ty::List(Box::new(Ty::Text)), &[]),
+        "json_kinds" => (vec![Ty::Text], Ty::List(Box::new(Ty::Text)), &[]),
+        "json_array" => (vec![Ty::List(Box::new(Ty::Text))], Ty::Text, &[]),
         "json_valid" => (vec![Ty::Text], Ty::Bool, &[]),
         "json_set" => (vec![Ty::Text, Ty::Text, Ty::Text], Ty::Text, &[]),
         "s3_presign" => (vec![Ty::Text, Ty::Text, Ty::Int], Ty::Text, &["Env", "Clock"]),

@@ -66,6 +66,11 @@ impl P {
             } else if self.sym(".") {
                 self.bump();
                 let (name, name_pos) = self.name()?;
+                if self.sym("(") {
+                    let t = self.cur();
+                    return Err(Diagnostic::error("E0001", &self.file, t.line, t.col, format!("expected `)` or an operator, found `(`: `.{name}(...)` is a method call"))
+                        .fix(format!("Nerva has no methods; call a plain function, e.g. `unwrap_or(x, d)` instead of `x.unwrap_or(d)`; write `{name}(x, ...)`")));
+                }
                 e = Expr { pos: e.pos, kind: ExprKind::Field { operand: Box::new(e), name, name_pos } };
             } else {
                 return Ok(e);
