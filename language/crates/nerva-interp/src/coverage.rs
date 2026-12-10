@@ -25,6 +25,8 @@ pub struct Miss {
     pub kind: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub needs: Vec<String>,
 }
 
 #[derive(Serialize, Debug, Default, Clone)]
@@ -50,7 +52,7 @@ struct Walk<'a> {
 }
 
 impl Walk<'_> {
-    fn count(&mut self, addr: usize, pos: Pos, kind: &'static str, name: Option<String>) {
+    fn count(&mut self, addr: usize, pos: Pos, kind: &'static str, name: Option<String>, needs: Vec<String>) {
         let m = match kind {
             "fn" => &mut self.out.functions,
             "branch" => &mut self.out.branches,
@@ -60,14 +62,14 @@ impl Walk<'_> {
         if self.hits.contains(&addr) {
             m.hit += 1;
         } else {
-            self.out.uncovered.push(Miss { line: pos.line, col: pos.col, kind, name });
+            self.out.uncovered.push(Miss { line: pos.line, col: pos.col, kind, name, needs });
         }
     }
 }
 
 impl Visit for Walk<'_> {
     fn func(&mut self, f: &FnDecl) {
-        self.count(f as *const _ as usize, f.pos, "fn", Some(f.name.clone()));
+        self.count(f as *const _ as usize, f.pos, "fn", Some(f.name.clone()), f.needs.iter().map(|n| n.name.clone()).collect());
     }
 
     fn stmt(&mut self, s: &Stmt) {
@@ -75,15 +77,15 @@ impl Visit for Walk<'_> {
             Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } => *pos,
             Stmt::Expr { expr } => expr.pos,
         };
-        self.count(s as *const _ as usize, pos, "statement", None);
+        self.count(s as *const _ as usize, pos, "statement", None, vec![]);
     }
 
     fn branch(&mut self, b: &Block) {
-        self.count(b as *const _ as usize, b.pos, "branch", None);
+        self.count(b as *const _ as usize, b.pos, "branch", None, vec![]);
     }
 
     fn arm(&mut self, a: &Arm) {
-        self.count(a as *const _ as usize, a.pos, "branch", None);
+        self.count(a as *const _ as usize, a.pos, "branch", None, vec![]);
     }
 }
 

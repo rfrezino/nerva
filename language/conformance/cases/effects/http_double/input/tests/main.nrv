@@ -1,0 +1,10 @@
+import api
+import main
+
+test for Main {
+  test "main wires the server without opening a port" {
+    bind Http to MemHttp
+    Main.main()
+    assert Api.handle("GET", "/x", "").status == 204
+  }
+}

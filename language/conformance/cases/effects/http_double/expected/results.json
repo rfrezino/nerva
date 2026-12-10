@@ -1,0 +1,11 @@
+[
+ {
+  "category": "unpure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::main wires the server without opening a port",
+  "line": 5,
+  "name": "main wires the server without opening a port",
+  "scope": "integration",
+  "status": "pass"
+ }
+]

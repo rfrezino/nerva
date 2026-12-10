@@ -33,13 +33,13 @@ fn read_config() -> Result<text, text> needs Filesystem, Console
 | `Config` | `config_text`, `config_integer`, `config_bool`, `config_secret` | `FixedConfig("HOST=db\nPORT=3307")`, `MemConfig` |
 | `Native`, `Database` | foreign calls, SQL | `RealNative`, `RealDatabase` |
 | `State` | `state_get(key, default)`, `state_set(key, value)` `MemState()` (empty store; bind it in each test) |
-| `Http` | `http_serve` | none: serving is not exercised in unit tests |
+| `Http` | `http_serve` | `MemHttp()`: `http_serve` checks the handler and returns at once, no port; call the handler directly to test responses |
 
 Each test starts with nothing bound: bindings and state never leak between tests.
 
 ## Serving HTTP
 
-`http_serve(port, "Class.fn", 0)` (capability `Http`) serves on `127.0.0.1` until stopped, one request at a time; `0` means no request limit. The handler is named by a string, so the compiler does not check it: it must exist, be public, and take 3, 4 or 5 `text` parameters, in this order: `method`, `path`, `body`, then optionally `auth` (the `Authorization` header, `""` when absent) and `query` (the raw query string without `?`, still percent-encoded, `""` when absent). `path` never contains the query. Declare 5 parameters to read filters such as `?done=true`. It returns `HttpResponse(status, body)`, which needs `import std.http`; the body is sent as `application/json`. Read the port with `env_or("PORT", "8080")` and `to_integer`. Parse JSON bodies with `json_get`, and build replies with `+`.
+`http_serve(port, "Class.fn", 0)` (capability `Http`) serves on `127.0.0.1` until stopped, one request at a time; `0` means no request limit. The handler is named by a string, so the compiler does not check it: it must exist, be public, and take 3, 4 or 5 `text` parameters, in this order: `method`, `path`, `body`, then optionally `auth` (the `Authorization` header, `""` when absent) and `query` (the raw query string without `?`, still percent-encoded, `""` when absent). `path` never contains the query. Declare 5 parameters to read filters such as `?done=true`. It returns `HttpResponse(status, body)`, which needs `import std.http`; the body is sent as `application/json`, except 204 and 304, which carry no `Content-Type`. Read the port with `env_or("PORT", "8080")` and `to_integer`. Parse JSON bodies with `json_get`, and build replies with `+`.
 
 ```nrv api.nrv
 import std.http
@@ -58,6 +58,19 @@ class Api {
 ```nrv server.nrv
 class Server {
   fn serve(port: integer) needs Http { http_serve(port, "Api.handle", 0) }
+}
+```
+
+```nrv tests/server.nrv
+import api
+import server
+
+test for Server {
+  test "serve wires the handler" {
+    bind Http to MemHttp
+    Server.serve(8080)
+    assert Api.handle("GET", "/x", "", "", "").status == 404
+  }
 }
 ```
 

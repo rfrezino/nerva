@@ -1,0 +1,10 @@
+import api
+import main
+
+test for Main {
+  test "a missing handler fails even under the double" {
+    bind Http to MemHttp
+    Main.main()
+    assert Api.handle("GET", "/x", "").status == 204
+  }
+}

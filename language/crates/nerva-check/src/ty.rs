@@ -172,10 +172,18 @@ pub fn provider(name: &str) -> Option<(&'static str, Vec<Ty>)> {
         "MemConsole" => Some(("Console", vec![])),
         "MemState" => Some(("State", vec![])),
         "MemFs" => Some(("Filesystem", vec![])),
+        "MemHttp" => Some(("Http", vec![])),
         "RealNative" => Some(("Native", vec![])),
         "RealDatabase" => Some(("Database", vec![])),
         _ => None,
     }
+}
+
+/// True when some test double provides `cap` (drives the coverage "no test double" label).
+pub fn has_double(cap: &str) -> bool {
+    ["FixedClock", "FixedConfig", "MemConfig", "FixedEnv", "FixedArgs", "FixedRandom", "FixedStdin", "MemConsole", "MemState", "MemFs", "MemHttp", "RealNative", "RealDatabase"]
+        .iter()
+        .any(|p| provider(p).is_some_and(|(c, _)| c == cap))
 }
 
 /// Ambient-authority paths the checker rejects, mapped to the capability to declare instead.

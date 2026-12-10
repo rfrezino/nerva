@@ -115,7 +115,10 @@ fn print_coverage(c: &Coverage) {
         .files
         .iter()
         .flat_map(|f| f.uncovered.iter().map(move |u| match &u.name {
-            Some(n) => format!("{}:{} fn {n}", f.file, u.line),
+            Some(n) => {
+                let bare: Vec<&str> = u.needs.iter().map(String::as_str).filter(|c| nerva_check::CAPS.contains(c) && !nerva_check::has_double(c)).collect();
+                if bare.is_empty() { format!("{}:{} fn {n}", f.file, u.line) } else { format!("{}:{} fn {n} (needs {}, no test double)", f.file, u.line, bare.join(", ")) }
+            }
             None => format!("{}:{}:{} {}", f.file, u.line, u.col, u.kind),
         }))
         .collect();

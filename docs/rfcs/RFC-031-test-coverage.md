@@ -38,3 +38,6 @@ Coverage reads no new input. The shared set is behind a mutex whose cost is paid
 
 ## Unresolved
 Whether `else`-less `if` should count its implicit empty side. Today it is counted as a branch.
+
+## Amendment (2026-12-10): double-less capabilities
+`nerva test --coverage` labels an uncovered function whose `needs` include a capability with no test double: `file:line fn Class.fn (needs Network, no test double)`; JSON misses gain an additive `needs`. Counts and exit codes are unchanged. `Http` gained the double `MemHttp()` (RFC-024 style): `http_serve` validates the handler and returns without opening a port. `http_serve` also omits `Content-Type` on 204 and 304.

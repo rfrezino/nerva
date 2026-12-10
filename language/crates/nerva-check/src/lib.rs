@@ -13,4 +13,4 @@ pub use checker::{check, check_refs};
 pub use refs::{Decl, Refs, Site};
 pub use layers::{layer_of, module_of, COMPOSITION, LAYERS, TESTS};
 pub use structure::structure;
-pub use ty::{provider, Sig, Ty, CAPS};
+pub use ty::{has_double, provider, Sig, Ty, CAPS};

@@ -1,0 +1,24 @@
+[
+ {
+  "category": "unpure",
+  "failure": {
+   "assertion": "",
+   "col": 5,
+   "error": "http_serve handler `Api.missing` must exist and take 3 (method, path, body), 4 (plus auth) or 5 (plus query) parameters",
+   "file": "tests/main.nrv",
+   "kind": "internal",
+   "line": 7,
+   "source": "    Main.main()",
+   "trace": [
+    "Main.main"
+   ]
+  },
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::a missing handler fails even under the double",
+  "line": 5,
+  "message": "test stopped on error[internal]: http_serve handler `Api.missing` must exist and take 3 (method, path, body), 4 (plus auth) or 5 (plus query) parameters\n  at tests/main.nrv:7:5\n  7 |     Main.main()\n    |     ^^^^^^^^^^^\n  raised in Main.main\n  test \"a missing handler fails even under the double\"",
+  "name": "a missing handler fails even under the double",
+  "scope": "integration",
+  "status": "fail"
+ }
+]

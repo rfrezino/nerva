@@ -8,9 +8,13 @@ impl<'a> Interp<'a> {
     /// Authorization header is passed on, bodies up to 4 MiB; binary responses go through the `@bytes` body (see
     /// `http_bytes` in the prelude); upgrade with the concurrency work (RFC-012) when a
     /// handler must not block the next request. `limit` 0 means forever.
+    pub(super) fn handler_arity(&self, handler: &str) -> Result<usize, Ctl> {
+        self.arity(handler).filter(|n| matches!(n, 3..=5)).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("http_serve handler `{handler}` must exist and take 3 (method, path, body), 4 (plus auth) or 5 (plus query) parameters")))
+    }
+
     pub(super) fn serve(&mut self, port: i64, handler: &str, limit: i64) -> R {
         use std::io::{Read, Write};
-        let arity = self.arity(handler).filter(|n| matches!(n, 3..=5)).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("http_serve handler `{handler}` must exist and take 3 (method, path, body), 4 (plus auth) or 5 (plus query) parameters")))?;
+        let arity = self.handler_arity(handler)?;
         // 127.0.0.1 unless HTTP_BIND says otherwise (a container sets 0.0.0.0 and publishes the port itself)
         let bind = std::env::var("HTTP_BIND").unwrap_or_else(|_| "127.0.0.1".into());
         let listener = std::net::TcpListener::bind((bind.as_str(), port as u16)).map_err(|e| Ctl::Fail(ErrorKind::Io, format!("cannot listen on {bind}:{port}: {e}")))?;
@@ -101,7 +105,10 @@ fn parse_bytes(rest: &str) -> Option<(String, String, Vec<u8>)> {
 
 /// One HTTP/1.1 response: status line, Content-Type, optional Content-Disposition, Content-Length, Connection: close, body.
 fn render(status: i64, content_type: &str, disposition: &str, body: &[u8]) -> Vec<u8> {
-    let mut head = format!("HTTP/1.1 {status} {}\r\nContent-Type: {content_type}\r\n", reason(status));
+    let mut head = format!("HTTP/1.1 {status} {}\r\n", reason(status));
+    if !matches!(status, 204 | 304) {
+        head += &format!("Content-Type: {content_type}\r\n");
+    }
     if !disposition.is_empty() {
         head += &format!("Content-Disposition: {disposition}\r\n");
     }
@@ -126,6 +133,7 @@ fn reason(status: i64) -> &'static str {
         200 => "OK",
         201 => "Created",
         204 => "No Content",
+        304 => "Not Modified",
         400 => "Bad Request",
         401 => "Unauthorized",
         403 => "Forbidden",
@@ -154,6 +162,14 @@ mod http_tests {
         for (s, r) in [(401, "Unauthorized"), (403, "Forbidden"), (409, "Conflict"), (422, "Unprocessable Entity"), (500, "Internal Server Error")] {
             assert_eq!(reason(s), r);
         }
+    }
+
+    #[test]
+    fn no_content_type_for_204_and_304() {
+        let h = |s| String::from_utf8(render(s, "application/json", "", b"")).unwrap();
+        assert!(h(200).contains("Content-Type: application/json\r\n"));
+        assert!(!h(204).contains("Content-Type") && h(204).starts_with("HTTP/1.1 204 No Content\r\n"));
+        assert!(!h(304).contains("Content-Type") && h(304).starts_with("HTTP/1.1 304 Not Modified\r\n"));
     }
 
     #[test]

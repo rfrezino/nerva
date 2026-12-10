@@ -27,6 +27,7 @@ struct Caps {
     config: Arc<Mutex<Option<ConfigStore>>>, // the application config, loaded once; shared by tasks and served requests
     state: Arc<Mutex<HashMap<String, String>>>, // State: in-process text values, shared by tasks and served requests; empty at start
     cov: Option<Arc<Mutex<HashSet<usize>>>>, // addresses of the nodes tests reached; set only by `nerva test --coverage`, shared by tasks
+    http: bool, // MemHttp: `http_serve` validates the handler and returns, no port
     host: bool, // `run` uses the real machine; tests only see what they bind
 }
 
@@ -258,6 +259,7 @@ impl<'a> Interp<'a> {
                     // MemConfig: the store stays empty so `config_load` can fill it
                     ("MemConfig", _) => {}
                     ("MemState", _) => self.caps.state.lock().unwrap_or_else(|e| e.into_inner()).clear(),
+                    ("MemHttp", _) => self.caps.http = true,
                     ("MemFs", _) => self.caps.fs = Some(Arc::new(Mutex::new(HashMap::new()))),
                     _ => {}
                 }

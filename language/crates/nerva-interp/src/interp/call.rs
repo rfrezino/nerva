@@ -168,6 +168,10 @@ impl<'a> Interp<'a> {
             }
             "http_serve" => {
                 let (Value::Int(port), Value::Str(handler), Value::Int(limit)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail(ErrorKind::Internal, "http_serve needs a port, a handler name and a request limit".into())) };
+                if self.caps.http {
+                    self.handler_arity(handler)?;
+                    return Ok(Value::Unit);
+                }
                 if !self.caps.host {
                     return Err(Ctl::Fail(ErrorKind::Capability, "http_serve needs the real machine; tests cannot open a port".into()));
                 }
