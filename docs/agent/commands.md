@@ -18,7 +18,7 @@ nerva run .                     # run Main.main, or the application's start func
 | Command | Purpose |
 |---|---|
 | `check <path>` | parse, type, effect, layer, contract and format checks; rewrites layout into canonical form; `--read-only` writes nothing and fails with E0901 for unformatted files (CI); `--dump=ast` or `--dump=ir` prints the syntax tree or lowered program |
-| `test <path>` | run tests; `--test=<id,...>`, `--affected --changed=<symbol,...>`, `--category=pure\|unpure`, `--scope=unit\|integration\|acceptance` (see `nerva docs tests`) |
+| `test <path>` | run tests; `--test=<id,...>`, `--affected --changed=<symbol,...>`, `--category=pure\|unpure`, `--scope=unit\|integration\|acceptance`, `--coverage[=<N>]` (see `nerva docs tests`) |
 | `run <path>` | interpret the program; arguments after `--` reach `args()` (needs `needs Args`) |
 | `format <path>` | rewrite files canonically without checking; prints how many changed; `check` already does it |
 | `explain <path> Class.fn` | signature, callers, callees, layer and the tests declared, reaching and covering it, plus the `run:` command; a class name lists its functions; records, contracts, newtypes, fields and locals (`Class.fn#x`) are explained too |

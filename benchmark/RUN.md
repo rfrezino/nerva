@@ -13,7 +13,7 @@ Your first message in that session chooses the lanes, runs and model (the lane d
 ```
 Follow benchmark/RUN.md.
 Lanes: go, python, nerva        # or just: python
-Runs per lane: 3                # use 1 for a first check
+Runs per lane: 1                # raise to 3 when more confident
 Model for the subagents: claude-sonnet-5-5
 ```
 

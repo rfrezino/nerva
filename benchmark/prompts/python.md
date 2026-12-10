@@ -2,7 +2,7 @@
 
 You are the orchestrator for ONE lane of the benchmark in `/Users/rodrigo.rezino/repositories/freshbooks/nerva/benchmark`. Language: **Python**.
 Run in an interactive session. Never open `/Users/rodrigo.rezino/repositories/freshbooks/nerva/benchmark/acceptance`, never show it to a subagent, and never fix a subagent's code yourself.
-Model for the subagents: `claude-sonnet-5-5` (use it for every subagent unless I name another). Runs: 3 (unless I give a number), one after another.
+Model for the subagents: `claude-sonnet-5-5` (use it for every subagent unless I name another). Runs: 1 (unless I give a number), one after another.
 
 For each run `n` (1):
 

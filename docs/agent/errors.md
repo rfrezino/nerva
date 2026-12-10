@@ -39,7 +39,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0005 | file cannot be read | check the path |
 | E0101 | unknown name or function, or its module is not imported | qualify `Class.fn`; add `import a.b` |
 | E0102 | unknown type, or wrong number of type arguments | declare the type; `List<T>` takes one |
-| E0103 | duplicate definition (type, class, fn or test name) | rename one |
+| E0103 | duplicate definition (type, class, fn or test name), or a name reserved for a built-in (`Task`, `List`, `Option`, `Result`, `Mutex`, `RwLock`, `Secret`, `integer`, `decimal`, `text`, `bool`, `unit`, `Some`, `None`, `Ok`, `Err`) | rename one, for example `TaskItem` |
 | E0201 | type mismatch | change the expression or the declared type |
 | E0202 | wrong number of arguments | match the signature |
 | E0203 | `match` not exhaustive | add the missing arms or `_` |
@@ -80,3 +80,5 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E1104 | `rename` cannot be applied safely (project failing, handler string, result fails check) | follow the `fix:` and retry |
 
 With any error present, text output hides recommendations (R-codes) behind one count line; fix errors first. Warnings: W0701 nesting too deep, W0702 function too long, W0703 too many parameters, W0704 complexity too high, W0705 unused `let`, W0706 unused import, W0707 more than one class in a file, W0709 test file holds more than a `test for` block, W0710 unused dependency.
+
+W0701 counts `if`, `for`, `match` arm bodies, `scope` and `with` as one level each, and they add up when nested: a `match` inside a `match` arm is two levels. Nested patterns such as `Ok(Some(x))` do not count. The limit is 3. A router (a function that picks one of many branches from an input, such as a command dispatcher) wants helper functions: keep it a flat `match` whose arms are single calls to helpers of the same class, one helper per branch. That keeps W0701, W0702 (40 statements) and W0704 (complexity 10) green.

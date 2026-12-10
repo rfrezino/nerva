@@ -19,7 +19,7 @@ impl Ck {
                         }
                     };
                     if reserved.contains(&t.name.as_str()) || self.types.contains_key(&t.name) {
-                        self.push(self.d("E0103", t.pos, format!("`{}` is already defined", t.name)).symbol(&t.name));
+                        self.redefined(t.pos, &t.name, &reserved);
                     } else {
                         self.types.insert(t.name.clone(), inner);
                         self.type_module.insert(t.name.clone(), self.module.clone());
@@ -48,7 +48,7 @@ impl Ck {
                         let needs = d.needs.iter().map(|n| n.name.clone()).collect();
                         let dup = self.fns.contains_key(&d.name) || builtin(&d.name).is_some() || reserved.contains(&d.name.as_str());
                         if dup || self.types.contains_key(&d.name) {
-                            self.push(self.d("E0103", d.pos, format!("`{}` is already defined", d.name)).symbol(&d.name));
+                            self.redefined(d.pos, &d.name, &reserved);
                         } else {
                             self.fns.insert(d.name.clone(), Sig { params, ret, needs, module: self.module.clone(), private: d.private, class: d.name.split('.').next().unwrap_or_default().to_string() });
                             let bare = d.name.rsplit('.').next().unwrap_or(&d.name);
@@ -78,7 +78,7 @@ impl Ck {
             for item in &f.items {
                 let Item::Record(r) = item else { continue };
                 if reserved.contains(&r.name.as_str()) || self.types.contains_key(&r.name) || self.records.contains_key(&r.name) {
-                    self.push(self.d("E0103", r.pos, format!("`{}` is already defined", r.name)).symbol(&r.name));
+                    self.redefined(r.pos, &r.name, &reserved);
                 } else {
                     self.records.insert(r.name.clone(), vec![]);
                     self.type_module.insert(r.name.clone(), self.module.clone());
@@ -115,7 +115,7 @@ impl Ck {
             for item in &f.items {
                 let Item::Contract(c) = item else { continue };
                 if self.taken(&c.name, reserved) {
-                    self.push(self.d("E0103", c.pos, format!("`{}` is already defined", c.name)).symbol(&c.name));
+                    self.redefined(c.pos, &c.name, &reserved);
                     continue;
                 }
                 if let Some(l) = layer_of(&self.module).filter(|l| !["domain", "application"].contains(l)) {
@@ -142,7 +142,7 @@ impl Ck {
             for item in &f.items {
                 let Item::Implementation(i) = item else { continue };
                 if self.taken(&i.name, reserved) {
-                    self.push(self.d("E0103", i.pos, format!("`{}` is already defined", i.name)).symbol(&i.name));
+                    self.redefined(i.pos, &i.name, &reserved);
                     continue;
                 }
                 if let Some(l) = layer_of(&self.module).filter(|l| !["infrastructure", "delivery"].contains(l)) {
@@ -256,6 +256,17 @@ impl Ck {
             self.visible(&n.name, &m, n.pos);
             self.use_type(&n.name, n.pos, "needs");
         }
+    }
+
+    /// E0103 for a name that is a built-in (with a rename fix) or already defined.
+    fn redefined(&mut self, pos: Pos, name: &str, reserved: &[&str]) {
+        let d = if reserved.contains(&name) {
+            self.rejected.insert(name.to_string());
+            self.d("E0103", pos, format!("`{name}` is a built-in name and cannot be redefined")).fix(format!("rename it, for example `{name}Item`"))
+        } else {
+            self.d("E0103", pos, format!("`{name}` is already defined"))
+        };
+        self.push(d.symbol(name));
     }
 
     pub(super) fn taken(&self, name: &str, reserved: &[&str]) -> bool {

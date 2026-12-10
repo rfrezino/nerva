@@ -42,7 +42,10 @@ test for Main {
 | `nerva test <path> --affected --changed=Class.fn` | only tests whose call graph reaches that symbol |
 | `nerva test <path> --category=pure` | `pure` (no capability bound) or `unpure` |
 | `nerva test <path> --scope=unit` | `unit`, `integration` or `acceptance` |
+| `nerva test <path> --coverage[=<N>]` | after the results, `coverage:` functions, branches and statements as `hit/total (pct%)`, one line per file and an `uncovered:` list (`file:line:col branch|statement`, `file:line fn Class.fn`, first 50). With `=<N>` (0 to 100) it exits 1 and prints `coverage: <metric> <pct>% is under <N>%` for each metric below N; a bad N exits 2 |
 | `nerva test <path> --format=json` | `result` lists one object per test: `id`, `file`, `line`, `name`, `category`, `scope`, `status` and, on failure, `failure.kind`, `failure.message` |
+
+Coverage covers the functions of your own files (not packages or the standard modules) and only the tests that ran, so it composes with `--test`, `--affected`, `--category` and `--scope`. Branches are each `match` arm and each side of an `if`; statements are `let`, expression, `for`, `assert` and `bind` statements, not tail expressions. A function reached only through `spawn` counts. With `--format=json` and `--coverage`, `result` becomes `{ "tests": [...], "coverage": { "functions": {hit,total}, "branches", "statements", "files": [{ file, functions, branches, statements, uncovered: [{line, col, kind, name?}] }] } }`. Coverage exists only in `nerva test`, never in `nerva run` or a built binary.
 
 `nerva rename` also updates `test for` targets and `test fn` names. `nerva explain <path> Class.fn` lists the tests `declared` for, `reaching` and `covering` a function, and the `run:` line to execute them.
 

@@ -12,7 +12,7 @@ Goal: explain where Nerva loses against the other lanes and propose fixes in the
 - `benchmark/runner/summarise.sh` for the table. Compare each Nerva phase with go and python on time, output tokens, cache read, turns and check/test cycles. Only build and change exist for go and python; refactor has no baseline.
 - Cache read is the sum of the context size over all turns, so it tracks turns times context. Cost is `-` unless the user gives a `/cost` figure.
 - Read `benchmark/results/nerva-<n>.json` for failures (`acceptance.failures`, `staleComments`). Compare with `benchmark/archive/*` when an earlier run exists.
-- 3 runs per cell is direction, not a ratio. Say so. A single failed check (for example `old_names_gone`) is usually the subagent's pick among ambiguous names, not a regression.
+- Default is 1 run per cell (raised later), so it is direction only, not a ratio. Say so. A single failed check (for example `old_names_gone`) is usually the subagent's pick among ambiguous names, not a regression.
 
 ## 2. Find the cause per run
 

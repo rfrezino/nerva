@@ -26,6 +26,7 @@ struct Caps {
     env: Option<HashMap<String, String>>, // FixedEnv
     config: Arc<Mutex<Option<ConfigStore>>>, // the application config, loaded once; shared by tasks and served requests
     state: Arc<Mutex<HashMap<String, String>>>, // State: in-process text values, shared by tasks and served requests; empty at start
+    cov: Option<Arc<Mutex<HashSet<usize>>>>, // addresses of the nodes tests reached; set only by `nerva test --coverage`, shared by tasks
     host: bool, // `run` uses the real machine; tests only see what they bind
 }
 
@@ -149,6 +150,17 @@ impl<'a> Interp<'a> {
         Interp { fns, newtypes, impls, records, bindings: HashMap::new(), env: vec![HashMap::new()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![], row_names: vec![], failure: None, stmt_pos: None, trace: vec![], trail: None, frames: vec![], files: &p.files }
     }
 
+    pub(crate) fn set_cov(&mut self, c: Option<Arc<Mutex<HashSet<usize>>>>) {
+        self.caps.cov = c;
+    }
+
+    /// Records that the program node `node` ran; a no-op unless coverage is on.
+    fn hit<T>(&self, node: &T) {
+        if let Some(c) = &self.caps.cov {
+            c.lock().unwrap_or_else(|e| e.into_inner()).insert(node as *const T as usize);
+        }
+    }
+
     pub(super) fn block(&mut self, b: &Block) -> R {
         self.env.push(HashMap::new());
         let r = self.block_inner(b);
@@ -183,6 +195,7 @@ impl<'a> Interp<'a> {
     }
 
     pub(super) fn stmt(&mut self, s: &Stmt) -> Result<(), Ctl> {
+        self.hit(s);
         if self.depth == 0 {
             self.stmt_pos = Some(match s {
                 Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } => *pos,

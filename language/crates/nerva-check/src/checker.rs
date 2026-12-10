@@ -55,6 +55,7 @@ struct Ck {
     in_fn: String,                // the function or test being checked, for the reference table
     classes: HashSet<String>,     // plain classes (those that satisfy nothing have no declaration item after lowering)
     apps: HashSet<String>,
+    rejected: HashSet<String>,    // built-in names a program tried to redefine (E0103 already explains them)
     callee_at: Option<Pos>,       // the callee token of the `spawn` being checked
 }
 
@@ -85,6 +86,7 @@ pub fn check_refs(p: &Program) -> (Vec<Diagnostic>, Refs) {
         classes: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Fn(d) = i { d.name.split_once('.').map(|(c, _)| c.to_string()) } else { None }).collect(),
         apps: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Application(a) = i { Some(a.name.clone()) } else { None }).collect(),
         callee_at: None,
+        rejected: HashSet::new(),
     };
     c.declare(p);
     c.check_imports(p);

@@ -1,5 +1,6 @@
 use crate::load::user_files;
 use crate::output::emit;
+use nerva_interp::{Coverage, Metric};
 use nerva_parser::Item;
 use serde_json::{json, Value};
 use super::Ctx;
@@ -11,6 +12,15 @@ pub(super) fn run(c: Ctx) -> i32 {
         emit(json, diags, None);
         return 1;
     }
+    // `--coverage` alone measures; `--coverage=N` also fails when a metric is under N percent
+    let want_cov = args.iter().any(|a| a == "--coverage" || a.starts_with("--coverage="));
+    let min = match flag("--coverage=").map(|n| n.parse::<u32>().ok().filter(|n| *n <= 100)) {
+        Some(None) => {
+            eprintln!("--coverage=<N> needs a whole number from 0 to 100");
+            return 2;
+        }
+        other => other.flatten(),
+    };
     let user = user_files(&prog);
     let g = nerva_check::graph::build(&user);
     let mut only: Option<Vec<String>> = None;
@@ -50,8 +60,16 @@ pub(super) fn run(c: Ctx) -> i32 {
         let pool: Vec<String> = only.unwrap_or_else(|| map.keys().cloned().collect());
         only = Some(pool.into_iter().filter(|n| map.get(n.as_str()).is_some_and(|k| *k == want)).collect());
     }
-    let results = nerva_interp::run_tests(&prog, only.as_deref(), &c_sources);
-    let bad = results.iter().any(|r| r.status == "fail");
+    let (results, cov) = nerva_interp::run_tests_cov(&prog, only.as_deref(), &c_sources, want_cov);
+    let mut bad = results.iter().any(|r| r.status == "fail");
+    if let (Some(c), Some(n)) = (&cov, min) {
+        for (name, m) in [("functions", c.functions), ("branches", c.branches), ("statements", c.statements)] {
+            if m.pct() < f64::from(n) {
+                eprintln!("coverage: {name} {:.1}% is under {n}%", m.pct());
+                bad = true;
+            }
+        }
+    }
     if !json {
         emit(false, diags, None);
         for r in &results {
@@ -62,6 +80,9 @@ pub(super) fn run(c: Ctx) -> i32 {
         }
         let failed = results.iter().filter(|r| r.status == "fail").count();
         println!("{} passed, {failed} failed", results.len() - failed);
+        if let Some(c) = &cov {
+            print_coverage(c);
+        }
         return bad as i32;
     }
     let results: Vec<Value> = results
@@ -73,6 +94,34 @@ pub(super) fn run(c: Ctx) -> i32 {
             v
         })
         .collect();
-    emit(json, diags, Some(json!(results)));
+    let result = match &cov {
+        Some(c) => json!({ "tests": results, "coverage": c }),
+        None => json!(results),
+    };
+    emit(json, diags, Some(result));
     bad as i32
+}
+
+const MAX_LISTED: usize = 50;
+
+fn print_coverage(c: &Coverage) {
+    let m = |m: Metric| format!("{}/{} ({:.1}%)", m.hit, m.total, m.pct());
+    println!("coverage: functions {}, branches {}, statements {}", m(c.functions), m(c.branches), m(c.statements));
+    let short = |m: Metric| format!("{}/{}", m.hit, m.total);
+    for f in &c.files {
+        println!("  {}  functions {}, branches {}, statements {}", f.file, short(f.functions), short(f.branches), short(f.statements));
+    }
+    let misses: Vec<String> = c
+        .files
+        .iter()
+        .flat_map(|f| f.uncovered.iter().map(move |u| match &u.name {
+            Some(n) => format!("{}:{} fn {n}", f.file, u.line),
+            None => format!("{}:{}:{} {}", f.file, u.line, u.col, u.kind),
+        }))
+        .collect();
+    if !misses.is_empty() {
+        let more = misses.len().saturating_sub(MAX_LISTED);
+        let tail = if more > 0 { format!(", ... and {more} more") } else { String::new() };
+        println!("  uncovered: {}{tail}", misses.iter().take(MAX_LISTED).cloned().collect::<Vec<_>>().join(", "));
+    }
 }

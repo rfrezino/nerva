@@ -57,8 +57,34 @@ test for Prices {
 
 - A record is built positionally, compared with `==` field by field, and has no methods; put behaviour in a class.
 - An alias is a distinct type: `CustomerId(7)` builds one, `raw(id)` unwraps it, and passing a bare `7` where `CustomerId` is expected is E0201.
-- Records and aliases are declared at the top of a file next to its class and used by name from any module that imports it. Type, class and test names are unique program-wide (E0103), including the standard modules `std.money`, `std.http`, `std.config` (which define `Money`, `Currency` and more): pick another name.
+- Records and aliases are declared at the top of a file next to its class and used by name from any module that imports it. Type, class and test names are unique program-wide (E0103), and a name of a built-in (`Task`, `List`, `Option`, `Result`, `Mutex`, `RwLock`, `Secret`, `integer`, `decimal`, `text`, `bool`, `unit`, `Some`, `None`, `Ok`, `Err`) is refused with the same code, including the standard modules `std.money`, `std.http`, `std.config` (which define `Money`, `Currency` and more): pick another name.
 - `==` works on every type including records, lists and `Result`. Tests compare whole values: `assert f() == Err("why")`.
+
+## Empty list
+
+There is no list literal. An empty `List<T>` of a known element type comes from `slice(xs, 0, 0)` (same element type as `xs`), `range(0)` (`List<integer>`) or `split_words("")` (`List<text>`).
+
+```nrv empty_lists.nrv
+class EmptyLists {
+  fn none_of(xs: List<text>) -> List<text> { slice(xs, 0, 0) }
+
+  fn no_numbers() -> List<integer> { range(0) }
+
+  fn no_words() -> List<text> { split_words("") }
+}
+```
+
+```nrv tests/empty_lists.nrv
+import empty_lists
+
+test for EmptyLists {
+  test "Empty lists have no elements" {
+    assert count(EmptyLists.none_of(split_words("a b"))) == 0
+    assert count(EmptyLists.no_numbers()) == 0
+    assert count(EmptyLists.no_words()) == 0
+  }
+}
+```
 
 ## Matching
 

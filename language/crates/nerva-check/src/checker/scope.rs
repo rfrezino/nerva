@@ -57,7 +57,7 @@ impl Ck {
 
     pub(super) fn resolve(&mut self, t: &TypeRef) -> Ty {
         let want = |n: usize, s: &mut Self| {
-            if t.args.len() != n {
+            if t.args.len() != n && !s.rejected.contains(&t.name) {
                 s.push(s.d("E0102", t.pos, format!("`{}` takes {n} type argument(s)", t.name)));
             }
         };

@@ -322,6 +322,7 @@ impl<'a> Interp<'a> {
         self.frames.push(f);
         // a call in tail position replaces this one: same depth, same Rust frame
         let r = loop {
+            self.hit(f);
             let mut scope = HashMap::new();
             for (p, v) in f.params.iter().zip(args) {
                 scope.insert(p.name.clone(), v);

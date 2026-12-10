@@ -7,6 +7,7 @@ impl<'a> Interp<'a> {
             let mut bound = vec![];
             if pat_match(&arm.pat, v, &mut bound) {
                 self.env.push(bound.into_iter().collect());
+                self.hit(arm);
                 return Ok(arm);
             }
         }
@@ -17,7 +18,9 @@ impl<'a> Interp<'a> {
     pub(super) fn eval_tail(&mut self, e: &Expr) -> R {
         match &e.kind {
             ExprKind::If { cond, then, els } => {
-                if self.eval(cond)? == Value::Bool(true) { self.block_tail(then) } else { self.block_tail(els) }
+                let b = if self.eval(cond)? == Value::Bool(true) { then } else { els };
+                self.hit(b);
+                self.block_tail(b)
             }
             ExprKind::Match { scrutinee, arms } => {
                 let v = self.eval(scrutinee)?;
@@ -125,7 +128,9 @@ impl<'a> Interp<'a> {
                 _ => Err(Ctl::Fail(ErrorKind::Internal, format!("`{name}` on a non-record"))),
             },
             ExprKind::If { cond, then, els } => {
-                if self.eval(cond)? == Value::Bool(true) { self.block(then) } else { self.block(els) }
+                let b = if self.eval(cond)? == Value::Bool(true) { then } else { els };
+                self.hit(b);
+                self.block(b)
             }
             ExprKind::Match { scrutinee, arms } => {
                 let v = self.eval(scrutinee)?;

@@ -2,7 +2,9 @@ use crate::interp::{items, Failure, Interp, Side, Site};
 use crate::value::*;
 use nerva_parser::*;
 use serde::Serialize;
-use std::sync::Arc;
+use crate::coverage::{self, Coverage};
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex};
 
 #[derive(Serialize, Debug)]
 pub struct TestOutcome {
@@ -94,18 +96,25 @@ fn on_big_stack<T: Send>(f: impl FnOnce() -> T + Send) -> T {
 /// Runs tests in declaration order; `only` limits them by id.
 /// `sources` are (file name, text) pairs; a failure quotes its line from them.
 pub fn run_tests(p: &Program, only: Option<&[String]>, sources: &[(String, String)]) -> Vec<TestOutcome> {
-    on_big_stack(|| run_tests_here(p, only, sources))
+    run_tests_cov(p, only, sources, false).0
 }
 
-fn run_tests_here(p: &Program, only: Option<&[String]>, sources: &[(String, String)]) -> Vec<TestOutcome> {
+/// `run_tests`, and with `cov` the coverage the tests that ran reached in the user's files (RFC-031).
+pub fn run_tests_cov(p: &Program, only: Option<&[String]>, sources: &[(String, String)], cov: bool) -> (Vec<TestOutcome>, Option<Coverage>) {
+    on_big_stack(|| run_tests_here(p, only, sources, cov))
+}
+
+fn run_tests_here(p: &Program, only: Option<&[String]>, sources: &[(String, String)], cov: bool) -> (Vec<TestOutcome>, Option<Coverage>) {
     let arc = Arc::new(p.clone());
-    items(p)
+    let hits = cov.then(|| Arc::new(Mutex::new(HashSet::new())));
+    let results = items(&arc)
         .filter_map(|i| if let Item::Test(t) = i { Some(t) } else { None })
         .filter(|t| only.is_none_or(|o| o.contains(&t.id())))
         .map(|t| {
             let mut it = Interp::new(&arc, false);
             it.max_depth = MAX_DEPTH;
             it.prog = Some(arc.clone());
+            it.set_cov(hits.clone());
             it.row_names = t.row.as_ref().map(|r| r.names.clone()).unwrap_or_default();
             let fail = |it: &mut Interp, error: Option<(ErrorKind, String)>| {
                 let mut f = it.failure.take().unwrap_or_else(|| Failure { line: t.pos.line, col: t.pos.col, ..Failure::default() });
@@ -136,7 +145,9 @@ fn run_tests_here(p: &Program, only: Option<&[String]>, sources: &[(String, Stri
                 Err(Ctl::Ret(_) | Ctl::Tail(..)) => fail(&mut it, Some((ErrorKind::Internal, "unexpected early return".into()))),
             }
         })
-        .collect()
+        .collect();
+    let coverage = hits.map(|h| coverage::report(&arc, &h.lock().unwrap_or_else(|e| e.into_inner())));
+    (results, coverage)
 }
 
 /// Runs `fn main()` against the real machine. An integer result (bare or inside `Ok`) is the exit status.

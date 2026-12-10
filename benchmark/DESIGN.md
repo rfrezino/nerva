@@ -11,7 +11,7 @@ Decide whether Nerva is actually better for coding agents. "Better" is split int
 - Repeatable: one command runs a lane; results land as JSON; one command summarises them.
 
 ## Non-goals
-- Statistical proof. 3 runs per lane shows a big gap or none, nothing finer.
+- Statistical proof. Runs per lane default to 1 (raise to 3 when more confident); even 3 shows a big gap or none, nothing finer.
 - Judging runtime performance of the produced programs.
 - Comparing models. One model, fixed, for every lane.
 
@@ -55,7 +55,7 @@ benchmark/
 ## Constraints
 - Agents never see `acceptance/`; each runs in its own temp directory outside this repo.
 - Nerva lane needs the CLI on PATH (`~/.cargo/bin/nerva`, installed).
-- Cost per run is real money: cap turns and time; 3 lanes x 3 runs x 2 phases.
+- Cost per run is real money: cap turns and time; 3 lanes x runs (default 1) x 2 phases.
 
 ## Left to the builder (my calls, correct me)
 - Exact endpoints and validation rules.
