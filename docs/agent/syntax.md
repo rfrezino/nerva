@@ -54,6 +54,7 @@ Pure (no `needs`):
 | text | `length`, `trim`, `upper`, `lower`, `replace(t, from, to)`, `substring(t, start, len)`, `find(t, needle)` (`Option<integer>`), `starts_with(t, prefix)`, `ends_with(t, suffix)`, `contains_text(t, needle)` (true when `t` contains `needle`), `strip_prefix(t, p)` (`text`: `t` unchanged when `p` is not a prefix, not an Option), `repeat(t, n)`, `chars`, `compare(a, b)` (`-1`, `0` or `1`), `to_integer(t)` (`Option<integer>`: optional leading `-` or `+` then digits; spaces, decimals, empty text and overflow give `None`; the sign is not checked, so test `n >= 0` yourself) |
 | splitting | `split_words`, `split_lines`, `split_text(t, sep)`, `join_text(xs, sep)` |
 | lists | `count`, `get(xs, i)` (`Option`), `append(xs, x)`, `concat(xs, ys)`, `slice(xs, start, len)` (clamps: past the end or `len` 0 gives an empty list, `len` past the end gives the rest, never an error), `reverse`, `range(n)`, `contains(xs, t)`, `sort_text`, `sort_integer` |
+| higher-order | `map(xs, Class.fn)`, `filter`, `all`, `any`: the second argument is a function name, never a lambda (there are none) or a local. The function takes one parameter (the element); `filter`, `all` and `any` need it to return `bool`. Its `needs` are charged to the caller. `map` keeps a `Result` result as a list of `Result`s |
 | json | `json_get(doc, key)` (`Option<text>`: strings unescaped, numbers and booleans as their text (`5`, `true`), nested objects and arrays as JSON text, null as none; the JSON type is lost, so `5` and `"5"` look alike), `json_kind(doc, key)` (`Option<text>`: `"string"`, `"number"`, `"boolean"`, `"null"`, `"object"` or `"array"`; none when the key is absent; use it to reject a wrong-typed field), `json_items(doc)` (a JSON array as `List<text>`, objects as re-serialized JSON text with keys sorted, so the written key order and spacing are lost: keep raw lines if you need them), `json_kinds(doc)` (`List<text>`: the type name of each array element, one parse; empty when `doc` is not an array), `json_array(items)` (`List<text>` to a JSON array of escaped strings, e.g. `["a","b"]`), `json_valid(doc)` (`bool`), `json_set(doc, key, value)` (`doc` is a JSON object, `"{}"` starts one; the value is always written as a JSON string, correctly escaped, keys sorted; it cannot write a number or boolean; build escaped fragments with it, not chained `replace`) |
 
 Reserved words, never usable as names (E0001): `fn type test let bind assert match if else needs to true false for in import contract class satisfies application start spawn scope with unsafe extern`. There are no list literals and no indexing (`[` is E0003): start a list from `split_words("")` and `append`, take an item with `get(xs, i)`. A match arm is `pattern => expression`, not a `{ }` block.
@@ -75,6 +76,10 @@ class Words {
     }
   }
 
+  fn is_long(w: text) -> bool { length(w) > 3 }
+
+  fn long_words(input: text) -> List<text> { filter(split_words(input), Words.is_long) }
+
   fn shout(ws: List<text>) needs Console {
     for w in ws {
       print(upper(w))
@@ -89,6 +94,10 @@ import main
 test for Words {
   test "Longest word length" {
     assert Words.longest("a quick brown fox") == 5
+  }
+
+  test "Long words are picked by function name" {
+    assert join_text(Words.long_words("a quick brown fox"), ",") == "quick,brown"
   }
 
   test "Empty text has no words" {

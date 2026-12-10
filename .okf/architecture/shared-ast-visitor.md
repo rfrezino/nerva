@@ -20,6 +20,8 @@ Rules it enforces:
 - `walk_fn` does not skip foreign functions; [coverage](/tools/test-coverage.md) filters them itself.
 - `lint` and `graph` kept their function signatures as thin adapters; the checker still calls `calls_block`.
 
+- `FN_ARG_BUILTINS` (`map`, `filter`, `all`, `any`) names the builtins whose second argument is a function name; the graph's `Calls` also records that name as a callee, and the checker and interpreter key on the same const.
+
 Not shared (follow-ups): lint's `depth_*` is a fold that skips `Bind` arguments, and the function inventories differ (coverage counts impl functions by address; the graph's `fn:` nodes are top-level functions by name).
 
 [^visit]: visit.rs

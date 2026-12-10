@@ -155,3 +155,7 @@ test for Picks {
   }
 }
 ```
+
+## Functions as arguments
+
+There is no function type. `map`, `filter`, `all` and `any` take a function by name (`map(xs, Words.upper)`), checked against the list's element type: a wrong parameter type or a non-`bool` result for `filter`/`all`/`any` is E0201, a function that does not take exactly one parameter is E0202. Pass a function that does the work you need; for extra context use a record field or recursion.
