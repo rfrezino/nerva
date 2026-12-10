@@ -25,6 +25,7 @@ struct Caps {
     random: Option<Arc<Mutex<(Vec<i64>, usize)>>>, // FixedRandom: the values and how many were used; shared by tasks
     env: Option<HashMap<String, String>>, // FixedEnv
     config: Arc<Mutex<Option<ConfigStore>>>, // the application config, loaded once; shared by tasks and served requests
+    state: Arc<Mutex<HashMap<String, String>>>, // State: in-process text values, shared by tasks and served requests; empty at start
     host: bool, // `run` uses the real machine; tests only see what they bind
 }
 
@@ -243,6 +244,7 @@ impl<'a> Interp<'a> {
                     }
                     // MemConfig: the store stays empty so `config_load` can fill it
                     ("MemConfig", _) => {}
+                    ("MemState", _) => self.caps.state.lock().unwrap_or_else(|e| e.into_inner()).clear(),
                     ("MemFs", _) => self.caps.fs = Some(Arc::new(Mutex::new(HashMap::new()))),
                     _ => {}
                 }

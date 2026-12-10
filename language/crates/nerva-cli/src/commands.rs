@@ -81,7 +81,7 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         _ => {}
     }
     let json = args.iter().any(|a| a == "--format=json");
-    let (formatted, write_diags) = if cmd == "check" && !args.iter().any(|a| a == "--read-only") { crate::load::autoformat(Path::new(path)) } else { (vec![], vec![]) };
+    let (formatted, write_diags) = if matches!(cmd.as_str(), "check" | "build") && !args.iter().any(|a| a == "--read-only") { crate::load::autoformat(Path::new(path)) } else { (vec![], vec![]) };
     let (raw, mut diags, sources) = load(Path::new(path));
     diags.extend(write_diags);
     let prog = nerva_parser::lower(&raw);

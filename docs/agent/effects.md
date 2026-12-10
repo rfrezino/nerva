@@ -32,6 +32,7 @@ fn read_config() -> Result<text, text> needs Filesystem, Console
 | `Random` | `random_int` | `FixedRandom("3 5")` |
 | `Config` | `config_text`, `config_integer`, `config_bool`, `config_secret` | `FixedConfig("HOST=db\nPORT=3307")`, `MemConfig` |
 | `Native`, `Database` | foreign calls, SQL | `RealNative`, `RealDatabase` |
+| `State` | `state_get(key, default)`, `state_set(key, value)` `MemState()` (empty store; bind it in each test) |
 | `Http` | `http_serve` | none: serving is not exercised in unit tests |
 
 Each test starts with nothing bound: bindings and state never leak between tests.

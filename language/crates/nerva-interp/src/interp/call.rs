@@ -109,6 +109,15 @@ impl<'a> Interp<'a> {
                     _ => String::new(),
                 }));
             }
+            "state_get" | "state_set" => {
+                let (Value::Str(k), Value::Str(v)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs text").into())) };
+                let mut m = self.caps.state.lock().unwrap_or_else(|e| e.into_inner());
+                if name == "state_set" {
+                    m.insert(k.clone(), v.clone());
+                    return Ok(Value::Unit);
+                }
+                return Ok(Value::Str(m.get(k).cloned().unwrap_or_else(|| v.clone())));
+            }
             "env_or" => {
                 let (Value::Str(k), Value::Str(d)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "env_or needs text".into())) };
                 // only the real machine has an environment; a test sees the default, or its FixedEnv

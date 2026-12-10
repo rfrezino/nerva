@@ -1,7 +1,7 @@
 use std::fmt;
 
 pub const CAPS: &[&str] = &[
-    "Console", "Filesystem", "Clock", "Random", "Network", "Http", "Env", "Args", "Process", "Logging", "Config", "Database", "Crypto", "Native",
+    "Console", "Filesystem", "Clock", "Random", "Network", "Http", "Env", "Args", "Process", "Logging", "Config", "State", "Database", "Crypto", "Native",
 ];
 
 #[derive(Clone, PartialEq, Debug)]
@@ -99,6 +99,8 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "config_bool" => (vec![Ty::Text], Ty::Bool, &["Config"]),
         "config_secret" => (vec![Ty::Text], Ty::Secret, &["Config"]),
         "reveal" => (vec![Ty::Secret], Ty::Text, &[]),
+        "state_get" => (vec![Ty::Text, Ty::Text], Ty::Text, &["State"]),
+        "state_set" => (vec![Ty::Text, Ty::Text], Ty::Unit, &["State"]),
         "env_or" => (vec![Ty::Text, Ty::Text], Ty::Text, &["Env"]),
         "http_serve" => (vec![Ty::Int, Ty::Text, Ty::Int], Ty::Unit, &["Http"]),
         "json_get" => (vec![Ty::Text, Ty::Text], Ty::Opt(Box::new(Ty::Text)), &[]),
@@ -168,6 +170,7 @@ pub fn provider(name: &str) -> Option<(&'static str, Vec<Ty>)> {
         "MemFs" => Some(("Filesystem", vec![])),
         "RealNative" => Some(("Native", vec![])),
         "RealDatabase" => Some(("Database", vec![])),
+        "MemState" => Some(("State", vec![])),
         _ => None,
     }
 }

@@ -27,7 +27,7 @@ nerva run .                     # run Main.main, or the application's start func
 | `inspect <path> <symbol>` | the declaration as JSON (parameters, `needs`, return type) |
 | `graph <path>` | the call and test graph as JSON |
 | `impact <path> --changed=<symbol,...>` | which tests a change reaches, as JSON |
-| `build <path> --out=<file>` | one self-contained executable; behaves exactly like `nerva run`; it has no CLI of its own |
+| `build <path> --out=<file>` | one self-contained executable; formats own files first like `check` (`--read-only` skips it); behaves exactly like `nerva run`; it has no CLI of its own |
 | `new <path>` | create a project with the layer folders and `composition/main.nrv` |
 | `fetch <path>` | install dependencies listed in `nerva.toml` into `.nerva/deps` and write `nerva.lock` |
 | `package <path>`, `publish <path>` | build and upload a package to the registry |

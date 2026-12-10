@@ -4,7 +4,10 @@ use std::path::{Path, PathBuf};
 
 /// `nerva build <path> [--out=<file>]`: checks the program and writes a self-contained executable.
 pub(super) fn run(c: Ctx) -> i32 {
-    let Ctx { args, path, json, diags, failed, .. } = c;
+    let Ctx { args, path, json, diags, failed, formatted, .. } = c;
+    if !json && !formatted.is_empty() {
+        eprintln!("formatted: {}", formatted.join(", "));
+    }
     if failed {
         emit(json, diags, None);
         return 1;

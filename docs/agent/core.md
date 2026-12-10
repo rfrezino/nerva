@@ -11,7 +11,7 @@ nerva run <path>                   # run the program (calls Main.main)
 nerva format <path>                # rewrite files into the one canonical format
 ```
 
-`<path>` is a project directory (or one file). `check` rewrites every own file into the canonical format before analysing (it prints `formatted: <files>`; `--format=json` has `result.formatted`), so write code in any layout and never run `nerva format` yourself. CI uses `nerva check <path> --read-only`: no writes, E0901 for a file not canonical. A diagnostic has a `code`, `file`, `line`, `col`, `message` and often a `suggested_fix`. Explain any symbol with `nerva explain <path> Class.fn`.
+`<path>` is a project directory (or one file). `check` and `build` rewrite every own file into the canonical format before analysing (it prints `formatted: <files>`; `--format=json` has `result.formatted`), so write code in any layout and never run `nerva format` yourself. CI uses `nerva check <path> --read-only`: no writes, E0901 for a file not canonical. A diagnostic has a `code`, `file`, `line`, `col`, `message` and often a `suggested_fix`. Explain any symbol with `nerva explain <path> Class.fn`.
 
 ## A minimal project
 
@@ -85,7 +85,7 @@ A file holds one class (W0707). A function that returns something ends with its 
 
 ## Effects: `needs`
 
-A function that touches the outside world declares the capability after its return type: `fn main() needs Console, Filesystem`. Calling something that needs a capability from a function that does not declare it is E0301; the fix is to add the `needs`. Capabilities: `Console` (`print`, `out`, `err`, `read_stdin`), `Filesystem` (`read_file`, `write_file`, `list_dir`, ...), `Clock` (`now`, `pause`), `Env`, `Args`, `Random`, `Config`, `Http`. A pure function (no `needs`) can be tested with no setup. Capabilities come from the host at run time; there is nothing to bind in a program.
+A function that touches the outside world declares the capability after its return type: `fn main() needs Console, Filesystem`. Calling something that needs a capability from a function that does not declare it is E0301; the fix is to add the `needs`. Capabilities: `Console` (`print`, `out`, `err`, `read_stdin`), `Filesystem` (`read_file`, `write_file`, `list_dir`, ...), `Clock` (`now`, `pause`), `Env`, `Args`, `Random`, `Config`, `Http` (`http_serve`), `State` (`state_get`, `state_set`: in-memory values that last as long as the program, e.g. across served requests; tests `bind State to MemState()`). A pure function (no `needs`) can be tested with no setup. Capabilities come from the host at run time; there is nothing to bind in a program.
 
 In a test, replace a capability with a double using `bind`; an unbound capability is E0401:
 

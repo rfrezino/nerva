@@ -29,7 +29,7 @@ A file under `tests/`, at the path of the source file it tests, with one `test f
 _Avoid_: Test class, spec
 
 **Class**:
-The home of every function: a named group of functions, one per file. A class that satisfies a contract provides that contract's operations. It has no inheritance and, for now, no state.
+The home of every function: a named group of functions, one per file. A class that satisfies a contract provides that contract's operations. It has no inheritance and no fields; a program keeps values in memory through the `State` capability (`state_get`, `state_set`).
 _Avoid_: Module (a module is a file), object, service
 
 **Private** (visibility):
