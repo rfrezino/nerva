@@ -1,5 +1,7 @@
 ---
-okf_version: '0.2'
+okf_version: "0.3"
+title: Nerva
+description: "Use when working on the Nerva language toolchain (Rust crates, nerva CLI, docs, benchmark): architecture, tools, diagnostics and working rules."
 ---
 
 # Nerva
