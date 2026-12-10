@@ -1,0 +1,148 @@
+//! The one callback traversal of the AST. Hooks fire in pre-order: a statement or expression hook runs before its children.
+//! `if` visits cond, `branch(then)`, then, `branch(els)`, els; `match` visits the scrutinee, then `arm` and the body of each arm.
+//! `Bind` args are walked. Every `ExprKind` is listed, so a new variant fails to compile here and nowhere else.
+use crate::*;
+
+pub trait Visit {
+    fn func(&mut self, _: &FnDecl) {}
+    fn stmt(&mut self, _: &Stmt) {}
+    fn expr(&mut self, _: &Expr) {}
+    /// An `if` block, before it is walked.
+    fn branch(&mut self, _: &Block) {}
+    /// A `match` arm, before its body is walked.
+    fn arm(&mut self, _: &Arm) {}
+}
+
+/// Calls `func`, then walks the body. It does not check `foreign`: the caller decides which fns to walk.
+pub fn walk_fn<V: Visit + ?Sized>(v: &mut V, f: &FnDecl) {
+    v.func(f);
+    walk_block(v, &f.body);
+}
+
+pub fn walk_block<V: Visit + ?Sized>(v: &mut V, b: &Block) {
+    for s in &b.stmts {
+        v.stmt(s);
+        match s {
+            Stmt::Let { value, .. } => walk_expr(v, value),
+            Stmt::Expr { expr } | Stmt::Assert { expr, .. } => walk_expr(v, expr),
+            Stmt::Bind { args, .. } => args.iter().for_each(|a| walk_expr(v, a)),
+            Stmt::For { iter, body, .. } => {
+                walk_expr(v, iter);
+                walk_block(v, body);
+            }
+        }
+    }
+    if let Some(t) = &b.tail {
+        walk_expr(v, t);
+    }
+}
+
+pub fn walk_expr<V: Visit + ?Sized>(v: &mut V, e: &Expr) {
+    v.expr(e);
+    match &e.kind {
+        ExprKind::Unit | ExprKind::Int { .. } | ExprKind::Dec { .. } | ExprKind::Str { .. } | ExprKind::Bool { .. } | ExprKind::Var { .. } => {}
+        ExprKind::Call { args, .. } | ExprKind::Spawn { args, .. } => args.iter().for_each(|a| walk_expr(v, a)),
+        ExprKind::Scope { body } => walk_block(v, body),
+        ExprKind::With { lock, body, .. } => {
+            walk_expr(v, lock);
+            walk_block(v, body);
+        }
+        ExprKind::Binary { left, right, .. } => {
+            walk_expr(v, left);
+            walk_expr(v, right);
+        }
+        ExprKind::If { cond, then, els } => {
+            walk_expr(v, cond);
+            for b in [then, els] {
+                v.branch(b);
+                walk_block(v, b);
+            }
+        }
+        ExprKind::Match { scrutinee, arms } => {
+            walk_expr(v, scrutinee);
+            for a in arms {
+                v.arm(a);
+                walk_expr(v, &a.body);
+            }
+        }
+        ExprKind::Try { operand } | ExprKind::Neg { operand } | ExprKind::Not { operand } | ExprKind::Field { operand, .. } => walk_expr(v, operand),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Log(Vec<String>);
+    impl Visit for Log {
+        fn func(&mut self, f: &FnDecl) {
+            self.0.push(format!("fn {}", f.name));
+        }
+        fn stmt(&mut self, s: &Stmt) {
+            self.0.push(match s {
+                Stmt::Let { name, .. } => format!("let {name}"),
+                Stmt::Expr { .. } => "expr-stmt".into(),
+                Stmt::Assert { .. } => "assert".into(),
+                Stmt::Bind { .. } => "bind".into(),
+                Stmt::For { .. } => "for".into(),
+            });
+        }
+        fn expr(&mut self, e: &Expr) {
+            self.0.push(match &e.kind {
+                ExprKind::Call { callee, .. } => format!("call {callee}"),
+                ExprKind::Spawn { callee, .. } => format!("spawn {callee}"),
+                ExprKind::Var { name } => format!("var {name}"),
+                ExprKind::Int { value } => format!("int {value}"),
+                ExprKind::If { .. } => "if".into(),
+                ExprKind::Match { .. } => "match".into(),
+                ExprKind::Scope { .. } => "scope".into(),
+                ExprKind::With { .. } => "with".into(),
+                ExprKind::Binary { .. } => "binary".into(),
+                ExprKind::Try { .. } => "try".into(),
+                ExprKind::Neg { .. } => "neg".into(),
+                ExprKind::Not { .. } => "not".into(),
+                ExprKind::Field { name, .. } => format!("field {name}"),
+                ExprKind::Str { .. } => "str".into(),
+                ExprKind::Bool { .. } => "bool".into(),
+                ExprKind::Dec { .. } => "dec".into(),
+                ExprKind::Unit => "unit".into(),
+            });
+        }
+        fn branch(&mut self, _: &Block) {
+            self.0.push("branch".into());
+        }
+        fn arm(&mut self, _: &Arm) {
+            self.0.push("arm".into());
+        }
+    }
+
+    fn events(src: &str) -> Vec<String> {
+        let (toks, _) = nerva_lexer::lex("t.nrv", src);
+        let items = crate::parse("t.nrv", toks).expect("parses");
+        let mut log = Log(vec![]);
+        for i in &items {
+            if let Item::Fn(f) = i {
+                walk_fn(&mut log, f);
+            }
+        }
+        log.0
+    }
+
+    #[test]
+    fn hook_order() {
+        let got = events("fn f(m: integer) -> integer {\n let a = g(1)\n if a { h(2) } else { 3 }\n}");
+        let want = ["fn f", "let a", "call g", "int 1", "if", "var a", "branch", "call h", "int 2", "branch", "int 3"];
+        assert_eq!(got, want);
+        let got = events("fn f(m: integer) -> integer { match m { 1 => 2, _ => -m } }");
+        assert_eq!(got, ["fn f", "match", "var m", "arm", "int 2", "arm", "neg", "var m"]);
+    }
+
+    #[test]
+    fn scope_with_for_and_assert() {
+        let got = events("fn f(l: Mutex) -> integer {\n for x in xs() { assert x }\n scope { let t = spawn C.go(1) }\n with l { g().n }\n 0\n}");
+        let want = [
+            "fn f", "for", "call xs", "assert", "var x", "expr-stmt", "scope", "let t", "spawn C.go", "int 1", "expr-stmt", "with", "var l", "field n", "call g", "int 0",
+        ];
+        assert_eq!(got, want);
+    }
+}

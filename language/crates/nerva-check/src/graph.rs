@@ -19,50 +19,18 @@ pub struct Graph {
     pub private: Vec<String>,
 }
 
-pub(crate) fn calls_block(b: &Block, out: &mut Vec<String>) {
-    for s in &b.stmts {
-        match s {
-            Stmt::Let { value, .. } => calls_expr(value, out),
-            Stmt::Expr { expr } | Stmt::Assert { expr, .. } => calls_expr(expr, out),
-            Stmt::Bind { args, .. } => args.iter().for_each(|a| calls_expr(a, out)),
-            Stmt::For { iter, body, .. } => {
-                calls_expr(iter, out);
-                calls_block(body, out);
-            }
+struct Calls<'a>(&'a mut Vec<String>);
+
+impl Visit for Calls<'_> {
+    fn expr(&mut self, e: &Expr) {
+        if let ExprKind::Call { callee, .. } | ExprKind::Spawn { callee, .. } = &e.kind {
+            self.0.push(callee.clone());
         }
-    }
-    if let Some(t) = &b.tail {
-        calls_expr(t, out);
     }
 }
 
-fn calls_expr(e: &Expr, out: &mut Vec<String>) {
-    match &e.kind {
-        ExprKind::Call { callee, args } | ExprKind::Spawn { callee, args, .. } => {
-            out.push(callee.clone());
-            args.iter().for_each(|a| calls_expr(a, out));
-        }
-        ExprKind::Binary { left, right, .. } => {
-            calls_expr(left, out);
-            calls_expr(right, out);
-        }
-        ExprKind::If { cond, then, els } => {
-            calls_expr(cond, out);
-            calls_block(then, out);
-            calls_block(els, out);
-        }
-        ExprKind::Match { scrutinee, arms } => {
-            calls_expr(scrutinee, out);
-            arms.iter().for_each(|a| calls_expr(&a.body, out));
-        }
-        ExprKind::Try { operand } | ExprKind::Neg { operand } | ExprKind::Not { operand } | ExprKind::Field { operand, .. } => calls_expr(operand, out),
-        ExprKind::Scope { body } => calls_block(body, out),
-        ExprKind::With { lock, body, .. } => {
-            calls_expr(lock, out);
-            calls_block(body, out);
-        }
-        _ => {}
-    }
+pub(crate) fn calls_block(b: &Block, out: &mut Vec<String>) {
+    walk_block(&mut Calls(out), b);
 }
 
 pub fn build(p: &Program) -> Graph {

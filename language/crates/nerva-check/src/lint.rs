@@ -13,49 +13,22 @@ const MAX_CYCLOMATIC: usize = 10;
 type Fe<'a> = &'a mut dyn FnMut(&Expr);
 type Fs<'a> = &'a mut dyn FnMut(&Stmt);
 
-fn visit_block(b: &Block, fe: Fe, fs: Fs) {
-    for s in &b.stmts {
-        fs(s);
-        match s {
-            Stmt::Let { value, .. } => visit_expr(value, fe, fs),
-            Stmt::Expr { expr } | Stmt::Assert { expr, .. } => visit_expr(expr, fe, fs),
-            Stmt::Bind { args, .. } => args.iter().for_each(|a| visit_expr(a, fe, fs)),
-            Stmt::For { iter, body, .. } => {
-                visit_expr(iter, fe, fs);
-                visit_block(body, fe, fs);
-            }
-        }
+struct Hooks<'a, 'b> {
+    fe: Fe<'a>,
+    fs: Fs<'b>,
+}
+
+impl Visit for Hooks<'_, '_> {
+    fn expr(&mut self, e: &Expr) {
+        (self.fe)(e);
     }
-    if let Some(t) = &b.tail {
-        visit_expr(t, fe, fs);
+    fn stmt(&mut self, s: &Stmt) {
+        (self.fs)(s);
     }
 }
 
-fn visit_expr(e: &Expr, fe: Fe, fs: Fs) {
-    fe(e);
-    match &e.kind {
-        ExprKind::Call { args, .. } | ExprKind::Spawn { args, .. } => args.iter().for_each(|a| visit_expr(a, fe, fs)),
-        ExprKind::Scope { body } => visit_block(body, fe, fs),
-        ExprKind::With { lock, body, .. } => {
-            visit_expr(lock, fe, fs);
-            visit_block(body, fe, fs);
-        }
-        ExprKind::Binary { left, right, .. } => {
-            visit_expr(left, fe, fs);
-            visit_expr(right, fe, fs);
-        }
-        ExprKind::If { cond, then, els } => {
-            visit_expr(cond, fe, fs);
-            visit_block(then, fe, fs);
-            visit_block(els, fe, fs);
-        }
-        ExprKind::Match { scrutinee, arms } => {
-            visit_expr(scrutinee, fe, fs);
-            arms.iter().for_each(|a| visit_expr(&a.body, fe, fs));
-        }
-        ExprKind::Try { operand } | ExprKind::Neg { operand } | ExprKind::Not { operand } | ExprKind::Field { operand, .. } => visit_expr(operand, fe, fs),
-        _ => {}
-    }
+fn visit_block(b: &Block, fe: Fe, fs: Fs) {
+    walk_block(&mut Hooks { fe, fs }, b);
 }
 
 fn depth_block(b: &Block) -> usize {

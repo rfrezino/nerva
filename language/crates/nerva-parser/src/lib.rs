@@ -4,11 +4,13 @@ mod ast;
 mod lower;
 mod parse;
 mod render;
+mod visit;
 
 pub use ast::*;
 pub use lower::lower;
 pub use parse::{parse, KEYWORDS};
 pub use render::{quote as quote_text, render_expr};
+pub use visit::*;
 
 #[cfg(test)]
 mod private_tests {

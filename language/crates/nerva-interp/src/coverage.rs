@@ -63,66 +63,27 @@ impl Walk<'_> {
             self.out.uncovered.push(Miss { line: pos.line, col: pos.col, kind, name });
         }
     }
+}
 
+impl Visit for Walk<'_> {
     fn func(&mut self, f: &FnDecl) {
-        if f.foreign.is_some() {
-            return;
-        }
         self.count(f as *const _ as usize, f.pos, "fn", Some(f.name.clone()));
-        self.block(&f.body);
     }
 
-    fn block(&mut self, b: &Block) {
-        for s in &b.stmts {
-            let pos = match s {
-                Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } => *pos,
-                Stmt::Expr { expr } => expr.pos,
-            };
-            self.count(s as *const _ as usize, pos, "statement", None);
-            match s {
-                Stmt::Let { value, .. } => self.expr(value),
-                Stmt::Expr { expr } | Stmt::Assert { expr, .. } => self.expr(expr),
-                Stmt::Bind { args, .. } => args.iter().for_each(|a| self.expr(a)),
-                Stmt::For { iter, body, .. } => {
-                    self.expr(iter);
-                    self.block(body);
-                }
-            }
-        }
-        if let Some(t) = &b.tail {
-            self.expr(t);
-        }
+    fn stmt(&mut self, s: &Stmt) {
+        let pos = match s {
+            Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } => *pos,
+            Stmt::Expr { expr } => expr.pos,
+        };
+        self.count(s as *const _ as usize, pos, "statement", None);
     }
 
-    fn expr(&mut self, e: &Expr) {
-        match &e.kind {
-            ExprKind::Call { args, .. } | ExprKind::Spawn { args, .. } => args.iter().for_each(|a| self.expr(a)),
-            ExprKind::Scope { body } => self.block(body),
-            ExprKind::With { lock, body, .. } => {
-                self.expr(lock);
-                self.block(body);
-            }
-            ExprKind::Binary { left, right, .. } => {
-                self.expr(left);
-                self.expr(right);
-            }
-            ExprKind::If { cond, then, els } => {
-                self.expr(cond);
-                for b in [then, els] {
-                    self.count(b as *const _ as usize, b.pos, "branch", None);
-                    self.block(b);
-                }
-            }
-            ExprKind::Match { scrutinee, arms } => {
-                self.expr(scrutinee);
-                for a in arms {
-                    self.count(a as *const _ as usize, a.pos, "branch", None);
-                    self.expr(&a.body);
-                }
-            }
-            ExprKind::Try { operand } | ExprKind::Neg { operand } | ExprKind::Not { operand } | ExprKind::Field { operand, .. } => self.expr(operand),
-            _ => {}
-        }
+    fn branch(&mut self, b: &Block) {
+        self.count(b as *const _ as usize, b.pos, "branch", None);
+    }
+
+    fn arm(&mut self, a: &Arm) {
+        self.count(a as *const _ as usize, a.pos, "branch", None);
     }
 }
 
@@ -132,11 +93,12 @@ pub(crate) fn report(p: &Program, hits: &HashSet<usize>) -> Coverage {
     for f in p.files.iter().filter(|f| !f.external) {
         let mut w = Walk { hits, out: FileCoverage { file: f.name.clone(), ..FileCoverage::default() } };
         for i in &f.items {
-            match i {
-                Item::Fn(d) => w.func(d),
-                Item::Implementation(m) => m.fns.iter().for_each(|d| w.func(d)),
-                _ => {}
-            }
+            let fns: &[FnDecl] = match i {
+                Item::Fn(d) => std::slice::from_ref(d),
+                Item::Implementation(m) => &m.fns,
+                _ => &[],
+            };
+            fns.iter().filter(|d| d.foreign.is_none()).for_each(|d| walk_fn(&mut w, d));
         }
         let o = w.out;
         if o.functions.total + o.branches.total + o.statements.total == 0 {
