@@ -1,0 +1,29 @@
+---
+type: Reference
+title: Structural limits, recommendations and reserved names
+description: Lint thresholds, R0701, W0701 and the reserved built-in type names.
+tags: [diagnostics, lint]
+status: stable
+generated: { by: claude-code/sonnet-5-5, at: '2026-12-10T13:13:07Z' }
+sources:
+  - id: lint
+    resource: language/crates/nerva-check/src/lint.rs
+    title: lint.rs
+  - id: decls
+    resource: language/crates/nerva-check/src/checker/decls.rs
+    title: decls.rs
+  - id: errors
+    resource: docs/agent/errors.md
+    title: "Agent docs: errors"
+---
+
+# Overview
+Limits in `lint.rs`: nesting 3 (W0701), statements per function 40, parameters 5, cyclomatic 10.[^lint] Nesting counts a `match` inside a `match` arm as two levels, so routing is written as a flat `match` whose arms call helper functions.[^errors]
+
+- **R0701** recommends a domain type for money-like and id-like primitives (`id`, `*_id`, `price`, `amount`, ...). The message shows how to use it: build with `CustomerId(x)`, unwrap with `raw(id)`. An alias is a distinct type, so a bare `7` where `CustomerId` is expected is E0201.[^decls]
+- **E0103** with "is a built-in name" is reported when a user type reuses a reserved name such as `Task`, with a `fix:` that suggests a rename; the follow-on E0102 is suppressed. Real duplicates keep "is already defined".
+- An empty typed list has no literal: use `slice(xs, 0, 0)`, `range(0)` or `split_words("")`.
+
+[^lint]: lint.rs
+[^decls]: decls.rs
+[^errors]: Agent docs: errors

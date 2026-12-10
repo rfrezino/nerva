@@ -1,0 +1,25 @@
+---
+type: Feature
+title: Graph, impact and reference table
+description: "Structure queries the checker answers without searching text: graph, impact, explain --refs, rename."
+tags: [cli, refactoring]
+status: stable
+generated: { by: claude-code/sonnet-5-5, at: '2026-12-10T13:13:07Z' }
+sources:
+  - id: rfc29
+    resource: docs/rfcs/RFC-029-reference-graph-refactoring.md
+    title: RFC-029
+  - id: graph
+    resource: language/crates/nerva-check/src/graph.rs
+    title: graph.rs
+---
+
+# Overview
+- **Graph** (`nerva graph`): symbol and effect graph built by `graph::build`; `graph::affected`, `categories` and `scopes` select and label tests, which is what `nerva test --affected|--category|--scope` use.[^graph]
+- **Impact** (`nerva impact`): what a changed function touches.
+- **Reference table**: the checker records every resolved name with the position of its token. `nerva explain <path> <symbol> --refs` lists uses; `nerva rename <path> <symbol> <new>` edits exactly those positions, re-checks in memory and writes only if it passes (refusals E1101 to E1104).[^rfc29]
+
+New tools should combine these (and the [shared visitor](/architecture/shared-ast-visitor.md)) rather than add their own traversal.
+
+[^graph]: graph.rs
+[^rfc29]: RFC-029
