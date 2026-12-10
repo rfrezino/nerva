@@ -34,5 +34,6 @@
 | [RFC-029](RFC-029-reference-graph-refactoring.md) | Reference graph and refactoring: `explain --refs`, `rename` | Draft | |
 | [RFC-030](RFC-030-automatic-formatting.md) | Automatic formatting: `check` canonicalises, `--read-only` for CI | Draft | |
 | [RFC-031](RFC-031-test-coverage.md) | Test coverage: `nerva test --coverage[=N]` | Draft | |
+| [RFC-032](RFC-032-standard-capabilities-as-contracts.md) | Standard capabilities as contracts with Nerva base implementations | Draft | |
 
 New RFCs follow [TEMPLATE.md](TEMPLATE.md) (adds Security and performance, Acceptance criteria). RFC-001 to RFC-004, RFC-009 to RFC-011, RFC-013, RFC-014 and RFC-021 predate it and lack those two sections. See [COVERAGE.md](COVERAGE.md) for how the original proposal maps to these RFCs.
