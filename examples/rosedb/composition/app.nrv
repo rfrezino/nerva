@@ -1,0 +1,62 @@
+import domain.keydir
+import domain.wal
+import infrastructure.state_keydir
+import infrastructure.file_wal
+import application.store
+import application.batch
+import application.durable_store
+import application.log_scan
+
+class App {
+  fn main() -> Result<unit, text> needs Keydir, Wal, Clock, Console, Env, Filesystem {
+    let path = env_or("ROSEDB_LOG", temp_path("rosedb.log"))
+    App.reset(path)?
+    DurableStore.put(path, "name", "rose")?
+    print("get name: " + App.show(Store.get("name")))
+    DurableStore.delete(path, "name")?
+    print("get name after delete: " + App.show(Store.get("name")))
+    let p = Batch.put(Batch.put(Batch.begin(), "a", "1"), "b", "2")
+    print("pending a: " + App.show_pending(Batch.lookup(p, "a")))
+    DurableStore.commit(path, Batch.delete(p, "a"))?
+    print("keys: " + join_text(Store.keys(), ","))
+    print("ttl of b persistent: " + App.show_ttl(Store.ttl("b")))
+    let log = Wal.read(path)?
+    print("log records: " + to_text(LogScan.verify(log)?) + ", log characters: " + to_text(length(log)))
+    DurableStore.put_ttl(path, "t", "x", 60)?
+    print("ttl of t is set: " + App.show_ttl(Store.ttl("t")))
+    print("log records after ttl put: " + to_text(LogScan.verify(Wal.read(path)?)?))
+    Ok(())
+  }
+
+  fn reset(path: text) -> Result<unit, text> needs Filesystem {
+    if path_kind(path) == "none" { Ok(()) } else { remove_file(path) }
+  }
+
+  fn show(v: Option<text>) -> text {
+    match v {
+      Some(s) => s,
+      None => "(none)",
+    }
+  }
+
+  fn show_pending(v: Option<Option<text>>) -> text {
+    match v {
+      Some(inner) => App.show(inner),
+      None => "(untouched)",
+    }
+  }
+
+  fn show_ttl(r: Result<Option<integer>, text>) -> text {
+    match r {
+      Ok(Some(_)) => "yes",
+      Ok(None) => "no",
+      Err(e) => e,
+    }
+  }
+}
+
+application Rosedb {
+  bind Keydir to StateKeydir
+  bind Wal to FileWal
+  start App.main
+}

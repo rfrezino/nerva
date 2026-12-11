@@ -1,0 +1,11 @@
+import domain.wal
+
+class FileWal satisfies Wal {
+  fn append(path: text, frames: text) -> Result<unit, text> needs Filesystem {
+    append_file(path, frames)
+  }
+
+  fn read(path: text) -> Result<text, text> needs Filesystem {
+    if path_kind(path) == "none" { Ok("") } else { read_file(path) }
+  }
+}

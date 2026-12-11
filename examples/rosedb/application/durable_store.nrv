@@ -1,0 +1,56 @@
+import domain.keydir
+import domain.log_record
+import domain.pending
+import domain.wal
+import application.batch
+import application.record_codec
+import application.record_kind
+import application.store
+
+// Log first, keydir second: if encoding or the append fails nothing is applied.
+class DurableStore {
+  // One append for the whole batch (ops, then a batch-finished record) so a crash cannot split it.
+  fn commit(path: text, p: Pending) -> Result<unit, text> needs Keydir, Wal, Clock {
+    Batch.validate(p)?
+    let batch = Keydir.next_batch_id()?
+    let ops = DurableStore.frames(p, 0, batch)?
+    let done = RecordCodec.encode(LogRecord(RecordKind.batch_finished(), batch, 0, to_text(batch), ""))?
+    Wal.append(path, ops + done)?
+    Batch.commit(p)
+  }
+
+  fn delete(path: text, key: text) -> Result<unit, text> needs Keydir, Wal {
+    Store.check_key(key)?
+    DurableStore.write(path, LogRecord(RecordKind.deleted(), 0, 0, key, ""))
+  }
+
+  fn put(path: text, key: text, value: text) -> Result<unit, text> needs Keydir, Wal {
+    Store.check_key(key)?
+    DurableStore.write(path, LogRecord(RecordKind.normal(), 0, 0, key, value))
+  }
+
+  fn put_ttl(path: text, key: text, value: text, ttl: integer) -> Result<unit, text> needs Keydir, Wal, Clock {
+    Store.check_key(key)?
+    Store.check_ttl(ttl)?
+    DurableStore.write(path, LogRecord(RecordKind.normal(), 0, now() + ttl, key, value))
+  }
+
+  private fn frames(p: Pending, i: integer, batch: integer) -> Result<text, text> {
+    match Batch.record_at(p, i, batch) {
+      Some(rec) => DurableStore.frames_next(p, i, batch, rec),
+      None => Ok(""),
+    }
+  }
+
+  private fn frames_next(p: Pending, i: integer, batch: integer, rec: LogRecord) -> Result<text, text> {
+    let frame = RecordCodec.encode(rec)?
+    let rest = DurableStore.frames(p, i + 1, batch)?
+    Ok(frame + rest)
+  }
+
+  private fn write(path: text, rec: LogRecord) -> Result<unit, text> needs Keydir, Wal {
+    let frame = RecordCodec.encode(rec)?
+    Wal.append(path, frame)?
+    Store.apply(rec)
+  }
+}

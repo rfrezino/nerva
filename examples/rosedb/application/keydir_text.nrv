@@ -1,0 +1,25 @@
+import domain.entry
+
+// Pure text helpers for a keydir that stores everything as text; a class that satisfies a contract cannot hold extras.
+class KeydirText {
+  fn entry_key(stored_key: text) -> text { substring(stored_key, 2, length(stored_key)) }
+
+  fn is_entry(stored_key: text) -> bool { starts_with(stored_key, "k:") }
+
+  fn number(t: text) -> integer {
+    match to_integer(t) {
+      Some(n) => n,
+      None => 0,
+    }
+  }
+
+  // The stored form is "<expire>|<value>"; "" is a tombstone.
+  fn parse(raw: text) -> Option<Entry> {
+    match find(raw, "|") {
+      Some(i) => Some(Entry(substring(raw, i + 1, length(raw)), KeydirText.number(substring(raw, 0, i)))),
+      None => None,
+    }
+  }
+
+  fn render(entry: Entry) -> text { to_text(entry.expire) + "|" + entry.value }
+}

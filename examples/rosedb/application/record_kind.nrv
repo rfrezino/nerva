@@ -1,0 +1,7 @@
+class RecordKind {
+  fn batch_finished() -> integer { 2 }
+
+  fn deleted() -> integer { 1 }
+
+  fn normal() -> integer { 0 }
+}

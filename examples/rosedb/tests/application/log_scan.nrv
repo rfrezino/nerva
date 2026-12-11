@@ -1,0 +1,15 @@
+import application.log_scan
+
+test for LogScan {
+  test "Counts records" {
+    let log = "802008580 0 0 0 1 1\na1\n" + "1844725468 1 0 0 1 0\na\n"
+    assert LogScan.verify(log) == Ok(2)
+    assert LogScan.verify("") == Ok(0)
+  }
+
+  test "An error carries the offset of the bad record" {
+    let first = "802008580 0 0 0 1 1\na1\n"
+    let bad = first + "802008580 0 0 0 1 1\na2\n"
+    assert LogScan.verify(bad) == Err("corrupt record at " + to_text(length(first)) + ": checksum mismatch")
+  }
+}

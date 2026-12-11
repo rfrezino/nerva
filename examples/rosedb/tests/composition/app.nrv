@@ -1,0 +1,46 @@
+import domain.keydir
+import domain.wal
+import infrastructure.file_wal
+import infrastructure.state_keydir
+import application.log_scan
+import composition.app
+
+test for App {
+  test "The demo runs against an in-memory file system" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Env to FixedEnv("ROSEDB_LOG=/mem/demo.log")
+    bind Clock to FixedClock(100)
+    bind Console to MemConsole
+    assert App.main() == Ok(())
+    assert Wal.read("/mem/missing") == Ok("")
+  }
+
+  test "A rerun starts from an empty log" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Env to FixedEnv("ROSEDB_LOG=/mem/demo.log")
+    bind Clock to FixedClock(100)
+    bind Console to MemConsole
+    assert App.main() == Ok(())
+    assert App.main() == Ok(())
+    let log = match Wal.read("/mem/demo.log") {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert LogScan.verify(log) == Ok(7)
+  }
+
+  test "Show helpers" {
+    assert App.show(None) == "(none)"
+    assert App.show_pending(Some(None)) == "(none)"
+    assert App.show_pending(None) == "(untouched)"
+    assert App.show_ttl(Err("key not found")) == "key not found"
+    assert App.show_ttl(Ok(Some(3))) == "yes"
+    assert App.show_ttl(Ok(None)) == "no"
+  }
+}

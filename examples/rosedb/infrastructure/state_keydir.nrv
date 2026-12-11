@@ -1,0 +1,28 @@
+import domain.entry
+import domain.keydir
+import application.keydir_text
+
+// Entries live under "k:<key>"; the batch counter lives under "batch", outside the key space.
+class StateKeydir satisfies Keydir {
+  fn get(key: text) -> Option<Entry> needs State { KeydirText.parse(state_get("k:" + key, "")) }
+
+  fn keys() -> List<text> needs State {
+    map(filter(state_keys(), KeydirText.is_entry), KeydirText.entry_key)
+  }
+
+  fn next_batch_id() -> Result<integer, text> needs State {
+    let next = KeydirText.number(state_get("batch", "0")) + 1
+    state_set("batch", to_text(next))
+    Ok(next)
+  }
+
+  fn put(key: text, entry: Entry) -> Result<unit, text> needs State {
+    state_set("k:" + key, KeydirText.render(entry))
+    Ok(())
+  }
+
+  fn remove(key: text) -> Result<unit, text> needs State {
+    state_delete("k:" + key)
+    Ok(())
+  }
+}

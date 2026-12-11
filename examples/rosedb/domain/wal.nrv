@@ -1,0 +1,4 @@
+contract Wal {
+  fn append(path: text, frames: text) -> Result<unit, text>
+  fn read(path: text) -> Result<text, text>
+}

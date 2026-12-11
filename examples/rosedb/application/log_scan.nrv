@@ -1,0 +1,13 @@
+import application.record_codec
+
+class LogScan {
+  // The number of records, or the first corruption with its character offset.
+  fn verify(t: text) -> Result<integer, text> { LogScan.from(t, 0, 0) }
+
+  private fn from(t: text, pos: integer, n: integer) -> Result<integer, text> {
+    match RecordCodec.decode_at(t, pos)? {
+      Some(d) => LogScan.from(t, d.next, n + 1),
+      None => Ok(n),
+    }
+  }
+}

@@ -1,0 +1,2 @@
+// expire is Unix seconds; 0 means the entry never expires.
+type Entry { value: text, expire: integer }

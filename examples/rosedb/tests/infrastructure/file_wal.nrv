@@ -1,0 +1,18 @@
+import domain.wal
+import infrastructure.file_wal
+
+test for FileWal {
+  test "Appends concatenate and read returns them" {
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    assert Wal.append("/mem/log", "one\n") == Ok(())
+    assert Wal.append("/mem/log", "two\n") == Ok(())
+    assert Wal.read("/mem/log") == Ok("one\ntwo\n")
+  }
+
+  test "A missing file reads as empty" {
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    assert Wal.read("/mem/none") == Ok("")
+  }
+}
