@@ -22,30 +22,6 @@ usecase RunDemo """
     RunDemo.compact(path)
   }
 
-  fn show(v: Option<text>) -> text {
-    match v {
-      Some(s) => s,
-      None => "(none)",
-    }
-  }
-
-  fn show_pending(v: Option<Option<text>>) -> text {
-    match v {
-      Some(inner) => RunDemo.show(inner),
-      None => "(untouched)",
-    }
-  }
-
-  fn show_ttl(r: Result<Option<integer>, text>) -> text {
-    match r {
-      Ok(Some(_)) => "yes",
-      Ok(None) => "no",
-      Err(e) => e,
-    }
-  }
-
-  fn yes_no(b: bool) -> text { if b { "yes" } else { "no" } }
-
   private fn compact(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console {
     let n = Compaction.run(path)?
     print("compacted live keys: " + to_text(n))
@@ -82,4 +58,28 @@ usecase RunDemo """
     print("log records after ttl put: " + to_text(VerifyLog.run(Wal.read(path)?)?))
     Ok(())
   }
+
+  private fn show(v: Option<text>) -> text {
+    match v {
+      Some(s) => s,
+      None => "(none)",
+    }
+  }
+
+  private fn show_pending(v: Option<Option<text>>) -> text {
+    match v {
+      Some(inner) => RunDemo.show(inner),
+      None => "(untouched)",
+    }
+  }
+
+  private fn show_ttl(r: Result<Option<integer>, text>) -> text {
+    match r {
+      Ok(Some(_)) => "yes",
+      Ok(None) => "no",
+      Err(e) => e,
+    }
+  }
+
+  private fn yes_no(b: bool) -> text { if b { "yes" } else { "no" } }
 }

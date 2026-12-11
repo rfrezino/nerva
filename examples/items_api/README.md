@@ -21,7 +21,7 @@ The table is created on start.
 
 ## Configuration
 
-All settings are listed once, with defaults, in `AppConfig.schema()` (`composition/app_config.nrv`): `PORT`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` (a `secret`), `DB_NAME`. Sources are read in order and the last wins: an optional `items_api.env` file in the working directory (`KEY=value` lines, `#` comments), then the environment. A bad value stops startup before any request, with every problem listed, e.g. `DB_PORT=abc` prints `DB_PORT must be an integer, found `abc``; secrets are never printed. Code outside `composition/` reads settings through the `DbConfig` and `HttpConfig` contracts, never the environment (RFC-025). It listens on 127.0.0.1 only.
+All settings are listed once, with defaults, in `Api.schema()` (`host/api.nrv`): `PORT`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` (a `secret`), `DB_NAME`. Sources are read in order and the last wins: an optional `items_api.env` file in the working directory (`KEY=value` lines, `#` comments), then the environment. A bad value stops startup before any request, with every problem listed, e.g. `DB_PORT=abc` prints `DB_PORT must be an integer, found `abc``; secrets are never printed. Code outside the `host` and `composition/` reads settings through the `DbConfig` and `HttpConfig` contracts, never the environment (RFC-025). It listens on 127.0.0.1 only.
 
 ## Layout
 
@@ -33,16 +33,15 @@ Keywords are the layer (RFC-038): `usecase` in `usecase/`, `infra` in `infra/`, 
 | `usecase/item_store.nrv` | `ItemId` and the `ItemStore` contract |
 | `usecase/create_item.nrv`, `list_items.nrv`, `get_item.nrv`, `update_item.nrv`, `delete_item.nrv`, `migrate_items.nrv` | one usecase per item action; each `run` calls `ItemStore` |
 | `usecase/route_item_request.nrv` | `RouteItemRequest.run`: routing and status codes; calls the item usecases (GAPS.md 2) |
-| `host/api.nrv` | `Api.run`: migrate, then `http_serve` with `RouteItemRequest.run` as the handler |
+| `host/api.nrv` | `Api.run`: load the config (private `load`, `schema`), migrate, then `http_serve` with `RouteItemRequest.run` as the handler (GAPS.md 1) |
 | `infra/mysql_item_store.nrv` | `ItemStore` over MySQL; one connection per call |
 | `infrastructure/mysql_connection.nrv` | plain class: connect from env, run a statement, read one value (satisfies no contract, GAPS.md 4) |
 | `infra/fixed_item_store.nrv` | canned store for the pure tests |
 | `usecase/db_config.nrv`, `usecase/http_config.nrv` | the config contracts |
 | `infra/app_db_config.nrv`, `infra/app_http_config.nrv` | config contracts over the loaded config |
-| `composition/app_config.nrv` | the config schema, defaults and sources |
-| `composition/app.nrv` | loads the config, binds the contracts and calls `Api.run` (GAPS.md 1) |
+| `composition/app.nrv` | binds the contracts and `start Api` |
 | `tests/usecase/route_item_request.nrv` | 8 pure tests of every route and status |
-| `tests/infra/app_db_config.nrv`, `tests/composition/app_config.nrv` | config contract reads, precedence, defaults, all-problems report |
+| `tests/infra/app_db_config.nrv`, `tests/host/api.nrv` | config contract reads, precedence, defaults, all-problems report |
 
 JSON is parsed and produced by MySQL (`JSON_EXTRACT`, `JSON_OBJECT`, `JSON_ARRAYAGG`); the body reaches SQL only through `sql_text`, which quotes and escapes it.
 

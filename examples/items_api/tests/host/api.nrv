@@ -1,16 +1,16 @@
 import std.config
 import usecase.db_config
 import infra.app_db_config
-import composition.app_config
+import host.api
 
-test for AppConfig {
+test for Api {
   test "Environment overrides the file and defaults fill the rest" {
     bind Env to FixedEnv("DB_PORT=3307")
     bind Filesystem to MemFs
     bind Config to MemConfig
     bind DbConfig to AppDbConfig
     assert write_file("items_api.env", "# local\nDB_PORT=1111\nDB_HOST=db.local") == Ok(())
-    assert AppConfig.load() == Ok(())
+    assert Api.load() == Ok(())
     assert DbConfig.port() == 3307
     assert DbConfig.host() == "db.local"
     assert DbConfig.user() == "root"
@@ -20,7 +20,7 @@ test for AppConfig {
     bind Env to FixedEnv("DB_PORT=abc PORT=x DB_PASSWORD=hunter2")
     bind Filesystem to MemFs
     bind Config to MemConfig
-    let message = match AppConfig.load() {
+    let message = match Api.load() {
       Ok(_) => "",
       Err(e) => e,
     }

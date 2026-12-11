@@ -12,13 +12,6 @@ usecase ReadKey """
     }
   }
 
-  fn exists(key: text) -> bool needs Keydir, Clock {
-    match ReadKey.live(key) {
-      Some(_) => true,
-      None => false,
-    }
-  }
-
   fn keys() -> List<text> needs Keydir, Clock { filter(Keydir.keys(), ReadKey.exists) }
 
   // Expired means expire > 0 and expire <= now, like IsExpired in rosedb.
@@ -34,6 +27,13 @@ usecase ReadKey """
     match ReadKey.live(key) {
       Some(e) => Ok(if e.expire == 0 { None } else { Some(e.expire - now()) }),
       None => Err("key not found"),
+    }
+  }
+
+  private fn exists(key: text) -> bool needs Keydir, Clock {
+    match ReadKey.live(key) {
+      Some(_) => true,
+      None => false,
     }
   }
 }

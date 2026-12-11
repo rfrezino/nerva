@@ -1,7 +1,6 @@
 import usecase.item_store
 import usecase.db_config
 import usecase.http_config
-import composition.app_config
 import host.api
 import infra.app_db_config
 import infra.app_http_config
@@ -9,17 +8,10 @@ import usecase.mysql_client
 import infrastructure.libmysqlclient
 import infra.mysql_item_store
 
-class Main {
-  fn main() -> Result<unit, text> needs ItemStore, HttpConfig, Http, Env, Filesystem, Config {
-    AppConfig.load()?
-    Api.run()
-  }
-}
-
 composition ItemsApi {
   bind MysqlClient to LibMysqlClient
   bind ItemStore to MysqlItemStore
   bind DbConfig to AppDbConfig
   bind HttpConfig to AppHttpConfig
-  start Main.main
+  start Api
 }

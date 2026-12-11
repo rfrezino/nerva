@@ -1,5 +1,4 @@
 import usecase.read_key
-import usecase.write_key
 import infra.state_keydir
 import usecase.entry
 import usecase.keydir
@@ -15,26 +14,5 @@ test for ReadKey {
     assert ReadKey.run("b") == None
     assert ReadKey.exists("b") == false
     assert ReadKey.keys() == split_words("a")
-  }
-
-  test "ttl has three outcomes" {
-    bind State to MemState
-    bind Keydir to StateKeydir
-    bind Clock to FixedClock(100)
-    assert ReadKey.ttl("a") == Err("key not found")
-    assert WriteKey.run("a", "1") == Ok(())
-    assert ReadKey.ttl("a") == Ok(None)
-    assert WriteKey.put_ttl("b", "1", 30) == Ok(())
-    assert ReadKey.ttl("b") == Ok(Some(30))
-  }
-
-  test "Keys omit deleted entries" {
-    bind State to MemState
-    bind Keydir to StateKeydir
-    bind Clock to FixedClock(100)
-    assert WriteKey.run("a", "1") == Ok(())
-    assert WriteKey.run("b", "2") == Ok(())
-    assert WriteKey.delete("a") == Ok(())
-    assert ReadKey.keys() == split_words("b")
   }
 }

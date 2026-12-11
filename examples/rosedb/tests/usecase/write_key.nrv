@@ -13,7 +13,6 @@ test for WriteKey {
     assert ReadKey.run("a") == Some("1")
     assert WriteKey.run("a", "2") == Ok(())
     assert ReadKey.run("a") == Some("2")
-    assert ReadKey.exists("a")
     assert ReadKey.run("zz") == None
   }
 
@@ -76,5 +75,26 @@ test for WriteKey {
     assert WriteKey.persist("a") == Ok(())
     assert ReadKey.ttl("a") == Ok(None)
     assert ReadKey.run("a") == Some("1")
+  }
+
+  test "ttl has three outcomes" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Clock to FixedClock(100)
+    assert ReadKey.ttl("a") == Err("key not found")
+    assert WriteKey.run("a", "1") == Ok(())
+    assert ReadKey.ttl("a") == Ok(None)
+    assert WriteKey.put_ttl("b", "1", 30) == Ok(())
+    assert ReadKey.ttl("b") == Ok(Some(30))
+  }
+
+  test "Keys omit deleted entries" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Clock to FixedClock(100)
+    assert WriteKey.run("a", "1") == Ok(())
+    assert WriteKey.run("b", "2") == Ok(())
+    assert WriteKey.delete("a") == Ok(())
+    assert ReadKey.keys() == split_words("b")
   }
 }

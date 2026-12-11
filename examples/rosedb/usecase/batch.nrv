@@ -17,8 +17,6 @@ usecase Batch """
 
   fn begin() -> Pending { Pending(split_words(""), split_words(""), range(0)) }
 
-  fn count(p: Pending) -> integer { count(p.keys) }
-
   fn delete(p: Pending, key: text) -> Pending {
     Pending(append(p.keys, key), append(p.values, ""), append(p.kinds, RecordKind.deleted()))
   }
@@ -39,8 +37,6 @@ usecase Batch """
       None => None,
     }
   }
-
-  fn rollback(p: Pending) -> Pending { Batch.begin() }
 
   fn validate(p: Pending) -> Result<unit, text> { Batch.validate_from(p, 0) }
 
@@ -63,6 +59,8 @@ usecase Batch """
     }
   }
 
+  private fn count(p: Pending) -> integer { count(p.keys) }
+
   private fn lookup_from(p: Pending, key: text, i: integer) -> Option<Option<text>> {
     if i < 0 {
       None
@@ -72,6 +70,8 @@ usecase Batch """
       Batch.lookup_from(p, key, i - 1)
     }
   }
+
+  private fn rollback(p: Pending) -> Pending { Batch.begin() }
 
   private fn state_at(p: Pending, i: integer) -> Option<Option<text>> {
     if get(p.kinds, i) == Some(RecordKind.deleted()) { Some(None) } else { Some(get(p.values, i)) }

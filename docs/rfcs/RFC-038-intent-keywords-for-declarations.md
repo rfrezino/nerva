@@ -336,6 +336,7 @@ Source: `examples/billing/GAPS.md` (rows 1 to 4), `examples/items_api/GAPS.md` (
 ### F5. A public function that exists only for a test, and thin hosts
 - **Problem.** rosedb 32 says helpers of `RunDemo` are public because a private function is untestable, and that `host Demo` only forwards to `RunDemo.run`.
 - **Option A.** Do nothing on visibility; first check the premise. **Option B.** Let `start` or a composition function call a usecase's `run` directly when the host would only forward.
+- **Result (2026-12-11, applied).** The premise held: rosedb's `RunDemo` test already targeted `RunDemo`, so its helpers and ten more test-only functions (`Batch`, `ReadKey`, `WriteKey`) became private with 88 tests unchanged; `host Demo` stays as the forwarder, because `start` must name a host (D5). rosedb GAPS 32 is closed.
 - **Recommendation: A, then drop the forwarder by hand.** On a scratch project (2026-12-11, installed `nerva`) a `test for Show` test called `Show.label`, a `private fn` of the same usecase, and passed; the doc comment on `FnDecl.visibility` says the same (RFC-028). So the helpers can be made private if the test targets their own usecase; the owner should confirm whether rosedb's tests target another class. B breaks the "start calls a host" rule (D5); not recommended for a one-line host.
 - **Affected.** Few (rosedb only).
 
@@ -348,5 +349,6 @@ Source: `examples/billing/GAPS.md` (rows 1 to 4), `examples/items_api/GAPS.md` (
 ### F7. Load configuration before the host starts, with one `start`
 - **Problem.** items_api 1: `Api.run` reads a config that must be loaded first, and `start` names one entry, so a `class Main` in `composition/` stayed.
 - **Option A.** No syntax: since a host may need `Env` and `Args` (decided 2026-12-11, commit 6c927b9) and `config_load` is allowed in a host (E0606), the host loads the config at the top of its own `run`. **Option B.** An `init` step in the composition, or several ordered starts.
-- **Recommendation: A.** Not verified end to end on items_api (only that E0606 allows `config_load` in a host, per `docs/agent/effects.md`). B adds composition syntax for what a host can now do. Convert items_api and close the row if it works.
+- **Result (2026-12-11, applied, corrected).** Option A works on items_api (`composition` is `start Api`, 12 tests pass, the config error shows before any migration in `nerva run` and in a built binary), with two corrections to the premise: a host cannot call `ConfigSources.from_file` or `from_env` (plain class functions that `need` a capability, E0515), so `Api` repeats the five lines of `from_file` and calls `env_list()` directly; and the schema lives in the host as a private function, so the config tests moved to `test for Api`. items_api GAPS 1 is closed. Not run: the real MySQL and HTTP path (no database).
+- **Recommendation: A.** B adds composition syntax for what a host can now do.
 - **Affected.** Projects that configure before serving (items_api, rosedb).

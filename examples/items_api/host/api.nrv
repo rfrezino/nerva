@@ -2,10 +2,29 @@ import usecase.migrate_items
 import usecase.item_store
 import usecase.http_config
 
-host Api "Serves the items API over HTTP on the configured port, one request at a time" {
-  fn run() -> Result<unit, text> needs ItemStore, HttpConfig, Http {
+host Api "Loads the configuration, then serves the items API over HTTP on the configured port, one request at a time" {
+  fn run() -> Result<unit, text> needs ItemStore, HttpConfig, Http, Env, Filesystem, Config {
+    Api.load()?
     MigrateItems.run()?
     http_serve(HttpConfig.port(), "RouteItemRequest.run", 0)
     Ok(())
+  }
+
+  // Same as `ConfigSources.from_file`, which a host may not call (E0515): `#` comments skipped, a missing file is empty.
+  private fn file_lines(path: text) -> List<text> needs Filesystem {
+    match read_file(path) {
+      Ok(t) => reject_prefix(split_lines(t), "#"),
+      Err(_) => split_lines(""),
+    }
+  }
+
+  // Sources in order, the last wins: items_api.env (optional), then the environment.
+  private fn load() -> Result<unit, text> needs Env, Filesystem, Config {
+    config_load(concat(Api.file_lines("items_api.env"), env_list()), Api.schema())
+  }
+
+  // The one list of everything the app configures, with its defaults. Add a key here, then to a config contract.
+  private fn schema() -> List<text> {
+    split_lines("PORT:integer=8080\nDB_HOST:text=127.0.0.1\nDB_PORT:integer=3306\nDB_USER:text=root\nDB_PASSWORD:secret=\nDB_NAME:text=items_api")
   }
 }
