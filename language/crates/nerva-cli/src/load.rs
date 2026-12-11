@@ -7,7 +7,7 @@ use std::path::Path;
 /// Standard library written in Nerva, always loaded; used with `import std.<name>`.
 const PRELUDE: &[(&str, &str)] = &[("std/money.nrv", include_str!("../std/money.nrv")), ("std/http.nrv", include_str!("../std/http.nrv")), ("std/config.nrv", include_str!("../std/config.nrv"))];
 
-pub(crate) const USAGE: &str = "usage: nerva [+version] check|test|run|graph|impact|inspect|explain|rename|format|new|build|package|publish|fetch <path> | nerva toolchain list|fetch [<version>] | nerva docs [<topic>|--list] | nerva --version [--format=json] [--dump=ast|ir] [--affected] [--changed=a,b] [--category=pure|unpure] [--test=<id,...>] [--coverage[=<N>]] [--watch] [--scope=unit|integration|acceptance] [--out=<file>] [--refs] [--dry-run] [--read-only] [--symbol=<symbol>] [--to=<new-name>]";
+pub(crate) const USAGE: &str = "usage: nerva [+version] check|test|run|graph|impact|inspect|explain|rename|new|build|package|publish|fetch <path> | nerva toolchain list|fetch [<version>] | nerva docs [<topic>|--list] | nerva --version [--format=json] [--dump=ast|ir] [--affected] [--changed=a,b] [--category=pure|unpure] [--test=<id,...>] [--coverage[=<N>]] [--watch] [--scope=unit|integration|acceptance] [--out=<file>] [--refs] [--dry-run] [--read-only] [--symbol=<symbol>] [--to=<new-name>]";
 
 fn collect(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     let Ok(rd) = std::fs::read_dir(dir) else { return };
@@ -132,7 +132,7 @@ type Alias = (String, String, String, String);
 
 /// Package files live under `<layer>/<package>/<rest>` (see `read_packages`), so an import written for the package
 /// alone (`application.rows`) is rewritten here, on the parsed program, to the one module that provides it
-/// (`application.mysql.rows`). User files on disk and what `nerva fmt` sees stay as written. With an instance
+/// (`application.mysql.rows`). User files on disk stay as written. With an instance
 /// table (registry dependencies) a file only sees the instances of its scope: the app's roots, or for a package
 /// file the dependencies its lock entry lists; `import <m> from <owner.name> version "<req>" as <alias>` picks one.
 fn resolve_imports(files: &mut [SourceFile], diags: &mut Vec<Diagnostic>, table: Option<&Table>) -> Vec<Alias> {

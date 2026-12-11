@@ -8,10 +8,9 @@ Nerva is a typed, effect-tracked language for programs written and maintained by
 nerva check <path> --format=json   # types, effects, layers; rewrites layout itself. Fix every error, then
 nerva test <path> --coverage[=N]  # run the tests; with --coverage also report functions, branches and statements hit (exit 1 if any is under N%)
 nerva run <path>                   # run the program (calls Main.main)
-nerva format <path>                # rewrite files into the one canonical format
 ```
 
-`<path>` is a project directory (or one file). `check` and `build` rewrite every own file into the canonical format before analysing (it prints `formatted: <files>`; `--format=json` has `result.formatted`), so write code in any layout and never run `nerva format` yourself. CI uses `nerva check <path> --read-only`: no writes, E0901 for a file not canonical. A diagnostic has a `code`, `file`, `line`, `col`, `message` and often a `suggested_fix`. Explain any symbol with `nerva explain <path> Class.fn`.
+`<path>` is a project directory (or one file). `check` and `build` rewrite every own file into the canonical format before analysing (it prints `formatted: <files>`; `--format=json` has `result.formatted`), so write code in any layout. `check` also moves a file holding a `usecase` into `usecase/` and fixes its importers (`nerva docs commands`). CI uses `nerva check <path> --read-only`: no writes, E0901 for a file not canonical. A diagnostic has a `code`, `file`, `line`, `col`, `message` and often a `suggested_fix`. Explain any symbol with `nerva explain <path> Class.fn`.
 
 ## A minimal project
 

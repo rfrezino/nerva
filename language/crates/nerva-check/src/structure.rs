@@ -142,13 +142,22 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
 /// RFC-038 D3: what a `usecase` must and must not hold, and where it lives.
 fn usecase_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
     let at = |code: &str, pos: Pos, msg: String| Diagnostic::error(code, file, pos.line, pos.col, msg).symbol(&c.name);
-    let move_fix = "move the file to `usecase/` and update its importers and its mirrored test path (`nerva move` will do this, RFC-038 phase 2; it does not exist yet)";
+    let folder = folder_of(c.kind).unwrap_or("usecase");
+    let target = placement_target(file, folder);
     match layer_of(&module_of(file)) {
         Some("usecase") => {}
         Some("application") => out.push(
-            Diagnostic::warning("W0713", file, c.pos.line, c.pos.col, format!("usecase `{}` is in `application/`; usecases live in `usecase/`", c.name)).symbol(&c.name).fix(move_fix),
+            Diagnostic::warning("W0713", file, c.pos.line, c.pos.col, format!("usecase `{}` is in `application/`; usecases live in `usecase/`", c.name))
+                .symbol(&c.name)
+                .fix(format!("folder `application/` is now `usecase/`: run `nerva check` to move it to `{}`", target.unwrap_or_default())),
         ),
-        _ => out.push(at("E0510", c.pos, format!("usecase `{}` is in `{file}`, outside `usecase/`", c.name)).fix(move_fix)),
+        _ => {
+            let fix = match target {
+                Some(t) => format!("`usecase {}` belongs in `usecase/`: run `nerva check` to move it to `{t}`", c.name),
+                None => format!("`usecase {}` belongs in `usecase/`: move the declaration to a file under `usecase/`", c.name),
+            };
+            out.push(at("E0510", c.pos, format!("usecase `{}` is in `{file}`, outside `usecase/`", c.name)).fix(fix))
+        }
     }
     if c.description.as_deref().is_none_or(|d| d.trim().is_empty()) {
         out.push(at("E0511", c.pos, format!("usecase `{}` has no description", c.name)).fix(format!("add the description string after the name: `usecase {} \"what it does\" {{`", c.name)));

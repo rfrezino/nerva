@@ -30,7 +30,7 @@ $ nerva check . --read-only   # CI
 | Implicit read-only when `CI` is set | Hidden behaviour; CI scripts pass `--read-only` |
 
 ## Agent impact
-Agents write any layout and never run `nerva format`. `nerva docs` says so.
+Agents write any layout and never run a formatter. `nerva docs` says so. (The `nerva format` command was removed by RFC-038 D8; `check` formats.)
 
 ## Security and performance
 Atomic per-file replace, permissions preserved, unparseable and external files never touched. Cost is one extra format pass per own file. A concurrent edit in the window between read and rename is lost; accepted, since the rewrite is idempotent and per-file.

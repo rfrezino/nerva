@@ -1,0 +1,3 @@
+class Store {
+  fn get() -> integer { 1 }
+}

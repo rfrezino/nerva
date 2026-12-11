@@ -28,7 +28,7 @@ A `usecase` is business logic with a name and a description, in `usecase/`: `use
 | a composition function or the `start` function calls only `run` of a usecase | E0515 |
 | usecases that call each other, directly or through others (recursion inside one usecase is fine) | E0518 |
 
-`nerva move`, named in the E0510 and W0713 fixes, is not built yet (RFC-038 phase 2): move the file by hand and fix its importers and its `tests/` path. Unlayered files are not constrained.
+`nerva check <path>` moves the file for E0510 and W0713 (importers and mirrored test included, all or nothing; see `nerva docs commands`); with `--read-only` it only names the target. Unlayered files are not constrained.
 
 ## Contracts
 

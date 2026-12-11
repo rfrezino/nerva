@@ -8,12 +8,12 @@ mod check;
 mod docs;
 mod explain;
 mod fetch;
-mod format;
 mod graph;
 mod impact;
 mod inspect;
 mod new;
 mod package;
+mod place;
 mod publish;
 mod rename;
 mod run;
@@ -36,6 +36,82 @@ struct Ctx<'a> {
     refs: nerva_check::Refs,
     /// Files `check` rewrote into canonical form (RFC-030).
     formatted: Vec<String>,
+    /// What `check` placed or refused to place (RFC-038 D8); `None` when nothing was misplaced.
+    placement: Option<place::Placement>,
+}
+
+/// Loads, lowers and checks a project: the raw and lowered programs, diagnostics, sources and reference table.
+fn analyse(path: &str, write_diags: Vec<Diagnostic>) -> (Program, Program, Vec<Diagnostic>, Vec<(String, String)>, nerva_check::Refs) {
+    let (raw, mut diags, sources) = load(Path::new(path));
+    diags.extend(write_diags);
+    let prog = nerva_parser::lower(&raw);
+    let mut refs = nerva_check::Refs::default();
+    if diags.is_empty() {
+        (diags, refs) = nerva_check::check_refs(&prog);
+        diags.extend(nerva_check::structure(&raw));
+        // warnings in package files are the package's own business
+        let ext: std::collections::HashSet<&str> = raw.files.iter().filter(|f| f.external).map(|f| f.name.as_str()).collect();
+        diags.retain(|d| d.is_error() || !ext.contains(d.file.as_str()));
+    }
+    for d in &mut diags {
+        let text = sources.iter().find(|(n, _)| *n == d.file).and_then(|(_, t)| t.lines().nth(d.line.saturating_sub(1) as usize));
+        if d.source.is_none() {
+            d.source = text.map(|t| t.trim_end().to_string());
+        }
+    }
+    (raw, prog, diags, sources, refs)
+}
+
+const MISPLACED: [&str; 2] = ["E0510", "W0713"];
+
+/// `check` is the one "make it ready to ship" command: it moves misplaced files (RFC-038 D8) and reloads, or
+/// says in the surviving diagnostics why it did not.
+fn place_files(path: &str, args: &[String], analysed: &mut (Program, Program, Vec<Diagnostic>, Vec<(String, String)>, nerva_check::Refs), formatted: &mut [String]) -> Option<place::Placement> {
+    let (raw, _, diags, sources, refs) = (&analysed.0, &analysed.1, &analysed.2, &analysed.3, &analysed.4);
+    if !diags.iter().any(|d| MISPLACED.contains(&d.code.as_str())) {
+        return None;
+    }
+    let dry = args.iter().any(|a| a == "--dry-run");
+    let is_dir = Path::new(path).is_dir();
+    let other_errors = diags.iter().any(|d| d.is_error() && d.code != "E0510");
+    let mut p = if is_dir {
+        place::run(Path::new(path), refs, raw, sources, dry, other_errors.then_some("the project has other errors"), &nerva_check::folder_of)
+    } else {
+        place::Placement { dry_run: dry, ..Default::default() }
+    };
+    let ext: std::collections::HashSet<&str> = raw.files.iter().filter(|f| f.external).map(|f| f.name.as_str()).collect();
+    let moved = !dry && !p.moves.is_empty();
+    // what is left of E0510 and W0713 says why the file stayed
+    let note = |d: &Diagnostic, p: &place::Placement| -> Option<String> {
+        if !MISPLACED.contains(&d.code.as_str()) || (dry && p.moved(&d.file).is_some()) {
+            return None;
+        }
+        if let Some(r) = p.refused.iter().find(|r| r.file == d.file) {
+            return Some(r.reason.clone());
+        }
+        if ext.contains(d.file.as_str()) {
+            return Some("a package file is not the application's to move".into());
+        }
+        (!is_dir).then(|| "a single file has no project folder: run `nerva check` on the project folder".into())
+    };
+    if moved {
+        for f in formatted.iter_mut() {
+            if let Some(to) = p.moved(f) {
+                *f = to.to_string();
+            }
+        }
+        *analysed = analyse(path, vec![]);
+    } else {
+        for d in analysed.2.iter_mut() {
+            if let Some(why) = note(d, &p) {
+                d.suggested_fix = Some(format!("not moved: {why}"));
+            }
+        }
+        if !is_dir {
+            p.refused = analysed.2.iter().filter_map(|d| note(d, &p).map(|why| place::Refusal { file: d.file.clone(), reason: why })).collect();
+        }
+    }
+    (!p.is_empty()).then_some(p)
 }
 
 pub(crate) fn run(args: Vec<String>) -> i32 {
@@ -81,28 +157,15 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         _ => {}
     }
     let json = args.iter().any(|a| a == "--format=json");
-    let (formatted, write_diags) = if matches!(cmd.as_str(), "check" | "build") && !args.iter().any(|a| a == "--read-only") { crate::load::autoformat(Path::new(path)) } else { (vec![], vec![]) };
-    let (raw, mut diags, sources) = load(Path::new(path));
-    diags.extend(write_diags);
-    let prog = nerva_parser::lower(&raw);
-    let mut refs = nerva_check::Refs::default();
-    if diags.is_empty() {
-        (diags, refs) = nerva_check::check_refs(&prog);
-        diags.extend(nerva_check::structure(&raw));
-        // warnings in package files are the package's own business
-        let ext: std::collections::HashSet<&str> = raw.files.iter().filter(|f| f.external).map(|f| f.name.as_str()).collect();
-        diags.retain(|d| d.is_error() || !ext.contains(d.file.as_str()));
-    }
-    for d in &mut diags {
-        let text = sources.iter().find(|(n, _)| *n == d.file).and_then(|(_, t)| t.lines().nth(d.line.saturating_sub(1) as usize));
-        if d.source.is_none() {
-            d.source = text.map(|t| t.trim_end().to_string());
-        }
-    }
+    let read_only = args.iter().any(|a| a == "--read-only");
+    let dry_check = cmd == "check" && args.iter().any(|a| a == "--dry-run");
+    let (mut formatted, write_diags) = if matches!(cmd.as_str(), "check" | "build") && !read_only && !dry_check { crate::load::autoformat(Path::new(path)) } else { (vec![], vec![]) };
+    let mut analysed = analyse(path, write_diags);
+    let placement = if cmd == "check" && !read_only { place_files(path, &args, &mut analysed, &mut formatted) } else { None };
+    let (raw, prog, diags, sources, refs) = analysed;
     let failed = diags.iter().any(|d| d.is_error());
-    let c = Ctx { args: &args, path, json, raw, prog, diags, sources, failed, refs, formatted };
+    let c = Ctx { args: &args, path, json, raw, prog, diags, sources, failed, refs, formatted, placement };
     match cmd.as_str() {
-        "format" => format::run(c),
         "check" => check::run(c),
         "inspect" => inspect::run(c),
         "explain" => explain::run(c),

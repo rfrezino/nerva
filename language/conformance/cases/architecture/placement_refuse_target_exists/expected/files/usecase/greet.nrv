@@ -1,0 +1,3 @@
+class Other {
+  fn f() -> integer { 1 }
+}

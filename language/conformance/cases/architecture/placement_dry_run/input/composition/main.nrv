@@ -1,0 +1,5 @@
+import application.greet
+
+class Main {
+  fn main() needs Console { print(to_text(Greet.run(1))) }
+}

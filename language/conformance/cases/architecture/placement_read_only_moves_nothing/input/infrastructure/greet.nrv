@@ -1,0 +1,3 @@
+usecase Greet "Greets" {
+  fn run(n: integer) -> integer { n + 1 }
+}

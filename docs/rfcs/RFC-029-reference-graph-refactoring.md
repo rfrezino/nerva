@@ -32,7 +32,7 @@ nerva rename . Invoice.total#tax vat
 - Token rewrite plus re-check (rejected: text-based, no field or local rename, wrong on shadowing).
 - A separate resolver pass over the AST (rejected: a second copy of the checker's rules drifts, and field renames need types).
 - `--force` writing a result that fails check, or auto-suffixing colliding names (rejected: refusals are the contract).
-- `nerva move` for modules and files (a different command: it changes import paths, mirrored test paths and layer rules).
+- `nerva move` for modules and files (a different command: it changes import paths, mirrored test paths and layer rules). Superseded by RFC-038 D8: `nerva check` moves misplaced files.
 
 ## Agent impact
 One command per question. A rename refusal is a normal diagnostic (stable code, location, `related`, `fix:`), so an agent branches on it like on any other.
@@ -44,6 +44,6 @@ Writes only inside the project directory it was given, only after a clean re-che
 Round trip: rename then rename back is byte-identical for every renameable symbol of every example project. `explain --refs` equals the sites `rename --dry-run` reports. Refusals write nothing. `nerva check`, `test` and `run` and a built binary behave the same before and after a rename. The existing workspace suite, docs tests and conformance stay green.
 
 ## Unresolved
-Renaming import aliases, locals inside tests, and the parameter names of contract operations; `nerva move`.
+Renaming import aliases, locals inside tests, and the parameter names of contract operations; `nerva move` (superseded by RFC-038 D8).
 
 > Note (RFC-035): rename reformats the files it edits, so a renamed function can move to its alphabetical place. "Rename, then rename back, is byte-identical" holds from a canonical starting file only.

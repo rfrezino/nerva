@@ -19,6 +19,8 @@ sources:
 - **Impact** (`nerva impact`): what a changed function touches.
 - **Reference table**: the checker records every resolved name with the position of its token. `nerva explain <path> <symbol> --refs` lists uses; `nerva rename <path> <symbol> <new>` edits exactly those positions, re-checks in memory and writes only if it passes (refusals E1101 to E1104).[^rfc29]
 
+An `import` of an own module is a `module:<path>` use of kind `import` (RFC-038 phase 2); `check` placement edits exactly those positions, reusing the rename write protocol ([placement](placement-in-check.md)).
+
 A function passed to `map`/`filter`/`all`/`any`/`fold` is a `fn_ref` site and a `calls` edge, so rename, impact and test selection follow it.
 
 New tools should combine these (and the [shared visitor](/architecture/shared-ast-visitor.md)) rather than add their own traversal.

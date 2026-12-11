@@ -320,13 +320,13 @@ fn an_http_handler_that_is_not_a_literal_blocks_function_renames() {
     let dir = project("handler");
     let f = dir.join("composition/web.nrv");
     std::fs::write(&f, "class Web {\n  fn serve() -> unit needs Http {\n    let h = \"Orders.handle\"\n    http_serve(8080, h, 1)\n  }\n}\n").unwrap();
-    assert!(nerva(&["format", dir.to_str().unwrap()]).status.success());
+    assert!(nerva(&["check", dir.to_str().unwrap()]).status.success());
     let (l, c) = at(&dir, "composition/web.nrv", "h, 1");
     let diag = refusal(&dir, &["Orders.handle", "serve_it"], "E1104", Some(("composition/web.nrv", (l, c))));
     assert!(diag["suggested_fix"].as_str().unwrap().contains("plain \"Class.fn\" string literal"));
     // a literal written with an escape cannot be edited safely either
     std::fs::write(&f, "class Web {\n  fn serve() -> unit needs Http { http_serve(8080, \"Orders\\x2ehandle\", 1) }\n}\n").unwrap();
-    assert!(nerva(&["format", dir.to_str().unwrap()]).status.success());
+    assert!(nerva(&["check", dir.to_str().unwrap()]).status.success());
     let out = nerva(&["check", dir.to_str().unwrap()]);
     assert!(out.status.success(), "{}", text(&out));
     // `\x` decodes to the letter x, so that literal names no function: nothing to refuse, nothing to edit

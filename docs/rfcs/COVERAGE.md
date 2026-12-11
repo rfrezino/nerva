@@ -12,7 +12,7 @@ Maps "Designing a Programming Language for the AI Era" (the long proposal) to th
 | 8 Native testing | RFC-007 | Draft; Built (tests, bind, assert) |
 | 8.4 to 8.9 Test graph, impact, caching | RFC-008 | Draft; selection and `nerva impact` Built, caching later |
 | 9, 14 Contracts, implementations, packages, versioning | RFC-002; RFC-015, RFC-016 | Draft; Reserved. RFC-002's two registries are prototyped by `services/registry` (contracts and packages per account; a package's `satisfies` list is a claim, nothing runs the conformance suite yet); RFC-015, RFC-016 and RFC-018 remain reserved |
-| 10 Compiler as central authority, limits, formatting | RFC-023; formatter in RFC-021; RFC-030 | Draft; Built (`nerva format`, `check` auto-formats, E0901 under `--read-only`, limits as W07xx warnings) |
+| 10 Compiler as central authority, limits, formatting | RFC-023; formatter in RFC-021; RFC-030 | Draft; Built (`check` auto-formats; the `nerva format` command was removed, RFC-038 D8, E0901 under `--read-only`, limits as W07xx warnings) |
 | 11 Agent diagnostics | RFC-009 | Draft; Built (`check`, `--format=json`); `--changed` Built |
 | 12 Parallel development, agent coordination | RFC-005 (layers); ownership out of scope (decision 17) | Draft |
 | 13 Memory, concurrency, native compilation | RFC-011 (outline), RFC-012, RFC-014 | Outline; Reserved; Draft |

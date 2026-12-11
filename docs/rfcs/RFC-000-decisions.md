@@ -7,7 +7,7 @@ Draft. Source: Nerva Design Overview and Open Issues (rev 29). Syntax in all RFC
 1. **Memory model: ownership, no tracing collector, inferred lifetimes / value semantics.**
    Rationale: performance goals (compare to Rust/Go, LLVM backend, compile-time memory safety) require it. Source: issue 4.
    The doc's "sharper thesis" sentence that calls the language garbage-collected is superseded by this decision and is read as: a capability-safe, effect-tracked language with native tests and structured diagnostics.
-2. **CLI name is `nerva`.** Rationale: matches the product; the placeholder name `lang` is retired. Subcommands: `new|check|build|run|test|format|graph|inspect|package|docs`. Source: doc inconsistency (CLI section vs docs command).
+2. **CLI name is `nerva`.** Rationale: matches the product; the placeholder name `lang` is retired. Subcommands: `new|check|build|run|test|graph|inspect|package|docs` (`format` was removed, RFC-038 D8). Source: doc inconsistency (CLI section vs docs command).
 3. **Syntax is illustrative** until a syntax RFC exists. Rationale: the doc says so; issue 8 says syntax may not drive agent variation. Source: issue 8.
 4. **Vendor extensions and the migration RFC stay open**, listed in the Unresolved section of RFC-002 and RFC-003. Source: issues 9, 5.
 5. **Architecture: Onion is the default profile**; profiles are declarative and publishable, one per application, fully enforced. Rationale: one canonical way, without hard-coding one architecture. Source: issue 6.

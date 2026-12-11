@@ -93,7 +93,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0501 | import points outward across layers | add a contract in the inner layer, bind in `composition/` |
 | E0502 | declaration in the wrong layer | move the contract inward or the implementation outward |
 | E0504 | modules import each other | break the cycle with a contract |
-| E0510 | `usecase` outside `usecase/` (`nerva move` is not built yet) | move the file to `usecase/` by hand |
+| E0510 | `usecase` outside `usecase/` (W0713 for `application/`) | run `nerva check <path>`: it moves the file, its importers and its test; `not moved: <reason>` says what to fix |
 | E0511 | `usecase` without a description, or a blank one | write `usecase Name "what it does" {` |
 | E0512 | `usecase` without a public `run` | add `fn run(...)` |
 | E0513 | `usecase` with a field, `extends`, `satisfies`, a `protected` function, or named in `bind` | compose instead; a usecase is not a contract |

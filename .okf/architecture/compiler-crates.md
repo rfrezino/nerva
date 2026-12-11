@@ -25,7 +25,7 @@ The toolchain is a Rust workspace under `language/crates/`:
 | `nerva-diagnostics` | diagnostic schema and builder (codes, positions, `fix:` lines) |
 | `nerva-interp` | the interpreter, `State` and other capabilities, test runner and [coverage](/tools/test-coverage.md) |
 | `nerva-fmt` | the canonical formatter |
-| `nerva-cli` | the `nerva` binary: `check`, `run`, `test`, `build`, `format`, `graph`, `impact`, `inspect`, `explain`, `rename`, `docs`, `new`, `fetch`, `package`, `publish` |
+| `nerva-cli` | the `nerva` binary: `check`, `run`, `test`, `build`, `graph`, `impact`, `inspect`, `explain`, `rename`, `docs`, `new`, `fetch`, `package`, `publish` |
 
 `nerva-interp` does not depend on `nerva-check`, which limits what the two can share directly.[^crates]
 

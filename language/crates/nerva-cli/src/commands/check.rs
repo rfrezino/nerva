@@ -7,7 +7,7 @@ use serde_json::json;
 use super::Ctx;
 
 pub(super) fn run(c: Ctx) -> i32 {
-    let Ctx { args, path, json, raw, prog, sources, mut diags, formatted, .. } = c;
+    let Ctx { args, path, json, raw, prog, sources, mut diags, formatted, placement, .. } = c;
     let flag = |p: &str| args.iter().find_map(|a| a.strip_prefix(p).map(String::from));
     // canonical formatting is an error (RFC-023), reported once per file
     for (name, src) in sources.iter().filter(|_| args.iter().any(|a| a == "--read-only")) {
@@ -38,8 +38,24 @@ pub(super) fn run(c: Ctx) -> i32 {
         None if !formatted.is_empty() => Some(json!({ "formatted": formatted })),
         r => r,
     };
+    let result = match (&placement, result) {
+        (Some(p), Some(serde_json::Value::Object(mut o))) if json => {
+            o.insert("placement".into(), p.to_json());
+            Some(serde_json::Value::Object(o))
+        }
+        (Some(p), None) if json => Some(json!({ "placement": p.to_json() })),
+        (_, r) => r,
+    };
     if !json && !formatted.is_empty() {
         eprintln!("formatted: {}", formatted.join(", "));
+    }
+    if let (false, Some(p)) = (json, &placement) {
+        for m in &p.moves {
+            if p.dry_run { println!("move {} -> {}", m.from, m.to) } else { eprintln!("moved: {} -> {}", m.from, m.to) }
+        }
+        if p.dry_run {
+            p.edits.iter().for_each(|e| println!("{}:{}:{}: {} -> {} (import)", e.file, e.line, e.col, e.before, e.after));
+        }
     }
     emit(json, diags, result);
     failed as i32

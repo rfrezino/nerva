@@ -5,11 +5,12 @@
 ## The agent loop
 
 ```text
-nerva check . --format=json     # fix every diagnostic (also formats files)
-nerva format .                  # canonical formatting without checking (check already does it)
+nerva check . --format=json     # fix every diagnostic (also formats files and places them)
 nerva test .                    # run all tests; --test='<id>' for one
 nerva run .                     # run Main.main, or the application's start function
 ```
+
+Placement: `check` on a project folder moves a file that holds a layered keyword (`usecase`) into its folder (`application/greet.nrv` becomes `usecase/greet.nrv`; a root or unknown folder is prefixed), rewrites every `import` of it and moves its mirrored `tests/` file, then reports `moved: <from> -> <to>`. It writes only if the whole moved project checks clean, so a refused move changes nothing: the remaining E0510 or W0713 says `not moved: <reason>` (target exists, the file is in `composition/` or `tests/`, the project has other errors, the move breaks another check, a single file). `--format=json` has `result.placement`: `dry_run`, `moves` (`from`, `to`, `symbols`), `edits` (`file`, `line`, `col`, `before`, `after`) and `refused` (`file`, `reason`). A second `check` writes nothing.
 
 `nerva check . --watch` stays running and re-checks on every change (`--format=json` prints one JSON line per run). It is the fastest way to iterate; `--watch` never writes (it implies `--read-only`); `--watch` on any other command exits 2.
 
@@ -17,10 +18,9 @@ nerva run .                     # run Main.main, or the application's start func
 
 | Command | Purpose |
 |---|---|
-| `check <path>` | parse, type, effect, layer, contract and format checks; rewrites layout into canonical form; `--read-only` writes nothing and fails with E0901 for unformatted files (CI); `--dump=ast` or `--dump=ir` prints the syntax tree or lowered program |
+| `check <path>` | parse, type, effect, layer, contract and format checks; rewrites layout into canonical form; `--read-only` writes nothing, moves nothing and fails with E0901 for unformatted files (CI); `--dry-run` writes nothing and prints the planned moves; `--dump=ast` or `--dump=ir` prints the syntax tree or lowered program |
 | `test <path>` | run tests; `--test=<id,...>`, `--affected --changed=<symbol,...>`, `--category=pure\|unpure`, `--scope=unit\|integration\|acceptance`, `--coverage[=<N>]` (see `nerva docs tests`) |
 | `run <path>` | interpret the program; arguments after `--` reach `args()` (needs `needs Args`) |
-| `format <path>` | rewrite files canonically without checking; prints how many changed; `check` already does it |
 | `explain <path> Class.fn` | signature, callers, callees, layer and the tests declared, reaching and covering it, plus the `run:` command; a class name lists its functions (a usecase adds `decl_kind` and `description`); records, contracts, newtypes, fields and locals (`Class.fn#x`) are explained too |
 | `explain <path> <symbol> --refs` | the same, then every use of the symbol as `file:line:col: kind  who` (the declaration included); with `--format=json` a `references` list |
 | `rename <path> <symbol> <new> [--dry-run]` | rename a symbol at every use the compiler recorded, or refuse and write nothing; see Renaming |

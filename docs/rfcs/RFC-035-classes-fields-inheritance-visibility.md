@@ -143,7 +143,7 @@ Comments travel with their function: the comments on lines between the end of th
 
 There is exactly one ordering implementation, a function in `nerva-fmt` (`class_member_order`). The printer calls it, and `shape()` (AST equality used by `nerva-fmt` tests and `tests/roundtrip.rs`) applies it to the class members before comparing, so "formatting preserved the program" still holds and the two can never disagree. Blank lines are not tracked: canonical output has one blank line between members and none between a comment block and its function, so a function always travels with its comments and its spacing.
 
-Formatter writers: `nerva format`, the autoformat in `check` and `build` (`nerva-cli/src/load.rs`), `commands/rename.rs` (reformats every edited file after the edits), `nerva new` templates (`commands/new.rs`) and, when it exists, `nerva move` (RFC-029 follow-up). Rule: no command writes `.nrv` text that has not been through `nerva_fmt::format`; refactor tooling reuses the formatter and never has its own ordering. A test per writer asserts that its output is canonical.
+Formatter writers: `nerva format` (removed by RFC-038 D8), the autoformat in `check` and `build` (`nerva-cli/src/load.rs`), `commands/rename.rs` (reformats every edited file after the edits), `nerva new` templates (`commands/new.rs`) and, when it exists, the placement in `check` (RFC-038 D8, which replaces `nerva move`). Rule: no command writes `.nrv` text that has not been through `nerva_fmt::format`; refactor tooling reuses the formatter and never has its own ordering. A test per writer asserts that its output is canonical.
 
 ### D10. Diagnostics (codes provisional; E0704 to E0709 were unused when this was written)
 | Code | Phase | Meaning | Fix hint |

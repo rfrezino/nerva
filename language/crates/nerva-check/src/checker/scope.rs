@@ -18,6 +18,7 @@ impl Ck {
 
     pub(super) fn check_imports(&mut self, p: &Program) {
         let modules: Vec<String> = p.files.iter().map(|f| module_of(&f.name)).collect();
+        let own: std::collections::HashSet<&String> = p.files.iter().zip(&modules).filter(|(f, _)| !f.external).map(|(_, m)| m).collect();
         for f in &p.files {
             self.file = f.name.clone();
             let me = module_of(&f.name);
@@ -26,6 +27,11 @@ impl Ck {
                 if !modules.contains(&im.path) {
                     self.push(self.d("E0101", im.pos, format!("unknown module `{}`", im.path)).symbol(&im.path));
                     continue;
+                }
+                // an own file's import of an own module is spelled exactly as the path: `nerva check` rewrites it when the module moves
+                if !f.external && im.from.is_none() && own.contains(&im.path) {
+                    let site = self.site(im.pos, im.path.chars().count() as u32, "import");
+                    self.refs.add(format!("module:{}", im.path), site);
                 }
                 if let (Some(from), Some(to)) = (layer_of(&me), layer_of(&im.path)) {
                     if rank(to) > rank(from) {

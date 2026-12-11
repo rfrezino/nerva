@@ -25,11 +25,11 @@ fn scrambled(name: &str) -> (PathBuf, PathBuf) {
 }
 
 #[test]
-fn format_check_and_build_write_the_canonical_order() {
+fn check_and_build_write_the_canonical_order() {
     let (d, f) = scrambled("format");
-    assert!(nerva(&["format", d.to_str().unwrap()]).status.success());
+    assert!(nerva(&["check", d.to_str().unwrap()]).status.success());
     assert_eq!(std::fs::read_to_string(&f).unwrap(), CANON);
-    assert!(nerva(&["format", "--check", d.to_str().unwrap()]).status.success());
+    assert!(nerva(&["check", "--read-only", d.to_str().unwrap()]).status.success());
 
     let (d, f) = scrambled("check");
     assert!(nerva(&["check", d.to_str().unwrap()]).status.success());
@@ -48,18 +48,18 @@ fn rename_keeps_the_order_canonical() {
     // `alpha` moves from first to after `run`; `mid` is protected and renamed like any function
     let p = d.to_str().unwrap();
     assert!(nerva(&["rename", p, "Main.alpha", "zeta"]).status.success());
-    assert!(nerva(&["format", "--check", p]).status.success());
+    assert!(nerva(&["check", "--read-only", p]).status.success());
     assert!(nerva(&["rename", p, "Main.mid", "center"]).status.success());
     let text = std::fs::read_to_string(d.join("main.nrv")).unwrap();
     assert!(text.contains("protected fn center()") && text.contains("Main.center()"), "{text}");
-    assert!(nerva(&["format", "--check", p]).status.success(), "{text}");
+    assert!(nerva(&["check", "--read-only", p]).status.success(), "{text}");
 }
 
 #[test]
 fn new_writes_canonical_text() {
     let d = tmp("new").join("proj");
     assert!(nerva(&["new", d.to_str().unwrap()]).status.success());
-    assert!(nerva(&["format", "--check", d.to_str().unwrap()]).status.success());
+    assert!(nerva(&["check", "--read-only", d.to_str().unwrap()]).status.success());
 }
 
 #[test]

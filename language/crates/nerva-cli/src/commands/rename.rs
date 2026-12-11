@@ -83,7 +83,7 @@ fn apply(text: &str, sites: &[&Site], old: &str, new: &str) -> Result<String, Si
 }
 
 /// Parse, lower, check and structure-check a whole project held in memory; the errors, if any.
-fn recheck(inputs: &[Input]) -> Vec<Diagnostic> {
+pub(super) fn recheck(inputs: &[Input]) -> Vec<Diagnostic> {
     let (raw, mut diags, _) = parse_inputs(inputs);
     if diags.is_empty() {
         diags = nerva_check::check(&nerva_parser::lower(&raw));
@@ -93,31 +93,94 @@ fn recheck(inputs: &[Input]) -> Vec<Diagnostic> {
     diags
 }
 
-/// Writes every file or none: temp files beside the targets first, then renames, restoring on a failed rename.
-fn write_all(path: &Path, files: &[(String, String, String)], sources: &[(String, String)]) -> Result<(), Box<Diagnostic>> {
-    let write_err = |name: &str, e: std::io::Error, restored: usize| diag("E0005", None, name, format!("cannot write `{name}`: {e}; {restored} file(s) already restored"), &format!("check the permissions of `{name}` and retry"), sources).tap(|d| d.file = name.to_string());
-    for (name, old, _) in files {
-        if std::fs::read_to_string(disk(path, name)).ok().as_deref() != Some(old.as_str()) {
-            let d = diag("E1104", None, name, format!("cannot rename: `{name}` changed after analysis; nothing was written"), "re-run `nerva rename` with the same arguments", sources);
-            return Err(Box::new(d.tap(|d| d.file = name.to_string())));
+/// One file of an all-or-nothing write: `old` None creates it, `new` None deletes it. A created file takes the
+/// permissions of `perms_from` (the file it was moved from), an edited one keeps its own.
+pub(super) struct Change {
+    pub name: String,
+    pub old: Option<String>,
+    pub new: Option<String>,
+    pub perms_from: Option<String>,
+}
+
+fn write_failure(verb: &str, name: &str, e: std::io::Error, restored: usize, sources: &[(String, String)]) -> Box<Diagnostic> {
+    Box::new(diag("E0005", None, name, format!("cannot write `{name}`: {e}; {restored} file(s) already restored (cannot {verb})"), &format!("check the permissions of `{name}` and retry"), sources).tap(|d| d.file = name.to_string()))
+}
+
+/// Applies every change or none: checks the disk still holds each `old` (and nothing sits at a created path), writes
+/// temp files beside the targets, renames them into place, then deletes; any failure restores what was done.
+pub(super) fn write_changes(path: &Path, changes: &[Change], sources: &[(String, String)], verb: &str) -> Result<(), Box<Diagnostic>> {
+    for c in changes {
+        let on_disk = std::fs::read_to_string(disk(path, &c.name)).ok();
+        let stale = match &c.old {
+            Some(old) => on_disk.as_deref() != Some(old.as_str()),
+            None => disk(path, &c.name).exists(),
+        };
+        if stale {
+            let d = diag("E1104", None, &c.name, format!("cannot {verb}: `{}` changed after analysis; nothing was written", c.name), &format!("re-run `nerva {}` with the same arguments", if verb == "move" { "check" } else { verb }), sources);
+            return Err(Box::new(d.tap(|d| d.file = c.name.clone())));
         }
     }
     let tmp = |name: &str| PathBuf::from(format!("{}.tmp-{}", disk(path, name).display(), std::process::id()));
-    for (i, (name, _, new)) in files.iter().enumerate() {
-        let res = std::fs::write(tmp(name), new).and_then(|_| std::fs::set_permissions(tmp(name), std::fs::metadata(disk(path, name))?.permissions()));
-        if let Err(e) = res {
-            files[..=i].iter().for_each(|(n, _, _)| drop(std::fs::remove_file(tmp(n))));
-            return Err(Box::new(write_err(name, e, 0)));
+    // folders this write creates, outermost first, so a restore can remove them again
+    let mut made: Vec<PathBuf> = vec![];
+    for c in changes.iter().filter(|c| c.new.is_some() && c.old.is_none()) {
+        let mut missing: Vec<PathBuf> = disk(path, &c.name).ancestors().skip(1).take_while(|a| !a.exists()).map(Path::to_path_buf).collect();
+        missing.reverse();
+        for dir in missing {
+            if let Err(e) = std::fs::create_dir(&dir) {
+                undo_dirs(&made);
+                return Err(write_failure(verb, &c.name, e, 0, sources));
+            }
+            made.push(dir);
         }
     }
-    for (i, (name, _, _)) in files.iter().enumerate() {
-        if let Err(e) = std::fs::rename(tmp(name), disk(path, name)) {
-            files[i..].iter().for_each(|(n, _, _)| drop(std::fs::remove_file(tmp(n))));
-            files[..i].iter().for_each(|(n, old, _)| drop(std::fs::write(disk(path, n), old)));
-            return Err(Box::new(write_err(name, e, i)));
+    let writes: Vec<&Change> = changes.iter().filter(|c| c.new.is_some()).collect();
+    for (i, c) in writes.iter().enumerate() {
+        let from = c.perms_from.as_deref().unwrap_or(&c.name);
+        let res = std::fs::write(tmp(&c.name), c.new.as_deref().unwrap_or("")).and_then(|_| std::fs::set_permissions(tmp(&c.name), std::fs::metadata(disk(path, from))?.permissions()));
+        if let Err(e) = res {
+            writes[..=i].iter().for_each(|c| drop(std::fs::remove_file(tmp(&c.name))));
+            undo_dirs(&made);
+            return Err(write_failure(verb, &c.name, e, 0, sources));
+        }
+    }
+    let restore = |placed: usize, deleted: usize, made: &[PathBuf]| {
+        writes[placed..].iter().for_each(|c| drop(std::fs::remove_file(tmp(&c.name))));
+        for c in &writes[..placed] {
+            match &c.old {
+                Some(old) => drop(std::fs::write(disk(path, &c.name), old)),
+                None => drop(std::fs::remove_file(disk(path, &c.name))),
+            }
+        }
+        for c in changes.iter().filter(|c| c.new.is_none()).take(deleted) {
+            drop(std::fs::write(disk(path, &c.name), c.old.as_deref().unwrap_or("")));
+        }
+        undo_dirs(made);
+    };
+    for (i, c) in writes.iter().enumerate() {
+        if let Err(e) = std::fs::rename(tmp(&c.name), disk(path, &c.name)) {
+            restore(i, 0, &made);
+            return Err(write_failure(verb, &c.name, e, i, sources));
+        }
+    }
+    for (i, c) in changes.iter().filter(|c| c.new.is_none()).enumerate() {
+        if let Err(e) = std::fs::remove_file(disk(path, &c.name)) {
+            restore(writes.len(), i, &made);
+            return Err(write_failure(verb, &c.name, e, writes.len() + i, sources));
         }
     }
     Ok(())
+}
+
+/// Removes the folders a write created, innermost first, if they are still empty.
+fn undo_dirs(made: &[PathBuf]) {
+    made.iter().rev().for_each(|d| drop(std::fs::remove_dir(d)));
+}
+
+/// Writes every file or none (rename): each file is edited in place.
+fn write_all(path: &Path, files: &[(String, String, String)], sources: &[(String, String)]) -> Result<(), Box<Diagnostic>> {
+    let changes: Vec<Change> = files.iter().map(|(n, old, new)| Change { name: n.clone(), old: Some(old.clone()), new: Some(new.clone()), perms_from: None }).collect();
+    write_changes(path, &changes, sources, "rename")
 }
 
 trait Tap: Sized {
@@ -343,5 +406,54 @@ mod tests {
         let d = write_all(&dir, &files, &[]).unwrap_err();
         assert!(d.code == "E1104" && d.message.contains("changed after analysis") && d.file == "a.nrv");
         assert_eq!(std::fs::read_to_string(dir.join("a.nrv")).unwrap(), "changed");
+    }
+
+    fn scratch(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("nerva-writechanges-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn mv(from: &str, to: &str, text: &str) -> Vec<Change> {
+        vec![
+            Change { name: to.into(), old: None, new: Some(text.into()), perms_from: Some(from.into()) },
+            Change { name: from.into(), old: Some("old".into()), new: None, perms_from: None },
+        ]
+    }
+
+    #[test]
+    fn a_move_creates_the_target_and_its_folder_and_deletes_the_source() {
+        let dir = scratch("move");
+        std::fs::create_dir_all(dir.join("application")).unwrap();
+        std::fs::write(dir.join("application/a.nrv"), "old").unwrap();
+        write_changes(&dir, &mv("application/a.nrv", "usecase/a.nrv", "new"), &[], "move").unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("usecase/a.nrv")).unwrap(), "new");
+        assert!(!dir.join("application/a.nrv").exists());
+    }
+
+    #[test]
+    fn a_failed_write_leaves_no_folder_it_made_and_no_file_changed() {
+        let dir = scratch("restore");
+        std::fs::write(dir.join("a.nrv"), "old").unwrap();
+        std::fs::write(dir.join("blocked"), "a file, not a folder").unwrap();
+        let create = |name: &str| Change { name: name.into(), old: None, new: Some("n".into()), perms_from: Some("a.nrv".into()) };
+        let changes = vec![create("made/a.nrv"), create("blocked/sub/b.nrv"), Change { name: "a.nrv".into(), old: Some("old".into()), new: Some("edited".into()), perms_from: None }];
+        assert!(write_changes(&dir, &changes, &[], "move").is_err());
+        assert!(!dir.join("made").exists());
+        assert_eq!(std::fs::read_to_string(dir.join("a.nrv")).unwrap(), "old");
+    }
+
+    #[test]
+    fn a_created_path_that_appeared_after_analysis_stops_the_write() {
+        let dir = scratch("exists");
+        std::fs::create_dir_all(dir.join("application")).unwrap();
+        std::fs::create_dir_all(dir.join("usecase")).unwrap();
+        std::fs::write(dir.join("application/a.nrv"), "old").unwrap();
+        std::fs::write(dir.join("usecase/a.nrv"), "mine").unwrap();
+        let d = write_changes(&dir, &mv("application/a.nrv", "usecase/a.nrv", "new"), &[], "move").unwrap_err();
+        assert_eq!(d.code, "E1104");
+        assert_eq!(std::fs::read_to_string(dir.join("usecase/a.nrv")).unwrap(), "mine");
+        assert_eq!(std::fs::read_to_string(dir.join("application/a.nrv")).unwrap(), "old");
     }
 }

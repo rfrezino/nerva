@@ -1,6 +1,11 @@
 //! Language-neutral compiler conformance runner. Any executable that speaks
 //! `<compiler> <command> --format=json [args] <input-dir>` can be tested.
 //! Diagnostics are compared by code + location only; messages are never compared.
+//!
+//! A case may hold `expected/files/`: a command that rewrites the project (`check` placing files, RFC-038 D8).
+//! The runner then copies `input/` to a temp dir, runs the command there and compares the resulting file tree
+//! (relative paths and contents, ignoring `.tmp-*` leftovers) with `expected/files/`. Cases without it run on
+//! `input/` as before.
 use serde::Deserialize;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -38,15 +43,49 @@ fn project(diags: &Value) -> Vec<String> {
     v
 }
 
+fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for e in std::fs::read_dir(from)?.flatten() {
+        let dest = to.join(e.file_name());
+        if e.path().is_dir() {
+            copy_tree(&e.path(), &dest)?;
+        } else {
+            std::fs::copy(e.path(), dest)?;
+        }
+    }
+    Ok(())
+}
+
+/// Every file under `dir` as (relative path, text), without temp leftovers.
+fn file_tree(dir: &Path) -> std::collections::BTreeMap<String, String> {
+    fn walk(base: &Path, dir: &Path, out: &mut std::collections::BTreeMap<String, String>) {
+        let Ok(rd) = std::fs::read_dir(dir) else { return };
+        for p in rd.flatten().map(|e| e.path()) {
+            if p.is_dir() {
+                walk(base, &p, out);
+            } else if !p.to_string_lossy().contains(".tmp-") {
+                out.insert(p.strip_prefix(base).unwrap_or(&p).to_string_lossy().into_owned(), std::fs::read_to_string(&p).unwrap_or_default());
+            }
+        }
+    }
+    let mut out = Default::default();
+    walk(dir, dir, &mut out);
+    out
+}
+
 fn run_case(compiler: &Path, case: &Path) -> Result<(), String> {
     let spec: Case = toml::from_str(&std::fs::read_to_string(case.join("case.toml")).map_err(|e| e.to_string())?).map_err(|e| format!("case.toml: {e}"))?;
-    let out = Command::new(compiler)
-        .arg(&spec.command)
-        .arg("--format=json")
-        .args(&spec.args)
-        .arg(case.join("input"))
-        .output()
-        .map_err(|e| format!("cannot run compiler: {e}"))?;
+    let want_files = case.join("expected/files");
+    let work = want_files.is_dir().then(|| std::env::temp_dir().join(format!("nerva-conf-run-{}-{}", std::process::id(), case.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned()))));
+    let dir = match &work {
+        Some(w) => {
+            let _ = std::fs::remove_dir_all(w);
+            copy_tree(&case.join("input"), w).map_err(|e| format!("cannot copy input: {e}"))?;
+            w.clone()
+        }
+        None => case.join("input"),
+    };
+    let out = Command::new(compiler).arg(&spec.command).arg("--format=json").args(&spec.args).arg(&dir).output().map_err(|e| format!("cannot run compiler: {e}"))?;
     let actual: Value = serde_json::from_slice(&out.stdout).map_err(|e| format!("compiler output is not JSON: {e}"))?;
     let read = |name: &str| -> Result<Option<Value>, String> {
         match std::fs::read_to_string(case.join("expected").join(name)) {
@@ -62,6 +101,14 @@ fn run_case(compiler: &Path, case: &Path) -> Result<(), String> {
     if let Some(r) = read("results.json")? {
         if r != actual["result"] {
             return Err(format!("result differs\n  expected: {r}\n  actual:   {}", actual["result"]));
+        }
+    }
+    if let Some(w) = work {
+        let (want, got) = (file_tree(&want_files), file_tree(&w));
+        let _ = std::fs::remove_dir_all(&w);
+        if want != got {
+            let diff: Vec<String> = want.keys().chain(got.keys()).collect::<std::collections::BTreeSet<_>>().into_iter().filter(|k| want.get(*k) != got.get(*k)).cloned().collect();
+            return Err(format!("files differ: {diff:?}"));
         }
     }
     Ok(())
@@ -96,6 +143,25 @@ mod tests {
         std::fs::write(&bin, format!("#!/bin/sh\necho '{compiler_json}'\n")).unwrap();
         std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
         (bin, root.join("cases"))
+    }
+
+    #[test]
+    fn a_case_with_expected_files_compares_the_tree_the_command_leaves() {
+        // the fake compiler writes `out.txt` into the directory it is given (its last argument)
+        let (bin, cases) = fixture("files", r#"{"diagnostics":[]}"#, None);
+        let root = cases.parent().unwrap();
+        std::fs::write(&bin, "#!/bin/sh\nfor a; do d=\"$a\"; done\necho hi > \"$d/out.txt\"\necho '{\"diagnostics\":[]}'\n").unwrap();
+        let case = cases.join("a/case1");
+        std::fs::write(case.join("input/in.txt"), "x").unwrap();
+        std::fs::create_dir_all(case.join("expected/files")).unwrap();
+        std::fs::write(case.join("expected/files/in.txt"), "x").unwrap();
+        std::fs::write(case.join("expected/files/out.txt"), "hi\n").unwrap();
+        assert!(run_suite(&bin, &cases).failed.is_empty());
+        assert_eq!(std::fs::read_to_string(case.join("input/in.txt")).unwrap(), "x");
+        assert!(!case.join("input/out.txt").exists(), "the input is never written");
+        std::fs::write(case.join("expected/files/out.txt"), "other\n").unwrap();
+        assert_eq!(run_suite(&bin, &cases).failed.len(), 1);
+        let _ = root;
     }
 
     #[test]

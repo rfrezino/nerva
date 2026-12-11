@@ -1,0 +1,38 @@
+{
+  "placement": {
+    "dry_run": true,
+    "edits": [
+      {
+        "after": "usecase.greet",
+        "before": "application.greet",
+        "col": 8,
+        "file": "composition/main.nrv",
+        "kind": "import",
+        "line": 1
+      },
+      {
+        "after": "usecase.greet",
+        "before": "application.greet",
+        "col": 8,
+        "file": "tests/usecase/greet.nrv",
+        "kind": "import",
+        "line": 1
+      }
+    ],
+    "moves": [
+      {
+        "from": "application/greet.nrv",
+        "symbols": [
+          "Greet"
+        ],
+        "to": "usecase/greet.nrv"
+      },
+      {
+        "from": "tests/application/greet.nrv",
+        "symbols": [],
+        "to": "tests/usecase/greet.nrv"
+      }
+    ],
+    "refused": []
+  }
+}

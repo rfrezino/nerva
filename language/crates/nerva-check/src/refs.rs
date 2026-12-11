@@ -1,7 +1,8 @@
 //! The reference table (RFC-029): every name the checker resolves, with the exact position of the name token.
 //! `explain --refs` and `rename` read it; nothing here searches or lexes text. A symbol key is
 //! `<kind>:<canonical name>`: `class:`, `impl:`, `contract:`, `record:`, `type:` (newtype), `app:`, `fn:Class.fn`,
-//! `op:Contract.op`, `field:Record.f` and `local:Class.fn#name` (a parameter or a local of a function).
+//! `op:Contract.op`, `field:Record.f`, `local:Class.fn#name` (a parameter or a local of a function) and
+//! `module:<path>` (the path of an `import` of an own module; `nerva check` moves files with it).
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -197,6 +198,14 @@ mod tests {
         assert!(!r.decls["class:Shop"].external);
         // external locals are not declared: a package is never renamed, so its bindings need no table
         assert!(!r.decls.keys().any(|k| k.starts_with("local:Lib")));
+    }
+
+    #[test]
+    fn an_import_of_an_own_module_is_a_module_site_of_kind_import() {
+        let r = table(&[("domain/shop.nrv", SRC, false), ("tests/domain/shop.nrv", TESTS, false)]);
+        assert_eq!(sites(&r, "module:domain.shop", "tests/domain/shop.nrv"), [(1, 8, 11, "import")]);
+        let r = table(&[("domain/lib.nrv", "class Lib {\n  fn f() -> integer { 1 }\n}\n", true), ("a.nrv", "import domain.lib\nclass A {\n  fn f() -> integer { 1 }\n}\n", false)]);
+        assert!(!r.uses.contains_key("module:domain.lib"));
     }
 
     #[test]

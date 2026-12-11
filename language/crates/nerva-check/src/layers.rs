@@ -21,3 +21,37 @@ pub(crate) fn rank(layer: &str) -> usize {
     let layer = if layer == "usecase" { "application" } else { layer };
     LAYERS.iter().position(|l| *l == layer).unwrap_or(LAYERS.len() + if layer == TESTS { 2 } else { 1 })
 }
+
+/// The folder a declaration kind must live in; `None` for a kind that lives anywhere (RFC-038 D2).
+pub fn folder_of(kind: nerva_parser::DeclKind) -> Option<&'static str> {
+    match kind {
+        nerva_parser::DeclKind::Usecase => Some("usecase"),
+        nerva_parser::DeclKind::Class => None,
+    }
+}
+
+/// Where `file` (`application/a/b.nrv`) moves to hold a declaration that belongs in `folder` (RFC-038 D2, D8):
+/// a layer folder is replaced (`usecase/a/b.nrv`), a root or unknown folder is prefixed. `None` for a file under
+/// `composition/` or `tests/`, which is never moved.
+pub fn placement_target(file: &str, folder: &str) -> Option<String> {
+    let (head, rest) = file.split_once('/').unwrap_or(("", file));
+    if head == COMPOSITION || head == TESTS {
+        return None;
+    }
+    Some(if LAYERS.contains(&head) { format!("{folder}/{rest}") } else { format!("{folder}/{file}") })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_layer_folder_is_replaced_and_anything_else_is_prefixed() {
+        assert_eq!(placement_target("infrastructure/greet.nrv", "usecase").as_deref(), Some("usecase/greet.nrv"));
+        assert_eq!(placement_target("application/a/b.nrv", "usecase").as_deref(), Some("usecase/a/b.nrv"));
+        assert_eq!(placement_target("loose.nrv", "usecase").as_deref(), Some("usecase/loose.nrv"));
+        assert_eq!(placement_target("misc/x.nrv", "usecase").as_deref(), Some("usecase/misc/x.nrv"));
+        assert_eq!(placement_target("composition/main.nrv", "usecase"), None);
+        assert_eq!(placement_target("tests/domain/x.nrv", "usecase"), None);
+    }
+}
