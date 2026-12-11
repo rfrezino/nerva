@@ -12,7 +12,7 @@ pub(super) fn run(c: Ctx) -> i32 {
     // canonical formatting is an error (RFC-023), reported once per file
     for (name, src) in sources.iter().filter(|_| args.iter().any(|a| a == "--read-only")) {
         if nerva_fmt::format(name, src).is_ok_and(|f| &f != src) {
-            diags.push(Diagnostic::error("E0901", name, 1, 1, "file is not canonically formatted").fix("run `nerva format`"));
+            diags.push(Diagnostic::error("E0901", name, 1, 1, "file is not canonically formatted").fix("run `nerva check <path>` (rewrites)"));
         }
     }
     diags.extend(unused_dependencies(std::path::Path::new(path), &prog));

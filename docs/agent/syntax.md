@@ -63,6 +63,7 @@ test for Tally {
 - Instances are shared references: `let b = a` aliases, and a callee's assignment is visible to its caller. Records, lists and scalars stay values. `==` on instances is E0201; compare fields.
 - `self` is the first parameter of an instance function and takes no type. Only `obj.field = e` assigns (E0711 for a local, a record field or a list element). A satisfying class has no fields (E0707).
 - An instance with a non-`readonly` field cannot be a `spawn` argument or task result (E0712); `State` is the cross-task memory.
+- An instance lives only as long as the values that hold it. To keep one across served requests, store its field values in `State` (text only, so convert numbers to text) and rebuild it in each handler.
 
 ### Inheritance
 
