@@ -109,11 +109,12 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0603 | class does not match its contract | align operation names and signatures |
 | E0604 | binding cycle | split the dependency |
 | E0605 | `composition` outside `composition/` | move it |
-| E0606 | raw environment access inside a layer | read it in `composition/` |
+| E0606 | raw environment access inside a layer other than a `host` | read it in a `host` or `composition/` |
 | E0607 | `composition` binds a capability | bind a contract of your own instead |
 | E0608 | contract listed twice in `satisfies` | remove the duplicate |
 | E0609 | `private` or `protected` function used outside its class | make it public or call it from its class |
 | E0610 | `private` or `protected` on a function of a class that satisfies a contract (not an `infra`) | remove the modifier |
+| E0611 | second `start` in one composition | keep one `start`; pick one or split into two compositions |
 | E0701 | function outside a class | move it into a class |
 | E0702 | test outside a `test for` block | wrap it |
 | E0703 | test file not at `tests/<source path>` | move it |

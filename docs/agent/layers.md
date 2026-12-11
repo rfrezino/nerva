@@ -10,7 +10,7 @@ A file's layer is its top-level folder. Inner to outer: `usecase` (the old `doma
 | Contracts are declared in `usecase`; classes that `satisfies` a contract live in `infra`, `infrastructure` or `delivery` (a `host` satisfies none: E0513) | E0502 |
 | `composition Name { ... }` appears only under `composition/` | E0605 |
 | Two modules may not import each other (directly or through others) | E0504 |
-| `env_or`, `env_get`, `env_list`, `args`, `config_load`, `needs Env`, `needs Args` are for the composition root only | E0606 |
+| `env_or`, `env_get`, `env_list`, `args`, `config_load`, `needs Env`, `needs Args` are for a `host` (the process entry point) and the composition root only: usecase, infra and plain layered classes get E0606, the host passes values on as parameters | E0606 |
 
 When an inner layer needs something an outer one provides, declare a contract in the inner layer and bind the implementation in `composition/` (the `suggested_fix` says so). `nerva new <path>` creates all folders plus `composition/main.nrv`.
 
@@ -64,7 +64,7 @@ infra FixedTime "A clock that never moves" satisfies TimeSource {
 
 ## Host
 
-A `host` is an entry point, in `host/`: `host Name ["what it does"] { fn run() ... }`. It has the rank of `delivery`. `run` is its only public function; other functions are `private` helpers. It reads input and calls a usecase's `run`; it declares the capabilities it needs (`needs Console`), holds no logic of its own, and is started by `start Name` in the composition, which runs `Name.run`.
+A `host` is an entry point, in `host/`: `host Name ["what it does"] { fn run() ... }`. It has the rank of `delivery`. `run` is its only public function; other functions are `private` helpers. It reads input and calls a usecase's `run`; it declares the capabilities it needs (`needs Console`, and `Env`/`Args` for its own configuration, the only layer besides composition that may read them), holds no logic of its own, and is started by `start Name` in the composition, which runs `Name.run`. A composition has one `start` (a second is E0611).
 
 | Rule | Code |
 |---|---|

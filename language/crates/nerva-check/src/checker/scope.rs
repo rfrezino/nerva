@@ -44,9 +44,10 @@ impl Ck {
         }
     }
 
-    /// E0606: raw environment access belongs in the composition root, tests and unlayered files, never in a layer.
+    /// E0606: raw environment access belongs in a host, the composition root, tests and unlayered files, never in another layer.
     pub(super) fn raw_env(&mut self, what: &str, pos: Pos) {
-        if self.external || !layer_of(&self.module).is_some_and(|l| LAYERS.contains(&l)) {
+        let in_host = self.in_fn.split('.').next().is_some_and(|c| matches!(self.kinds.get(c), Some(DeclKind::Host)));
+        if self.external || in_host || !layer_of(&self.module).is_some_and(|l| LAYERS.contains(&l)) {
             return;
         }
         let msg = format!("`{what}` reads the environment or the process arguments inside a layer; configuration is read through a config contract");

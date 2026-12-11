@@ -339,7 +339,7 @@ impl P {
         self.want_kw(if deprecated_spelling { "application" } else { "composition" })?;
         let (name, pos) = self.name()?;
         self.want("{")?;
-        let (mut binds, mut start) = (vec![], None);
+        let (mut binds, mut start, mut extra_starts) = (vec![], None, vec![]);
         while !self.eat("}") {
             if self.kw("bind") {
                 self.bump();
@@ -356,12 +356,17 @@ impl P {
                     _ => return self.fail("a host name or a qualified function name like `Class.fn`"),
                 };
                 self.bump();
-                start = Some(Need { name, pos });
+                let need = Need { name, pos };
+                if start.is_some() {
+                    extra_starts.push(need);
+                } else {
+                    start = Some(need);
+                }
             } else {
                 return self.fail("`bind`, `start` or `}`");
             }
         }
-        Ok(Item::Application(AppDecl { name, pos, binds, start, deprecated_spelling }))
+        Ok(Item::Application(AppDecl { name, pos, binds, start, extra_starts, deprecated_spelling }))
     }
 
     pub(super) fn test_for_decl(&mut self) -> R<Item> {

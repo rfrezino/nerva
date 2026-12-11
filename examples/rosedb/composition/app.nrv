@@ -1,4 +1,3 @@
-import composition.server
 import host.demo
 import host.tcp_server
 import infra.file_wal
@@ -8,10 +7,9 @@ import usecase.wal
 
 class App {
   fn main() -> Result<unit, text> needs Keydir, Wal, Clock, Console, Env, Filesystem, Net {
-    let path = Server.log_path()
     match to_integer(env_or("ROSEDB_PORT", "")) {
-      Some(port) => TcpServer.run(path, port),
-      None => Demo.run(path, env_or("ROSEDB_KEEP", "") == "1"),
+      Some(_) => TcpServer.run(),
+      None => Demo.run(),
     }
   }
 }

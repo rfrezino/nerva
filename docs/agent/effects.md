@@ -16,7 +16,7 @@ fn read_config() -> Result<text, text> needs Filesystem, Console
 | E0401 | a test calls something that needs a capability it has not bound | `bind X to <double>` before the call |
 | E0402 | `bind` target is not a provider of that capability | use a double from the list below |
 | E0404 | `bind` outside a test | move it into a `test` block |
-| E0606 | `env_or`, `env_get`, `env_list`, `args`, `config_load` in a layered file | read the environment only at the composition root |
+| E0606 | `env_or`, `env_get`, `env_list`, `args`, `config_load` in a layered file other than a `host` | read the environment only in a `host` or the composition root |
 
 `needs` propagates: if `A.f` calls `B.g` and `B.g` needs `Clock`, then `A.f` needs `Clock` too. Put effects at the edges and keep the middle pure; pure functions are tested with no `bind`.
 

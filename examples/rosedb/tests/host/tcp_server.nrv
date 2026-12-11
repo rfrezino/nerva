@@ -12,7 +12,20 @@ test for TcpServer {
     bind Wal to FileWal
     bind Clock to FixedClock(100)
     bind Console to MemConsole
+    bind Env to FixedEnv("ROSEDB_LOG=/mem/s.log ROSEDB_PORT=1234")
     bind Net to MemNet
-    assert TcpServer.run("/mem/s.log", 1234) == Ok(())
+    assert TcpServer.run() == Ok(())
+  }
+
+  test "serve refuses a missing port" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    bind Console to MemConsole
+    bind Env to FixedEnv("ROSEDB_LOG=/mem/s.log")
+    bind Net to MemNet
+    assert TcpServer.run() == Err("ROSEDB_PORT must be an integer")
   }
 }

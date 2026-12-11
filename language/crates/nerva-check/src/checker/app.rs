@@ -44,6 +44,15 @@ impl Ck {
         }
         let fns: HashMap<&str, &FnDecl> = p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Fn(f) = i { Some((f.name.as_str(), f)) } else { None }).collect();
         let impl_fns: HashMap<&str, &ImplDecl> = p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Implementation(m) = i { Some((m.name.as_str(), m)) } else { None }).collect();
+        if let Some(first) = &a.start {
+            for s in &a.extra_starts {
+                let msg = format!("composition `{}` has two `start` lines (`{}` and `{}`); only one is kept", a.name, first.name, s.name);
+                if self.kinds.get(&s.name) == Some(&DeclKind::Host) {
+                    self.use_type(&s.name, s.pos, "start");
+                }
+                self.push(self.d("E0611", s.pos, msg).symbol(&s.name).fix("one start per composition; pick one or split into two compositions"));
+            }
+        }
         let at = a.start.as_ref().map_or(a.pos, |s| s.pos);
         let start_fn = a.start_fn().unwrap_or_default();
         if let Some(s) = &a.start {

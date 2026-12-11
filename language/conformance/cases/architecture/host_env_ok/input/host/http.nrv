@@ -1,0 +1,10 @@
+host Http "Reads its configuration from the process" {
+  fn run() needs Env, Args, Console {
+    let name = env_or("GREETING", "hello")
+    let home = match env_get("HOME") {
+      Some(h) => h,
+      None => "none",
+    }
+    print(name + home + to_text(count(args())))
+  }
+}

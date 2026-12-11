@@ -177,6 +177,7 @@ fn file_refs(f: &SourceFile) -> HashSet<String> {
                     refs.insert(b.contract.clone());
                     refs.insert(b.implementation.clone());
                 }
+                refs.extend(a.extra_starts.iter().map(|s| s.name.clone()));
                 if let Some(s) = &a.start {
                     refs.insert(s.name.clone());
                     refs.extend(a.start_fn());

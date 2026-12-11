@@ -182,6 +182,9 @@ pub struct AppDecl {
     pub pos: Pos,
     pub binds: Vec<BindDecl>,
     pub start: Option<Need>,
+    /// Later `start` lines: E0611 (one start per composition); the first stays the real start.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub extra_starts: Vec<Need>,
     /// Written `application` (the old spelling of `composition`, W0712).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub deprecated_spelling: bool,

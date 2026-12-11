@@ -2,8 +2,8 @@ import usecase.run_demo
 import usecase.keydir
 import usecase.wal
 
-host Demo "Prints the rosedb demo script; the log path and the keep flag come from the composition" {
-  fn run(path: text, keep: bool) -> Result<unit, text> needs Keydir, Wal, Clock, Console, Filesystem {
-    RunDemo.run(path, keep)
+host Demo "Prints the rosedb demo script; ROSEDB_LOG names the log and ROSEDB_KEEP=1 recovers it instead of resetting" {
+  fn run() -> Result<unit, text> needs Keydir, Wal, Clock, Console, Env, Filesystem {
+    RunDemo.run(env_or("ROSEDB_LOG", temp_path("rosedb.log")), env_or("ROSEDB_KEEP", "") == "1")
   }
 }

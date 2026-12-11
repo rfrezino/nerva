@@ -1,0 +1,5 @@
+import usecase.greeter
+
+infra EnvGreeter "Greets from the environment" satisfies Greeter {
+  fn greeting() -> text needs Env { env_or("GREETING", "hello") }
+}

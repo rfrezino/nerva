@@ -94,7 +94,7 @@ The mapping is fixed by the keyword. The folder must agree:
 | Fields | none (E0513): a procedure, state lives behind a contract (ADR 0002, RFC-035 D8) | none (E0513): `bind` selects classes with no fields (RFC-035 D8) | none (E0513) | yes (RFC-035) |
 | `extends` | no (E0513) | no (E0513) | no (E0513) | yes (RFC-035) |
 | `satisfies` | no (E0513): not a replaceable part | required, at least one contract (E0516, new) | no (E0513) | yes (existing; in a layered folder see D7) |
-| `needs` | contracts and standard capabilities; raw capabilities open (RFC-037 D2, RFC-032) | capabilities and contracts (never another `infra`, E0506) | contracts and capabilities | any |
+| `needs` | contracts and standard capabilities; raw capabilities open (RFC-037 D2, RFC-032) | capabilities and contracts (never another `infra`, E0506) | contracts and capabilities, plus `Env` and `Args`: a host is where process input arrives (D5) | any |
 | Public functions | `run` is mandatory (E0512), others allowed (D3.1) | exactly the contract operations (existing E0603); **private helper functions are allowed** (owner decision; E0610 is relaxed for `infra`, not for a `class` that satisfies) | `run` is mandatory (E0517), plus private helpers (D5) | any |
 | `private` / `protected` | `private` yes; `protected` no (no `extends`, E0513) | `private` yes (helpers); `protected` no | `private` yes; `protected` no | yes |
 | May call | other `usecase` (public functions), contract operations it `needs`, own private functions | capabilities it `needs`, contract operations it `needs`, own functions | a `usecase`'s `run` only (E0515); not an `infra` (E0505) | whatever its layer allows; no kind rule on an unlayered file |
@@ -142,6 +142,8 @@ composition Billing {
 - A `host` has a mandatory public `run` (E0517) and any number of private helpers; it has no other public function. The description is optional.
 - `start` accepts a host name (it calls `run`) or, during the transition, `Class.fn` for a plain class. Naming a non-host with the bare form, or `Host.other`, is E0515.
 - A host calls only a `usecase`'s `run` (E0515), never an `infra` (E0505) and never another host. It may `need` contracts and capabilities.
+- **Decision (2026-12-11, assistant, owner not consulted): a host may need `Env` and `Args`.** A host is the one place process input arrives. A contract implementation cannot live in composition (E0502), an infra cannot read `Env` (E0606), and `start Host` passes no arguments, so without this a host has no way to be configured. Usecases still get values as ordinary parameters, so the layering of business code is unchanged. E0606 now means "outside a host and the composition root". A host still cannot call a plain class that needs `Env` (E0515).
+- A composition has exactly one `start`; a second is E0611 (the first is kept).
 - Because the name is free, the checker cannot tell an "Api" host from a "Cli" host and does not try; the capabilities a host `needs` already say what it does.
 
 ### D6. Name collision with the composition root

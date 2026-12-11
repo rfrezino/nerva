@@ -44,9 +44,9 @@ Keywords are the layer (RFC-038): `usecase` in `usecase/`, `infra` in `infra/`, 
 | `application/record_kind.nrv`, `keydir_text.nrv` | plain classes left over: record kind codes, text helpers for the keydir (GAPS.md 29) |
 | `infra/state_keydir.nrv` | `Keydir` over the `State` capability (`state_delete`, `state_keys`) |
 | `infra/file_wal.nrv` | `Wal` over `Filesystem` |
-| `host/demo.nrv`, `host/tcp_server.nrv` | `Demo.run(path, keep)` forwards to `RunDemo`; `TcpServer.run(path, port)` recovers and calls `tcp_serve` |
+| `host/demo.nrv`, `host/tcp_server.nrv` | `Demo.run()` reads `ROSEDB_LOG` and `ROSEDB_KEEP` and calls `RunDemo`; `TcpServer.run()` reads `ROSEDB_LOG` and `ROSEDB_PORT`, recovers and calls `tcp_serve` (a host may need `Env`) |
 | `composition/server.nrv` | `Server`: log path from `Env`, the `tcp_serve` handler (it needs `Env`, so it cannot be in a host, GAPS.md 26) |
-| `composition/app.nrv` | `App.main` reads `ROSEDB_PORT`, `ROSEDB_LOG` and `ROSEDB_KEEP`, picks a host, and the `composition` block (GAPS.md 25) |
+| `composition/app.nrv` | `App.main` picks the host from `ROSEDB_PORT` (one composition, one `start`, GAPS.md 24), and the `composition` block |
 | `tests/` | one file per usecase, infra, host and class, same paths |
 
 ## Server

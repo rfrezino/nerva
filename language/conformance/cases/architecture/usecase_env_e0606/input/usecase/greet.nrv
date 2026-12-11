@@ -1,0 +1,3 @@
+usecase Greet "Greets from the environment" {
+  fn run() -> text needs Env { env_or("GREETING", "hello") }
+}

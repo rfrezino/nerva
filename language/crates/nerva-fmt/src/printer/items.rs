@@ -142,7 +142,7 @@ impl Printer {
                     self.flush(b.contract_pos.line, 1);
                     self.out.push_str(&format!("  bind {} to {}\n", b.contract, b.implementation));
                 }
-                if let Some(s) = &a.start {
+                for s in a.start.iter().chain(&a.extra_starts) {
                     self.flush(s.pos.line, 1);
                     self.out.push_str(&format!("  start {}\n", s.name));
                 }

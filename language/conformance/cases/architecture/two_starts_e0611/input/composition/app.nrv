@@ -1,0 +1,7 @@
+import host.a
+import host.b
+
+composition App {
+  start A
+  start B
+}
