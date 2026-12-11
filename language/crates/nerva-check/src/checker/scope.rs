@@ -94,7 +94,7 @@ impl Ck {
                 let b = t.args.get(1).map_or(Ty::Any, |a| self.resolve(a));
                 Ty::Res(Box::new(a), Box::new(b))
             }
-            n if self.types.contains_key(n) || self.records.contains_key(n) => {
+            n if self.types.contains_key(n) || self.records.contains_key(n) || self.enums.contains_key(n) => {
                 let m = self.type_module[n].clone();
                 self.visible(n, &m, t.pos);
                 self.use_type(n, t.pos, "type");

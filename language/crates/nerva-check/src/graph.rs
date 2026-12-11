@@ -362,14 +362,14 @@ pub fn affected_files(p: &Program, changed: &[String]) -> Option<HashSet<String>
     let defs = |f: &SourceFile| -> Vec<String> {
         f.items
             .iter()
-            .filter_map(|i| match i {
-                Item::Fn(d) => Some(d.name.clone()),
-                Item::Type(d) => Some(d.name.clone()),
-                Item::Record(d) => Some(d.name.clone()),
-                Item::Contract(d) => Some(d.name.clone()),
-                Item::Implementation(d) => Some(d.name.clone()),
-                Item::Test(d) => Some(d.name.clone()),
-                _ => None,
+            .flat_map(|i| match i {
+                Item::Fn(d) => vec![d.name.clone()],
+                Item::Type(d) => std::iter::once(d.name.clone()).chain(d.variants().iter().map(|v| v.name.clone())).collect(),
+                Item::Record(d) => vec![d.name.clone()],
+                Item::Contract(d) => vec![d.name.clone()],
+                Item::Implementation(d) => vec![d.name.clone()],
+                Item::Test(d) => vec![d.name.clone()],
+                _ => vec![],
             })
             .collect()
     };

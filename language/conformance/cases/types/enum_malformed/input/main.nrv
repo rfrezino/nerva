@@ -1,0 +1,9 @@
+type Trailing = A |
+
+type Lower = Aa | bb
+
+type Twice = Cc | Dd | Cc
+
+type Payload = Ee(..) | Ff
+
+type Types = integer | text

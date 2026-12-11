@@ -10,7 +10,7 @@ class Hint {
   fn verify(hint: text, log: text) -> Result<integer, text> { Hint.check(hint, log, 0, 0) }
 
   private fn build(t: text, pos: integer, acc: text) -> Result<text, text> {
-    match RecordCodec.decode_at(t, pos)? {
+    match RecordCodec.decode_text(t, pos)? {
       Some(d) => Hint.build_next(t, pos, acc, d),
       None => Ok(acc),
     }
@@ -22,7 +22,7 @@ class Hint {
   }
 
   private fn check(hint: text, log: text, pos: integer, n: integer) -> Result<integer, text> {
-    match RecordCodec.decode_at(hint, pos) {
+    match RecordCodec.decode_text(hint, pos) {
       Ok(Some(d)) => Hint.check_entry(hint, log, n, d),
       Ok(None) => Ok(n),
       Err(e) => Err("hint mismatch at " + to_text(n) + ": " + e),
@@ -57,7 +57,7 @@ class Hint {
 
   private fn target(log: text, parts: List<text>) -> Option<Decoded> {
     if count(parts) == 2 && Hint.offset(parts) >= 0 {
-      match RecordCodec.decode_at(log, Hint.offset(parts)) {
+      match RecordCodec.decode_text(log, Hint.offset(parts)) {
         Ok(found) => found,
         Err(_) => None,
       }

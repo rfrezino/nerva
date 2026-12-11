@@ -112,7 +112,11 @@ impl<'a> Interp<'a> {
             ExprKind::Str { value } => Ok(Value::Str(value.clone())),
             ExprKind::Bool { value } => Ok(Value::Bool(*value)),
             ExprKind::Var { name } if name == "None" => Ok(Value::NoneV),
-            ExprKind::Var { name } => self.env.iter().rev().find_map(|s| s.get(name).cloned()).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("unbound `{name}`"))),
+            ExprKind::Var { name } => match self.env.iter().rev().find_map(|s| s.get(name).cloned()) {
+                Some(v) => Ok(v),
+                None if self.variants.contains(name.as_str()) => Ok(Value::Rec(name.clone(), vec![])),
+                None => Err(Ctl::Fail(ErrorKind::Internal, format!("unbound `{name}`"))),
+            },
             ExprKind::Call { callee, args } => {
                 let (callee, vs) = self.prepare_call(callee, args)?;
                 let callee = &callee;

@@ -99,7 +99,7 @@ impl Ck {
                     return Ty::Any;
                 }
                 return match &ats[0] {
-                    Ty::Named(n) => self.types[n].clone(),
+                    Ty::Named(n) if self.types.contains_key(n) => self.types[n].clone(),
                     Ty::Any => Ty::Any,
                     t => {
                         self.push(self.d("E0201", args[0].pos, format!("`raw` unwraps a domain type, found {t}")));

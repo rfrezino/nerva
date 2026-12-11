@@ -1,0 +1,20 @@
+[
+ {
+  "category": "pure",
+  "file": "tests/kind.nrv",
+  "id": "tests/kind.nrv::exhaustive match and wildcard",
+  "line": 5,
+  "name": "exhaustive match and wildcard",
+  "scope": "integration",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "file": "tests/kind.nrv",
+  "id": "tests/kind.nrv::equality and error records",
+  "line": 12,
+  "name": "equality and error records",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

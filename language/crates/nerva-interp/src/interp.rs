@@ -36,6 +36,7 @@ struct Caps {
 pub(crate) struct Interp<'a> {
     pub(crate) fns: HashMap<&'a str, &'a FnDecl>,
     newtypes: HashSet<&'a str>,
+    variants: HashSet<&'a str>, // fieldless enum variants (RFC-036)
     impls: HashMap<&'a str, &'a ImplDecl>,
     records: HashMap<&'a str, &'a RecordDecl>,
     pub(crate) bindings: HashMap<String, String>, // contract -> implementation, from `bind` in a test or application
@@ -131,6 +132,7 @@ impl<'a> Interp<'a> {
     pub(crate) fn new(p: &'a Program, host: bool) -> Self {
         let mut fns = HashMap::new();
         let mut newtypes = HashSet::new();
+        let mut variants = HashSet::new();
         let mut impls = HashMap::new();
         let mut records = HashMap::new();
         for i in items(p) {
@@ -142,7 +144,10 @@ impl<'a> Interp<'a> {
                     fns.insert(f.name.as_str(), f);
                 }
                 Item::Type(t) => {
-                    newtypes.insert(t.name.as_str());
+                    if t.alias().is_some() {
+                        newtypes.insert(t.name.as_str());
+                    }
+                    variants.extend(t.variants().iter().map(|v| v.name.as_str()));
                 }
                 Item::Record(r) => {
                     records.insert(r.name.as_str(), r);
@@ -150,7 +155,7 @@ impl<'a> Interp<'a> {
                 Item::Test(_) | Item::Import(_) | Item::Contract(_) | Item::Application(_) | Item::Class(_) | Item::TestFor(_) => {}
             }
         }
-        Interp { fns, newtypes, impls, records, bindings: HashMap::new(), env: vec![HashMap::new()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![], row_names: vec![], failure: None, stmt_pos: None, trace: vec![], trail: None, frames: vec![], files: &p.files }
+        Interp { fns, newtypes, variants, impls, records, bindings: HashMap::new(), env: vec![HashMap::new()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![], row_names: vec![], failure: None, stmt_pos: None, trace: vec![], trail: None, frames: vec![], files: &p.files }
     }
 
     pub(crate) fn set_cov(&mut self, c: Option<Arc<Mutex<HashSet<usize>>>>) {

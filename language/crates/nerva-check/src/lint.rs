@@ -154,7 +154,7 @@ fn file_refs(f: &SourceFile) -> HashSet<String> {
         match item {
             Item::Fn(d) => fn_refs(d, &mut refs, &mut block_refs),
             Item::Test(t) => block_refs(&t.body, &mut refs),
-            Item::Type(t) => type_refs(&t.inner, &mut refs),
+            Item::Type(t) => t.alias().iter().for_each(|a| type_refs(a, &mut refs)),
             Item::Record(r) => {
                 r.fields.iter().for_each(|p| type_refs(&p.ty, &mut refs));
                 r.class.iter().flatten().for_each(|f| type_refs(&f.ty, &mut refs));
@@ -190,14 +190,15 @@ fn file_refs(f: &SourceFile) -> HashSet<String> {
 fn defined_names(f: &SourceFile) -> Vec<String> {
     f.items
         .iter()
-        .filter_map(|i| match i {
+        .flat_map(|i| match i {
             // a qualified function `Class.fn` stands for its class
-            Item::Fn(d) => Some(d.name.split('.').next().unwrap_or(&d.name).to_string()),
-            Item::Type(t) => Some(t.name.clone()),
-            Item::Record(r) => Some(r.name.clone()),
-            Item::Contract(c) => Some(c.name.clone()),
-            Item::Implementation(m) => Some(m.name.clone()),
-            _ => None,
+            Item::Fn(d) => vec![d.name.split('.').next().unwrap_or(&d.name).to_string()],
+            // an enum and its variants
+            Item::Type(t) => std::iter::once(t.name.clone()).chain(t.variants().iter().map(|v| v.name.clone())).collect(),
+            Item::Record(r) => vec![r.name.clone()],
+            Item::Contract(c) => vec![c.name.clone()],
+            Item::Implementation(m) => vec![m.name.clone()],
+            _ => vec![],
         })
         .collect()
 }

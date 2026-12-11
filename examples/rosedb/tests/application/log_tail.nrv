@@ -40,4 +40,13 @@ test for LogTail {
     assert LogTail.scan(a + "802008580 0 0 0 1 1\na1X") == Err("corrupt record at " + to_text(length(a)) + ": bad terminator")
     assert LogTail.scan("garbage here\n" + a) == Err("corrupt record at 0: bad header")
   }
+
+  test "The kind decides torn or damage, per kind" {
+    let a = "802008580 0 0 0 1 1\na1\n"
+    assert LogTail.scan(a + "2695838035 0 0 0 1 5\na1\n") == Ok(Tail(length(a), 0, true))
+    assert LogTail.scan(a + "no newline") == Ok(Tail(length(a), 0, true))
+    assert LogTail.scan(a + "bad header\n" + a) == Err("corrupt record at " + to_text(length(a)) + ": bad header")
+    assert LogTail.scan(a + "802008580 0 0 0 1 1\na1X") == Err("corrupt record at " + to_text(length(a)) + ": bad terminator")
+    assert LogTail.scan("802008580 0 0 0 1 1\na2\n") == Err("corrupt record at 0: checksum mismatch")
+  }
 }

@@ -1,7 +1,7 @@
 # RFC-036: Structured errors: fieldless enum types as error kinds
 
 ## Status
-Draft. Design only: nothing in this RFC is built. Not Accepted: the owner decides. Code is illustrative until a phase is built. Evidence: `examples/rosedb/GAPS.md` rows 12 and 20.
+Draft. Phase 1 (fieldless enums) and phase 2 (rosedb `CodecError`) are built; phase 3 (`map_err`) is not. Not Accepted: the owner decides. Code is illustrative until a phase is built. Evidence: `examples/rosedb/GAPS.md` rows 12 and 20.
 
 ## Summary
 Add one language feature: a **fieldless enum**, `type CorruptKind = Truncated | BadHeader | BadTerminator | ChecksumMismatch`. An error is then a record that carries an enum kind, `type CodecError { kind: CorruptKind, at: integer }`, returned as `Result<T, CodecError>`. Code matches on the kind (`match e.kind { Truncated => ... }`) and the checker proves the match exhaustive. `?`, `Result<T, E>` and `==` need no change: `E` is already any type. This realises the "sum types" and "named, documented error type" that RFC-004 and RFC-010 already promise.

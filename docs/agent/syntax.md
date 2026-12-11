@@ -14,6 +14,7 @@ Everything the parser accepts, with the one canonical spelling. `nerva check <pa
 ```text
 type CustomerId = integer                 // alias: a distinct type, unwrap with raw(id)
 type Point { x: integer, y: integer }     // record, built as Point(1, 2)
+type Kind = Open | Closed                 // fieldless enum: bare variants, matched exhaustively
 
 class Main {
   fn name(a: integer, b: text) -> text needs Console { ... }   // no keyword: public

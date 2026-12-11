@@ -43,6 +43,6 @@ impl P {
         if inner && binding.is_none() && name.starts_with(|c: char| c.is_lowercase()) {
             return Ok(Pat::Var { name, pos: npos });
         }
-        Ok(Pat::Ctor { name, binding })
+        Ok(Pat::Ctor { name, binding, pos: npos })
     }
 }

@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 13;
+pub const AST_VERSION: u32 = 14;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -174,7 +174,39 @@ pub struct TypeRef {
 pub struct TypeDecl {
     pub name: String,
     pub pos: Pos,
-    pub inner: TypeRef,
+    pub body: TypeBody,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(tag = "form", rename_all = "snake_case")]
+pub enum TypeBody {
+    /// `type Name = integer`
+    Alias { inner: TypeRef },
+    /// `type Name = A | B | C`
+    Enum { variants: Vec<Variant> },
+}
+
+/// `payload` records a written `(`: the checker rejects it (E0206), as it does a lowercase name.
+#[derive(Serialize, Clone, Debug)]
+pub struct Variant {
+    pub name: String,
+    pub pos: Pos,
+    pub payload: bool,
+}
+
+impl TypeDecl {
+    pub fn alias(&self) -> Option<&TypeRef> {
+        match &self.body {
+            TypeBody::Alias { inner } => Some(inner),
+            TypeBody::Enum { .. } => None,
+        }
+    }
+    pub fn variants(&self) -> &[Variant] {
+        match &self.body {
+            TypeBody::Enum { variants } => variants,
+            TypeBody::Alias { .. } => &[],
+        }
+    }
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -382,5 +414,5 @@ pub enum Pat {
     /// A lowercase name inside a constructor pattern: binds the matched value.
     Var { name: String, #[serde(skip)] pos: Pos },
     /// `Some(p)`, `Ok(p)`, `Err(p)`, `None`; the inner pattern may be nested: `Ok(Some(x))`, `Ok(true)`.
-    Ctor { name: String, binding: Option<Box<Pat>> },
+    Ctor { name: String, binding: Option<Box<Pat>>, #[serde(skip)] pos: Pos },
 }

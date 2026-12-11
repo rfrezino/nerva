@@ -80,7 +80,41 @@ impl P {
             return Ok(Item::Record(RecordDecl { name, pos, fields, class: None, extends: None, extends_pos: None }));
         }
         self.want("=")?;
-        Ok(Item::Type(TypeDecl { name, pos, inner: self.type_ref()? }))
+        let leading = self.eat("|");
+        let first = self.type_ref()?;
+        if !leading && !self.sym("|") && !self.sym("(") {
+            return Ok(Item::Type(TypeDecl { name, pos, body: TypeBody::Alias { inner: first } }));
+        }
+        let mut variants = vec![self.variant_of(first.name, first.pos, !first.args.is_empty())];
+        while self.eat("|") {
+            // a trailing `|` ends the list; the checker reports a list left with fewer than two variants (E0206)
+            if !matches!(&self.cur().tok, Tok::Ident(s) if !KEYWORDS.contains(&s.as_str())) {
+                break;
+            }
+            let (vname, vpos) = self.name()?;
+            variants.push(self.variant_of(vname, vpos, false));
+        }
+        Ok(Item::Type(TypeDecl { name, pos, body: TypeBody::Enum { variants } }))
+    }
+
+    /// A written payload `(...)` is skipped here and kept as a flag for the checker's E0206.
+    fn variant_of(&mut self, name: String, pos: Pos, mut payload: bool) -> Variant {
+        if self.sym("(") {
+            payload = true;
+            let mut depth = 0;
+            loop {
+                if self.sym("(") {
+                    depth += 1;
+                } else if self.sym(")") {
+                    depth -= 1;
+                }
+                self.bump();
+                if depth == 0 || matches!(self.cur().tok, Tok::Eof) {
+                    break;
+                }
+            }
+        }
+        Variant { name, pos, payload }
     }
 
     pub(super) fn fn_header(&mut self) -> R<(String, Pos, Vec<Param>, Option<TypeRef>, Vec<Need>)> {

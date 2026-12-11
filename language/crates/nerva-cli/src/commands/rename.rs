@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 /// The file of a refusal that points at no place in the project.
 const NOWHERE: &str = "<rename>";
 
-const TYPE_KINDS: [&str; 6] = ["class", "impl", "contract", "record", "type", "app"];
+const TYPE_KINDS: [&str; 7] = ["class", "impl", "contract", "record", "type", "variant", "app"];
 
 /// An error diagnostic with the source line quoted, so an agent need not open the file.
 fn diag(code: &str, at: Option<&Site>, fallback: &str, msg: String, fix: &str, sources: &[(String, String)]) -> Diagnostic {

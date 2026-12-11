@@ -15,6 +15,43 @@ fn load(path: text) -> Result<integer, text> needs Filesystem {
 }
 ```
 
+### Text versus kind
+
+Use `text` when the caller only shows the error. When the caller must branch on what went wrong, make the error a record whose field is a fieldless enum and `match` that field exhaustively; never search an error's text. Adding a variant is then E0203 at every `match` that must decide.
+
+```nrv codec.nrv
+type Kind = Truncated | BadHeader | Mismatch
+
+type CodecError { kind: Kind, at: integer }
+
+class Codec {
+  fn decode(line: text) -> Result<integer, CodecError> {
+    if line == "" { Err(CodecError(Truncated, 0)) } else { Ok(length(line)) }
+  }
+
+  fn torn(e: CodecError) -> bool {
+    match e.kind {
+      Truncated => true,
+      BadHeader => false,
+      Mismatch => false,
+    }
+  }
+}
+```
+
+```nrv tests/codec.nrv
+import codec
+
+test for Codec {
+  test "the kind decides, not the text" {
+    assert Codec.decode("") == Err(CodecError(Truncated, 0))
+    assert Codec.decode("ab") == Ok(2)
+    assert Codec.torn(CodecError(Truncated, 0))
+    assert !Codec.torn(CodecError(Mismatch, 4))
+  }
+}
+```
+
 ## Reading a diagnostic
 
 `nerva check <path>` prints `file:line:col: error[CODE]: message`, the source line and a `fix:` line. `--format=json` gives `{"schema_version": 1, "diagnostics": [{code, severity, file, line, col, message, symbol?, suggested_fix?}], "result": ...}`, sorted by file, line, column, code. Only the code, file, line and column are stable; messages may be reworded. Fix the first error first: later ones often disappear. Exit code 0 means no errors; warnings (`W07xx`) do not fail a build.
@@ -37,14 +74,15 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0003 | unexpected character | remove it |
 | E0004 | integer literal too large | use a smaller value |
 | E0005 | file cannot be read | check the path |
-| E0101 | unknown name or function, or its module is not imported | qualify `Class.fn`; add `import a.b` |
+| E0101 | unknown name or function (a bare variant name included), or its module is not imported | qualify `Class.fn`; add `import a.b` |
 | E0102 | unknown type, or wrong number of type arguments | declare the type; `List<T>` takes one |
-| E0103 | duplicate definition (type, class, fn or test name), or a name reserved for a built-in (`Task`, `List`, `Option`, `Result`, `Mutex`, `RwLock`, `Secret`, `integer`, `decimal`, `text`, `bool`, `unit`, `Some`, `None`, `Ok`, `Err`) | rename one, for example `TaskItem` |
-| E0201 | type mismatch (for an `Option` or a `bool` where text is expected the diagnostic names the fix) | change the expression or the declared type; `match` an `Option`; `map`/`filter`/`all`/`any` need a function name as the second argument |
+| E0103 | duplicate definition (type, class, fn or test name), or an enum variant that clashes with another type or fn name, or a name reserved for a built-in (`Task`, `List`, `Option`, `Result`, `Mutex`, `RwLock`, `Secret`, `integer`, `decimal`, `text`, `bool`, `unit`, `Some`, `None`, `Ok`, `Err`) | rename one, for example `TaskItem` |
+| E0201 | type mismatch, or a pattern that does not match the matched type (a variant of another enum, a variant with a value) (for an `Option` or a `bool` where text is expected the diagnostic names the fix) | change the expression or the declared type; `match` an `Option`; `map`/`filter`/`all`/`any` need a function name as the second argument |
 | E0202 | wrong number of arguments | match the signature |
-| E0203 | `match` not exhaustive | add the missing arms or `_` |
+| E0203 | `match` not exhaustive; for an enum the message lists the missing variants | add the missing arms or `_` |
 | E0204 | a `Result` is ignored | `match` it or `?` it |
-| E0205 | `?` misused: applied to a non-`Result` (such as an `Option`) | `match` the `Option`; use `?` only on a `Result` |
+| E0205 | `?` misused: applied to a non-`Result` (such as an `Option`), or the enclosing fn returns a different error type (`?` never converts) | `match` the `Option`; use `?` only on a `Result` with the same error type; otherwise match the `Err` and wrap it by hand |
+| E0206 | malformed enum: fewer than two variants, a lowercase, repeated or value-carrying variant | write `type K = A \| B` with two or more distinct uppercase names |
 | E0301 | call needs a capability the fn does not declare | add `needs X` |
 | E0302 | ambient authority access | use the built-in, declare the capability |
 | E0303 | unknown capability | use a listed capability or a contract |

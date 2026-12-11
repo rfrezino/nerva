@@ -57,6 +57,7 @@ test for Prices {
 
 - A record is built positionally, compared with `==` field by field, and has no methods; put behaviour in a class.
 - An alias is a distinct type: `CustomerId(7)` builds one, `raw(id)` unwraps it, and passing a bare `7` where `CustomerId` is expected is E0201.
+- An enum is `type Kind = A | B | C` (two or more bare uppercase variants, no values; a single name after `=` is an alias). A variant is written bare as a value (`Open`) and as a pattern (`Open => ...`); `==` and `!=` work, and the variant names share the program-wide namespace of types and fns (E0103). A malformed one is E0206.
 - A class with fields is a type named like the class, but unlike a record it is a shared reference (see `nerva docs syntax`, "Classes with fields"): `List<Counter>`, `Option<Counter>` and `Result<Counter, text>` hold references, and the instance is never copied.
 - Records and aliases are declared at the top of a file next to its class and used by name from any module that imports it. Type, class and test names are unique program-wide (E0103), and a name of a built-in (`Task`, `List`, `Option`, `Result`, `Mutex`, `RwLock`, `Secret`, `integer`, `decimal`, `text`, `bool`, `unit`, `Some`, `None`, `Ok`, `Err`) is refused with the same code, including the standard modules `std.money`, `std.http`, `std.config` (which define `Money`, `Currency` and more): pick another name.
 - `==` works on every type including records, lists and `Result`. Tests compare whole values: `assert f() == Err("why")`.
@@ -97,6 +98,8 @@ match find(line, "=") {
   None => Err("no = in " + line),
 }
 ```
+
+An enum is matched by its variants; E0203 lists the ones missing (`missing: BadHeader, BadTerminator`) and `_` covers the rest. A variant of another enum is E0201.
 
 Text and integer literals are patterns (`"cat" => ...`, `0 => ...`) but cover nothing for exhaustiveness: end such a `match` with `_ => ...`.
 

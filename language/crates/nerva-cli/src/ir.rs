@@ -34,7 +34,10 @@ pub(crate) fn ir(files: &[&SourceFile]) -> Value {
         for i in &f.items {
             match i {
                 Item::Import(d) => imports.push(json!(d.path)),
-                Item::Type(d) => decls.push(json!({"kind": "newtype", "name": d.name, "inner": ty(&d.inner)})),
+                Item::Type(d) => decls.push(match d.alias() {
+                    Some(inner) => json!({"kind": "newtype", "name": d.name, "inner": ty(inner)}),
+                    None => json!({"kind": "enum", "name": d.name, "variants": d.variants().iter().map(|v| &v.name).collect::<Vec<_>>()}),
+                }),
                 Item::Record(d) if d.class.is_some() => decls.push(json!({"kind": "class_fields", "name": d.name, "extends": d.extends, "fields": class_fields(d)})),
                 Item::Record(d) => decls.push(json!({"kind": "record", "name": d.name, "fields": params(&d.fields)})),
                 Item::Fn(d) => decls.push({ let mut v = func(d); v["kind"] = json!("fn"); v }),

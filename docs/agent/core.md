@@ -114,7 +114,7 @@ tests/reply.nrv:3:8: warning[W0706]: import `std.http` is never used
 | Alias | `type CustomerId = integer` (a distinct type; `raw(id)` unwraps it) |
 | Binding | `let n = expr`. No mutation, no `while`: recurse, or `for x in xs { ... }` over a `List` |
 | Conditional | `if c { a } else { b }` is an expression; `else if` chains |
-| Match | `match v { Some(n) => n, None => 0 }`; must be exhaustive (E0203); `_` matches anything; patterns nest (`Ok(Some(n))`) and accept text and integer literals |
+| Match | `match v { Some(n) => n, None => 0 }`; must be exhaustive (E0203, an enum lists its missing variants); `_` matches anything; patterns nest (`Ok(Some(n))`) and accept text and integer literals |
 | Operators | `+ - *`, `== != < > <= >=`, `&& || !`; `+` joins text. No division operator: `div(a, b)` and `rem(a, b)` return `Result` |
 | Result | `expr?` returns the `Err` early from a function that returns `Result`; an ignored `Result` is E0204 |
 | Visibility | no keyword is public; `protected fn` and `private fn` are callable only inside the class and its tests (E0609). The formatter orders class functions public, protected, private, then by name, tests last |

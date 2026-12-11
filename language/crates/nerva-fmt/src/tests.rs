@@ -136,3 +136,25 @@ fn fields_come_first_in_declaration_order() {
     assert_eq!(fmt(&out), out);
     assert_eq!(shape(&items(src)), shape(&items(&out)));
 }
+
+#[test]
+fn enum_fits_wraps_and_is_idempotent() {
+    assert_eq!(fmt("type K=A|B|C"), "type K = A | B | C\n");
+    assert_eq!(fmt("type K=\n | A\n | B"), "type K = A | B\n");
+    let long = "type Kind = FirstVariantName | SecondVariantName | ThirdVariantName | FourthVariantName | FifthVariantName";
+    let out = fmt(long);
+    assert_eq!(out, "type Kind =\n  | FirstVariantName\n  | SecondVariantName\n  | ThirdVariantName\n  | FourthVariantName\n  | FifthVariantName\n");
+    assert_eq!(fmt(&out), out);
+    assert_eq!(shape(&items(long)), shape(&items(&out)));
+}
+
+#[test]
+fn enum_keeps_a_comment_above() {
+    assert_eq!(fmt("// kinds\ntype K=A|B"), "// kinds\ntype K = A | B\n");
+}
+
+#[test]
+fn malformed_enums_stay_malformed() {
+    assert_eq!(fmt("type K = A |"), "type K = A |\n");
+    assert_eq!(fmt("type K = A(integer) | B"), "type K = A(..) | B\n");
+}

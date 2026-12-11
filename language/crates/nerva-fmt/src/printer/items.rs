@@ -35,7 +35,24 @@ impl Printer {
                 }
                 self.out.push('\n');
             }
-            Item::Type(t) => self.out.push_str(&format!("type {} = {}\n", t.name, ty(&t.inner))),
+            Item::Type(t) => match t.alias() {
+                Some(inner) => self.out.push_str(&format!("type {} = {}\n", t.name, ty(inner))),
+                None => {
+                    // a payload stays visible as `(..)` and a short list keeps its `|`, so a malformed enum still fails the check (E0206)
+                    let names: Vec<String> = t.variants().iter().map(|v| if v.payload { format!("{}(..)", v.name) } else { v.name.clone() }).collect();
+                    let tail = if names.len() < 2 { " |" } else { "" };
+                    let one = format!("type {} = {}{tail}", t.name, names.join(" | "));
+                    if one.len() <= WIDTH {
+                        self.out.push_str(&one);
+                    } else {
+                        self.out.push_str(&format!("type {} =", t.name));
+                        for n in names {
+                            self.out.push_str(&format!("\n  | {n}"));
+                        }
+                    }
+                    self.out.push('\n');
+                }
+            },
             Item::Record(r) => {
                 let one = format!("type {} {{ {} }}", r.name, params(&r.fields));
                 if one.len() <= WIDTH {

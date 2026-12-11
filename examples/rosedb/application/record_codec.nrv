@@ -2,6 +2,11 @@ import domain.decoded
 import domain.log_record
 import application.checksum
 
+// What is wrong with a frame. Callers branch on the kind, never on message text.
+type CorruptKind = Truncated | BadHeader | BadTerminator | ChecksumMismatch
+
+type CodecError { kind: CorruptKind, at: integer }
+
 // Frame: "<crc> <kind> <batch> <expire> <klen> <vlen>\n<key><value>\n". Lengths are characters, so no escaping.
 class RecordCodec {
   // The checksummed part of a frame.
@@ -9,15 +14,34 @@ class RecordCodec {
     to_text(rec.kind) + " " + to_text(rec.batch) + " " + to_text(rec.expire) + " " + to_text(length(rec.key)) + " " + to_text(length(rec.value)) + "\n" + rec.key + rec.value
   }
 
-  // Ok(None) at the end of the log; Err("corrupt record at <pos>: <reason>") for anything malformed.
-  fn decode_at(t: text, pos: integer) -> Result<Option<Decoded>, text> {
+  // Ok(None) at the end of the log; Err(CodecError(kind, pos)) for anything malformed.
+  fn decode_at(t: text, pos: integer) -> Result<Option<Decoded>, CodecError> {
     if pos >= length(t) { Ok(None) } else { RecordCodec.header(t, pos) }
+  }
+
+  // decode_at with the error rendered, for callers that only report it.
+  fn decode_text(t: text, pos: integer) -> Result<Option<Decoded>, text> {
+    match RecordCodec.decode_at(t, pos) {
+      Ok(r) => Ok(r),
+      Err(e) => Err(RecordCodec.message(e)),
+    }
   }
 
   fn encode(rec: LogRecord) -> Result<text, text> {
     let body = RecordCodec.body(rec)
     let crc = Checksum.crc(body)?
     Ok(to_text(crc) + " " + body + "\n")
+  }
+
+  // "corrupt record at <at>: <reason>"; the reason is chosen by an exhaustive match, so a new kind is E0203 here.
+  fn message(e: CodecError) -> text {
+    let reason = match e.kind {
+      Truncated => "truncated",
+      BadHeader => "bad header",
+      BadTerminator => "bad terminator",
+      ChecksumMismatch => "checksum mismatch",
+    }
+    "corrupt record at " + to_text(e.at) + ": " + reason
   }
 
   private fn at(f: List<text>, i: integer) -> integer {
@@ -27,22 +51,22 @@ class RecordCodec {
     }
   }
 
-  private fn corrupt(pos: integer, reason: text) -> Result<Option<Decoded>, text> {
-    Err("corrupt record at " + to_text(pos) + ": " + reason)
+  private fn corrupt(pos: integer, kind: CorruptKind) -> Result<Option<Decoded>, CodecError> {
+    Err(CodecError(kind, pos))
   }
 
-  private fn fields(t: text, pos: integer, f: List<text>, body_at: integer) -> Result<Option<Decoded>, text> {
+  private fn fields(t: text, pos: integer, f: List<text>, body_at: integer) -> Result<Option<Decoded>, CodecError> {
     if count(f) == 6 && all(f, RecordCodec.is_number) && RecordCodec.at(f, 4) >= 0 && RecordCodec.at(f, 5) >= 0 {
       RecordCodec.sized(t, pos, f, body_at, body_at + RecordCodec.at(f, 4) + RecordCodec.at(f, 5))
     } else {
-      RecordCodec.corrupt(pos, "bad header")
+      RecordCodec.corrupt(pos, BadHeader)
     }
   }
 
-  private fn header(t: text, pos: integer) -> Result<Option<Decoded>, text> {
+  private fn header(t: text, pos: integer) -> Result<Option<Decoded>, CodecError> {
     match find(substring(t, pos, 96), "\n") {
       Some(nl) => RecordCodec.fields(t, pos, split_text(substring(t, pos, nl), " "), pos + nl + 1),
-      None => RecordCodec.corrupt(pos, "bad header"),
+      None => RecordCodec.corrupt(pos, BadHeader),
     }
   }
 
@@ -60,25 +84,25 @@ class RecordCodec {
     }
   }
 
-  private fn sized(t: text, pos: integer, f: List<text>, body_at: integer, end: integer) -> Result<Option<Decoded>, text> {
+  private fn sized(t: text, pos: integer, f: List<text>, body_at: integer, end: integer) -> Result<Option<Decoded>, CodecError> {
     if end + 1 > length(t) {
-      RecordCodec.corrupt(pos, "truncated")
+      RecordCodec.corrupt(pos, Truncated)
     } else if substring(t, end, 1) != "\n" {
-      RecordCodec.corrupt(pos, "bad terminator")
+      RecordCodec.corrupt(pos, BadTerminator)
     } else {
       let klen = RecordCodec.at(f, 4)
       RecordCodec.verify(pos, RecordCodec.at(f, 0), LogRecord(RecordCodec.at(f, 1), RecordCodec.at(f, 2), RecordCodec.at(f, 3), substring(t, body_at, klen), substring(t, body_at + klen, end - body_at - klen)), end + 1)
     }
   }
 
-  private fn verify(pos: integer, crc: integer, rec: LogRecord, next: integer) -> Result<Option<Decoded>, text> {
+  private fn verify(pos: integer, crc: integer, rec: LogRecord, next: integer) -> Result<Option<Decoded>, CodecError> {
     match Checksum.crc(RecordCodec.body(rec)) {
       Ok(actual) => if actual == crc {
         Ok(Some(Decoded(rec, next)))
       } else {
-        RecordCodec.corrupt(pos, "checksum mismatch")
+        RecordCodec.corrupt(pos, ChecksumMismatch)
       },
-      Err(e) => Err(e),
+      Err(_) => RecordCodec.corrupt(pos, ChecksumMismatch),
     }
   }
 }

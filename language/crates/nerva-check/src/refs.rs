@@ -99,7 +99,7 @@ impl Refs {
         if sym.contains('#') {
             out.push(format!("local:{sym}"));
         } else if !sym.contains('.') {
-            out.extend(["class", "impl", "contract", "record", "type", "app", "fn"].iter().map(|k| format!("{k}:{sym}")));
+            out.extend(["class", "impl", "contract", "record", "type", "variant", "app", "fn"].iter().map(|k| format!("{k}:{sym}")));
         } else {
             out.extend(["fn", "op", "field"].iter().map(|k| format!("{k}:{sym}")));
             out.extend(self.impl_ops.get(sym).cloned().unwrap_or_default());

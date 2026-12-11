@@ -8,17 +8,21 @@ impl Ck {
             self.set_file(f);
             for item in &f.items {
                 if let Item::Type(t) = item {
-                    let inner = match t.inner.name.as_str() {
+                    let Some(alias) = t.alias() else {
+                        self.declare_enum(t, &reserved);
+                        continue;
+                    };
+                    let inner = match alias.name.as_str() {
                         "integer" => Ty::Int,
                         "decimal" => Ty::Dec,
                         "text" => Ty::Text,
                         "bool" => Ty::Bool,
                         _ => {
-                            self.push(self.d("E0102", t.inner.pos, "a domain type must wrap integer, decimal, text or bool"));
+                            self.push(self.d("E0102", alias.pos, "a domain type must wrap integer, decimal, text or bool"));
                             Ty::Any
                         }
                     };
-                    if reserved.contains(&t.name.as_str()) || self.types.contains_key(&t.name) {
+                    if reserved.contains(&t.name.as_str()) || self.types.contains_key(&t.name) || self.enums.contains_key(&t.name) {
                         self.redefined(t.pos, &t.name, &reserved);
                     } else {
                         self.types.insert(t.name.clone(), inner);
@@ -47,7 +51,7 @@ impl Ck {
                         }
                         let needs = d.needs.iter().map(|n| n.name.clone()).collect();
                         let dup = self.fns.contains_key(&d.name) || builtin(&d.name).is_some() || reserved.contains(&d.name.as_str());
-                        if dup || self.types.contains_key(&d.name) {
+                        if dup || self.types.contains_key(&d.name) || self.enums.contains_key(&d.name) || self.variants.contains_key(&d.name) {
                             self.redefined(d.pos, &d.name, &reserved);
                         } else {
                             if d.params.first().is_some_and(|p| p.name == "self") {
@@ -81,7 +85,7 @@ impl Ck {
             self.set_file(f);
             for item in &f.items {
                 let Item::Record(r) = item else { continue };
-                if reserved.contains(&r.name.as_str()) || self.types.contains_key(&r.name) || self.records.contains_key(&r.name) {
+                if reserved.contains(&r.name.as_str()) || self.types.contains_key(&r.name) || self.enums.contains_key(&r.name) || self.variants.contains_key(&r.name) || self.records.contains_key(&r.name) {
                     self.redefined(r.pos, &r.name, &reserved);
                 } else {
                     self.records.insert(r.name.clone(), vec![]);
@@ -279,6 +283,51 @@ impl Ck {
         }
     }
 
+    /// `type K = A | B`: the enum and its variants share the program-wide type namespace (E0103); a malformed one is E0206.
+    fn declare_enum(&mut self, t: &TypeDecl, reserved: &[&str]) {
+        let vs = t.variants();
+        let mut seen: Vec<&str> = vec![];
+        let mut bad = false;
+        for v in vs {
+            let why = if v.payload {
+                Some(format!("variant `{}` cannot carry a value; only bare names are supported", v.name))
+            } else if !v.name.starts_with(|c: char| c.is_uppercase()) {
+                Some(format!("variant `{}` must start with an uppercase letter", v.name))
+            } else if seen.contains(&v.name.as_str()) {
+                Some(format!("variant `{}` is listed twice", v.name))
+            } else {
+                None
+            };
+            if let Some(why) = why {
+                bad = true;
+                self.push(self.d("E0206", v.pos, format!("malformed enum `{}`: {why}", t.name)).fix("write `type Name = First | Second` with two or more distinct uppercase variant names"));
+            }
+            seen.push(&v.name);
+        }
+        if vs.len() < 2 && !bad {
+            self.push(self.d("E0206", t.pos, format!("enum `{}` needs at least two variants", t.name)).fix("write `type Name = First | Second` with two or more distinct uppercase variant names"));
+        }
+        if reserved.contains(&t.name.as_str()) || self.types.contains_key(&t.name) || self.enums.contains_key(&t.name) {
+            self.redefined(t.pos, &t.name, reserved);
+            return;
+        }
+        self.enums.insert(t.name.clone(), vec![]);
+        self.type_module.insert(t.name.clone(), self.module.clone());
+        self.decl(format!("type:{}", t.name), "enum", t.pos, &t.name, false);
+        for v in vs {
+            if !v.name.starts_with(|c: char| c.is_uppercase()) || v.payload || self.enums[&t.name].contains(&v.name) {
+                continue; // reported as E0206
+            }
+            if self.taken(&v.name, reserved) {
+                self.redefined(v.pos, &v.name, reserved);
+                continue;
+            }
+            self.enums.get_mut(&t.name).unwrap().push(v.name.clone());
+            self.variants.insert(v.name.clone(), t.name.clone());
+            self.decl(format!("variant:{}", v.name), "variant", v.pos, &v.name, false);
+        }
+    }
+
     /// E0103 for a name that is a built-in (with a rename fix) or already defined.
     fn redefined(&mut self, pos: Pos, name: &str, reserved: &[&str]) {
         let d = if reserved.contains(&name) {
@@ -293,6 +342,8 @@ impl Ck {
     pub(super) fn taken(&self, name: &str, reserved: &[&str]) -> bool {
         reserved.contains(&name)
             || self.types.contains_key(name)
+            || self.enums.contains_key(name)
+            || self.variants.contains_key(name)
             || self.fns.contains_key(name)
             || self.contracts.contains_key(name)
             || self.impls.contains_key(name)

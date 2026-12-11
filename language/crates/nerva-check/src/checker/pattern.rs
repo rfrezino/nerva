@@ -20,7 +20,15 @@ impl Ck {
                     self.push(self.d("E0201", pos, format!("a {lit} pattern does not match {t}")));
                 }
             }
-            Pat::Ctor { name, binding } => {
+            Pat::Ctor { name, binding, pos: ppos } if self.variants.contains_key(name) => {
+                let vt = self.use_variant(name, *ppos);
+                if binding.is_some() {
+                    self.push(self.d("E0201", pos, format!("variant `{name}` has no value to match")));
+                } else if !compat(t, &vt) {
+                    self.push(self.d("E0201", pos, format!("pattern `{name}` does not match {t}")));
+                }
+            }
+            Pat::Ctor { name, binding, .. } => {
                 let payload = match (name.as_str(), t) {
                     ("Some", Ty::Opt(x)) | ("Ok", Ty::Res(x, _)) | ("Err", Ty::Res(_, x)) => Some(Some((**x).clone())),
                     ("None", Ty::Opt(_)) => Some(None),
@@ -56,7 +64,7 @@ impl Ck {
             }
         }
         let pats: Vec<&Pat> = arms.iter().map(|a| &a.pat).collect();
-        let missing = missing_patterns(&pats, &st);
+        let missing = missing_patterns(&pats, &st, &self.enums);
         if !missing.is_empty() {
             self.push(self.d("E0203", pos, format!("match is not exhaustive, missing: {}", missing.join(", "))).fix("add the missing arms or a `_` arm"));
         }
@@ -68,7 +76,7 @@ static WILD: Pat = Pat::Wild;
 
 /// What the patterns leave uncovered for a value of type `t`, written as the pattern that would cover it.
 /// A constructor's inner patterns are checked recursively, so `Ok(Some(x))` alone misses `Ok(None)` and `Err`.
-fn missing_patterns(pats: &[&Pat], t: &Ty) -> Vec<String> {
+fn missing_patterns(pats: &[&Pat], t: &Ty, enums: &HashMap<String, Vec<String>>) -> Vec<String> {
     if pats.iter().any(|p| matches!(p, Pat::Wild | Pat::Var { .. })) {
         return vec![];
     }
@@ -76,7 +84,7 @@ fn missing_patterns(pats: &[&Pat], t: &Ty) -> Vec<String> {
         let found: Vec<&Pat> = pats
             .iter()
             .filter_map(|p| match p {
-                Pat::Ctor { name, binding } if name == ctor => Some(binding.as_deref().unwrap_or(&WILD)),
+                Pat::Ctor { name, binding, .. } if name == ctor => Some(binding.as_deref().unwrap_or(&WILD)),
                 _ => None,
             })
             .collect();
@@ -84,7 +92,7 @@ fn missing_patterns(pats: &[&Pat], t: &Ty) -> Vec<String> {
     };
     let with_payload = |ctor: &str, payload: &Ty| match inner(ctor) {
         None => vec![ctor.to_string()],
-        Some(ps) => missing_patterns(&ps, payload).into_iter().map(|m| format!("{ctor}({m})")).collect(),
+        Some(ps) => missing_patterns(&ps, payload, enums).into_iter().map(|m| format!("{ctor}({m})")).collect(),
     };
     match t {
         Ty::Bool => ["true", "false"]
@@ -103,6 +111,9 @@ fn missing_patterns(pats: &[&Pat], t: &Ty) -> Vec<String> {
             let mut m = with_payload("Ok", a);
             m.extend(with_payload("Err", b));
             m
+        }
+        Ty::Named(n) if enums.contains_key(n) => {
+            enums[n].iter().filter(|v| !pats.iter().any(|p| matches!(p, Pat::Ctor { name, .. } if name == *v))).cloned().collect()
         }
         Ty::Any => vec![],
         _ => vec!["_".into()],

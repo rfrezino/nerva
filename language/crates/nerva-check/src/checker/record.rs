@@ -21,7 +21,7 @@ impl Ck {
             "class"
         } else if self.records.contains_key(n) {
             "record"
-        } else if self.types.contains_key(n) {
+        } else if self.types.contains_key(n) || self.enums.contains_key(n) {
             "type"
         } else if self.classes.contains(n) {
             "class"
@@ -31,6 +31,16 @@ impl Ck {
             return None;
         };
         Some(format!("{kind}:{n}"))
+    }
+
+    /// A bare variant used as a value or a pattern: its enum type, with a `variant:` reference site.
+    pub(super) fn use_variant(&mut self, name: &str, pos: Pos) -> Ty {
+        let en = self.variants[name].clone();
+        let m = self.type_module[&en].clone();
+        self.visible(&en, &m, pos);
+        let s = self.site(pos, chars(name), "variant");
+        self.refs.add(format!("variant:{name}"), s);
+        Ty::Named(en)
     }
 
     pub(super) fn use_type(&mut self, n: &str, pos: Pos, kind: &'static str) {

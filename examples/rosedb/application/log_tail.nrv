@@ -4,11 +4,11 @@ import application.record_codec
 import application.record_kind
 
 class LogTail {
-  // Ok(Tail) for a clean or torn-tail log, Err("corrupt record at <n>: <reason>") for damage.
+  // Ok(Tail) for a clean or torn-tail log, Err(RecordCodec.message(e)) for damage.
   fn scan(t: text) -> Result<Tail, text> { LogTail.from(t, 0, 0, 0) }
 
-  private fn failed(t: text, pos: integer, safe: integer, batch: integer, e: text) -> Result<Tail, text> {
-    if LogTail.is_torn(t, pos, e) { Ok(Tail(safe, batch, true)) } else { Err(e) }
+  private fn failed(t: text, pos: integer, safe: integer, batch: integer, e: CodecError) -> Result<Tail, text> {
+    if LogTail.is_torn(t, e) { Ok(Tail(safe, batch, true)) } else { Err(RecordCodec.message(e)) }
   }
 
   private fn from(t: text, pos: integer, safe: integer, batch: integer) -> Result<Tail, text> {
@@ -20,8 +20,13 @@ class LogTail {
   }
 
   // A truncated frame, or a header cut before its newline, is a torn tail; anything else is damage.
-  private fn is_torn(t: text, pos: integer, e: text) -> bool {
-    contains_text(e, ": truncated") || contains_text(e, ": bad header") && LogTail.no_newline(substring(t, pos, length(t)))
+  private fn is_torn(t: text, e: CodecError) -> bool {
+    match e.kind {
+      Truncated => true,
+      BadHeader => LogTail.no_newline(substring(t, e.at, length(t))),
+      BadTerminator => false,
+      ChecksumMismatch => false,
+    }
   }
 
   private fn next(t: text, d: Decoded, safe: integer, batch: integer) -> Result<Tail, text> {

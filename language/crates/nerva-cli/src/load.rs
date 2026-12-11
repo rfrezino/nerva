@@ -270,13 +270,13 @@ impl Table {
 /// Names declared at the top level of a file (type, record, contract, class, fn).
 fn declared(f: &SourceFile) -> Vec<String> {
     use nerva_parser::Item::*;
-    f.items.iter().filter_map(|i| match i {
-        Type(x) => Some(x.name.clone()),
-        Record(x) => Some(x.name.clone()),
-        Contract(x) => Some(x.name.clone()),
-        Class(x) => Some(x.name.clone()),
-        Fn(x) => Some(x.name.clone()),
-        _ => None,
+    f.items.iter().flat_map(|i| match i {
+        Type(x) => std::iter::once(x.name.clone()).chain(x.variants().iter().map(|v| v.name.clone())).collect(),
+        Record(x) => vec![x.name.clone()],
+        Contract(x) => vec![x.name.clone()],
+        Class(x) => vec![x.name.clone()],
+        Fn(x) => vec![x.name.clone()],
+        _ => vec![],
     }).collect()
 }
 

@@ -5,3 +5,4 @@
 * **Update**: RFC-035 phase 1 (canonical class function order, `protected`) - see [decision](decisions/class-function-order-and-protected.md).
 * **Update**: RFC-035 phase 2 (fields, instances, assignment) - see [decision](decisions/class-fields-and-instances.md).
 * **Update**: RFC-035 phase 3 (extends, override, dispatch) - see [decision](decisions/class-inheritance.md).
+* **Update**: RFC-036 phases 1 and 2 (fieldless enums, rosedb `CodecError`) - see [decision](decisions/fieldless-enums.md).

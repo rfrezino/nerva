@@ -22,7 +22,7 @@ class Recovery {
     if pos >= safe {
       Ok(())
     } else {
-      match RecordCodec.decode_at(t, pos)? {
+      match RecordCodec.decode_text(t, pos)? {
         Some(d) => Recovery.apply_next(t, d, safe),
         None => Ok(()),
       }

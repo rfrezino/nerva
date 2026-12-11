@@ -1,0 +1,5 @@
+import kind
+
+class Main {
+  fn first() -> Kind { Truncated }
+}

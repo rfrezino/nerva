@@ -1,0 +1,19 @@
+import kind
+import main
+
+test for Classify {
+  test "exhaustive match and wildcard" {
+    assert Classify.label(BadHeader) == "header"
+    assert Classify.label(Main.first()) == "truncated"
+    assert Classify.torn(Truncated)
+    assert !Classify.torn(BadTerminator)
+  }
+
+  test "equality and error records" {
+    assert Truncated == Truncated
+    assert Truncated != BadHeader
+    assert Classify.through(BadHeader) == Err(Damage(BadHeader, 3))
+    let r = Classify.through(Truncated)
+    assert r == Err(Damage(Truncated, 3))
+  }
+}

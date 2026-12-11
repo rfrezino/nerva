@@ -15,6 +15,7 @@ impl Ck {
                     t
                 }
                 None if name == "None" => Ty::Opt(Box::new(Ty::Any)),
+                None if self.variants.contains_key(name) => self.use_variant(name, e.pos),
                 None => {
                     self.push(self.d("E0101", e.pos, format!("unknown name `{name}`")).symbol(name));
                     Ty::Any
@@ -114,7 +115,7 @@ impl Ck {
                 match t {
                     Ty::Res(ok, err) => {
                         if !matches!(&ret, Some(Ty::Res(_, e2)) if compat(&err, e2)) {
-                            self.push(self.d("E0205", e.pos, format!("`?` needs the enclosing fn to return Result<_, {err}>")));
+                            self.push(self.d("E0205", e.pos, format!("`?` needs the enclosing fn to return Result<_, {err}>")).fix("match the Err and wrap it by hand"));
                         }
                         *ok
                     }

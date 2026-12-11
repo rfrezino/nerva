@@ -1,0 +1,27 @@
+type Kind = Truncated | BadHeader | BadTerminator
+
+type Damage { kind: Kind, at: integer }
+
+class Classify {
+  fn fail(k: Kind, at: integer) -> Result<integer, Damage> { Err(Damage(k, at)) }
+
+  fn label(k: Kind) -> text {
+    match k {
+      Truncated => "truncated",
+      BadHeader => "header",
+      BadTerminator => "terminator",
+    }
+  }
+
+  fn through(k: Kind) -> Result<integer, Damage> {
+    let n = Classify.fail(k, 3)?
+    Ok(n)
+  }
+
+  fn torn(k: Kind) -> bool {
+    match k {
+      Truncated => true,
+      _ => false,
+    }
+  }
+}

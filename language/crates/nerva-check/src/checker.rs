@@ -53,6 +53,8 @@ struct Ck {
     file: String,
     external: bool, // the current file is a package or the prelude, not the app's own
     types: HashMap<String, Ty>, // newtype name -> inner
+    enums: HashMap<String, Vec<String>>, // fieldless enum -> variants in declaration order (RFC-036)
+    variants: HashMap<String, String>,   // variant -> its enum
     type_module: HashMap<String, String>,
     records: HashMap<String, Vec<(String, Ty)>>,
     parents: HashMap<String, String>, // class -> its parent (`extends`)
@@ -87,6 +89,8 @@ pub fn check_refs(p: &Program) -> (Vec<Diagnostic>, Refs) {
         file: String::new(),
         external: false,
         types: HashMap::new(),
+        enums: HashMap::new(),
+        variants: HashMap::new(),
         type_module: HashMap::new(),
         records: HashMap::new(),
         parents: HashMap::new(),
