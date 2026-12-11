@@ -102,12 +102,16 @@ _Avoid_: Layering config, lint rules
 The two registries: one holds contracts only, the other holds implementations verified against them.
 _Avoid_: Package index, single registry
 
+**Business layer** (`usecase/`):
+The innermost layer: usecases, and the types, enums and contracts they use. The old `domain/` and `application/` folders have the same rank; a file there that holds only types and contracts is moved to `usecase/` by `nerva check` (RFC-038 D2, D8).
+_Avoid_: Domain layer
+
 **Domain type**:
 A nominal type for a business concept (CustomerId, Money), distinct from the primitive it wraps.
 _Avoid_: Value object, newtype, alias
 
 **Composition root**:
-The one place, outside the architecture layers, where implementations are bound to contracts for an application.
+The one place, outside the architecture layers, where implementations are bound to contracts for an application, written `composition Name { bind ... start ... }` (the old keyword `application` is W0712).
 _Avoid_: Container, registry, wiring module
 
 **Test dependency graph**:
@@ -179,7 +183,7 @@ A function that returns `KEY=value` lines for `config_load`, such as `ConfigSour
 _Avoid_: Config provider, loader
 
 **Config contract**:
-A narrow contract such as `DbConfig` that gives one consumer the values it needs, implemented over `config_*` in infrastructure and bound in the `application`, so consumers never touch `Env` (RFC-025).
+A narrow contract such as `DbConfig` that gives one consumer the values it needs, implemented over `config_*` in infrastructure and bound in the `composition`, so consumers never touch `Env` (RFC-025).
 _Avoid_: Config class, settings interface
 
 **Secret**:
@@ -223,7 +227,7 @@ _Avoid_: Module, plugin
 _Avoid_: Mixin, auto-binding
 
 **Capability bind**:
-`bind Console to X` in an `application`: forbidden (E0607), because capabilities come from the host and doubles exist only in tests (RFC-006, RFC-027).
+`bind Console to X` in a `composition`: forbidden (E0607), because capabilities come from the host and doubles exist only in tests (RFC-006, RFC-027).
 _Avoid_: Provider override
 
 **Reference table**:

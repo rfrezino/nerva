@@ -1,7 +1,7 @@
-import domain.registry_store
-import domain.postgres_client
-import domain.pg_config
-import domain.http_config
+import usecase.registry_store
+import usecase.postgres_client
+import usecase.pg_config
+import usecase.http_config
 import composition.app_config
 import infrastructure.app_pg_config
 import infrastructure.app_http_config
@@ -16,7 +16,7 @@ class Main {
   }
 }
 
-application Registry {
+composition Registry {
   bind PostgresClient to LibPq
   bind RegistryStore to PostgresRegistryStore
   bind PgConfig to AppPgConfig

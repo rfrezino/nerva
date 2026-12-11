@@ -4,7 +4,7 @@ The Nerva package registry. People and companies sign up, create organizations, 
 
 | Part | Where |
 |---|---|
-| API (Nerva, layers + composition root) | `domain/`, `application/`, `infrastructure/`, `composition/`, `tests/` |
+| API (Nerva, layers + composition root) | `usecase/`, `application/`, `infrastructure/`, `composition/`, `tests/` |
 | Data rules (PL/pgSQL, Postgres 16) | `db/migrations`, tested by `db/tests/functions.sql` |
 | Postgres client (libpq FFI) | `../../packages/postgres` |
 | Web app (Vite, React, TypeScript) | `web/` |

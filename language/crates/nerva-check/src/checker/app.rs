@@ -5,12 +5,12 @@ impl Ck {
     pub(super) fn check_app(&mut self, a: &AppDecl, p: &Program) {
         self.in_fn = a.name.clone();
         if layer_of(&self.module).is_some_and(|l| l != COMPOSITION) {
-            self.push(self.d("E0605", a.pos, "`application` belongs in the composition root").symbol(&a.name));
+            self.push(self.d("E0605", a.pos, "`composition` belongs in the composition root").symbol(&a.name));
         }
         let mut bound: HashMap<String, String> = HashMap::new();
         for b in &a.binds {
             if CAPS.contains(&b.contract.as_str()) && !self.contracts.contains_key(&b.contract) {
-                let msg = format!("application binds capability `{}`; capabilities come from the host", b.contract);
+                let msg = format!("composition binds capability `{}`; capabilities come from the host", b.contract);
                 self.push(self.d("E0607", b.contract_pos, msg).symbol(&b.contract).fix(format!("remove the bind, or bind a contract of your own that needs {}", b.contract)));
                 continue;
             }

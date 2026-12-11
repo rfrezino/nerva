@@ -1,4 +1,4 @@
-application App {
+composition App {
   start Main.run
 }
 

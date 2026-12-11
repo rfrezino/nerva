@@ -1,5 +1,5 @@
 import application.api
-import domain.item_store
+import usecase.item_store
 import infrastructure.fixed_item_store
 
 test for Api {

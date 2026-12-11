@@ -1,4 +1,4 @@
-import domain.postgres_client
+import usecase.postgres_client
 
 class PostgresRows {
   // Ok(cell) for a tuples result. An error raised with SQLSTATE NR### becomes Err("###:message"); SQLSTATE class 22 (a body that is not JSON) Err("400:..."); any other failure Err("500:internal error").

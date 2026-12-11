@@ -1,7 +1,7 @@
-import domain.keydir
-import domain.log_record
-import domain.pending
-import domain.wal
+import usecase.keydir
+import usecase.log_record
+import usecase.pending
+import usecase.wal
 import application.batch
 import application.record_codec
 import application.record_kind

@@ -1,4 +1,4 @@
-import domain.invoice
+import usecase.invoice
 
 class InvoiceService {
   fn create_invoice(customer: CustomerId, cents: integer) -> Result<integer, text> needs InvoiceRepository {

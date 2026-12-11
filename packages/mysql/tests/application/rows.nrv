@@ -1,5 +1,5 @@
 import application.rows
-import domain.mysql_client
+import usecase.mysql_client
 import infrastructure.fixed_mysql_client
 
 test for MysqlRows {

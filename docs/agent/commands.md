@@ -7,10 +7,10 @@
 ```text
 nerva check . --format=json     # fix every diagnostic (also formats files and places them)
 nerva test .                    # run all tests; --test='<id>' for one
-nerva run .                     # run Main.main, or the application's start function
+nerva run .                     # run Main.main, or the composition's start function
 ```
 
-Placement: `check` on a project folder moves a file that holds a layered keyword (`usecase`, `infra`) into its folder (`application/greet.nrv` becomes `usecase/greet.nrv`, `infrastructure/db.nrv` becomes `infra/db.nrv`; a root or unknown folder is prefixed), rewrites every `import` of it and moves its mirrored `tests/` file, then reports `moved: <from> -> <to>`. It writes only if the whole moved project checks clean, so a refused move changes nothing: the remaining E0510 or W0713 says `not moved: <reason>` (target exists, the file is in `composition/` or `tests/`, the project has other errors, the move breaks another check, a single file). `--format=json` has `result.placement`: `dry_run`, `moves` (`from`, `to`, `symbols`), `edits` (`file`, `line`, `col`, `before`, `after`) and `refused` (`file`, `reason`). A second `check` writes nothing.
+Placement: `check` on a project folder moves a file that holds a layered keyword (`usecase`, `infra`) into its folder (`application/greet.nrv` becomes `usecase/greet.nrv`, `infrastructure/db.nrv` becomes `infra/db.nrv`; a root or unknown folder is prefixed). A file in `domain/` or `application/` that holds only types, enums and contracts (no class at all) moves to `usecase/` too; one with a plain `class` stays, rewrites every `import` of it and moves its mirrored `tests/` file, then reports `moved: <from> -> <to>`. It writes only if the whole moved project checks clean, so a refused move changes nothing: the remaining E0510 or W0713 says `not moved: <reason>` (target exists, the file is in `composition/` or `tests/`, the project has other errors, the move breaks another check, a single file). `--format=json` has `result.placement`: `dry_run`, `moves` (`from`, `to`, `symbols`), `edits` (`file`, `line`, `col`, `before`, `after`) and `refused` (`file`, `reason`). A second `check` writes nothing.
 
 `nerva check . --watch` stays running and re-checks on every change (`--format=json` prints one JSON line per run). It is the fastest way to iterate; `--watch` never writes (it implies `--read-only`); `--watch` on any other command exits 2.
 
@@ -39,7 +39,7 @@ Placement: `check` on a project folder moves a file that holds a layered keyword
 
 `nerva rename <path> <symbol> <new>` edits exactly the places `nerva explain <path> <symbol> --refs` lists, re-checks the whole project in memory and writes only if it still passes `nerva check`; then run `nerva check <path>` (the `run:` line). `--dry-run` writes nothing and prints the same sites. `nerva rename --symbol=<symbol> --to=<new> <path>` is the same with the path last. Exit 0 renamed, 1 refused (nothing written), 2 bad usage. Never grep or edit by hand first.
 
-`<symbol>` is `Name` (class, contract, record, newtype, implementation, application), `Class.fn`, `Contract.op`, `Record.field`, or a parameter or local as `Class.fn#name`. `<new>` is the bare new name. Edited files are reformatted, so they stay canonical.
+`<symbol>` is `Name` (class, contract, record, newtype, implementation, composition), `Class.fn`, `Contract.op`, `Record.field`, or a parameter or local as `Class.fn#name`. `<new>` is the bare new name. Edited files are reformatted, so they stay canonical.
 
 Refusals are diagnostics with a `fix:` and `also:` lines for the other locations:
 

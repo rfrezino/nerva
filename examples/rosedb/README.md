@@ -26,9 +26,9 @@ The demo deletes and rewrites the log named by `ROSEDB_LOG` (default: a temp fil
 
 | File | Role |
 |---|---|
-| `domain/entry.nrv`, `log_record.nrv`, `pending.nrv`, `decoded.nrv` | the data types |
-| `domain/keydir.nrv`, `wal.nrv` | the `Keydir` and `Wal` contracts (`Keydir.set_batch_id`, `Wal.replace` serve recovery and compaction) |
-| `domain/tail.nrv` | `Tail`: what a log scan found at the end of the log |
+| `usecase/entry.nrv`, `log_record.nrv`, `pending.nrv`, `decoded.nrv` | the data types |
+| `usecase/keydir.nrv`, `wal.nrv` | the `Keydir` and `Wal` contracts (`Keydir.set_batch_id`, `Wal.replace` serve recovery and compaction) |
+| `usecase/tail.nrv` | `Tail`: what a log scan found at the end of the log |
 | `application/store.nrv` | `Store`: validation, TTL, reads; `apply` is the only code that changes the keydir |
 | `application/batch.nrv` | `Batch`: pending writes, read-your-writes, commit |
 | `application/durable_store.nrv` | `DurableStore`: encode and append to the log, then `Store.apply` |
@@ -40,7 +40,7 @@ The demo deletes and rewrites the log named by `ROSEDB_LOG` (default: a temp fil
 | `infrastructure/file_wal.nrv` | `Wal` over `Filesystem` |
 | `application/command.nrv` | `Command`: one protocol line in, one reply line out |
 | `composition/server.nrv` | `Server`: log path from `Env`, the `tcp_serve` handler |
-| `composition/app.nrv` | the demo, the server switch and the `application` block |
+| `composition/app.nrv` | the demo, the server switch and the `composition` block |
 | `tests/` | one file per class, same paths |
 
 ## Server

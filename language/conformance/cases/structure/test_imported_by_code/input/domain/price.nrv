@@ -1,5 +1,0 @@
-import tests.domain.noop
-
-class Price {
-  fn cents() -> integer { 100 }
-}

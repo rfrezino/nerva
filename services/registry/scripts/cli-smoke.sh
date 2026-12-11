@@ -20,7 +20,7 @@ if "$NERVA" publish "$ROOT/packages/mysql" --owner="cli$N" >/dev/null 2>&1; then
 
 mkdir -p "$W/app/composition"
 cat > "$W/app/composition/app.nrv" <<'EOF'
-import domain.mysql_client
+import usecase.mysql_client
 import infrastructure.fixed_mysql_client
 
 class Main {
@@ -29,7 +29,7 @@ class Main {
   }
 }
 
-application Demo {
+composition Demo {
   bind MysqlClient to FixedMysqlClient
   start Main.main
 }
@@ -92,8 +92,8 @@ grep -q "cannot be resolved" "$W/err" && ok "publish refuses an unsatisfiable de
 "$NERVA" publish "$ROOT/packages/postgres" --owner="cli$N" >/dev/null && ok "publish postgres"
 mkdir -p "$W/both/composition"
 cat > "$W/both/composition/app.nrv" <<'EOF'
-import domain.mysql_client
-import domain.postgres_client
+import usecase.mysql_client
+import usecase.postgres_client
 import infrastructure.fixed_mysql_client
 import infrastructure.fixed_postgres_client
 
@@ -103,7 +103,7 @@ class Main {
   }
 }
 
-application Demo {
+composition Demo {
   bind MysqlClient to FixedMysqlClient
   bind PostgresClient to FixedPostgresClient
   start Main.main

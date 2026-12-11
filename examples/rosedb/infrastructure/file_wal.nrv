@@ -1,4 +1,4 @@
-import domain.wal
+import usecase.wal
 
 class FileWal satisfies Wal {
   fn append(path: text, frames: text) -> Result<unit, text> needs Filesystem {

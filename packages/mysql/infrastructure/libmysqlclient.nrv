@@ -1,4 +1,4 @@
-import domain.mysql_client
+import usecase.mysql_client
 
 class LibMysqlClient satisfies MysqlClient from "libmysqlclient.dylib|/opt/homebrew/opt/mysql-client/lib/libmysqlclient.dylib|/opt/homebrew/opt/mysql/lib/libmysqlclient.dylib|libmysqlclient.so.24|libmysqlclient.so.21|libmysqlclient.so" {
   unsafe extern "C" fn mysql_affected_rows(handle: integer) -> integer needs Database, Native

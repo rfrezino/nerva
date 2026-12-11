@@ -1,5 +1,5 @@
 import application.invoice_service
-import domain.invoice
+import usecase.invoice
 import infrastructure.fixed_repository
 
 test for Billing {

@@ -1,4 +1,4 @@
-import domain.registry_store
+import usecase.registry_store
 
 // Canned store for pure tests. Tokens: "good" is signed in, "owner" may change members. Names: "dup" is a
 // duplicate version (409), "bad" an invalid one (422), "missing" does not exist (404).

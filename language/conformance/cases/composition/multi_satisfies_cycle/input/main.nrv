@@ -12,7 +12,7 @@ class Both satisfies A, B {
   fn b() -> integer needs A { A.a() }
 }
 
-application App {
+composition App {
   bind A to Both
   bind B to Both
 }

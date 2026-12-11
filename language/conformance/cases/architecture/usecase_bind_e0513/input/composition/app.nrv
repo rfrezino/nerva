@@ -1,11 +1,11 @@
-import domain.clock_port
+import usecase.clock_port
 import usecase.stamp
 
 class App {
   fn main() -> integer { 1 }
 }
 
-application Demo {
+composition Demo {
   bind ClockPort to Stamp
   start App.main
 }

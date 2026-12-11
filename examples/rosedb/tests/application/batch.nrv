@@ -1,5 +1,5 @@
-import domain.keydir
-import domain.log_record
+import usecase.keydir
+import usecase.log_record
 import infrastructure.state_keydir
 import application.batch
 import application.record_kind

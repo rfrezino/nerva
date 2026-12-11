@@ -1,3 +1,3 @@
-application Demo {
+composition Demo {
   start Runner.go
 }

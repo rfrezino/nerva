@@ -1,11 +1,11 @@
-import domain.db_config
+import usecase.db_config
 import infrastructure.app_db_config
 
 class Main {
   fn main() -> text needs DbConfig { DbConfig.host() }
 }
 
-application App {
+composition App {
   bind DbConfig to AppDbConfig
   start Main.main
 }

@@ -1,5 +1,5 @@
-import domain.keydir
-import domain.wal
+import usecase.keydir
+import usecase.wal
 import application.command
 
 class Server {

@@ -1,5 +1,5 @@
-import domain.decoded
-import domain.log_record
+import usecase.decoded
+import usecase.log_record
 import application.checksum
 
 // What is wrong with a frame. Callers branch on the kind, never on message text.

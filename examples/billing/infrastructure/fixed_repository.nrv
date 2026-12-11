@@ -1,4 +1,4 @@
-import domain.invoice
+import usecase.invoice
 
 class FixedInvoiceRepository satisfies InvoiceRepository {
   fn save(customer: CustomerId, cents: integer) -> Result<integer, text> { Ok(cents) }

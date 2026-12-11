@@ -1,6 +1,6 @@
-import domain.keydir
-import domain.log_record
-import domain.pending
+import usecase.keydir
+import usecase.log_record
+import usecase.pending
 import application.record_kind
 import application.store
 

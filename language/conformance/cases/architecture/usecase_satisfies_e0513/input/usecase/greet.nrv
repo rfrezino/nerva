@@ -1,4 +1,4 @@
-import domain.clock_port
+import usecase.clock_port
 
 usecase Greet "Satisfies a contract" satisfies ClockPort {
   fn run() -> integer { 1 }

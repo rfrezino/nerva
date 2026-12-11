@@ -27,3 +27,5 @@ The formatter prints `run` first in a usecase and keeps the description form (`"
 [^rfc]: RFC-038
 [^structure]: structure.rs
 [^call]: call.rs
+
+Phase 5 merged `domain/` into this layer: see [domain merge](/decisions/domain-merged-into-usecase.md).

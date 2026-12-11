@@ -5,7 +5,7 @@ class Main {
   fn main() needs Console, TimeSource { print(to_text(TimeSource.now())) }
 }
 
-application App {
+composition App {
   bind TimeSource to FixedTime
   start Main.main
 }

@@ -1,4 +1,4 @@
-import domain.mysql_client
+import usecase.mysql_client
 
 class MysqlRows {
   fn next(result: integer) -> List<Option<text>> needs MysqlClient, Native {

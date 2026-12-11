@@ -18,7 +18,7 @@ class Main {
   fn run() -> integer needs A { A.a() }
 }
 
-application App {
+composition App {
   bind A to IA
   bind B to IB
   start Main.run

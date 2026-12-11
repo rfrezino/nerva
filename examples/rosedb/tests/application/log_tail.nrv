@@ -1,4 +1,4 @@
-import domain.tail
+import usecase.tail
 import application.log_tail
 
 test for LogTail {

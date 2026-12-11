@@ -1,10 +1,10 @@
-import domain.item_store
-import domain.db_config
-import domain.http_config
+import usecase.item_store
+import usecase.db_config
+import usecase.http_config
 import composition.app_config
 import infrastructure.app_db_config
 import infrastructure.app_http_config
-import domain.mysql_client
+import usecase.mysql_client
 import infrastructure.libmysqlclient
 import infrastructure.mysql_item_store
 
@@ -17,7 +17,7 @@ class Main {
   }
 }
 
-application ItemsApi {
+composition ItemsApi {
   bind MysqlClient to LibMysqlClient
   bind ItemStore to MysqlItemStore
   bind DbConfig to AppDbConfig

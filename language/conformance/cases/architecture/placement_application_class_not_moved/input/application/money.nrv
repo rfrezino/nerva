@@ -1,0 +1,5 @@
+type Cents = integer
+
+class Money {
+  fn zero() -> integer { 0 }
+}

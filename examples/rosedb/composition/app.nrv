@@ -1,5 +1,5 @@
-import domain.keydir
-import domain.wal
+import usecase.keydir
+import usecase.wal
 import infrastructure.state_keydir
 import infrastructure.file_wal
 import application.store
@@ -98,7 +98,7 @@ class App {
   fn yes_no(b: bool) -> text { if b { "yes" } else { "no" } }
 }
 
-application Rosedb {
+composition Rosedb {
   bind Keydir to StateKeydir
   bind Wal to FileWal
   start App.main

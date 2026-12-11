@@ -28,12 +28,12 @@ All settings are listed once, with defaults, in `AppConfig.schema()` (`compositi
 | File | Role |
 |---|---|
 | `nerva.toml` | uses `packages/mysql` |
-| `domain/item_store.nrv` | `ItemId` and the `ItemStore` contract |
+| `usecase/item_store.nrv` | `ItemId` and the `ItemStore` contract |
 | `application/api.nrv` | `Api.handle`: routing and status codes; knows only `ItemStore` |
 | `infrastructure/mysql_item_store.nrv` | `ItemStore` over MySQL; one connection per call |
 | `infrastructure/mysql_connection.nrv` | connect from env, run a statement, read one value |
 | `infrastructure/fixed_item_store.nrv` | canned store for the pure tests |
-| `domain/db_config.nrv`, `domain/http_config.nrv` | the config contracts |
+| `usecase/db_config.nrv`, `usecase/http_config.nrv` | the config contracts |
 | `infrastructure/app_db_config.nrv`, `infrastructure/app_http_config.nrv` | config contracts over the loaded config |
 | `composition/app_config.nrv` | the config schema, defaults and sources |
 | `composition/app.nrv` | loads the config, binds the contracts and calls `http_serve` |

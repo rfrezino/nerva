@@ -1,4 +1,4 @@
-import domain.log_record
+import usecase.log_record
 import application.hint
 import application.record_codec
 

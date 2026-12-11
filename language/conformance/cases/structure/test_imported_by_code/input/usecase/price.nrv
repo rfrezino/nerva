@@ -1,0 +1,5 @@
+import tests.usecase.noop
+
+class Price {
+  fn cents() -> integer { 100 }
+}

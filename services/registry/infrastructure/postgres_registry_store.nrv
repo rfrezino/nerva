@@ -1,6 +1,6 @@
-import domain.registry_store
-import domain.postgres_client
-import domain.pg_config
+import usecase.registry_store
+import usecase.postgres_client
+import usecase.pg_config
 import infrastructure.pg_connection
 
 class PostgresRegistryStore satisfies RegistryStore {

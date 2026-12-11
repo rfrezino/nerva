@@ -1,0 +1,7 @@
+import usecase.money
+
+class Main {
+  fn main() needs Console { print("ok") }
+
+  fn show(c: Cents) -> integer { 1 }
+}

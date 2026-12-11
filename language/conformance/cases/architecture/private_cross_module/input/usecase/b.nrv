@@ -1,0 +1,5 @@
+import usecase.a
+
+class B {
+  fn go(n: integer) -> integer { A.helper(n) }
+}

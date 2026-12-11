@@ -1,5 +1,5 @@
-import domain.mysql_client
-import domain.db_config
+import usecase.mysql_client
+import usecase.db_config
 import application.rows
 
 class MysqlConnection {

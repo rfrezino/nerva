@@ -1,5 +1,5 @@
-import domain.entry
-import domain.keydir
+import usecase.entry
+import usecase.keydir
 import infrastructure.state_keydir
 
 test for StateKeydir {

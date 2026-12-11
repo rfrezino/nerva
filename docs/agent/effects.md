@@ -164,4 +164,4 @@ test for Stamp {
 
 ## Capabilities are not bound in programs
 
-`bind Console to X` inside an `application` is E0607: capabilities come from the host, doubles exist only in tests. To swap an effect in production, wrap it in a contract of your own (`nerva docs layers`) whose implementation `needs` the capability.
+`bind Console to X` inside a `composition` is E0607: capabilities come from the host, doubles exist only in tests. To swap an effect in production, wrap it in a contract of your own (`nerva docs layers`) whose implementation `needs` the capability.

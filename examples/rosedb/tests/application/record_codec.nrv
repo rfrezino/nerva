@@ -1,5 +1,5 @@
-import domain.decoded
-import domain.log_record
+import usecase.decoded
+import usecase.log_record
 import application.record_codec
 
 test for RecordCodec {

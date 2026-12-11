@@ -1,5 +1,5 @@
 import std.http
-import domain.item_store
+import usecase.item_store
 
 class Api {
   fn handle(method: text, path: text, body: text) -> HttpResponse needs ItemStore {

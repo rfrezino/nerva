@@ -1,4 +1,4 @@
-import domain.libc
+import usecase.libc
 import infrastructure.fixed_libc
 
 test for Native {

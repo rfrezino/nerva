@@ -21,7 +21,7 @@ pub fn shape(items: &[Item]) -> String {
     fn strip(v: &mut serde_json::Value) {
         match v {
             serde_json::Value::Object(m) => {
-                m.retain(|k, _| !matches!(k.as_str(), "pos" | "end" | "cap_pos" | "impl_pos" | "contract_pos"));
+                m.retain(|k, _| !matches!(k.as_str(), "pos" | "end" | "cap_pos" | "impl_pos" | "contract_pos" | "deprecated_spelling"));
                 m.values_mut().for_each(strip);
             }
             serde_json::Value::Array(a) => a.iter_mut().for_each(strip),

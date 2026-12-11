@@ -91,9 +91,9 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0404 | `bind` outside a test | move it into a test |
 | E0405 | `test fn` names a function the class lacks | fix the name |
 | E0501 | import points outward across layers | add a contract in the inner layer, bind in `composition/` |
-| E0502 | declaration in the wrong layer | move the contract inward or the implementation outward |
+| E0502 | declaration in the wrong layer: contracts belong in `usecase`, implementations in `infra` or `delivery` | move the contract inward or the implementation outward |
 | E0504 | modules import each other | break the cycle with a contract |
-| E0510 | `usecase` outside `usecase/`, `infra` outside `infra/` (W0713 for `application/` or `infrastructure/`) | run `nerva check <path>`: it moves the file, its importers and its test; `not moved: <reason>` says what to fix |
+| E0510 | `usecase` outside `usecase/`, `infra` outside `infra/` (W0713 for `application/` or `infrastructure/`; W0713 also for a types-only file in `domain/` or `application/`, which `check` moves to `usecase/`) | run `nerva check <path>`: it moves the file, its importers and its test; `not moved: <reason>` says what to fix |
 | E0511 | `usecase` without a description, or a blank one | write `usecase Name "what it does" {` |
 | E0512 | `usecase` without a public `run` | add `fn run(...)` |
 | E0513 | `usecase` with a field, `extends`, `satisfies`, a `protected` function, or named in `bind`; `infra` with a field, `extends` or a `protected` function | compose instead; a usecase is not a contract; an infra keeps state behind a contract |
@@ -103,13 +103,13 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0515 | composition or `start` calls a usecase function other than `run` | call `run` |
 | E0516 | `infra` that satisfies no contract | declare a contract in `usecase/` and add `satisfies` |
 | E0518 | usecases call each other in a cycle | move the shared logic into a third usecase function |
-| E0601 | contract needed but never bound | add `bind C to Impl` to the `application` (or the test) |
+| E0601 | contract needed but never bound | add `bind C to Impl` to the `composition` (or the test) |
 | E0602 | contract bound twice | keep one |
 | E0603 | class does not match its contract | align operation names and signatures |
 | E0604 | binding cycle | split the dependency |
-| E0605 | `application` outside `composition/` | move it |
+| E0605 | `composition` outside `composition/` | move it |
 | E0606 | raw environment access inside a layer | read it in `composition/` |
-| E0607 | `application` binds a capability | bind a contract of your own instead |
+| E0607 | `composition` binds a capability | bind a contract of your own instead |
 | E0608 | contract listed twice in `satisfies` | remove the duplicate |
 | E0609 | `private` or `protected` function used outside its class | make it public or call it from its class |
 | E0610 | `private` or `protected` on a function of a class that satisfies a contract (not an `infra`) | remove the modifier |
@@ -137,7 +137,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E1104 | `rename` cannot be applied safely (project failing, handler string, result fails check) | follow the `fix:` and retry |
 | E1105 | `rename` of a function that overrides another | rename the root function it names; the whole override family follows |
 
-With any error present, text output hides recommendations (R-codes) behind one count line; fix errors first. Warnings: W0701 nesting too deep, W0702 function too long, W0703 too many parameters, W0704 complexity too high, W0705 unused `let`, W0706 unused import, W0707 more than one class in a file, W0709 test file holds more than a `test for` block, W0710 unused dependency, W0713 a usecase in `application/` or an infra in `infrastructure/` (move it to `usecase/` or `infra/`).
+With any error present, text output hides recommendations (R-codes) behind one count line; fix errors first. Warnings: W0701 nesting too deep, W0702 function too long, W0703 too many parameters, W0704 complexity too high, W0705 unused `let`, W0706 unused import, W0707 more than one class in a file, W0709 test file holds more than a `test for` block, W0710 unused dependency, W0712 `application` is the old spelling of `composition` (`nerva check` rewrites it), W0713 a usecase in `application/`, an infra in `infrastructure/`, or a types-only file in `domain/` or `application/` (`nerva check` moves it to `usecase/` or `infra/`).
 
 R0701 fires on a parameter, field or `let` named `id`, `*_id` or a money word (`price`, `amount`, `total` ...) whose type is `integer`, `decimal` or `text`. Clear it with a domain type (`type CustomerId = integer`, built with `CustomerId(x)`, unwrapped with `raw(x)`) or a more specific name. Recommendations are advice, not errors; a project that gates on zero recommendations must act on them.
 

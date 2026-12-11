@@ -1,4 +1,4 @@
-import domain.invoice
+import usecase.invoice
 
 class Postgres {
   fn connect() -> integer { Invoice.total() }

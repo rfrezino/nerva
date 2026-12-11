@@ -70,6 +70,18 @@ pub(super) fn plan(inputs: &[Input], raw: &Program, folder_of: &dyn Fn(DeclKind)
                 }
             }
         }
+        if by_folder.is_empty() {
+            // a types-only `domain/` or `application/` file moves to `usecase/` (RFC-038 D8)
+            if let Some(folder) = nerva_check::types_only_folder(&f.name, &f.items) {
+                let names = f.items.iter().filter_map(|i| match i {
+                    Item::Type(d) => Some(d.name.clone()),
+                    Item::Record(d) => Some(d.name.clone()),
+                    Item::Contract(d) => Some(d.name.clone()),
+                    _ => None,
+                });
+                by_folder.insert(folder, names.collect());
+            }
+        }
         let refuse = |reason: String| Refusal { file: f.name.clone(), reason };
         let mut folders = by_folder.keys();
         let (Some(&folder), second) = (folders.next(), folders.next()) else { continue };

@@ -5,7 +5,7 @@ class Main {
   fn main() needs Console, TimeSource, Ids { print(to_text(TimeSource.now() + Ids.next())) }
 }
 
-application App {
+composition App {
   bind TimeSource to Fixed
   bind Ids to Fixed
   start Main.main

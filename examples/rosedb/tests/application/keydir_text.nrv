@@ -1,4 +1,4 @@
-import domain.entry
+import usecase.entry
 import application.keydir_text
 
 test for KeydirText {

@@ -11,3 +11,4 @@
 * **Update**: RFC-035 phase 2 (fields, instances, assignment) - see [decision](decisions/class-fields-and-instances.md).
 * **Update**: RFC-035 phase 3 (extends, override, dispatch) - see [decision](decisions/class-inheritance.md).
 * **Update**: RFC-036 phases 1 and 2 (fieldless enums, rosedb `CodecError`) - see [decision](decisions/fieldless-enums.md).
+* **Update**: RFC-038 phases 4 and 5 (`composition`, `domain` merged into `usecase/`) - see [composition](decisions/composition-keyword.md) and [domain merge](decisions/domain-merged-into-usecase.md).

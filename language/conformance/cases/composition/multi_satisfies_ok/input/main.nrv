@@ -16,7 +16,7 @@ class Main {
   fn total() -> integer needs A, B { A.a() + B.b() }
 }
 
-application App {
+composition App {
   bind A to Both
   bind B to Both
   start Main.total

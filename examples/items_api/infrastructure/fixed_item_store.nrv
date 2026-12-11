@@ -1,4 +1,4 @@
-import domain.item_store
+import usecase.item_store
 
 class FixedItemStore satisfies ItemStore {
   fn create(body: text) -> Result<text, text> {

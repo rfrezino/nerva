@@ -6,7 +6,7 @@ class MemStore satisfies Store {
   fn count() -> integer { 3 }
 }
 
-application App {
+composition App {
   bind Store to MemStore
   bind Store to MemStore
 }

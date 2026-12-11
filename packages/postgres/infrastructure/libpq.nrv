@@ -1,4 +1,4 @@
-import domain.postgres_client
+import usecase.postgres_client
 
 class LibPq satisfies PostgresClient from "libpq.dylib|/opt/homebrew/lib/postgresql@14/libpq.dylib|/opt/homebrew/opt/libpq/lib/libpq.dylib|libpq.so.5|libpq.so" {
   unsafe extern "C" fn PQclear(res: integer) -> unit needs Database, Native

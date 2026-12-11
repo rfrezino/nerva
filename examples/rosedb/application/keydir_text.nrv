@@ -1,4 +1,4 @@
-import domain.entry
+import usecase.entry
 
 // Pure text helpers for a keydir that stores everything as text; a class that satisfies a contract cannot hold extras.
 class KeydirText {

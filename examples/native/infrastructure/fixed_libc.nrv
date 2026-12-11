@@ -1,4 +1,4 @@
-import domain.libc
+import usecase.libc
 
 class FixedLibc satisfies Libc {
   fn labs(n: integer) -> integer { 7 }

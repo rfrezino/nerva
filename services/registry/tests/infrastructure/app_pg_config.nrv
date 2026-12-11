@@ -1,4 +1,4 @@
-import domain.pg_config
+import usecase.pg_config
 import infrastructure.app_pg_config
 
 test for AppPgConfig {

@@ -117,7 +117,7 @@ fn explain_without_refs_is_unchanged_and_refs_only_appends() {
     // records and contracts are explained now
     let out = nerva(&["explain", d, "Order"]);
     assert!(out.status.success(), "{}", text(&out));
-    assert!(text(&out).contains("Order (record) domain/shapes.nrv"), "{}", text(&out));
+    assert!(text(&out).contains("Order (record) usecase/shapes.nrv"), "{}", text(&out));
     let out = nerva(&["explain", d, "Store"]);
     assert!(text(&out).contains("Store (contract)"), "{}", text(&out));
     let (_, v) = json(&["explain", d, "Orders.place", "--refs"]);
@@ -307,7 +307,7 @@ fn refusals_name_the_code_the_place_and_the_fix() {
 #[test]
 fn a_project_that_already_fails_check_is_not_touched() {
     let dir = project("failing");
-    let f = dir.join("domain/shapes.nrv");
+    let f = dir.join("usecase/shapes.nrv");
     std::fs::write(&f, std::fs::read_to_string(&f).unwrap().replace("-> integer\n}\n\ncontract Audit", "-> integr\n}\n\ncontract Audit")).unwrap();
     let diag = refusal(&dir, &["Orders", "Ledger"], "E1104", None);
     assert!(diag["message"].as_str().unwrap().contains("error(s) before the change"), "{diag}");
@@ -490,7 +490,7 @@ fn rename_and_back_is_byte_identical_for_the_registry_service() {
 }
 // The fixture project: one of everything `rename` has to reach (RFC-029).
 const FILES: &[(&str, &str)] = &[
-    ("application/orders.nrv", r#"import domain.shapes
+    ("application/orders.nrv", r#"import usecase.shapes
 import std.http
 
 class Orders {
@@ -536,7 +536,7 @@ class Orders {
 }
 "#),
     ("composition/app.nrv", r#"import application.orders
-import domain.shapes
+import usecase.shapes
 import infrastructure.mem_store
 
 class App {
@@ -547,7 +547,7 @@ class App {
   }
 }
 
-application Shop {
+composition Shop {
   bind Store to MemStore
   start App.main
 }
@@ -556,7 +556,7 @@ application Shop {
   fn serve() -> unit needs Http { http_serve(8080, "Orders.handle", 1) }
 }
 "#),
-    ("domain/shapes.nrv", r#"type CustomerId = integer
+    ("usecase/shapes.nrv", r#"type CustomerId = integer
 
 type Cents = integer
 
@@ -571,7 +571,7 @@ contract Audit {
   fn count() -> integer
 }
 "#),
-    ("infrastructure/mem_store.nrv", r#"import domain.shapes
+    ("infrastructure/mem_store.nrv", r#"import usecase.shapes
 
 class MemStore satisfies Store, Audit {
   fn count() -> integer { 1 }
@@ -579,7 +579,7 @@ class MemStore satisfies Store, Audit {
   fn save(order: Order) -> Result<integer, text> { Ok(raw(order.total)) }
 }
 "#),
-    ("infrastructure/other_store.nrv", r#"import domain.shapes
+    ("infrastructure/other_store.nrv", r#"import usecase.shapes
 
 class OtherStore satisfies Store {
   fn count() -> integer { 2 }
@@ -588,7 +588,7 @@ class OtherStore satisfies Store {
 }
 "#),
     ("tests/application/orders.nrv", r#"import application.orders
-import domain.shapes
+import usecase.shapes
 import infrastructure.mem_store
 
 test for Orders {
@@ -604,7 +604,7 @@ test for Orders {
 }
 "#),
     ("tests/composition/app.nrv", r#"import application.orders
-import domain.shapes
+import usecase.shapes
 import infrastructure.other_store
 
 test for Shop {

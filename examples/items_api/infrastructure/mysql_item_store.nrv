@@ -1,6 +1,6 @@
-import domain.item_store
-import domain.db_config
-import domain.mysql_client
+import usecase.item_store
+import usecase.db_config
+import usecase.mysql_client
 import infrastructure.mysql_connection
 
 class MysqlItemStore satisfies ItemStore {

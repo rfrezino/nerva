@@ -41,7 +41,7 @@ pub fn parse(file: &str, toks: Vec<Token>) -> R<Vec<Item>> {
             p.contract_decl()?
         } else if p.kw("class") || p.kw("usecase") || p.kw("infra") {
             p.class_decl()?
-        } else if p.kw("application") {
+        } else if p.kw("composition") || p.kw("application") {
             p.app_decl()?
         } else if p.kw("type") {
             p.type_decl()?
@@ -54,7 +54,7 @@ pub fn parse(file: &str, toks: Vec<Token>) -> R<Vec<Item>> {
                 p.test_decl()?
             }
         } else {
-            return p.fail("`import`, `type`, `class`, `usecase`, `infra`, `test`, `contract` or `application`");
+            return p.fail("`import`, `type`, `class`, `usecase`, `infra`, `test`, `contract` or `composition`");
         });
     }
     Ok(items)

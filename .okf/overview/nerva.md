@@ -19,7 +19,7 @@ Nerva is an agent-native, strongly typed language; the repository holds the lang
 
 Programs run two ways and both must stay working: see [execution modes](/architecture/execution-modes.md). Layout and crates: [repository layout](/architecture/repository-layout.md) and [compiler crates](/architecture/compiler-crates.md).
 
-A project is a folder of `.nrv` files named by layer: `domain/`, `application/`, `infrastructure/`, `composition/`, `tests/`.[^readme] The project is not shipping yet: see [working rules](/process/working-rules.md).
+A project is a folder of `.nrv` files named by layer: `usecase/`, `infra/`, `delivery/`, `composition/`, `tests/` (the old `domain/`, `application/` and `infrastructure/` still work).[^readme] The project is not shipping yet: see [working rules](/process/working-rules.md).
 
 [^readme]: Repository README
 [^claude]: Project instructions

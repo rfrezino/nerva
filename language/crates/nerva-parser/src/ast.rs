@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 16;
+pub const AST_VERSION: u32 = 17;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -180,6 +180,9 @@ pub struct AppDecl {
     pub pos: Pos,
     pub binds: Vec<BindDecl>,
     pub start: Option<Need>,
+    /// Written `application` (the old spelling of `composition`, W0712).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub deprecated_spelling: bool,
 }
 
 #[derive(Serialize, Clone, Debug)]

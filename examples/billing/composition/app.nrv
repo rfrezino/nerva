@@ -1,5 +1,5 @@
 import application.invoice_service
-import domain.invoice
+import usecase.invoice
 import infrastructure.file_repository
 
 class App {
@@ -11,7 +11,7 @@ class App {
   }
 }
 
-application Billing {
+composition Billing {
   bind InvoiceRepository to FileInvoiceRepository
   start App.main
 }

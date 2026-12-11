@@ -137,7 +137,7 @@ impl Printer {
                 self.out.push_str("}\n");
             }
             Item::Application(a) => {
-                self.out.push_str(&format!("application {} {{\n", a.name));
+                self.out.push_str(&format!("composition {} {{\n", a.name));
                 for b in &a.binds {
                     self.flush(b.contract_pos.line, 1);
                     self.out.push_str(&format!("  bind {} to {}\n", b.contract, b.implementation));

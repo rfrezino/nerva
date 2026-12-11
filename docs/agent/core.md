@@ -14,7 +14,7 @@ nerva run <path>                   # run the program (calls Main.main)
 
 ## A minimal project
 
-A module is a file; its name is its path (`main.nrv` is module `main`, `domain/invoice.nrv` is `domain.invoice`). Every `fn` lives in a `class`. Calls are always qualified: `Main.greet("x")`. Tests live in the mirrored path under `tests/`.
+A module is a file; its name is its path (`main.nrv` is module `main`, `usecase/invoice.nrv` is `usecase.invoice`). Every `fn` lives in a `class`. Calls are always qualified: `Main.greet("x")`. Tests live in the mirrored path under `tests/`.
 
 ```nrv main.nrv
 type Point { x: integer, y: integer }
@@ -137,17 +137,17 @@ bind Clock to FixedClock(100)
 
 ## Your own contracts and composition
 
-A `contract` lists operations; a class `satisfies` it; an `application` in `composition/` binds the implementation. Callers say `needs ContractName` and call `ContractName.op(...)`. Tests rebind with `bind Contract to OtherClass`.
+A `contract` lists operations; a class `satisfies` it; a `composition` in `composition/` binds the implementation. Callers say `needs ContractName` and call `ContractName.op(...)`. Tests rebind with `bind Contract to OtherClass`.
 
 ```text
 contract Repo { fn save(id: integer) -> Result<integer, text> }
 class FileRepo satisfies Repo { fn save(id: integer) -> Result<integer, text> needs Filesystem { ... } }
-application Billing { bind Repo to FileRepo  start App.main }
+composition Billing { bind Repo to FileRepo  start App.main }
 ```
 
 ## Layers
 
-With the folders `domain`, `application`, `infrastructure`, `delivery`, `composition`, a file's layer is its top folder. Imports point inward only (E0501): `domain` imports nothing outward, `infrastructure` may import `domain` and `application`. Contracts live in `domain` or `application` (E0502 otherwise), their implementations in `infrastructure` or `delivery`, the `application` block only in `composition` (E0605). A small program with files at the project root has no layers and needs none. `nerva new <path>` makes the folders, so for a small project skip it and put `main.nrv` at the root. Details: `nerva docs layers`.
+With the folders `usecase`, `infra`, `delivery`, `composition`, a file's layer is its top folder (the old `domain`, `application` and `infrastructure` still work; `nerva check` moves a types-only file to `usecase/`). Imports point inward only (E0501): `usecase` imports nothing outward, `infra` may import `usecase`. Contracts live in `usecase` (E0502 otherwise), their implementations in `infra` or `delivery`, the `composition` block only in `composition` (E0605). A small program with files at the project root has no layers and needs none. `nerva new <path>` makes the folders, so for a small project skip it and put `main.nrv` at the root. Details: `nerva docs layers`.
 
 ## Tests
 

@@ -1,7 +1,7 @@
-import domain.decoded
-import domain.keydir
-import domain.tail
-import domain.wal
+import usecase.decoded
+import usecase.keydir
+import usecase.tail
+import usecase.wal
 import application.log_tail
 import application.record_codec
 import application.store

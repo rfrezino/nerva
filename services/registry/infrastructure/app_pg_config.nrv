@@ -1,4 +1,4 @@
-import domain.pg_config
+import usecase.pg_config
 
 class AppPgConfig satisfies PgConfig {
   fn dbname() -> text needs Config { config_text("PG_DBNAME") }

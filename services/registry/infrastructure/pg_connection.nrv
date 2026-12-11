@@ -1,5 +1,5 @@
-import domain.postgres_client
-import domain.pg_config
+import usecase.postgres_client
+import usecase.pg_config
 import application.rows
 
 class PgConnection {

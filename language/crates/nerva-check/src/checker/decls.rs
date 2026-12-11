@@ -65,7 +65,7 @@ impl Ck {
                             }
                         }
                     }
-                    Item::Application(a) => self.decl(format!("app:{}", a.name), "application", a.pos, &a.name, false),
+                    Item::Application(a) => self.decl(format!("app:{}", a.name), "composition", a.pos, &a.name, false),
                     Item::Test(t) => {
                         if tests.contains(&t.name) {
                             self.push(self.d("E0103", t.pos, format!("test `{}` is already defined", t.name)));
@@ -135,7 +135,7 @@ impl Ck {
                     continue;
                 }
                 if let Some(l) = layer_of(&self.module).filter(|l| !["domain", "application", "usecase"].contains(l)) {
-                    self.push(self.d("E0502", c.pos, format!("contracts belong in domain, application or usecase, not {l}")).symbol(&c.name));
+                    self.push(self.d("E0502", c.pos, format!("contracts belong in usecase, not {l}")).symbol(&c.name));
                 }
                 let mut ops = HashMap::new();
                 self.in_fn = c.name.clone();

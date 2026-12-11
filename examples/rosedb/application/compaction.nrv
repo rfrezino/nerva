@@ -1,6 +1,6 @@
-import domain.keydir
-import domain.log_record
-import domain.wal
+import usecase.keydir
+import usecase.log_record
+import usecase.wal
 import application.hint
 import application.record_codec
 import application.record_kind

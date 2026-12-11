@@ -1,0 +1,11 @@
+contract Logger {
+  fn log(t: text) -> unit
+}
+
+class Quiet satisfies Logger {
+  fn log(t: text) -> unit { () }
+}
+
+composition App {
+  bind Console to Quiet
+}

@@ -1,5 +1,5 @@
 import std.http
-import domain.registry_store
+import usecase.registry_store
 
 // Routing and status mapping only. Data rules (validation, roles, hashing) live in the database functions;
 // every path segment still reaches SQL only as an escaped literal (see infrastructure/pg_connection.nrv).

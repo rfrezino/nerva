@@ -1,4 +1,4 @@
-import domain.mysql_client
+import usecase.mysql_client
 
 class FixedMysqlClient satisfies MysqlClient {
   fn mysql_affected_rows(handle: integer) -> integer { 1 }

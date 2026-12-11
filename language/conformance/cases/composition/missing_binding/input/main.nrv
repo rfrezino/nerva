@@ -6,6 +6,6 @@ class Main {
   fn run() -> integer needs Store { Store.count() }
 }
 
-application App {
+composition App {
   start Main.run
 }

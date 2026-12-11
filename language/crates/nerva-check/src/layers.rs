@@ -15,15 +15,39 @@ pub fn layer_of(module: &str) -> Option<&str> {
 }
 
 /// Inner layers have lower rank; an import is allowed when the target is not outside the source.
+/// `domain`, `application` and `usecase` are one business rank (RFC-038 D2); composition and unknown folders follow
+/// the layers, and tests are outside composition, so nothing but tests may import a test file.
 pub(crate) fn rank(layer: &str) -> usize {
-    // composition is outside the layers; tests are outside composition, so nothing but tests may import a test file
-    // `usecase` ranks with `application` (RFC-038 D2)
-    let layer = match layer {
-        "usecase" => "application",
-        "infra" => "infrastructure",
-        l => l,
-    };
-    LAYERS.iter().position(|l| *l == layer).unwrap_or(LAYERS.len() + if layer == TESTS { 2 } else { 1 })
+    match layer {
+        "domain" | "application" | "usecase" => 0,
+        "infra" | "infrastructure" => 1,
+        "delivery" => 2,
+        TESTS => 4,
+        _ => 3,
+    }
+}
+
+/// `Some("usecase")` for a file in the old `domain/` or `application/` folder that holds types, enums and contracts
+/// and no class of any kind: `nerva check` moves it to `usecase/` (RFC-038 D8, D9).
+pub fn types_only_folder(file: &str, items: &[nerva_parser::Item]) -> Option<&'static str> {
+    use nerva_parser::Item;
+    if !matches!(layer_of(&module_of(file)), Some("domain" | "application")) {
+        return None;
+    }
+    let decl = |i: &&Item| !matches!(i, Item::Import(_) | Item::TestFor(_));
+    let types = |i: &Item| matches!(i, Item::Type(_) | Item::Record(_) | Item::Contract(_));
+    (items.iter().filter(decl).next().is_some() && items.iter().filter(decl).all(|i| types(i))).then_some("usecase")
+}
+
+/// The first declared type or contract of a file: its name and position, for the diagnostic.
+pub fn first_declared(items: &[nerva_parser::Item]) -> Option<(&str, nerva_parser::Pos)> {
+    use nerva_parser::Item;
+    items.iter().find_map(|i| match i {
+        Item::Type(d) => Some((d.name.as_str(), d.pos)),
+        Item::Record(d) => Some((d.name.as_str(), d.pos)),
+        Item::Contract(d) => Some((d.name.as_str(), d.pos)),
+        _ => None,
+    })
 }
 
 /// The folder a declaration kind must live in; `None` for a kind that lives anywhere (RFC-038 D2).
@@ -59,5 +83,13 @@ mod tests {
         assert_eq!(placement_target("infrastructure/db.nrv", "infra").as_deref(), Some("infra/db.nrv"));
         assert_eq!(placement_target("composition/main.nrv", "usecase"), None);
         assert_eq!(placement_target("tests/domain/x.nrv", "usecase"), None);
+        assert_eq!(placement_target("domain/x.nrv", "usecase").as_deref(), Some("usecase/x.nrv"));
+    }
+
+    #[test]
+    fn domain_application_and_usecase_share_a_rank() {
+        assert!(rank("domain") == rank("application") && rank("application") == rank("usecase"));
+        assert!(rank("usecase") < rank("infra") && rank("infra") == rank("infrastructure") && rank("infra") < rank("delivery"));
+        assert!(rank("delivery") < rank(COMPOSITION) && rank(COMPOSITION) < rank(TESTS));
     }
 }

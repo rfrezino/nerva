@@ -1,4 +1,4 @@
-import domain.invoice
+import usecase.invoice
 import infrastructure.postgres
 
 class App {

@@ -53,6 +53,15 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
         let mut classes = 0;
         let blocks = f.items.iter().filter(|i| matches!(i, Item::TestFor(_))).count();
         let others = f.items.iter().any(|i| !matches!(i, Item::TestFor(_) | Item::Import(_)));
+        if let (Some(folder), Some((name, pos))) = (types_only_folder(&f.name, &f.items), first_declared(&f.items)) {
+            let old = f.name.split('/').next().unwrap_or("domain");
+            let target = placement_target(&f.name, folder).unwrap_or_default();
+            out.push(
+                Diagnostic::warning("W0713", &f.name, pos.line, pos.col, format!("`{old}/` holds only types and contracts; they live in `{folder}/`"))
+                    .symbol(name)
+                    .fix(format!("folder `{old}/` is now `{folder}/`: run `nerva check` to move it to `{target}`")),
+            );
+        }
         for item in &f.items {
             match item {
                 Item::Test(t) => out.push(
@@ -135,6 +144,11 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                         out.push(Diagnostic::error("E0103", &f.name, c.pos.line, c.pos.col, format!("class `{}` is already defined", c.name)).symbol(&c.name));
                     }
                 }
+                Item::Application(a) if a.deprecated_spelling => out.push(
+                    Diagnostic::warning("W0712", &f.name, a.pos.line, a.pos.col, "`application` is the old spelling of the composition root")
+                        .symbol(&a.name)
+                        .fix(format!("write `composition {} {{ ... }}`; `nerva check` rewrites it", a.name)),
+                ),
                 _ => {}
             }
         }

@@ -26,7 +26,7 @@ class InvoiceService {
 class PostgresInvoiceRepository satisfies InvoiceRepository@1 { ... }
 
 // composition root
-application Billing {
+composition Billing {
   bind InvoiceRepository to PostgresInvoiceRepository
   start HttpServer.run
 }

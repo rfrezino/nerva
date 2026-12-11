@@ -1,0 +1,5 @@
+type Cents = integer
+
+contract Store {
+  fn stored() -> integer
+}

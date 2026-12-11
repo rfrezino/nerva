@@ -1,4 +1,4 @@
-import domain.http_config
+import usecase.http_config
 
 class AppHttpConfig satisfies HttpConfig {
   fn port() -> integer needs Config { config_integer("PORT") }

@@ -10,6 +10,6 @@ class IB satisfies B {
   fn b() -> integer { 1 }
 }
 
-application App {
+composition App {
   bind A to IB
 }

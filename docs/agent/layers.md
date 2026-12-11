@@ -2,13 +2,13 @@
 
 ## Layers
 
-A file's layer is its top-level folder. Inner to outer: `domain`, `application` and `usecase` (equal rank), `infrastructure` and `infra` (equal rank), `delivery`, then `composition` (outside the layers) and `tests`. A file at the project root, or in any other folder, has no layer and is not constrained.
+A file's layer is its top-level folder. Inner to outer: `usecase` (the old `domain` and `application` folders have its rank), `infra` (the old `infrastructure` has its rank), `delivery`, then `composition` (outside the layers) and `tests`. A file at the project root, or in any other folder, has no layer and is not constrained.
 
 | Rule | Code |
 |---|---|
-| An import may point to the same layer or an inner one, never outward (`domain` imports only `domain`, `application` imports `domain` and `application`, and so on) | E0501 |
-| Contracts are declared in `domain`, `application` or `usecase`; classes that `satisfies` a contract live in `infrastructure`, `infra` or `delivery` | E0502 |
-| `application Name { ... }` appears only under `composition/` | E0605 |
+| An import may point to the same layer or an inner one, never outward (`usecase` imports only `usecase`, `infra` imports `usecase` and `infra`, and so on) | E0501 |
+| Contracts are declared in `usecase`; classes that `satisfies` a contract live in `infra`, `infrastructure` or `delivery` | E0502 |
+| `composition Name { ... }` appears only under `composition/` | E0605 |
 | Two modules may not import each other (directly or through others) | E0504 |
 | `env_or`, `env_get`, `env_list`, `args`, `config_load`, `needs Env`, `needs Args` are for the composition root only | E0606 |
 
@@ -16,11 +16,11 @@ When an inner layer needs something an outer one provides, declare a contract in
 
 ## Usecases
 
-A `usecase` is business logic with a name and a description, in `usecase/`: `usecase Name "what it does" { ... }` (a multi-line description uses `"""`). It has the rank of `application`, so it imports `domain`, `application` and `usecase` only.
+A `usecase` is business logic with a name and a description, in `usecase/`: `usecase Name "what it does" { ... }` (a multi-line description uses `"""`). It imports `usecase` only (and the old `domain`, `application`). Types, enums and contracts live in `usecase/` too: a file in `domain/` or `application/` that holds only those (no class of any kind) is W0713 and `nerva check` moves it to `usecase/`; a file with a plain `class` stays where it is.
 
 | Rule | Code |
 |---|---|
-| a usecase outside `usecase/` (a usecase in `application/` is only warned, W0713; `application/` stays legal) | E0510 |
+| a usecase outside `usecase/` (a usecase in `application/` is only warned, W0713) | E0510 |
 | the description is mandatory and not blank | E0511 |
 | a public `run` is mandatory; other public functions are allowed | E0512 |
 | no fields, no `extends`, no `satisfies`, no `protected`; never a `bind` target | E0513 |
@@ -32,7 +32,7 @@ A `usecase` is business logic with a name and a description, in `usecase/`: `use
 
 ## Infra
 
-An `infra` is plumbing that implements a contract, in `infra/`: `infra Name ["what it does"] satisfies Contract[, Contract] { ... }`. The description is optional. It has the rank of `infrastructure`. The contract lives in `usecase/` (or `domain/`); callers reach the infra through `needs` and `bind`.
+An `infra` is plumbing that implements a contract, in `infra/`: `infra Name ["what it does"] satisfies Contract[, Contract] { ... }`. The description is optional. It has the rank of `infrastructure`. The contract lives in `usecase/`; callers reach the infra through `needs` and `bind`.
 
 | Rule | Code |
 |---|---|
@@ -76,11 +76,11 @@ class FileRepo satisfies InvoiceRepository { fn save(...) -> Result<integer, tex
 
 ## Composition
 
-`application Name { bind Contract to Class  start Class.fn }` is the one place that picks implementations. `nerva run <path>` starts `start`'s function (or `Main.main` when there is no `application`). Tests do not use the `application`: they `bind` inside the test.
+`composition Name { bind Contract to Class  start Class.fn }` is the one place that picks implementations (`application` is the old spelling: W0712, `nerva check` rewrites it). `nerva run <path>` starts `start`'s function (or `Main.main` when there is no `composition`). Tests do not use the `composition`: they `bind` inside the test.
 
 ## Example
 
-```nrv domain/invoice.nrv
+```nrv usecase/invoice.nrv
 type CustomerId = integer
 
 contract InvoiceRepository {
@@ -89,7 +89,7 @@ contract InvoiceRepository {
 ```
 
 ```nrv application/invoice_service.nrv
-import domain.invoice
+import usecase.invoice
 
 class InvoiceService {
   fn create(customer: CustomerId, cents: integer) -> Result<integer, text> needs InvoiceRepository {
@@ -99,7 +99,7 @@ class InvoiceService {
 ```
 
 ```nrv infrastructure/fixed_repository.nrv
-import domain.invoice
+import usecase.invoice
 
 class FixedRepository satisfies InvoiceRepository {
   fn save(customer: CustomerId, cents: integer) -> Result<integer, text> { Ok(cents) }
@@ -108,7 +108,7 @@ class FixedRepository satisfies InvoiceRepository {
 
 ```nrv composition/app.nrv
 import application.invoice_service
-import domain.invoice
+import usecase.invoice
 import infrastructure.fixed_repository
 
 class App {
@@ -119,7 +119,7 @@ class App {
   }
 }
 
-application Billing {
+composition Billing {
   bind InvoiceRepository to FixedRepository
   start App.main
 }
@@ -141,7 +141,7 @@ class Main {
 
 ```nrv tests/application/invoice_service.nrv
 import application.invoice_service
-import domain.invoice
+import usecase.invoice
 import infrastructure.fixed_repository
 
 test for InvoiceService {

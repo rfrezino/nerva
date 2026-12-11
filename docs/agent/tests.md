@@ -4,7 +4,7 @@ Tests are part of the language. They live beside the code in a mirrored path and
 
 ## Placement and shape
 
-- The tests of `domain/invoice.nrv` are in `tests/domain/invoice.nrv`; of `main.nrv`, in `tests/main.nrv`. Anywhere else is E0703. A `test` outside a `test for` block is E0702.
+- The tests of `usecase/invoice.nrv` are in `tests/usecase/invoice.nrv`; of `main.nrv`, in `tests/main.nrv`. Anywhere else is E0703. A `test` outside a `test for` block is E0702.
 - One `test for Class { ... }` block per file, and nothing else besides imports (W0709). Import the module under test and anything the test names directly (a `bind` provider class, a type).
 - Test names are unique program-wide (E0103). Their id is `<file>::<name>`.
 - A test body is statements plus `assert <expr>`. A failed assert stops that test only. `assert e "why"` attaches a message (plain string literal, no interpolation).
