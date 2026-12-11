@@ -3,7 +3,7 @@
 ## Status
 Note (RFC-038): RFC-038 amends D1 (no `domain` layer after the merge, so E0503 is not built) and D5 (a usecase has a mandatory `run` and may have other public functions; folder and caller rules move to RFC-038).
 
-Draft. Design only: nothing in this RFC is built. Not Accepted: the owner decides. Code is illustrative until a phase is built. Builds on RFC-005 (layers), RFC-006 (composition), RFC-008 (graph and impact), RFC-028 (visibility) and RFC-029 (reference table). Counts in Migration were measured read-only on 2026-12-11 at commit 523df89.
+Draft. Phases 4 and 5 (`nerva review`, D6) are built under the RFC-038 vocabulary; nothing else in this RFC is built. Not Accepted: the owner decides. Code is illustrative until a phase is built. Builds on RFC-005 (layers), RFC-006 (composition), RFC-008 (graph and impact), RFC-028 (visibility) and RFC-029 (reference table). Counts in Migration were measured read-only on 2026-12-11 at commit 523df89.
 
 ## Summary
 Today the layers constrain **imports** only (E0501 outward, E0502 contract placement). They do not say what a layer may *contain* or *call*, so "business logic here, plumbing there" is a convention. This RFC makes it enforceable with four rules and one command:
@@ -66,18 +66,20 @@ Why a keyword and not the earlier convention (a public application function that
 ### D5.1 Triple-quoted strings
 `"""` starts a string that runs over several lines until the next `"""`. Leading blank line and the common indentation are removed, so the text reads as written. It is a general string literal (usable anywhere a text is), and it lands before `usecase` because the lexer rejects a newline inside `"` today (E0002). Rules: the text starts after the opening `"""` (a newline right after it is dropped), ends at the next `"""`, and an unterminated one is E0002 at the opening line. A `"""` cannot appear inside; there is no escape beyond the existing ones. The formatter keeps the text as written and only re-indents the block to the declaration's indentation.
 
-### D6. `nerva review <base-commit>`
-`nerva review <path> <base-commit> [--format=json]`. The changed set comes from the version-control diff between `<base-commit>` and the working tree, resolved to functions with the reference table (declaration sites), then fed to the same graph `impact` uses. RFC-008 keeps "the changed set is an input" so analysis stays independent of version control; `review` is the one command that reads the diff, and `impact --changed` keeps its input form.
+### D6. `nerva review <path> <base-commit>`
+`nerva review <path> <base-commit> [--format=json]`. `<path>` is a project folder inside a git repository (the repository root or a subfolder). The head is the working tree; the base is rebuilt from `git show <base>:<file>`. Each declaration is a unit keyed by name (`Class.fn`, `Class`, a top-level function, `type`, `record`, a contract, a composition); its extent is from its line (and the `//` lines right above) to the line before the next sibling. A unit is changed when its text differs, `moved` when the text is equal in another file (identity by name, which `nerva check` placement preserves), `added` or `removed` otherwise. RFC-008 keeps "the changed set is an input" so analysis stays independent of version control; `review` is the one command that reads git history, and `impact --changed` keeps its input form.
 
-Output order:
-1. **Domain and application changes, in full.** Each changed function: before and after source, its layer, whether it is a business case, the tests `impact` selects for it.
-2. **Infrastructure, delivery and composition changes, one line each.** `Class.fn  infrastructure  body changed, contract signature unchanged` (or `added`, `removed`).
-3. **Needs a human** (always printed, whichever layer): a contract's operation signature changed, a function gained a `needs`, a `bind` was added or changed, a contract gained or lost an operation, a layer rule diagnostic is present. A one-line item names the symbol and why.
-4. A closing line with counts and the `impact` confidence (`complete`, `conservative`, `incomplete`); an unresolvable change widens, never narrows, the reading list (same rule as RFC-008).
+Output, four sections, in this order:
+1. **BUSINESS (read in full).** Changed `usecase` units, and types, records, contracts and plain classes in `usecase/`, `domain/`, `application/` or in a root or unknown folder (that widens, never narrows). Each entry: layer, kind, the description of a usecase, the change (`added`, `removed`, `body changed`, `moved`, `moved and changed`), the before and after source, and the tests `impact` selects. A usecase function with no `needs` is marked `pure` (RFC-038 D10).
+2. **PLUMBING (one line each).** `infra`, `host`, a composition, and plain classes in `infra/`, `infrastructure/`, `host/`, `delivery/`, `composition/`. The line is one of `body changed, contract signature unchanged`, `added`, `removed`, `moved: <from> -> <to>`, or `changed, see NEEDS A HUMAN` when a signature, `needs` or contract membership changed.
+3. **NEEDS A HUMAN** (always printed, `none` when empty): a contract operation signature changed; a contract gained or lost an operation; any function gained a `needs`; a `bind` added, changed or removed in a composition; a usecase description added, changed or removed; a `start` target changed; a usecase `run` signature changed; a plumbing unit whose public signature or contract membership changed; a layer-rule diagnostic in the head (`E0501`, `E0502`, `E0505`, `E0506`, `E0510` to `E0518`, `W0712`, `W0713`; `E0504`, an import cycle, is not a layer rule). A line names the symbol and why.
+4. **A closing line**: `confidence: <c>  business: N  plumbing: N  needs a human: N  tests changed: N`. Test files are not listed. `confidence` is the `impact` confidence over every changed unit (`complete`, `incomplete`); `conservative` is reserved (RFC-008 never produces it today). A change `impact` cannot place (a type, a record) widens to every test, never narrows.
 
-Exit code 0 always when the program checks; 2 on usage; 1 when the head or base does not check (reported as normal diagnostics). `review` never writes. `--format=json` carries the same four sections with stable keys; text is the default.
+Exit code 0 when the head and the base check; 2 on usage (no path, no base, a single file, not a git repository, an unknown revision); 1 when the head or the base does not check. A head that does not check prints its diagnostics and no report. `review` never writes (no formatter, no placement) and runs no base code. `--format=json` carries `{business, plumbing, needs_human, summary}` with stable keys; text is the default.
 
-How "contract signature unchanged" is decided: the base revision's checked program is rebuilt in memory from `git show <base>:<file>` for each file, checked with the same checker, and the signature of each contract operation and each `satisfies` class function is compared structurally (names, parameter types, return type, `needs`). If the base does not check, the command says so and falls back to treating every infrastructure change as "needs a human".
+If the base does not check, the command says so, business changes still print (a source comparison needs no checked base), every plumbing change reads `base does not check, treated as needs a human` and is listed under NEEDS A HUMAN, and the exit code is 1. A base file that does not parse contributes no units, so its declarations show as `added`.
+
+Known limits: the base text is compared as written, not formatted, so a body change that is only formatting can show; a function renamed inside a file shows as removed plus added; there is no line diff inside a unit (the before block then the after block).
 
 ### Diagnostics
 | Code | Situation | Fix |
@@ -102,24 +104,20 @@ All four rules are compile-time. `nerva run` and a built binary run the same che
 nerva review . 523df89
 ```
 ```text
-DOMAIN / APPLICATION (read in full)
-  application/invoice_service.nrv  InvoiceService.create  business case, body changed
-    - InvoiceRepository.save(customer, cents)
-    + let total = InvoiceRules.with_tax(cents)
-    + InvoiceRepository.save(customer, total)
-    tests reached: 4
-  domain/invoice_rules.nrv         InvoiceRules.with_tax  added
-
-COLLAPSED
-  infrastructure  FileInvoiceRepository.save  body changed, contract signature unchanged
-  composition     App.main                    body changed
-
+BUSINESS (read in full)
+  function InvoiceService.create  body changed  [usecase]  usecase/invoice_service.nrv
+    before:
+        InvoiceRepository.save(customer, cents)
+    after:
+        let total = InvoiceRules.with_tax(cents)
+        InvoiceRepository.save(customer, total)
+    tests: tests/usecase/invoice.nrv::creates an invoice
+PLUMBING (one line each)
+  function FileInvoiceRepository.save  infra/file_repository.nrv: body changed, contract signature unchanged
 NEEDS A HUMAN
-  contract InvoiceRepository.save: signature changed (cents: integer -> cents: Money)
-  InvoiceService.create: new needs Clock
-  composition Billing: new bind Clock to FixedClock
-
-confidence: complete
+  InvoiceService.create  usecase/invoice_service.nrv: gained needs Clock
+  Billing  composition/app.nrv: bind added: Clock to FixedClock
+confidence: complete  business: 1  plumbing: 1  needs a human: 2  tests changed: 0
 ```
 ```text
 class Repo { fn rows() -> integer needs Filesystem { ... } }     // domain/repo.nrv    E0503
@@ -165,8 +163,8 @@ Reading: phase 1 (D1, D3, D4 as errors) breaks 2 projects and 2 files (`items_ap
 1. **Rules.** E0503, E0505, E0506 as errors; layers doc, diagnostics list (RFC-009 ranges unchanged), conformance `architecture/*`; migrate the two projects above in the same change so `cargo test --workspace` and every example's `nerva check --read-only` stay green.
 2. **Triple-quoted strings** (D5.1): lexer, formatter and docs; general-purpose, shipped first so `usecase` descriptions can span lines from day one.
 3. **`usecase`** (D5): parser, AST_VERSION bump, formatter, checker (E0507 to E0509), graph and reference table nodes with the description, rename, `docs/agent`, `.okf`, conformance `architecture/usecase_*`, and one example (the billing example's `InvoiceService`) migrated as the reference. Descriptions are single- or triple-quoted.
-4. **`nerva review`** text output over the graph, `impact` and the reference table; docs and `.okf` updated in the same change.
-5. **`nerva review --format=json`**, base-revision signature comparison hardening, and the business-case view in `explain`.
+4. **`nerva review`** text output over the graph, `impact` and the reference table; docs and `.okf` updated in the same change. Built.
+5. **`nerva review --format=json`**, base-revision signature comparison, and the business-case view in `explain` (`explain` already shows `decl_kind` and `description`). Built.
 6. Later, not planned here: forbid `delivery` and `composition` from calling a plain application class (only use cases), and rename-aware migration of existing application classes to `usecase` where they are business cases.
 
 ## Acceptance criteria
@@ -175,7 +173,7 @@ Reading: phase 1 (D1, D3, D4 as errors) breaks 2 projects and 2 files (`items_ap
 - An infrastructure class using another gives E0506; behind a contract it passes.
 - All four rules give the same result under `nerva run` and a built binary (compile-time only).
 - Every example, package and service passes `nerva check --read-only` after the migration, and `nerva test` is unchanged.
-- `nerva review` on a fixture history prints domain and application changes in full before the collapsed lines, collapses an infrastructure body-only change to the fixed sentence, and flags each of: contract signature changed, new `needs`, new `bind`. A base that does not check is reported, not crashed on.
+- `nerva review` on a fixture history prints business changes in full before the plumbing lines, collapses an infra body-only change to the fixed sentence, and flags each of: contract signature changed, new `needs`, new `bind`, a changed usecase description. A base that does not check is reported, not crashed on (`nerva-cli/tests/review.rs`).
 - `docs/agent` byte budgets and example validity hold (`nerva-cli/tests/docs.rs`).
 
 ## Unresolved
@@ -189,4 +187,5 @@ Reading: phase 1 (D1, D3, D4 as errors) breaks 2 projects and 2 files (`items_ap
 - **Sequencing in composition.** Whether a composition function that makes more than one application call should be warned about (8 today).
 - **Tests.** RFC-005 left which layer tests belong to open; tests are exempt here, so a test may call an infrastructure class directly.
 - **String handlers** (`http_serve`) bypass E0505, as they bypass `private` (RFC-028).
-- **What counts as a "changed function"** when a file moves or a function is renamed in the same diff; `review` should reuse `rename`'s table, but the detail is open.
+- **What counts as a "changed function"** when a function is renamed in the same diff: not handled; it shows as removed plus added. A moved file is handled (`moved`, by name).
+- **Deviations of the built `review` from the first design** (decided without the owner, 2026-12-11): (1) changed units come from comparing declaration text by name, with extents from AST positions, not from `git diff` hunks mapped through the reference table (which holds name tokens, not extents); (2) the base program is rebuilt in memory from `git ls-tree` and `git show` with the head's packages and instance table (`.nerva/deps` is untracked), and base text is not formatted; (5) the NEEDS A HUMAN triggers are the list in D6, which adds the usecase description, the `start` target and the usecase `run` signature (RFC-038 D10) and fixes the layer-rule codes; the head's layer warnings are listed even for files the diff did not touch.

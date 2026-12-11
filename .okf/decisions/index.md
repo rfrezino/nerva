@@ -10,3 +10,4 @@
 * [RFC-038 phase 4: the `composition` keyword](composition-keyword.md) - draft RFC, phase 4 built
 * [RFC-038 phase 5: `domain` merged into `usecase/`](domain-merged-into-usecase.md) - draft RFC, phase 5 built
 * [RFC-032: standard capabilities as contracts](standard-capabilities-as-contracts.md) - draft, needs a decision
+* [nerva review (RFC-037 D6)](review-command.md) - changed set by declaration text comparison

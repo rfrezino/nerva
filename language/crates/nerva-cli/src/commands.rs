@@ -16,6 +16,7 @@ mod package;
 mod place;
 mod publish;
 mod rename;
+mod review;
 mod run;
 mod test;
 mod toolchain;
@@ -44,6 +45,11 @@ struct Ctx<'a> {
 fn analyse(path: &str, write_diags: Vec<Diagnostic>) -> (Program, Program, Vec<Diagnostic>, Vec<(String, String)>, nerva_check::Refs) {
     let (raw, mut diags, sources) = load(Path::new(path));
     diags.extend(write_diags);
+    analyse_parsed(raw, diags, sources)
+}
+
+/// The checking half of `analyse`, for a program that is already parsed (the base of `review` is built in memory).
+fn analyse_parsed(raw: Program, mut diags: Vec<Diagnostic>, sources: Vec<(String, String)>) -> (Program, Program, Vec<Diagnostic>, Vec<(String, String)>, nerva_check::Refs) {
     let prog = nerva_parser::lower(&raw);
     let mut refs = nerva_check::Refs::default();
     if diags.is_empty() {
@@ -177,6 +183,7 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         "build" => build::run(c),
         "package" => package::run(c),
         "publish" => publish::run(c),
+        "review" => review::run(c),
         _ => {
             eprintln!("{USAGE}");
             2

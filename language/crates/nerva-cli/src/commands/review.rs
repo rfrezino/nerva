@@ -1,0 +1,184 @@
+//! `nerva review <path> <base-commit>` (RFC-037 D6): what changed since a commit, split so a reviewer reads business
+//! logic in full and skims plumbing. Read-only: it never formats, places or writes, and never runs base code.
+use super::{analyse_parsed, Ctx};
+use crate::load::{parse_inputs, read_inputs, user_files, Input, TABLE};
+use crate::output::emit;
+use nerva_check::graph::{build, impact};
+use report::{Business, NeedsHuman, Plumbing, Report, Summary};
+use std::collections::{BTreeMap, BTreeSet};
+use units::{diff, units, Change, Diff, Unit};
+
+mod git;
+mod report;
+mod units;
+
+/// Diagnostics of the layer rules (`docs/agent/layers.md`); one in the head is always worth a human.
+const LAYER_CODES: &[&str] = &["E0501", "E0502", "E0505", "E0506", "E0510", "E0511", "E0512", "E0513", "E0514", "E0515", "E0516", "E0517", "E0518", "W0712", "W0713"];
+
+fn all_units(raw: &nerva_parser::Program, text_of: impl Fn(&str) -> Option<String>) -> Vec<Unit> {
+    raw.files.iter().filter(|f| !f.external).flat_map(|f| units(f, &text_of(&f.name).unwrap_or_default())).collect()
+}
+
+pub(super) fn run(c: Ctx) -> i32 {
+    let Ctx { args, path, json, raw, prog, diags, sources, failed, .. } = c;
+    let Some(base_arg) = args.iter().skip(1).filter(|a| !a.starts_with("--")).nth(1) else {
+        eprintln!("review needs <path> <base-commit>");
+        return 2;
+    };
+    let commit = match git::resolve(path, base_arg) {
+        Ok(c) => c,
+        Err(m) => {
+            eprintln!("nerva review: {m}");
+            return 2;
+        }
+    };
+    if failed {
+        emit(json, diags, None);
+        return 1;
+    }
+    let base_files = match git::files_at(path, &commit) {
+        Ok(f) => f,
+        Err(m) => {
+            eprintln!("nerva review: {m}");
+            return 2;
+        }
+    };
+    // packages and the instance table are not tracked (`.nerva/deps`), so the base uses the head's
+    let mut inputs: Vec<Input> = base_files.iter().map(|(n, t)| (n.clone(), t.clone(), false)).collect();
+    inputs.extend(read_inputs(std::path::Path::new(path)).0.into_iter().filter(|i| i.2 || i.0 == TABLE));
+    let (braw, bd, bsources) = parse_inputs(&inputs);
+    let (braw, _, bdiags, ..) = analyse_parsed(braw, bd, bsources);
+    let base_checks = !bdiags.iter().any(|d| d.is_error());
+
+    let lookup = |v: &[(String, String)]| { let v = v.to_vec(); move |n: &str| v.iter().find(|(f, _)| f == n).map(|(_, t)| t.clone()) };
+    let (base_units, head_units) = (all_units(&braw, lookup(&base_files)), all_units(&raw, lookup(&sources)));
+    let diffs = diff(&base_units, &head_units);
+
+    let user = user_files(&prog);
+    let graph = build(&user);
+    let mut incomplete = false;
+    let mut tests_of = |d: &Diff| -> Vec<String> {
+        let Some(name) = d.head.and_then(|u| u.impact.clone()) else { return vec![] };
+        // nothing could depend on a type that did not exist yet; the graph has no node for it
+        if d.change == Change::Added && matches!(d.unit().kind, "type" | "record") {
+            return vec![];
+        }
+        let i = impact(&user, &graph, &[name]);
+        incomplete |= i.confidence == "incomplete";
+        i.tests
+    };
+
+    let mut needs: BTreeSet<NeedsHuman> = BTreeSet::new();
+    let mut flag = |u: &Unit, reason: String| {
+        needs.insert(NeedsHuman { file: u.file.clone(), name: u.name.clone(), reason });
+    };
+    let (mut business, mut plumbing) = (vec![], vec![]);
+    for d in &diffs {
+        let u = d.unit();
+        let from = d.base.filter(|b| d.head.is_some_and(|h| h.file != b.file)).map(|b| b.file.clone());
+        let tests = tests_of(d);
+        let mut flagged = false;
+        let mut raise = |u: &Unit, r: String| {
+            flagged = true;
+            flag(u, r);
+        };
+        if let (Some(b), Some(h)) = (d.base, d.head) {
+            for op in b.ops.keys().chain(h.ops.keys()).collect::<BTreeSet<_>>() {
+                match (b.ops.get(op), h.ops.get(op)) {
+                    (Some(x), Some(y)) if x != y => raise(h, format!("contract operation `{op}` signature changed: {x} -> {y}")),
+                    (None, Some(_)) => raise(h, format!("contract gained operation `{op}`")),
+                    (Some(_), None) => raise(h, format!("contract lost operation `{op}`")),
+                    _ => {}
+                }
+            }
+            if h.owner == "usecase" && h.name.ends_with(".run") && b.sig != h.sig {
+                raise(h, format!("usecase run signature changed: {} -> {}", b.sig, h.sig));
+            }
+            if h.kind == "usecase" && b.description != h.description {
+                let how = match (&b.description, &h.description) {
+                    (None, _) => "added",
+                    (_, None) => "removed",
+                    _ => "changed",
+                };
+                raise(h, format!("usecase description {how}"));
+            }
+            if h.start != b.start && h.kind == "composition" {
+                raise(h, format!("start target changed: {} -> {}", b.start.as_deref().unwrap_or("none"), h.start.as_deref().unwrap_or("none")));
+            }
+            if !h.business && b.sig != h.sig {
+                raise(h, "public signature or contract membership changed".into());
+            }
+        }
+        if let Some(h) = d.head {
+            let before = d.base.map(|b| &b.needs).cloned().unwrap_or_default();
+            let gained: Vec<&String> = h.needs.difference(&before).collect();
+            if !gained.is_empty() {
+                raise(h, format!("gained needs {}", gained.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")));
+            }
+        }
+        if u.kind == "composition" {
+            let none = BTreeMap::new();
+            let (b, h) = (d.base.map_or(&none, |b| &b.binds), d.head.map_or(&none, |h| &h.binds));
+            for k in b.keys().chain(h.keys()).collect::<BTreeSet<_>>() {
+                match (b.get(k), h.get(k)) {
+                    (None, Some(y)) => raise(u, format!("bind added: {k} to {y}")),
+                    (Some(x), Some(y)) if x != y => raise(u, format!("bind changed: {k} from {x} to {y}")),
+                    (Some(x), None) => raise(u, format!("bind removed: {k} to {x}")),
+                    _ => {}
+                }
+            }
+        }
+        if u.business {
+            let moved = d.change == Change::Moved;
+            business.push(Business {
+                name: u.name.clone(),
+                file: u.file.clone(),
+                kind: u.kind,
+                layer: u.layer.clone(),
+                change: d.change.text(),
+                description: u.description.clone(),
+                pure: u.pure,
+                before: if moved { None } else { d.base.map(|b| b.text.clone()) },
+                after: d.head.map(|h| h.text.clone()),
+                from,
+                tests,
+            });
+        } else {
+            let moved = from.as_ref().map(|f| format!("moved: {f} -> {}; ", u.file)).unwrap_or_default();
+            // without a checked base nothing about a plumbing change is known to be safe
+            let sentence = if !base_checks {
+                flag(u, "base does not check, treated as needs a human".into());
+                "base does not check, treated as needs a human".to_string()
+            } else {
+                match d.change {
+                    Change::Added => "added".to_string(),
+                    Change::Removed => "removed".to_string(),
+                    Change::Moved => format!("moved: {} -> {}", from.as_deref().unwrap_or(""), u.file),
+                    Change::Body | Change::MovedChanged if flagged => format!("{moved}changed, see NEEDS A HUMAN"),
+                    Change::Body | Change::MovedChanged => format!("{moved}body changed, contract signature unchanged"),
+                }
+            };
+            plumbing.push(Plumbing { name: u.name.clone(), file: u.file.clone(), kind: u.kind, layer: u.layer.clone(), change: d.change.text(), sentence, from, tests });
+        }
+    }
+    for d in diags.iter().filter(|d| LAYER_CODES.contains(&d.code.as_str())) {
+        needs.insert(NeedsHuman { file: d.file.clone(), name: d.symbol.clone().unwrap_or_else(|| d.code.clone()), reason: format!("{}: {}", d.code, d.message) });
+    }
+    let test_texts = |v: &[(String, String)]| v.iter().filter(|(n, _)| n.starts_with("tests/")).cloned().collect::<BTreeMap<_, _>>();
+    let (bt, ht) = (test_texts(&base_files), test_texts(&sources));
+    let tests_changed = bt.keys().chain(ht.keys()).collect::<BTreeSet<_>>().into_iter().filter(|k| bt.get(*k) != ht.get(*k)).count();
+    let needs_human: Vec<NeedsHuman> = needs.into_iter().collect();
+    let report = Report {
+        summary: Summary { confidence: if incomplete { "incomplete" } else { "complete" }, business: business.len(), plumbing: plumbing.len(), needs_human: needs_human.len(), tests_changed, base_checks },
+        business,
+        plumbing,
+        needs_human,
+    };
+    if json {
+        emit(true, diags, Some(serde_json::to_value(&report).unwrap()));
+    } else {
+        emit(false, diags, None);
+        report.print();
+    }
+    (!base_checks) as i32
+}

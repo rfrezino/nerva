@@ -30,6 +30,8 @@ A `usecase` is business logic with a name and a description, in `usecase/`: `use
 
 `nerva check <path>` moves the file for E0510 and W0713 (importers and mirrored test included, all or nothing; see `nerva docs commands`); with `--read-only` it only names the target. Unlayered files are not constrained.
 
+`nerva review` routes by kind: a `usecase` and the types, records, contracts and plain classes of `usecase/`, `domain/`, `application/` (or an unknown folder) are read in full; an `infra`, a `host`, a composition and plain classes of `infra/`, `host/`, `composition/` collapse to one line unless their signature, `needs` or `bind` changed (see `nerva docs commands`).
+
 ## Infra
 
 An `infra` is plumbing that implements a contract, in `infra/`: `infra Name ["what it does"] satisfies Contract[, Contract] { ... }`. The description is optional. It has the rank of `infrastructure`. The contract lives in `usecase/`; callers reach the infra through `needs` and `bind`.

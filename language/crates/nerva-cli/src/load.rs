@@ -7,7 +7,7 @@ use std::path::Path;
 /// Standard library written in Nerva, always loaded; used with `import std.<name>`.
 const PRELUDE: &[(&str, &str)] = &[("std/money.nrv", include_str!("../std/money.nrv")), ("std/http.nrv", include_str!("../std/http.nrv")), ("std/config.nrv", include_str!("../std/config.nrv"))];
 
-pub(crate) const USAGE: &str = "usage: nerva [+version] check|test|run|graph|impact|inspect|explain|rename|new|build|package|publish|fetch <path> | nerva toolchain list|fetch [<version>] | nerva docs [<topic>|--list] | nerva --version [--format=json] [--dump=ast|ir] [--affected] [--changed=a,b] [--category=pure|unpure] [--test=<id,...>] [--coverage[=<N>]] [--watch] [--scope=unit|integration|acceptance] [--out=<file>] [--refs] [--dry-run] [--read-only] [--symbol=<symbol>] [--to=<new-name>]";
+pub(crate) const USAGE: &str = "usage: nerva [+version] check|test|run|graph|impact|inspect|explain|rename|review|new|build|package|publish|fetch <path> | nerva toolchain list|fetch [<version>] | nerva docs [<topic>|--list] | nerva --version [--format=json] [--dump=ast|ir] [--affected] [--changed=a,b] [--category=pure|unpure] [--test=<id,...>] [--coverage[=<N>]] [--watch] [--scope=unit|integration|acceptance] [--out=<file>] [--refs] [--dry-run] [--read-only] [--symbol=<symbol>] (review: nerva review <path> <base-commit>) [--to=<new-name>]";
 
 fn collect(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     let Ok(rd) = std::fs::read_dir(dir) else { return };
@@ -24,7 +24,7 @@ fn collect(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
 }
 
 /// The synthetic input that carries the package instance table (see `read_packages`).
-const TABLE: &str = ".nerva/instances";
+pub(crate) const TABLE: &str = ".nerva/instances";
 
 /// One source file before parsing: module name, text, and whether it is external (a package, not the app's own).
 pub(crate) type Input = (String, String, bool);

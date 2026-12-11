@@ -27,6 +27,7 @@ Placement: `check` on a project folder moves a file that holds a layered keyword
 | `inspect <path> <symbol>` | the declaration as JSON (parameters, `needs`, return type) |
 | `graph <path>` | the call and test graph as JSON (`kinds` and `descriptions` map `class:Name` for usecases and hosts and `impl:Name` for infras) |
 | `impact <path> --changed=<symbol,...>` | which tests a change reaches, as JSON |
+| `review <path> <base-commit>` | what changed since a git commit, as business (in full), plumbing (one line each) and needs a human; see Review a diff |
 | `build <path> --out=<file>` | one self-contained executable; formats own files first like `check` (`--read-only` skips it); behaves exactly like `nerva run`; it has no CLI of its own |
 | `new <path>` | create a project with the layer folders and `composition/main.nrv`; for a small project do not use it: make a directory with `main.nrv` at the root |
 | `fetch <path>` | install dependencies listed in `nerva.toml` into `.nerva/deps` and write `nerva.lock` |
@@ -34,6 +35,10 @@ Placement: `check` on a project folder moves a file that holds a layered keyword
 | `toolchain list`, `toolchain fetch [<version>]` | installed toolchains; download one |
 | `docs [<topic>\|--list]` | this documentation |
 | `--version` | the toolchain version |
+
+## Review a diff
+
+`nerva review <path> <base-commit> [--format=json]` compares the working tree of a project inside a git repository with a commit and prints four sections: BUSINESS (changed usecases, and types, records, contracts and plain classes of `usecase/`, `domain/`, `application/` or an unknown folder, with before and after source and the tests `impact` selects), PLUMBING (`infra`, `host`, composition and their folders, one line each: `body changed, contract signature unchanged`, `added`, `removed`, `moved`), NEEDS A HUMAN (a contract signature or operation changed, a new `needs`, a `bind` or `start` changed, a usecase description or `run` signature changed, a layer-rule diagnostic) and a counts line with the `impact` confidence. A file moved by `check` is `moved`, not removed plus added. Exit 0 when head and base check, 1 when either does not (a base that does not check still prints; every plumbing change then needs a human), 2 for usage (no base, unknown revision, not a git repository, a single file). It never writes. The base text is compared as written, not formatted.
 
 ## Renaming
 

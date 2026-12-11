@@ -18,7 +18,7 @@ pub(crate) fn class_fields(d: &nerva_parser::RecordDecl) -> Vec<Value> {
     d.class.iter().flatten().map(|f| json!({"name": f.name, "type": ty(&f.ty), "visibility": f.visibility.keyword(), "readonly": f.readonly, "initialiser": f.init.is_some()})).collect()
 }
 
-fn ty(t: &nerva_parser::TypeRef) -> String {
+pub(crate) fn ty(t: &nerva_parser::TypeRef) -> String {
     if t.args.is_empty() { t.name.clone() } else { format!("{}<{}>", t.name, t.args.iter().map(ty).collect::<Vec<_>>().join(", ")) }
 }
 
