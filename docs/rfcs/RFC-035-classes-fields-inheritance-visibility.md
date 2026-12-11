@@ -159,7 +159,7 @@ Formatter writers: `nerva format` (removed by RFC-038 D8), the autoformat in `ch
 | E0704 | 3 | `extends`: unknown parent, cycle, parent is not a class, second parent, parent satisfies a contract | remove `extends` |
 | E0705 | 3 | function replaces an inherited function without `override` | add `override` |
 | E0706 | 3 | `override` with nothing to override, on a static or private parent function, or with a different signature or visibility | remove `override` or match the parent signature |
-Warnings (not hard errors; decision 8): W0711 a protected function never overridden or called by a descendant (unused-visibility lint); deferred as a follow-up like the unused-private lint.
+Warnings (not hard errors; decision 8): a protected function never overridden or called by a descendant (unused-visibility lint), no code assigned (W0711 is the plain-class warning of RFC-038); deferred as a follow-up like the unused-private lint.
 
 ### D11. Interpreter, binary and cost
 - Static functions and `Class.fn(...)` calls: unchanged path (one hash lookup on the qualified name in `Interp.fns`).

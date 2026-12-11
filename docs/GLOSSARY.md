@@ -36,6 +36,10 @@ _Avoid_: Module (a module is a file), object, service. The formatter always orde
 A class-shaped declaration for business logic, written `usecase Name "what it does" { ... }` in `usecase/` (RFC-038). The description and a public `run` are mandatory; it has no fields, `extends`, `satisfies` or `protected`, and is never a `bind` target. Other usecases, composition functions and tests call it; composition and `start` call only `run`.
 _Avoid_: Service, interactor, command
 
+**Pure helper**:
+A plain `class` with no fields and no function with `needs`: shared pure code (a constant set, an algorithm) that usecases call. It is legal in any folder; a plain class in `usecase/`, `infra/` or `host/` with needs or fields is W0711 (RFC-038 D7).
+_Avoid_: Util, manager
+
 **Infra**:
 A class-shaped declaration for plumbing that implements a contract, written `infra Name ["what it does"] satisfies Contract { ... }` in `infra/` (RFC-038). It satisfies at least one contract, has no fields, `extends` or `protected`, and may have private helpers. Callers reach it through `needs` and `bind`; calling `Name.op(...)` directly is E0505 (E0506 from another infra).
 _Avoid_: Adapter, driver, repository

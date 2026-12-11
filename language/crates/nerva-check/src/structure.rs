@@ -102,7 +102,7 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                         DeclKind::Usecase => usecase_rules(c, &f.name, &mut out),
                         DeclKind::Infra => infra_rules(c, &f.name, &mut out),
                         DeclKind::Host => host_rules(c, &f.name, &mut out),
-                        DeclKind::Class => {}
+                        DeclKind::Class => plain_class_rule(c, &f.name, &mut out),
                     }
                     let infra = c.kind == DeclKind::Infra; // E0513 and E0516 cover an infra's private helpers and fields
                     for m in &c.members {
@@ -155,6 +155,24 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
         }
     }
     out
+}
+
+/// RFC-038 D7 (W0711): in `usecase/`, `infra/` or `host/` a plain class is legal only as a pure helper (no fields, no `needs`).
+fn plain_class_rule(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
+    let module = module_of(file);
+    let Some(folder @ ("usecase" | "infra" | "host")) = layer_of(&module) else { return };
+    let impure = c.members.iter().any(|m| match m {
+        Member::Field(_) => true,
+        Member::Fn(d) => !d.needs.is_empty(),
+        _ => false,
+    });
+    if impure {
+        out.push(
+            Diagnostic::warning("W0711", file, c.pos.line, c.pos.col, format!("`{}` is a plain class with needs or fields in `{folder}/`", c.name))
+                .symbol(&c.name)
+                .fix("use `usecase`, `infra` or `host` (pick by folder), or remove the needs and fields so it is a pure helper"),
+        );
+    }
 }
 
 /// E0510 when the declaration sits outside its kind's folder, W0713 in the folder the kind replaced (RFC-038 D2).

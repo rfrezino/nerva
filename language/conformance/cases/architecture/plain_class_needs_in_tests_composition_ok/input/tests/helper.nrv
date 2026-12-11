@@ -1,0 +1,3 @@
+class Fixture {
+  fn say() needs Console { print("hi") }
+}

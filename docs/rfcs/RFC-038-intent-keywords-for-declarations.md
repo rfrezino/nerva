@@ -104,6 +104,8 @@ The mapping is fixed by the keyword. The folder must agree:
 
 Tests are exempt from the caller rules in every column, as RFC-037 leaves them.
 
+A plain `class` in `usecase/`, `infra/` or `host/` is legal only as a pure helper: no fields and no function with `needs`. Anything else warns W0711 (D9). A pure helper may live in any folder; by convention put it beside its callers, usually `usecase/`. D4 applies this rule to calls.
+
 ### D3.1 `run` and the other public functions of a usecase
 Decision: `run` is the **single entry**; it is mandatory, public, and the only function a `host` or composition function may call. Other public functions are allowed and are callable by other usecases and by tests only.
 
@@ -163,7 +165,7 @@ composition Billing {
 
 ### D7. `class` stays neutral
 `class` is not removed here (owner decision 4). It remains the declaration of unlayered programs (66 of 129 measured files), of `composition/` code and of `tests`.
-- In a layered folder (`application/`, `infrastructure/`, `delivery/`) a plain `class` stays legal in phase 1, with today's rules, so nothing breaks. A later phase adds warning W0711 "a layered folder holds a `class`; use `usecase`, `infra` or `host`". Promoting it to an error needs the migration of examples, packages and services, which this RFC deliberately does not plan.
+- In a layered folder (`application/`, `infrastructure/`, `delivery/`) a plain `class` stays legal in phase 1, with today's rules, so nothing breaks. Warning W0711 (built) fires for a plain `class` with fields or a function with `needs` in `usecase/`, `infra/` or `host/` (new folder names only; the old names are transitional, W0712/W0713); a class with neither is a pure helper and stays silent. Promoting it to an error needs the migration of examples, packages and services, which this RFC deliberately does not plan.
 - `class X satisfies C` in a layered folder keeps meaning a class implementation until it is rewritten as `infra`.
 
 ### D8. Placement in `nerva check`
@@ -196,7 +198,7 @@ Continues E05xx. RFC-037 holds E0503 to E0509; this RFC uses E0510 and above, an
 | E0517 | a `host` without a public `run`, or with another public function | add `run`; make the others private |
 | E0518 | two `usecase`s call each other, directly or through others (a cycle between different use cases; recursion inside one function or one use case stays legal) | extract the shared part into a third `usecase`, or pass the result in |
 | E0519 | a package exports a `usecase` or a `host` (only `infra`, `contract` and `type` are exportable) | export a `contract` and an `infra` that satisfies it |
-| W0711 | a plain `class` inside a layered folder | use `usecase`, `infra` or `host` |
+| W0711 | a plain `class` with fields or a function with `needs` inside `usecase/`, `infra/` or `host/` | use `usecase`, `infra` or `host`, or remove the needs and fields so it is a pure helper |
 | W0713 | a file in `application/`, `infrastructure/`, `delivery/` or `domain/` (the old folder names) | `nerva check` moves the file to `usecase/`, `infra/`, `host/` |
 | W0712 | `application Name { ... }` spelled with the old keyword | write `composition Name { ... }` (`nerva check` rewrites it) |
 
@@ -282,9 +284,9 @@ Examples, packages and services were migrated with phases 4 and 5 for the `compo
 3. **`infra`** (built): keyword, E0510 for it, E0516, E0513, E0505 and E0506. Deviations as built: E0505 and E0506 replace the existing E0101 at a direct call, so a test still gets E0101 (no mechanism lets a test call an implementation); E0506 is the call form only (no import check); an infra's private helper lowers to a plain function, so an infra with a helper has both a `class:` and an `impl:` reference key; the graph keys an infra by `impl:Name`; the description is optional.
 4. **Composition keyword rename** (D6) (built): parser accepts both, printer writes `composition`, W0712 (visible only under `--read-only`, since writing mode rewrites first). `application` stays reserved; `AppDecl` is not renamed; the IR `"kind": "application"` and the reference key `app:Name` are unchanged; `explain` reports the kind `composition`. `AST_VERSION` 17.
 5. **Merge `domain` into the business layer** (built): one business rank for `domain`, `application` and `usecase`; E0502 text; `nerva new`. Deviations as built: a types-only (types, enums, contracts, no class of any kind) file in `domain/` or `application/` gets W0713, not E0510, and `nerva check` moves it to `usecase/`; a file with a plain `class` is not moved; `domain`, `application` and `infrastructure` stay recognised old folder names (they still namespace package files and feed E0514 and E0606); package-module imports in consumers were rewritten by a scoped `sed`, because placement records `module:` sites only for own modules; conformance cases about the domain rank were repurposed (`domain_imports_infrastructure` became `usecase_imports_infrastructure`, `usecase_domain_imports_usecase_e0501` became `domain_imports_usecase_ok`).
-6. **`host Name`** (built): the keyword, the mandatory `run` (E0517), host caller rules (E0514, E0515), E0513, and `start <Host>` (calls `Host.run`; `AppDecl::start_fn`). Deviations as built: a bare `start` of a non-host is E0515; a host calling a plain class function that declares `needs` is E0515 (transitive purity is not checked); a host calling a host is E0514; the formatter puts `run` first in a host as in a usecase; E0502 is skipped for a host (E0513 names its `satisfies`); `delivery/` is legal for a host with W0713; W0711 and the `nerva new` folder list are not built.
+6. **`host Name`** (built): the keyword, the mandatory `run` (E0517), host caller rules (E0514, E0515), E0513, and `start <Host>` (calls `Host.run`; `AppDecl::start_fn`). Deviations as built: a bare `start` of a non-host is E0515; a host calling a plain class function that declares `needs` is E0515 (transitive purity is not checked); a host calling a host is E0514; the formatter puts `run` first in a host as in a usecase; E0502 is skipped for a host (E0513 names its `satisfies`); `delivery/` is legal for a host with W0713; the `nerva new` folder list is not built (W0711 is built, see D7).
    - **E0519 (built, after phase 6)**: the package model has no export list (a package is a directory of files, all visible), so the smallest reading is used: a `usecase` or `host` declared in any file a package ships is E0519, in the package itself (`nerva check` of a project whose `nerva.toml` has `[package]`, `tests/` excluded) and in a consumer (any external package file). `nerva check` of `packages/mysql` and `packages/postgres` is unchanged. Deviations: no per-symbol export surface (a `class` or a plain file is not checked); a project is a package if `[package]` exists, as `nerva package` assumes.
-7. Later, not planned here: W0711 for `class` in a layered folder, `review` uses the kinds (RFC-037 phases 4 and 5 can start after phase 1), and any move of `class` to an error.
+7. Later, not planned here: `review` uses the kinds (RFC-037 phases 4 and 5 can start after phase 1), and any move of `class` to an error.
 
 RFC-037 phases map as: its phase 1 (E0505, E0506) is phase 3 here; its phase 3 (`usecase`) is replaced by phase 1 here; its triple-quote phase is already satisfied by the raw lexer form.
 
@@ -307,31 +309,35 @@ RFC-037 phases map as: its phase 1 (E0505, E0506) is phase 3 here; its phase 3 (
 
 ## Dogfooding findings
 
-Source: `examples/billing/GAPS.md` (rows 1 to 4), `examples/items_api/GAPS.md` (1 to 6) and `examples/rosedb/GAPS.md` (26 to 33), from the conversion of 2026-12-11. Rows already closed (rosedb 25 and 34, billing 4, which is a success note) are left out. **Everything in this section is a proposal for the owner, written by the assistant. None of it is a decision and none of it is built.** "Affected" says whether every layered project meets the problem or only a few, counted over the 11 projects of this repository.
+Source: `examples/billing/GAPS.md` (rows 1 to 4), `examples/items_api/GAPS.md` (1 to 6) and `examples/rosedb/GAPS.md` (26 to 33), from the conversion of 2026-12-11. Rows already closed (rosedb 25 and 34, billing 4, which is a success note) are left out. **F1 to F4 are decided by the owner (2026-12-11, see each Result line); F5 and F6 are applied; F7 stays a proposal.** "Affected" says whether every layered project meets the problem or only a few, counted over the 11 projects of this repository.
 
 ### F1. Mandatory `run` for a class with several actions
 - **Problem.** A class with several actions has no single entry, so each action became its own usecase and file with a `run` (rosedb 27, 33; items_api 6; billing 3), and the split was done by script.
 - **Option A.** Keep `run` mandatory (D3.1) and add tooling for the split (`nerva check --split`, or `rename` that moves one function into a new usecase file with its test). **Option B.** Let a usecase mark any public function as an entry a host may call (`entry fn put(...)`), `run` staying the default for `start`.
 - **Recommendation: A.** The rule exists so that a business case has one name and one edge for `review`, `explain` and the graph; B reopens that. The cost seen is a one-off migration cost, and new code starts one-usecase-per-action. Build tooling only if more migrations are planned.
 - **Affected.** Only projects that migrate an existing multi-action class (3 of 11 here); new code is not affected.
+- **Result (2026-12-11, decided by the owner).** A: `run` stays mandatory on `usecase` and `host`, so a business case has one name and one edge. A split into a "tool" marker and an "entry" marker is revisited only if the mandatory `run` hurts.
 
 ### F2. A home for shared helpers, pure functions and constants
 - **Problem.** A function used by sibling usecases, a constant set or a pure algorithm has no kind: it is made public on an arbitrary owner, left as a plain `class` that `nerva check` never moves, or turned into a usecase only so others may call it (rosedb 28, 29; items_api 4 for an infra helper).
 - **Option A.** No new kind: state that a plain `class` with no `needs` and no fields is the legal home of shared pure code in any layer folder, callable by usecases, and exempt from the planned W0711; an `infra` helper that satisfies nothing becomes a contract the infra `needs`. **Option B.** A new keyword (`lib` or `pure`) or an `internal` visibility between private and public.
 - **Recommendation: A.** It adds no keyword, and E0514 and E0515 already let a usecase call a plain class. What is missing is only the statement and the W0711 exemption, which the RFC leaves for later (Phases, 7). Revisit B only if A leaves classes that W0711 would still flag.
 - **Affected.** Every project with shared logic (rosedb, items_api; billing has none).
+- **Result (2026-12-11, decided by the owner).** A: no keyword. A plain `class` with no fields and no function with `needs` is the legal home of shared pure code, and W0711 (built) warns on any other plain `class` in `usecase/`, `infra/` or `host/`. Leftovers, plain classes in the old folder names (not covered, W0712/W0713 move the folders): registry `application/api.nrv` and `infrastructure/*`, items_api `infrastructure/mysql_connection.nrv`, rosedb `application/{record_kind,keydir_text}.nrv`, packages mysql and postgres `application/rows.nrv` and `infrastructure/*`.
 
 ### F3. The same `needs` list repeated up to the root
 - **Problem.** A host, a composition function and the usecase it calls all list the same contracts, although the caller never names them (billing 2; items_api 5; rosedb 30).
 - **Option A.** Infer the contract part of `needs` for a host and a composition function from the usecases they call (capabilities stay explicit). **Option B.** Keep the list explicit and have `nerva check` report the missing entries with an exact fix, or add them.
 - **Recommendation: A, for hosts and composition functions only, contracts only.** These are wiring and name nothing by themselves, and capabilities (RFC-001) stay written where they are used. Never infer in a usecase: there `needs` is the statement of what the case depends on. If the owner wants effects always visible, take B.
 - **Affected.** Every layered project that has a host (all three converted ones).
+- **Result (2026-12-11, decided by the owner).** The contract `needs` of hosts and composition functions stays explicit, with no inference (the RFC's option B by letter, without its reporting tooling, which is not built): an explicit list shows what a PR touches.
 
 ### F4. A usecase description for a technical or pass-through function
 - **Problem.** A mandatory description restates the code for a one-line delegation or a technical function such as a CRC (billing 1; items_api 3; rosedb 31).
 - **Option A.** Make the description optional when the usecase has no contract in `needs` (pure). **Option B.** Keep it mandatory and remove the cause: technical functions go to a plain helper class (F2), and a pass-through usecase is a sign that a business rule is missing from it.
 - **Recommendation: B.** After F2 the technical functions are not usecases. The pass-through cases (billing, items_api) all have a contract in `needs`, so A would not reach them. Take the rule to the usecase (billing 1 names it), or say in the description who enforces it, as items_api did.
 - **Affected.** Few: the technical cases are rosedb; the pass-through cases are billing and items_api.
+- **Result (2026-12-11, decided by the owner).** The description stays mandatory and non-empty. The owner called this "option A"; by substance it is this RFC's option B (keep it mandatory, remove the cause). Pass-through cases have a contract, so an optional description would not reach them; technical functions move to pure helper classes (F2).
 
 ### F5. A public function that exists only for a test, and thin hosts
 - **Problem.** rosedb 32 says helpers of `RunDemo` are public because a private function is untestable, and that `host Demo` only forwards to `RunDemo.run`.

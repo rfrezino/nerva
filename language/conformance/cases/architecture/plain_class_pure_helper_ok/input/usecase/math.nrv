@@ -1,0 +1,3 @@
+class Math {
+  fn double(n: integer) -> integer { n * 2 }
+}

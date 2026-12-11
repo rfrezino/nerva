@@ -18,6 +18,8 @@ When an inner layer needs something an outer one provides, declare a contract in
 
 A `usecase` is business logic with a name and a description, in `usecase/`: `usecase Name "what it does" { ... }` (a multi-line description uses `"""`). It imports `usecase` only (and the old `domain`, `application`). Types, enums and contracts live in `usecase/` too: a file in `domain/` or `application/` that holds only those (no class of any kind) is W0713 and `nerva check` moves it to `usecase/`; a file with a plain `class` stays where it is.
 
+A plain `class` in `usecase/`, `infra/` or `host/` is legal only as a pure helper: no fields and no function with `needs`; it may sit in any folder, beside its callers. Any other plain class there is W0711: make it a `usecase`, `infra` or `host`, or remove the needs and fields.
+
 | Rule | Code |
 |---|---|
 | a usecase outside `usecase/` (a usecase in `application/` is only warned, W0713) | E0510 |

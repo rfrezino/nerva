@@ -13,7 +13,7 @@ mod report;
 mod units;
 
 /// Diagnostics of the layer rules (`docs/agent/layers.md`); one in the head is always worth a human.
-const LAYER_CODES: &[&str] = &["E0501", "E0502", "E0505", "E0506", "E0510", "E0511", "E0512", "E0513", "E0514", "E0515", "E0516", "E0517", "E0518", "E0519", "W0712", "W0713"];
+const LAYER_CODES: &[&str] = &["E0501", "E0502", "E0505", "E0506", "E0510", "E0511", "E0512", "E0513", "E0514", "E0515", "E0516", "E0517", "E0518", "E0519", "W0711", "W0712", "W0713"];
 
 fn all_units(raw: &nerva_parser::Program, text_of: impl Fn(&str) -> Option<String>) -> Vec<Unit> {
     raw.files.iter().filter(|f| !f.external).flat_map(|f| units(f, &text_of(&f.name).unwrap_or_default())).collect()
