@@ -1,0 +1,2 @@
+// safe: offset after the last complete batch-0 record or batch marker; batch: highest batch id seen; torn: bytes remain after safe.
+type Tail { safe: integer, batch: integer, torn: bool }

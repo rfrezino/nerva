@@ -4,6 +4,7 @@ contract Keydir {
   fn put(key: text, entry: Entry) -> Result<unit, text>
   fn get(key: text) -> Option<Entry>
   fn remove(key: text) -> Result<unit, text>
+  fn set_batch_id(n: integer) -> Result<unit, text>
   fn keys() -> List<text>
   fn next_batch_id() -> Result<integer, text>
 }

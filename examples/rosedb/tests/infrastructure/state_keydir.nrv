@@ -51,6 +51,15 @@ test for StateKeydir {
     assert Keydir.keys() == split_words("a b")
   }
 
+  test "Set batch id raises the counter and never lowers it" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    assert Keydir.set_batch_id(5) == Ok(())
+    assert Keydir.next_batch_id() == Ok(6)
+    assert Keydir.set_batch_id(2) == Ok(())
+    assert Keydir.next_batch_id() == Ok(7)
+  }
+
   test "Batch ids increase" {
     bind State to MemState
     bind Keydir to StateKeydir

@@ -1,0 +1,58 @@
+import domain.decoded
+import domain.keydir
+import domain.tail
+import domain.wal
+import application.log_tail
+import application.record_codec
+import application.store
+
+// Rebuilds the keydir from the log. Only records below Tail.safe are applied, so an unfinished batch is not.
+class Recovery {
+  fn run(path: text) -> Result<Tail, text> needs Keydir, Wal {
+    let t = Wal.read(path)?
+    let tail = LogTail.scan(t)?
+    Recovery.clear(Keydir.keys(), 0)?
+    Recovery.apply_from(t, 0, tail.safe)?
+    Keydir.set_batch_id(tail.batch)?
+    Recovery.repair(path, t, tail)?
+    Ok(tail)
+  }
+
+  private fn apply_from(t: text, pos: integer, safe: integer) -> Result<unit, text> needs Keydir {
+    if pos >= safe {
+      Ok(())
+    } else {
+      match RecordCodec.decode_at(t, pos)? {
+        Some(d) => Recovery.apply_next(t, d, safe),
+        None => Ok(()),
+      }
+    }
+  }
+
+  private fn apply_next(t: text, d: Decoded, safe: integer) -> Result<unit, text> needs Keydir {
+    Store.apply(d.record)?
+    Recovery.apply_from(t, d.next, safe)
+  }
+
+  private fn clear(keys: List<text>, i: integer) -> Result<unit, text> needs Keydir {
+    match get(keys, i) {
+      Some(k) => Recovery.clear_next(keys, i, k),
+      None => Ok(()),
+    }
+  }
+
+  private fn clear_next(keys: List<text>, i: integer, k: text) -> Result<unit, text> needs Keydir {
+    Keydir.remove(k)?
+    Recovery.clear(keys, i + 1)
+  }
+
+  // The original goes to <log>.torn first; without the cut a later append would land after garbage.
+  private fn cut(path: text, t: text, safe: integer) -> Result<unit, text> needs Wal {
+    Wal.replace(path + ".torn", t)?
+    Wal.replace(path, substring(t, 0, safe))
+  }
+
+  private fn repair(path: text, t: text, tail: Tail) -> Result<unit, text> needs Wal {
+    if tail.torn { Recovery.cut(path, t, tail.safe) } else { Ok(()) }
+  }
+}

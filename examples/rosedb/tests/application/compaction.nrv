@@ -1,0 +1,110 @@
+import domain.entry
+import domain.keydir
+import domain.wal
+import infrastructure.file_wal
+import infrastructure.state_keydir
+import application.compaction
+import application.durable_store
+import domain.tail
+import application.hint
+import application.log_scan
+import application.recovery
+import application.store
+
+test for Compaction {
+  test "Keeps exactly the live keys, drops deleted and expired ones, keeps the live expire" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    assert DurableStore.put("/mem/x.log", "a", "1") == Ok(())
+    assert DurableStore.put("/mem/x.log", "a", "2") == Ok(())
+    assert DurableStore.put("/mem/x.log", "gone", "x") == Ok(())
+    assert DurableStore.delete("/mem/x.log", "gone") == Ok(())
+    assert DurableStore.put_ttl("/mem/x.log", "dead", "v", 5) == Ok(())
+    assert DurableStore.put_ttl("/mem/x.log", "live", "v", 500) == Ok(())
+    let before = match Wal.read("/mem/x.log") {
+      Ok(t) => length(t),
+      Err(_) => 0,
+    }
+    bind Clock to FixedClock(200)
+    assert Compaction.run("/mem/x.log") == Ok(2)
+    let after = match Wal.read("/mem/x.log") {
+      Ok(t) => length(t),
+      Err(_) => 0,
+    }
+    assert after < before
+    let compacted = match Wal.read("/mem/x.log") {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert LogScan.verify(compacted) == Ok(2)
+    assert Hint.verify(match Wal.read("/mem/x.log.hint") {
+      Ok(t) => t,
+      Err(e) => e,
+    }, compacted) == Ok(2)
+    assert Recovery.run("/mem/x.log") == Ok(Tail(length(compacted), 0, false))
+    assert Store.keys() == split_words("a live")
+    assert Keydir.get("live") == Some(Entry("v", 600))
+    assert Keydir.get("a") == Some(Entry("2", 0))
+    assert path_kind("/mem/x.log.tmp") == "none"
+    assert path_kind("/mem/x.log.hint") == "file"
+  }
+
+  test "A torn tail is repaired first and live keys survive" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    assert DurableStore.put("/mem/x.log", "a", "1") == Ok(())
+    assert Wal.append("/mem/x.log", "1844725468 1 0 0 1 0\na") == Ok(())
+    assert Compaction.run("/mem/x.log") == Ok(1)
+    assert Wal.read("/mem/x.log") == Ok("802008580 0 0 0 1 1\na1\n")
+    assert Wal.read("/mem/x.log.torn") == Ok("802008580 0 0 0 1 1\na1\n" + "1844725468 1 0 0 1 0\na")
+  }
+
+  test "An empty or missing log compacts to nothing" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    assert Compaction.run("/mem/none.log") == Ok(0)
+    assert Wal.read("/mem/none.log") == Ok("")
+    assert Wal.read("/mem/none.log.hint") == Ok("")
+  }
+
+  test "The batch counter is untouched and later appends are recovered with the old keys" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    assert DurableStore.put("/mem/x.log", "a", "1") == Ok(())
+    assert Keydir.set_batch_id(7) == Ok(())
+    assert Compaction.run("/mem/x.log") == Ok(1)
+    assert Keydir.next_batch_id() == Ok(8)
+    assert DurableStore.put("/mem/x.log", "b", "2") == Ok(())
+    let torn = match Recovery.run("/mem/x.log") {
+      Ok(t) => t.torn,
+      Err(_) => true,
+    }
+    assert torn == false
+    assert Store.keys() == split_words("a b")
+  }
+
+  test "A damaged log makes run fail and stays untouched" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    let bad = "802008580 0 0 0 1 1\na2\n"
+    assert Wal.append("/mem/x.log", bad) == Ok(())
+    assert Compaction.run("/mem/x.log") == Err("corrupt record at 0: checksum mismatch")
+    assert Wal.read("/mem/x.log") == Ok(bad)
+    assert path_kind("/mem/x.log.hint") == "none"
+  }
+}

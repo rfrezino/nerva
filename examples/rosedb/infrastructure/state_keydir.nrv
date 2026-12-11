@@ -25,4 +25,11 @@ class StateKeydir satisfies Keydir {
     state_delete("k:" + key)
     Ok(())
   }
+
+  // Never lowers the counter, so an id is not reused.
+  fn set_batch_id(n: integer) -> Result<unit, text> needs State {
+    let cur = KeydirText.number(state_get("batch", "0"))
+    state_set("batch", to_text(if n > cur { n } else { cur }))
+    Ok(())
+  }
 }

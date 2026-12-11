@@ -5,12 +5,42 @@ import infrastructure.file_wal
 import application.store
 import application.batch
 import application.durable_store
+import application.compaction
+import application.hint
 import application.log_scan
+import application.recovery
 
 class App {
+  fn compact(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console {
+    let n = Compaction.run(path)?
+    print("compacted live keys: " + to_text(n))
+    print("log records after compaction: " + to_text(LogScan.verify(Wal.read(path)?)?))
+    print("hint entries: " + to_text(Hint.verify(Wal.read(path + ".hint")?, Wal.read(path)?)?))
+    Ok(())
+  }
+
   fn main() -> Result<unit, text> needs Keydir, Wal, Clock, Console, Env, Filesystem {
     let path = env_or("ROSEDB_LOG", temp_path("rosedb.log"))
-    App.reset(path)?
+    if env_or("ROSEDB_KEEP", "") == "1" { Ok(()) } else { App.reset(path) }?
+    let tail = Recovery.run(path)?
+    print("recovered: " + to_text(count(Store.keys())) + " keys, torn tail: " + App.yes_no(tail.torn))
+    App.script(path)?
+    App.restart(path)?
+    App.compact(path)
+  }
+
+  fn reset(path: text) -> Result<unit, text> needs Filesystem {
+    if path_kind(path) == "none" { Ok(()) } else { remove_file(path) }
+  }
+
+  fn restart(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console {
+    let again = Recovery.run(path)?
+    print("after restart keys: " + join_text(Store.keys(), ",") + ", torn tail: " + App.yes_no(again.torn))
+    print("next batch id: " + to_text(Keydir.next_batch_id()?))
+    Ok(())
+  }
+
+  fn script(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console {
     DurableStore.put(path, "name", "rose")?
     print("get name: " + App.show(Store.get("name")))
     DurableStore.delete(path, "name")?
@@ -26,10 +56,6 @@ class App {
     print("ttl of t is set: " + App.show_ttl(Store.ttl("t")))
     print("log records after ttl put: " + to_text(LogScan.verify(Wal.read(path)?)?))
     Ok(())
-  }
-
-  fn reset(path: text) -> Result<unit, text> needs Filesystem {
-    if path_kind(path) == "none" { Ok(()) } else { remove_file(path) }
   }
 
   fn show(v: Option<text>) -> text {
@@ -53,6 +79,8 @@ class App {
       Err(e) => e,
     }
   }
+
+  fn yes_no(b: bool) -> text { if b { "yes" } else { "no" } }
 }
 
 application Rosedb {

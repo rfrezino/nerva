@@ -32,10 +32,29 @@ test for App {
       Ok(t) => t,
       Err(e) => e,
     }
-    assert LogScan.verify(log) == Ok(7)
+    assert LogScan.verify(log) == Ok(2)
+  }
+
+  test "ROSEDB_KEEP=1 recovers an existing log instead of resetting it" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Env to FixedEnv("ROSEDB_LOG=/mem/demo.log ROSEDB_KEEP=1")
+    bind Clock to FixedClock(100)
+    bind Console to MemConsole
+    assert Wal.append("/mem/demo.log", "802008580 0 0 0 1 1\na1\n") == Ok(())
+    assert App.main() == Ok(())
+    let log = match Wal.read("/mem/demo.log") {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert LogScan.verify(log) == Ok(2)
   }
 
   test "Show helpers" {
+    assert App.yes_no(true) == "yes"
+    assert App.yes_no(false) == "no"
     assert App.show(None) == "(none)"
     assert App.show_pending(Some(None)) == "(none)"
     assert App.show_pending(None) == "(untouched)"

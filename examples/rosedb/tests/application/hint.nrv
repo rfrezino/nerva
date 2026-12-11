@@ -1,0 +1,59 @@
+import domain.log_record
+import application.hint
+import application.record_codec
+
+test for Hint {
+  test "From log gives one entry per record and verify counts them" {
+    let a = "802008580 0 0 0 1 1\na1\n"
+    let d = "1844725468 1 0 0 1 0\na\n"
+    let h = match Hint.from_log(a + d) {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert Hint.verify(h, a + d) == Ok(2)
+  }
+
+  test "An empty log gives an empty hint" {
+    assert Hint.from_log("") == Ok("")
+    assert Hint.verify("", "") == Ok(0)
+  }
+
+  test "A wrong key, size, offset or value is a mismatch" {
+    let a = "802008580 0 0 0 1 1\na1\n"
+    let size = to_text(length(a))
+    let h0 = match RecordCodec.encode(LogRecord(0, 0, 0, "b", "0 " + size)) {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert Hint.verify(h0, a) == Err("hint mismatch at 0: entry does not match the log record")
+    let h1 = match RecordCodec.encode(LogRecord(0, 0, 0, "a", "0 5")) {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert Hint.verify(h1, a) == Err("hint mismatch at 0: entry does not match the log record")
+    let h2 = match RecordCodec.encode(LogRecord(0, 0, 0, "a", "99 5")) {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert Hint.verify(h2, a) == Err("hint mismatch at 0: no record at the offset")
+    let h3 = match RecordCodec.encode(LogRecord(0, 0, 0, "a", "x")) {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert Hint.verify(h3, a) == Err("hint mismatch at 0: no record at the offset")
+    let h4 = match RecordCodec.encode(LogRecord(0, 0, 0, "a", "0 x")) {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert Hint.verify(h4, a) == Err("hint mismatch at 0: entry does not match the log record")
+    let far = match RecordCodec.encode(LogRecord(0, 0, 0, "a", "5 5")) {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert Hint.verify(far, "garbage here\n" + a) == Err("hint mismatch at 0: no record at the offset")
+  }
+
+  test "A corrupt hint is a mismatch" {
+    assert Hint.verify("802008580 0 0 0 1 1\na2\n", "") == Err("hint mismatch at 0: corrupt record at 0: checksum mismatch")
+  }
+}
