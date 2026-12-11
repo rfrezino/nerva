@@ -78,10 +78,10 @@ The mapping is fixed by the keyword. The folder must agree:
 | `host` | `host/` | `class` (transitional) |
 | `class` | no layer folder, `composition/`, or transitional | any |
 
-- **Mismatch is an error** (E0510): a `usecase` outside `usecase/`, an `infra` outside `infra/`, a `host` outside `host/`. The diagnostic names the symbol and carries the exact fix, for example "`usecase CreateInvoice` belongs in `usecase/`, this file is `infra/invoice.nrv`: run `nerva move . infra.invoice usecase.invoice`" (D8). One file is one folder, so a file with kinds that belong to two folders is E0510 on the minority declaration, with the fix "split the file".
-- **The formatter never moves a file.** A move changes the module path (`domain.invoice` to `application.invoice`), which every importer and every mirrored test path (ADR 0005) spells. `nerva check` canonicalises layout in place (RFC-030) and stays that way; the move is a separate command (D8). `check` reports the mismatch, it does not fix it.
-- **Merging `domain` into the business layer.** After the merge there is one business layer holding `usecase`, `type` and `contract`. This RFC keeps the folder name `application/` for it, because the folder is already what 18 files and every importer spell. The `domain/` folder (17 files, all types and contracts) stays legal until the merge phase (Phases, 5); after it, a `domain/` file is E0510 with the fix `nerva move`, and E0501 and E0502 drop the `domain` rank. Whether the folder should instead be renamed to match the keyword (`usecase/`, `infra/`, `host/`) is Unresolved: it would make keyword and folder one word, at the price of a rename of every module path in the tree.
-- **Folder names (owner decision, 2026-12-11): the folders take the keyword's name**: `usecase/`, `infra/`, `host/`; `application/`, `infrastructure/`, `delivery/` and `domain/` are the old names. The old names stay legal during a transition, with W0713 ("folder `application/` is now `usecase/`") and the fix `nerva move`. This makes `nerva move` (Phases, 2) a prerequisite of the rename, and the business layer's folder is `usecase/` for types and contracts too.
+- **Mismatch is an error** (E0510): a `usecase` outside `usecase/`, an `infra` outside `infra/`, a `host` outside `host/`. Without `--read-only`, `nerva check` fixes it by moving the file (D8); with `--read-only` the diagnostic names the symbol and the target, for example "`usecase CreateInvoice` belongs in `usecase/`, this file is `infra/invoice.nrv`: run `nerva check` to move it to `usecase/invoice.nrv`". One file is one folder, so a file with kinds that belong to two folders is E0510 on the minority declaration, with the fix "split the file".
+- **`nerva check` moves the file (owner decision, 2026-12-11; reverses the earlier "never moves").** Format, lint and placement are one pass whose job is to leave the code ready to ship, so `nerva format` and `nerva move` are not separate commands (D8). A move changes the module path (`domain.invoice` to `application.invoice`), so the same pass rewrites every importer and every mirrored test path (ADR 0005) in the same atomic write, and refuses when it cannot.
+- **Merging `domain` into the business layer.** After the merge there is one business layer holding `usecase`, `type` and `contract`. This RFC keeps the folder name `application/` for it, because the folder is already what 18 files and every importer spell. The `domain/` folder (17 files, all types and contracts) stays legal until the merge phase (Phases, 5); after it, a `domain/` file is E0510 with the fix of moving the file (D8), and E0501 and E0502 drop the `domain` rank. Whether the folder should instead be renamed to match the keyword (`usecase/`, `infra/`, `host/`) is Unresolved: it would make keyword and folder one word, at the price of a rename of every module path in the tree.
+- **Folder names (owner decision, 2026-12-11): the folders take the keyword's name**: `usecase/`, `infra/`, `host/`; `application/`, `infrastructure/`, `delivery/` and `domain/` are the old names. The old names stay legal during a transition, with W0713 ("folder `application/` is now `usecase/`"), which `nerva check` fixes by moving the file. This makes the placement pass (Phases, 2) a prerequisite of the rename, and the business layer's folder is `usecase/` for types and contracts too.
 - **Contracts and types** carry no behaviour, so they have no keyword rule: they live in `usecase/` (E0502's "domain or application" becomes "usecase"), and an `infra`'s contract is declared there.
 
 ### D3. Rules per kind
@@ -156,23 +156,27 @@ composition Billing {
 - In a layered folder (`application/`, `infrastructure/`, `delivery/`) a plain `class` stays legal in phase 1, with today's rules, so nothing breaks. A later phase adds warning W0711 "a layered folder holds a `class`; use `usecase`, `infra` or `host`". Promoting it to an error needs the migration of examples, packages and services, which this RFC deliberately does not plan.
 - `class X satisfies C` in a layered folder keeps meaning a class implementation until it is rewritten as `infra`.
 
-### D8. `nerva move`
-A move changes a module path, so it is a refactoring over the reference table (RFC-029), not a formatter action.
+### D8. Placement in `nerva check`
+There is no `nerva move` and no separate `nerva format`: `nerva check <path>` is the one "make it ready to ship" command. It parses, type-checks, lints, formats (RFC-030) and now places each file in the folder its keyword names (D2).
 ```text
-nerva move <path> <module> <new-module> [--dry-run] [--format=json]
-nerva move . domain.invoice application.invoice
+nerva check .                 # fixes layout and placement, then checks
+nerva check . --read-only     # writes nothing; E0901 and E0510 stay errors (CI)
+nerva check . --dry-run       # prints the moves and edits it would make
 ```
-- Steps mirror `rename`: the project must check clean; resolve `<module>` to a file; refuse a package or prelude file, an existing target, and a target that fails the layer or keyword rules (E0510); build one edit per `import` site and per mirrored test file (`tests/<old path>` to `tests/<new path>`, ADR 0005); apply in memory; re-parse, lower, check; format the edited files; refuse if any file changed on disk; write all files atomically and restore on failure (`rename`'s protocol).
-- Needs one addition to the reference table: a use kind `import` recorded at the position of each `import` path. RFC-029 lists no such kind today and does not rename modules (its Unresolved names `nerva move`). A moved file keeps every declaration name, so references to classes and functions are untouched.
-- One file moves as a whole: a file whose declarations need two destinations is refused with the split fix.
-- `nerva move` is for any move; E0510 uses it as its suggested fix. A diagnostic's fix is text, never a write.
+- **Imports are fixed with the move.** A move changes a module path, so it is a refactoring over the reference table (RFC-029): one edit per `import` site and per mirrored test file (`tests/<old path>` to `tests/<new path>`, ADR 0005), applied together with the move.
+- **Correctness is checked before anything is written.** The moves and edits are applied in memory, then the whole project is re-parsed, lowered and run through every check (types, effects, layers, contracts, the keyword rules). If any error appears, or any file changed on disk since it was read, nothing is written and the original errors are reported. Otherwise all files are written atomically and restored on failure (`rename`'s protocol).
+- **Refusals (nothing moves, E0510 remains):** a file whose declarations need two destinations (the fix is "split the file"); a target path that already exists; a package or prelude file; a move whose result fails a check.
+- **Folder is derived from the keyword, never the reverse.** `check` moves files, never rewrites a keyword to match a folder. A file that holds no layered keyword is not moved.
+- `--watch` implies `--read-only` and never moves a file.
+- Needs one addition to the reference table: a use kind `import` recorded at the position of each `import` path (RFC-029 lists none today).
+- `nerva format` is removed as a command; `check` already ran the same formatter. `rename` keeps its own protocol and reformats the files it edits.
 
 ### D9. Diagnostics
 Continues E05xx. RFC-037 holds E0503 to E0509; this RFC uses E0510 and above, and widens E0505 and E0506 without redefining them.
 
 | Code | Situation | Fix |
 |---|---|---|
-| E0510 | the keyword does not match the folder (`usecase` outside `usecase/`, `infra` outside `infra/`, `host` outside `host/`), or a `domain/` file after the merge | `nerva move <path> <module> <module in the right folder>` |
+| E0510 | the keyword does not match the folder (`usecase` outside `usecase/`, `infra` outside `infra/`, `host` outside `host/`), or a `domain/` file after the merge | `nerva check` moves the file (D8); `--read-only` names the target folder |
 | E0511 | a `usecase` without a description, or an empty one | add the description string after the name |
 | E0512 | a `usecase` without a public function `run` | add `fn run(...)`, or make the logic a function of another usecase |
 | E0513 | a `usecase`, `infra` or `host` declares a field, `extends`, a forbidden `satisfies`, `protected`, or is a `bind` target where not allowed | state lives behind a contract; compose instead of extending |
@@ -183,7 +187,7 @@ Continues E05xx. RFC-037 holds E0503 to E0509; this RFC uses E0510 and above, an
 | E0518 | two `usecase`s call each other, directly or through others (a cycle between different use cases; recursion inside one function or one use case stays legal) | extract the shared part into a third `usecase`, or pass the result in |
 | E0519 | a package exports a `usecase` or a `host` (only `infra`, `contract` and `type` are exportable) | export a `contract` and an `infra` that satisfies it |
 | W0711 | a plain `class` inside a layered folder | use `usecase`, `infra` or `host` |
-| W0713 | a file in `application/`, `infrastructure/`, `delivery/` or `domain/` (the old folder names) | `nerva move` to `usecase/`, `infra/`, `host/` |
+| W0713 | a file in `application/`, `infrastructure/`, `delivery/` or `domain/` (the old folder names) | `nerva check` moves the file to `usecase/`, `infra/`, `host/` |
 | W0712 | `application Name { ... }` spelled with the old keyword | write `composition Name { ... }` (`nerva check` rewrites it) |
 
 E0505 and E0506 keep RFC-037's wording and numbering. All new codes carry `symbol` and `suggested_fix`, as E0501 does.
@@ -193,12 +197,12 @@ E0505 and E0506 keep RFC-037's wording and numbering. All new codes carry `symbo
 - **IR.** `ir.rs` adds `"decl_kind"` and `"description"` per class (additive, so `IR_VERSION` stays 1, as `visibility` did).
 - **Formatter** (`nerva-fmt/src/printer/items.rs`, class arm at line 83). Prints the keyword, the description (single-line as written, triple-quoted re-indented to the declaration, text untouched), `Kind` for a host, and `composition`. The member order of RFC-035 applies to every kind and `shape` compares the kind and description through the same function, so the "layout only" check cannot hide a keyword change. `run` is not given a special position (Unresolved). The formatter never moves a file.
 - **Checker.** One lookup of the declaring file's layer (`layer_of`, already used by E0501) per declaration for E0510; shape checks (E0511 to E0513, E0516) are one scan of the declaration header and its function headers; E0514, E0515 and E0505 are one lookup per resolved call in a table of class name to kind the checker already builds for classes. No new pass over bodies.
-- **Reference table** (`refs.rs`). Keys stay `class:Name` so `rename` keeps working unchanged and one name space covers all kinds (E0103). The declaration record gains `decl_kind`; `explain --refs` prints it. A new use kind `import` is added only for `nerva move` (D8).
+- **Reference table** (`refs.rs`). Keys stay `class:Name` so `rename` keeps working unchanged and one name space covers all kinds (E0103). The declaration record gains `decl_kind`; `explain --refs` prints it. A new use kind `import` is added only for the placement pass (D8).
 - **`nerva explain`.** `explain <symbol>` adds `decl_kind` and `description` to the JSON and a line to text. `nerva explain` on a layer folder still lists classes and now lists usecases first.
 - **`nerva graph`.** Nodes stay strings (`class:Name`, `fn:Class.fn`). The graph JSON gains optional `kinds` (map of class node to kind, omitted when every class is plain) and `descriptions` (map, omitted when empty), the same additive pattern as `private` and `protected`.
 - **`nerva review` (RFC-037 D6).** Classification stops guessing: a `usecase` is shown in full with its description, an `infra` is collapsed to one line, a `host` is collapsed to one line, a `class` is shown by the layer rule. A changed description is printed as its own line, since it is the reviewer's statement of intent. "A usecase function with no `needs`" is shown as pure.
 - **`nerva docs`.** The embedded pages (`docs/agent/*.md`) are the only docs surface of the toolchain: `layers.md` gets the D3 table in short form and the new codes; `syntax.md` the three declarations; `errors.md` the codes. It does not list a project's use cases; that is `explain` and `graph`. Byte budgets and valid examples hold (`nerva-cli/tests/docs.rs`).
-- **Both modes.** Every rule is compile time. `nerva run` and a built binary run the same checked program; verify with both (RFC-000 decision 27). `nerva move` and `review` are tools, not part of a binary.
+- **Both modes.** Every rule is compile time. `nerva run` and a built binary run the same checked program; verify with both (RFC-000 decision 27). The placement pass and `review` are tools, not part of a binary.
 
 ## Examples
 ```text
@@ -237,7 +241,7 @@ host Api InvoiceApi {
   fn peek(id: integer) -> bool { CancelInvoice.is_cancellable(id) } // E0515: not `run`
 }
 // infra/misplaced.nrv
-usecase Foo "x" { fn run() -> unit { } }   // E0510: usecase belongs in usecase/; fix: nerva move
+usecase Foo "x" { fn run() -> unit { } }   // E0510: usecase belongs in usecase/; fix: nerva check moves it
 ```
 
 ## Alternatives considered
@@ -252,19 +256,19 @@ usecase Foo "x" { fn run() -> unit { } }   // E0510: usecase belongs in usecase/
 - **Folder names equal to keywords** (`usecase/`, `infra/`, `host/`). See Unresolved; it removes the keyword/folder table but renames every module path.
 
 ## Agent impact
-More choice per declaration: an agent writing a new declaration picks one of `usecase`, `infra`, `host` or `class` where it used to write `class`. The cost is one decision and, for a `usecase`, one description string (tokens). The gain is sharper errors: a violation names the kind, the code and the exact fix, such as `nerva move` with arguments, instead of an import error whose cause is a wrong folder. The decision is mostly mechanical (`satisfies` means `infra`, a `Kind` means `host`, business logic means `usecase`), and the folder the file is in tells the agent which keyword it needs; `nerva new` and `nerva docs layers` repeat the table. Whether the extra choice costs more retries than the sharper errors save is **not measured**: after phase 1, run the benchmark (`benchmark/`) and `nerva-loop` on a layered task and compare check cycles and tokens with a class-only baseline, and keep the answer in this RFC's Acceptance criteria. Description writing is the likeliest cost, and it is only mandatory for `usecase`.
+More choice per declaration: an agent writing a new declaration picks one of `usecase`, `infra`, `host` or `class` where it used to write `class`. The cost is one decision and, for a `usecase`, one description string (tokens). The gain is sharper errors: a violation names the kind, the code and the exact fix, and `nerva check` applies it, instead of an import error whose cause is a wrong folder. The decision is mostly mechanical (`satisfies` means `infra`, a `Kind` means `host`, business logic means `usecase`), and the folder the file is in tells the agent which keyword it needs; `nerva new` and `nerva docs layers` repeat the table. Whether the extra choice costs more retries than the sharper errors save is **not measured**: after phase 1, run the benchmark (`benchmark/`) and `nerva-loop` on a layered task and compare check cycles and tokens with a class-only baseline, and keep the answer in this RFC's Acceptance criteria. Description writing is the likeliest cost, and it is only mandatory for `usecase`.
 
 `docs/agent/layers.md` gets the D3 table, `syntax.md` the declarations, `errors.md` the codes, in the same change as each phase (CLAUDE.md, RFC-017). The core page stays small.
 
 ## Security and performance
-No run-time effect and not a security boundary: a `host` can still reach an `infra` through a string handler (`http_serve` names, RFC-029) that the checker does not see, as RFC-037 notes. `nerva move` writes only inside the project directory after a clean re-check and never touches package files, like `rename`. Checker cost is described in D10: a table lookup per call and a scan of declaration headers; no new pass over bodies. AST grows by three skipped-when-default fields.
+No run-time effect and not a security boundary: a `host` can still reach an `infra` through a string handler (`http_serve` names, RFC-029) that the checker does not see, as RFC-037 notes. The placement pass writes only inside the project directory after a clean re-check and never touches package files, like `rename`. Checker cost is described in D10: a table lookup per call and a scan of declaration headers; no new pass over bodies. AST grows by three skipped-when-default fields.
 
 ## Counts that the design touches (no migration planned)
 Per the owner, examples, packages and services are fixed after the design is final; this RFC does not plan that. For reference only, at 523df89: 17 `domain/` files (types and contracts, merged by phase 5), 18 `application/` classes (candidates for `usecase`), 20 `infrastructure/` classes (18 satisfy a contract and are candidates for `infra`; 2 satisfy none and would be E0516), 8 `composition/` classes (stay `class`), 0 `delivery/` files, 66 unlayered files (stay `class`), 5 files with a composition root block (D6 rename), 9 files using `host` as an identifier (why the keyword is contextual).
 
 ## Phases
 1. **`usecase`, alone.** Contextual keyword, AST kind and description, `AST_VERSION` 14, parser, formatter, checker E0510 (for `usecase` only), E0511 to E0513, E0514 and E0515 for calls into a `usecase`, explain/graph/refs/IR show kind and description, `docs/agent`, `.okf`, conformance `architecture/usecase_*`, both modes. `domain/`, `class`, `application` keyword and every example are untouched, so the tree still checks; `class` in `application/` stays legal.
-2. **`nerva move`** (D8): the `import` use kind, the command, docs, conformance. Needed before any rule that tells people to move files in bulk.
+2. **Placement in `nerva check`** (D8): the `import` use kind, moving files with their importers and mirrored tests, the all-or-nothing re-check, removal of `nerva format`, docs, conformance. Needed before the folder rename.
 3. **`infra`:** keyword, E0510 for it, E0516, E0513, E0505 and E0506 widened to every non-test caller.
 4. **Composition keyword rename** (D6): parser accepts both, printer writes `composition`, W0712. Independent; can ship before phase 2.
 5. **Merge `domain` into the business layer:** E0502 text, E0510 for `domain/` files, layer rank, `nerva new`.
@@ -275,7 +279,7 @@ RFC-037 phases map as: its phase 1 (E0505, E0506) is phase 3 here; its phase 3 (
 
 ## Acceptance criteria
 - Each kind accepts a valid declaration in its folder and gives its code for each row of D3, in conformance `architecture/usecase_*`, `architecture/infra_*`, `architecture/host_*`.
-- E0510 names the exact `nerva move` command; `nerva check` never moves a file; `nerva move --dry-run` equals the edits it applies; a refused move writes nothing.
+- `nerva check` moves a misplaced file and fixes every importer and mirrored test path; the project checks clean afterwards and a second run writes nothing; `--read-only` and `--watch` move nothing; `--dry-run` equals the edits applied; a refused or failing move writes nothing.
 - A `usecase` description appears in `explain`, `graph` (`descriptions`) and `review`; a changed description is reported.
 - `host` stays a legal identifier outside a top-level item start (`fn host()` and `host: text` still check).
 - Round trip: `nerva check` rewrites `application Name {` to `composition Name {` and a second run writes nothing.
