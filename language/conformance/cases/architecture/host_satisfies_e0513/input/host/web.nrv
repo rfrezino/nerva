@@ -1,0 +1,5 @@
+import usecase.port
+
+host Web "Serves" satisfies Port {
+  fn run() -> unit {}
+}

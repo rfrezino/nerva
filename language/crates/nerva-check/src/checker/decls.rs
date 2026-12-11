@@ -161,7 +161,7 @@ impl Ck {
                     self.redefined(i.pos, &i.name, &reserved);
                     continue;
                 }
-                let infra = self.kinds.get(&i.name) == Some(&DeclKind::Infra); // E0510 already names a misplaced infra
+                let infra = matches!(self.kinds.get(&i.name), Some(DeclKind::Infra | DeclKind::Host)); // E0510 names a misplaced infra; E0513 a host that satisfies
                 if let Some(l) = layer_of(&self.module).filter(|l| !infra && !["infrastructure", "infra", "delivery"].contains(l)) {
                     self.push(self.d("E0502", i.pos, format!("implementations belong in infrastructure or delivery, not {l}")).symbol(&i.name));
                 }

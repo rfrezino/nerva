@@ -2,12 +2,12 @@
 
 ## Layers
 
-A file's layer is its top-level folder. Inner to outer: `usecase` (the old `domain` and `application` folders have its rank), `infra` (the old `infrastructure` has its rank), `delivery`, then `composition` (outside the layers) and `tests`. A file at the project root, or in any other folder, has no layer and is not constrained.
+A file's layer is its top-level folder. Inner to outer: `usecase` (the old `domain` and `application` folders have its rank), `infra` (the old `infrastructure` has its rank), `host` (the old `delivery` has its rank), then `composition` (outside the layers) and `tests`. A file at the project root, or in any other folder, has no layer and is not constrained.
 
 | Rule | Code |
 |---|---|
 | An import may point to the same layer or an inner one, never outward (`usecase` imports only `usecase`, `infra` imports `usecase` and `infra`, and so on) | E0501 |
-| Contracts are declared in `usecase`; classes that `satisfies` a contract live in `infra`, `infrastructure` or `delivery` | E0502 |
+| Contracts are declared in `usecase`; classes that `satisfies` a contract live in `infra`, `infrastructure` or `delivery` (a `host` satisfies none: E0513) | E0502 |
 | `composition Name { ... }` appears only under `composition/` | E0605 |
 | Two modules may not import each other (directly or through others) | E0504 |
 | `env_or`, `env_get`, `env_list`, `args`, `config_load`, `needs Env`, `needs Args` are for the composition root only | E0606 |
@@ -25,7 +25,7 @@ A `usecase` is business logic with a name and a description, in `usecase/`: `use
 | a public `run` is mandatory; other public functions are allowed | E0512 |
 | no fields, no `extends`, no `satisfies`, no `protected`; never a `bind` target | E0513 |
 | called only by another usecase, a composition function or a test; a plain class in a layer folder calling it is E0514 | E0514 |
-| a composition function or the `start` function calls only `run` of a usecase | E0515 |
+| a composition function, the `start` function or a host calls only `run` of a usecase | E0515 |
 | usecases that call each other, directly or through others (recursion inside one usecase is fine) | E0518 |
 
 `nerva check <path>` moves the file for E0510 and W0713 (importers and mirrored test included, all or nothing; see `nerva docs commands`); with `--read-only` it only names the target. Unlayered files are not constrained.
@@ -60,6 +60,43 @@ infra FixedTime "A clock that never moves" satisfies TimeSource {
 }
 ```
 
+## Host
+
+A `host` is an entry point, in `host/`: `host Name ["what it does"] { fn run() ... }`. It has the rank of `delivery`. `run` is its only public function; other functions are `private` helpers. It reads input and calls a usecase's `run`; it declares the capabilities it needs (`needs Console`), holds no logic of its own, and is started by `start Name` in the composition, which runs `Name.run`.
+
+| Rule | Code |
+|---|---|
+| a host outside `host/` (one in `delivery/` is only warned, W0713; a plain class in `delivery/` is unchanged) | E0510 |
+| no field, no `extends`, no `satisfies`, no `protected` function | E0513 |
+| called from anything but `start`, a composition function or a test (another host, a usecase, a plain class) | E0514 |
+| calls only a usecase's `run`, and no plain class function that declares `needs`; `start` names a host or `Class.fn`, never another name, and a host only through `run` | E0515 |
+| no public `run`, or another public function | E0517 |
+| calls an infra directly: use its contract | E0505 |
+
+`nerva check <path>` moves the file for E0510 and W0713 like a usecase.
+
+```nrv usecase/total.nrv
+usecase Total "Adds two numbers" {
+  fn run(a: integer, b: integer) -> integer { a + b }
+}
+```
+
+```nrv host/cli.nrv
+import usecase.total
+
+host Cli "Prints a total" {
+  fn run() needs Console { print(to_text(Total.run(20, 22))) }
+}
+```
+
+```nrv composition/cli_app.nrv
+import host.cli
+
+composition CliApp {
+  start Cli
+}
+```
+
 ## Contracts
 
 ```text
@@ -76,7 +113,7 @@ class FileRepo satisfies InvoiceRepository { fn save(...) -> Result<integer, tex
 
 ## Composition
 
-`composition Name { bind Contract to Class  start Class.fn }` is the one place that picks implementations (`application` is the old spelling: W0712, `nerva check` rewrites it). `nerva run <path>` starts `start`'s function (or `Main.main` when there is no `composition`). Tests do not use the `composition`: they `bind` inside the test.
+`composition Name { bind Contract to Class  start Host }` (or `start Class.fn`) is the one place that picks implementations (`application` is the old spelling: W0712, `nerva check` rewrites it). `nerva run <path>` starts `start`'s function (`start Host` runs `Host.run`) (or `Main.main` when there is no `composition`). Tests do not use the `composition`: they `bind` inside the test.
 
 ## Example
 

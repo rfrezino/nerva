@@ -113,6 +113,20 @@ mod usecase_tests {
     }
 
     #[test]
+    fn host_parses_and_keeps_identifiers_and_start_forms() {
+        let items = parse("host A \"d\" { fn run() -> unit { } }\nclass C { fn host(host: text) -> text { host } }\ncomposition X { start A }\ncomposition Y { start A.b }").unwrap();
+        let crate::Item::Class(a) = &items[0] else { panic!() };
+        assert_eq!((a.kind, a.description.as_deref()), (crate::DeclKind::Host, Some("d")));
+        let crate::Item::Application(x) = &items[2] else { panic!() };
+        assert_eq!(x.start_fn().as_deref(), Some("A.run"));
+        let crate::Item::Application(y) = &items[3] else { panic!() };
+        assert_eq!(y.start_fn().as_deref(), Some("A.b"));
+        let prog = crate::Program { files: vec![crate::SourceFile { name: "t.nrv".into(), items, external: false }] };
+        let low = crate::lower(&prog);
+        assert!(low.files[0].items.iter().any(|i| matches!(i, crate::Item::Fn(f) if f.name == "A.run")));
+    }
+
+    #[test]
     fn lowering_keeps_only_a_usecase_declaration() {
         let prog = crate::Program { files: vec![crate::SourceFile { name: "t.nrv".into(), items: parse("usecase A \"d\" { fn run() -> unit { } }\nclass B { fn f() -> unit { } }").unwrap(), external: false }] };
         let low = crate::lower(&prog);

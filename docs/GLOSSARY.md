@@ -40,6 +40,10 @@ _Avoid_: Service, interactor, command
 A class-shaped declaration for plumbing that implements a contract, written `infra Name ["what it does"] satisfies Contract { ... }` in `infra/` (RFC-038). It satisfies at least one contract, has no fields, `extends` or `protected`, and may have private helpers. Callers reach it through `needs` and `bind`; calling `Name.op(...)` directly is E0505 (E0506 from another infra).
 _Avoid_: Adapter, driver, repository
 
+**Host**:
+A class-shaped declaration for an entry point, written `host Name ["what it does"] { fn run() ... }` in `host/` (RFC-038). `run` is its only public function; it has no fields, `extends`, `satisfies` or `protected`. `start Name` in the composition runs `Name.run`; only `start`, composition and tests call a host (E0514), and it calls only a usecase's `run` (E0515).
+_Avoid_: Controller, handler, main
+
 **Field**:
 A named, typed slot of a class (`field name: T`, optionally `= init`, `protected`/`private`, `readonly`). Mutable unless `readonly`. The constructor takes the fields without an initialiser, in order. A class with fields is also a type.
 _Avoid_: property, attribute, member variable

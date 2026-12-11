@@ -203,23 +203,42 @@ impl Ck {
         true
     }
 
-    /// RFC-038 D3, D3.1: who may call a usecase. Tests and usecases call any public function; composition
-    /// functions and the `start` function only `run` (E0515); other layered code none (E0514); unlayered code is free.
+    /// RFC-038 D3, D3.1, D4: who may call a usecase or a host. Tests and usecases call any public usecase function;
+    /// composition functions and the `start` function only `run` (E0515); other layered code none (E0514); unlayered
+    /// code is free. A host is called only by `start`, composition and tests (E0514), calls only a usecase's `run`
+    /// and no plain class function that declares `needs` (E0515).
     fn kind_check(&mut self, name: &str, sig: &Sig, pos: Pos) {
-        if self.kinds.get(&sig.class) != Some(&DeclKind::Usecase) {
-            return;
-        }
         let Ctx::Fn { name: caller, class, .. } = self.ctx.clone() else { return };
-        if self.kinds.get(&class) == Some(&DeclKind::Usecase) {
-            return;
-        }
+        let (callee_kind, caller_kind) = (self.kinds.get(&sig.class).copied(), self.kinds.get(&class).copied());
         let layer = layer_of(&self.module);
-        if layer == Some(COMPOSITION) || self.starts.contains(&caller) {
-            if !name.ends_with(".run") {
-                self.push(self.d("E0515", pos, format!("`{caller}` calls `{name}`; composition and `start` may call only a usecase's `run`")).symbol(name).fix(format!("go through the usecase's `run`: call `{}.run`", sig.class)));
+        let by_composition = layer == Some(COMPOSITION) || self.starts.contains(&caller);
+        match callee_kind {
+            Some(DeclKind::Host) if class != sig.class => {
+                if !by_composition {
+                    self.push(self.d("E0514", pos, format!("`{caller}` calls host function `{name}`: a host is called only by `start` and tests")).symbol(name).fix("start it from composition: `start <Host>`"));
+                } else if !name.ends_with(".run") {
+                    self.push(self.d("E0515", pos, format!("`{caller}` calls `{name}`; composition and `start` may call only a host's `run`")).symbol(name).fix(format!("go through the host's `run`: call `{}.run`", sig.class)));
+                }
             }
-        } else if layer.is_some_and(|l| LAYERS.contains(&l)) {
-            self.push(self.d("E0514", pos, format!("`{caller}` calls usecase function `{name}`; only another usecase, a composition function or a test may")).symbol(name).fix("call it from another usecase, a composition function, or move the call into a usecase"));
+            Some(DeclKind::Usecase) => {
+                if caller_kind == Some(DeclKind::Usecase) {
+                } else if caller_kind == Some(DeclKind::Host) {
+                    if !name.ends_with(".run") {
+                        self.push(self.d("E0515", pos, format!("host `{class}` calls usecase function `{name}`; a host may call only a usecase's `run`")).symbol(name).fix(format!("go through the usecase's `run`: call `{}.run`", sig.class)));
+                    }
+                } else if by_composition {
+                    if !name.ends_with(".run") {
+                        self.push(self.d("E0515", pos, format!("`{caller}` calls `{name}`; composition and `start` may call only a usecase's `run`")).symbol(name).fix(format!("go through the usecase's `run`: call `{}.run`", sig.class)));
+                    }
+                } else if layer.is_some_and(|l| LAYERS.contains(&l)) {
+                    self.push(self.d("E0514", pos, format!("`{caller}` calls usecase function `{name}`; only another usecase, a composition function or a test may")).symbol(name).fix("call it from another usecase, a composition function, or move the call into a usecase"));
+                }
+            }
+            None if caller_kind == Some(DeclKind::Host) && !sig.class.is_empty() && !sig.needs.is_empty() => {
+                let msg = format!("host `{class}` calls `{name}`, which declares `needs {}`: a host calls no plain class function that needs a capability", sig.needs.join(", "));
+                self.push(self.d("E0515", pos, msg).symbol(name).fix("call a usecase's `run` and let the usecase hold the logic"));
+            }
+            _ => {}
         }
     }
 

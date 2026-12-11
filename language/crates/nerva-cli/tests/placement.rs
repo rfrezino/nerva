@@ -195,3 +195,24 @@ fn a_misplaced_infra_moves_even_though_it_is_an_implementation() {
     assert_eq!(before, tree(&d), "a second check writes nothing");
     assert_eq!(String::from_utf8_lossy(&nerva(&["run", d.to_str().unwrap()]).stdout), "1\n");
 }
+
+#[test]
+fn a_host_in_the_old_delivery_folder_moves_with_its_importer_and_test() {
+    let d = tmp("host");
+    let host = "host Http \"Serves\" {\n  fn run() needs Console { print(\"up\") }\n}\n";
+    let main = "import delivery.http\n\ncomposition App {\n  start Http\n}\n";
+    let test = "import delivery.http\n\ntest for Http {\n  test \"runs\" {\n    bind Console to MemConsole\n    Http.run()\n    assert 1 == 1\n  }\n}\n";
+    put(&d, &[("delivery/http.nrv", host), ("composition/main.nrv", main), ("tests/delivery/http.nrv", test)]);
+    let read = nerva(&["check", "--read-only", d.to_str().unwrap()]);
+    assert!(stderr(&read).contains("W0713"), "{}", stderr(&read));
+    assert!(d.join("delivery/http.nrv").exists(), "--read-only writes nothing");
+    let out = nerva(&["check", d.to_str().unwrap()]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(stderr(&out).contains("moved: delivery/http.nrv -> host/http.nrv"), "{}", stderr(&out));
+    let t = texts(&d);
+    assert!(t["composition/main.nrv"].contains("import host.http\n") && t["tests/host/http.nrv"].contains("import host.http\n") && !d.join("delivery").exists());
+    let before = tree(&d);
+    assert!(nerva(&["check", d.to_str().unwrap()]).status.success());
+    assert_eq!(before, tree(&d), "a second check writes nothing");
+    assert_eq!(String::from_utf8_lossy(&nerva(&["run", d.to_str().unwrap()]).stdout), "up\n");
+}

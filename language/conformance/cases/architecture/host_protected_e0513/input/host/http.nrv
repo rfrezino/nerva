@@ -1,0 +1,7 @@
+import usecase.greet
+
+host Http "Serves the greeting" {
+  fn run() needs Console { print(to_text(Greet.run(1))) }
+
+  protected fn extra() -> integer { 1 }
+}

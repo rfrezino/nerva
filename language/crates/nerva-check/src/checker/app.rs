@@ -45,24 +45,41 @@ impl Ck {
         let fns: HashMap<&str, &FnDecl> = p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Fn(f) = i { Some((f.name.as_str(), f)) } else { None }).collect();
         let impl_fns: HashMap<&str, &ImplDecl> = p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Implementation(m) = i { Some((m.name.as_str(), m)) } else { None }).collect();
         let at = a.start.as_ref().map_or(a.pos, |s| s.pos);
+        let start_fn = a.start_fn().unwrap_or_default();
         if let Some(s) = &a.start {
-            if fns.contains_key(s.name.as_str()) {
+            let bare = !s.name.contains('.');
+            let head = s.name.split('.').next().unwrap_or_default();
+            let is_host = self.kinds.get(head) == Some(&DeclKind::Host);
+            if bare && !is_host {
+                let msg = format!("`start` names a host or `Class.fn`; `{}` is not a host", s.name);
+                self.push(self.d("E0515", s.pos, msg).symbol(&s.name).fix("name a host, or start `Class.fn`"));
+            } else if bare {
+                self.use_type(&s.name, s.pos, "start");
+            } else if fns.contains_key(s.name.as_str()) {
                 self.use_fn(&s.name, s.pos, "start");
             }
-            match fns.get(s.name.as_str()) {
-                None => self.push(self.d("E0101", s.pos, format!("unknown function `{}`", s.name)).symbol(&s.name)),
-                Some(f) if !f.params.is_empty() => self.push(self.d("E0202", s.pos, "the start function takes no arguments").symbol(&s.name)),
-                Some(f) if !f.visibility.is_public() => {
-                    let (c, v) = (s.name.split('.').next().unwrap_or_default(), f.visibility.keyword());
-                    self.push(self.d("E0609", s.pos, format!("`{}` is {v} to class `{c}`", s.name)).symbol(&s.name).fix(format!("make `{}` public by removing `{v}`, or start a public function", s.name)));
+            if !bare || is_host {
+                match fns.get(start_fn.as_str()) {
+                    // a host without `run` is E0517 already
+                    None if is_host && bare => {}
+                    None => self.push(self.d("E0101", s.pos, format!("unknown function `{}`", s.name)).symbol(&s.name)),
+                    Some(_) if is_host && !bare && !s.name.ends_with(".run") => {
+                        let msg = format!("`start {}`: a host starts through its `run`", s.name);
+                        self.push(self.d("E0515", s.pos, msg).symbol(&s.name).fix(format!("write `start {head}`")));
+                    }
+                    Some(f) if !f.params.is_empty() => self.push(self.d("E0202", s.pos, "the start function takes no arguments").symbol(&s.name)),
+                    Some(f) if !f.visibility.is_public() => {
+                        let v = f.visibility.keyword();
+                        self.push(self.d("E0609", s.pos, format!("`{start_fn}` is {v} to class `{head}`")).symbol(&s.name).fix(format!("make `{start_fn}` public by removing `{v}`, or start a public function")));
+                    }
+                    Some(_) => {}
                 }
-                Some(_) => {}
             }
         }
         // everything `start` can reach: declared needs of reached fns must be bound
         let mut missing = std::collections::BTreeSet::new();
         let (mut seen, mut stack): (std::collections::HashSet<String>, Vec<&FnDecl>) = (Default::default(), vec![]);
-        if let Some(f) = a.start.as_ref().and_then(|s| fns.get(s.name.as_str())) {
+        if let Some(f) = fns.get(start_fn.as_str()) {
             stack.push(f);
         }
         while let Some(f) = stack.pop() {

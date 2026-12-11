@@ -1,0 +1,9 @@
+import host.http
+
+class Boot {
+  fn go() needs Console { Http.run() }
+}
+
+composition App {
+  start Boot.go
+}

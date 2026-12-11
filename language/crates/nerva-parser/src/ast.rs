@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 17;
+pub const AST_VERSION: u32 = 18;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -71,7 +71,7 @@ pub struct FieldDecl {
     pub init: Option<Expr>,
 }
 
-/// The keyword a class-shaped declaration was written with (RFC-038): `class`, `usecase` or `infra`.
+/// The keyword a class-shaped declaration was written with (RFC-038): `class`, `usecase`, `infra` or `host`.
 #[derive(Serialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum DeclKind {
@@ -79,6 +79,7 @@ pub enum DeclKind {
     Class,
     Usecase,
     Infra,
+    Host,
 }
 
 impl DeclKind {
@@ -90,6 +91,7 @@ impl DeclKind {
             DeclKind::Class => "class",
             DeclKind::Usecase => "usecase",
             DeclKind::Infra => "infra",
+            DeclKind::Host => "host",
         }
     }
 }
@@ -183,6 +185,13 @@ pub struct AppDecl {
     /// Written `application` (the old spelling of `composition`, W0712).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub deprecated_spelling: bool,
+}
+
+impl AppDecl {
+    /// The function `start` runs: `start Http` (a host) means `Http.run`; `start A.b` is `A.b` (RFC-038 D3).
+    pub fn start_fn(&self) -> Option<String> {
+        self.start.as_ref().map(|s| if s.name.contains('.') { s.name.clone() } else { format!("{}.run", s.name) })
+    }
 }
 
 #[derive(Serialize, Clone, Debug)]

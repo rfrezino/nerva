@@ -1,0 +1,5 @@
+import usecase.helper
+
+host Http "Serves" {
+  fn run() needs Console { Helper.say() }
+}

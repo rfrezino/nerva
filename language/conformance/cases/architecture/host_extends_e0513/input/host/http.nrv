@@ -1,0 +1,6 @@
+import usecase.greet
+import host.base
+
+host Http "Serves the greeting" extends Base {
+  fn run() needs Console { print(to_text(Greet.run(1))) }
+}

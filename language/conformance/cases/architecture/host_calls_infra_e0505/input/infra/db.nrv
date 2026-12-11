@@ -1,0 +1,5 @@
+import usecase.store
+
+infra Db satisfies Store {
+  fn get() -> integer { 1 }
+}

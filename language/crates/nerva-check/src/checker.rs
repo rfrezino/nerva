@@ -114,7 +114,7 @@ pub fn check_refs(p: &Program) -> (Vec<Diagnostic>, Refs) {
         callee_at: None,
         rejected: HashSet::new(),
         kinds: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Class(c) = i { Some((c.name.clone(), c.kind)) } else { None }).collect(),
-        starts: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Application(a) = i { a.start.as_ref().map(|s| s.name.clone()) } else { None }).collect(),
+        starts: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Application(a) = i { a.start_fn() } else { None }).collect(),
     };
     c.declare(p);
     for (name, kind) in c.kinds.clone().iter().filter(|(_, k)| !k.is_class()) {

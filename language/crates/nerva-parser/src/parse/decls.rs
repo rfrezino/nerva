@@ -207,6 +207,8 @@ impl P {
             DeclKind::Usecase
         } else if self.kw("infra") {
             DeclKind::Infra
+        } else if self.kw("host") {
+            DeclKind::Host
         } else {
             DeclKind::Class
         };
@@ -347,11 +349,11 @@ impl P {
                 binds.push(BindDecl { contract, contract_pos, implementation, impl_pos });
             } else if self.kw("start") {
                 self.bump();
-                // the start function is qualified: `Class.fn`
+                // a host name (`start Http`, runs `Http.run`) or a qualified function `Class.fn`
                 let pos = self.pos();
                 let name = match &self.cur().tok {
-                    Tok::Ident(s) if s.contains('.') && !KEYWORDS.contains(&s.as_str()) => s.clone(),
-                    _ => return self.fail("a qualified function name like `Class.fn`"),
+                    Tok::Ident(s) if !KEYWORDS.contains(&s.as_str()) => s.clone(),
+                    _ => return self.fail("a host name or a qualified function name like `Class.fn`"),
                 };
                 self.bump();
                 start = Some(Need { name, pos });

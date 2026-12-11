@@ -1,0 +1,5 @@
+import loose
+
+composition App {
+  start Http
+}

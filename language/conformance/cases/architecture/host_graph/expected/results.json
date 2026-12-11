@@ -1,0 +1,33 @@
+{
+ "descriptions": {
+  "class:Greet": "Greets a number",
+  "class:Http": "Serves the greeting"
+ },
+ "edges": [
+  {
+   "from": "app:App",
+   "kind": "starts",
+   "to": "fn:Http.run"
+  },
+  {
+   "from": "fn:Http.run",
+   "kind": "needs",
+   "to": "cap:Console"
+  },
+  {
+   "from": "fn:Http.run",
+   "kind": "calls",
+   "to": "fn:Greet.run"
+  }
+ ],
+ "kinds": {
+  "class:Greet": "usecase",
+  "class:Http": "host"
+ },
+ "nodes": [
+  "app:App",
+  "cap:Console",
+  "fn:Greet.run",
+  "fn:Http.run"
+ ]
+}

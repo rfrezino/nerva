@@ -1,0 +1,35 @@
+{
+ "callees": [
+  "Greet.run"
+ ],
+ "callers": [],
+ "col": 6,
+ "decl_kind": "host",
+ "description": "Serves the greeting",
+ "file": "host/http.nrv",
+ "functions": [
+  {
+   "signature": {
+    "needs": [
+     "Console"
+    ],
+    "params": [],
+    "pure": false,
+    "returns": null,
+    "visibility": "public"
+   },
+   "symbol": "Http.run"
+  }
+ ],
+ "kind": "class",
+ "layer": null,
+ "line": 3,
+ "module": "host.http",
+ "run": "nerva test <path> --affected --changed=Http",
+ "symbol": "Http",
+ "tests": {
+  "covering": [],
+  "declared": [],
+  "reaching": []
+ }
+}

@@ -148,8 +148,8 @@ pub fn build(p: &Program) -> Graph {
                 for b in &a.binds {
                     edge(&mut nodes, &me, format!("impl:{}", b.implementation), "binds");
                 }
-                if let Some(s) = &a.start {
-                    edge(&mut nodes, &me, format!("fn:{}", s.name), "starts");
+                if let Some(f) = a.start_fn() {
+                    edge(&mut nodes, &me, format!("fn:{f}"), "starts");
                 }
             }
             Item::Type(_) | Item::Import(_) | Item::Record(_) | Item::Class(_) | Item::TestFor(_) => {}

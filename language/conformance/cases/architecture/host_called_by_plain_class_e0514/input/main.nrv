@@ -1,0 +1,5 @@
+import host.http
+
+class Main {
+  fn go() needs Console { Http.run() }
+}

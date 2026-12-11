@@ -1,0 +1,5 @@
+import infra.db
+
+host Http "Serves" {
+  fn run() needs Console { print(to_text(Db.get())) }
+}

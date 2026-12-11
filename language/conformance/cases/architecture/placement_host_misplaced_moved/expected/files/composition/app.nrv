@@ -1,0 +1,5 @@
+import host.loose
+
+composition App {
+  start Http
+}

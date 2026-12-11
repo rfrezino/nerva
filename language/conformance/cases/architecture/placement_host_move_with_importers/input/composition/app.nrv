@@ -1,0 +1,5 @@
+import delivery.http
+
+composition App {
+  start Http
+}

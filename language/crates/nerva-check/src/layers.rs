@@ -3,7 +3,7 @@ pub fn module_of(file: &str) -> String {
     file.trim_end_matches(".nrv").replace('/', ".")
 }
 
-pub const LAYERS: &[&str] = &["domain", "application", "usecase", "infra", "infrastructure", "delivery"];
+pub const LAYERS: &[&str] = &["domain", "application", "usecase", "infra", "infrastructure", "host", "delivery"];
 pub const COMPOSITION: &str = "composition";
 /// Test files live under `tests/`, mirroring the path of the file they test (ADR 0005). It is outside every layer and may import all of them.
 pub const TESTS: &str = "tests";
@@ -21,7 +21,7 @@ pub(crate) fn rank(layer: &str) -> usize {
     match layer {
         "domain" | "application" | "usecase" => 0,
         "infra" | "infrastructure" => 1,
-        "delivery" => 2,
+        "delivery" | "host" => 2,
         TESTS => 4,
         _ => 3,
     }
@@ -55,6 +55,7 @@ pub fn folder_of(kind: nerva_parser::DeclKind) -> Option<&'static str> {
     match kind {
         nerva_parser::DeclKind::Usecase => Some("usecase"),
         nerva_parser::DeclKind::Infra => Some("infra"),
+        nerva_parser::DeclKind::Host => Some("host"),
         nerva_parser::DeclKind::Class => None,
     }
 }
@@ -81,6 +82,7 @@ mod tests {
         assert_eq!(placement_target("loose.nrv", "usecase").as_deref(), Some("usecase/loose.nrv"));
         assert_eq!(placement_target("misc/x.nrv", "usecase").as_deref(), Some("usecase/misc/x.nrv"));
         assert_eq!(placement_target("infrastructure/db.nrv", "infra").as_deref(), Some("infra/db.nrv"));
+        assert_eq!(placement_target("delivery/x.nrv", "host").as_deref(), Some("host/x.nrv"));
         assert_eq!(placement_target("composition/main.nrv", "usecase"), None);
         assert_eq!(placement_target("tests/domain/x.nrv", "usecase"), None);
         assert_eq!(placement_target("domain/x.nrv", "usecase").as_deref(), Some("usecase/x.nrv"));
@@ -90,6 +92,7 @@ mod tests {
     fn domain_application_and_usecase_share_a_rank() {
         assert!(rank("domain") == rank("application") && rank("application") == rank("usecase"));
         assert!(rank("usecase") < rank("infra") && rank("infra") == rank("infrastructure") && rank("infra") < rank("delivery"));
+        assert!(rank("host") == rank("delivery"));
         assert!(rank("delivery") < rank(COMPOSITION) && rank(COMPOSITION) < rank(TESTS));
     }
 }

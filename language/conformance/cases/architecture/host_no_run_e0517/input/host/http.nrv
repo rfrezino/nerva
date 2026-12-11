@@ -1,0 +1,3 @@
+host Http "Serves" {
+  private fn helper() -> integer { 1 }
+}

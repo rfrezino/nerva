@@ -101,6 +101,7 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                     match c.kind {
                         DeclKind::Usecase => usecase_rules(c, &f.name, &mut out),
                         DeclKind::Infra => infra_rules(c, &f.name, &mut out),
+                        DeclKind::Host => host_rules(c, &f.name, &mut out),
                         DeclKind::Class => {}
                     }
                     let infra = c.kind == DeclKind::Infra; // E0513 and E0516 cover an infra's private helpers and fields
@@ -196,6 +197,34 @@ fn infra_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
     }
     if let (Some(parent), Some(pos)) = (&c.extends, c.extends_pos) {
         out.push(at("E0513", pos, format!("infra `{}` extends `{parent}`: an infra has no parent", c.name)).fix(fix));
+    }
+}
+
+/// RFC-038 D3: a `host` is an entry point: `run` is its only public function; it holds no state, has no parent and implements nothing.
+fn host_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
+    let at = |code: &str, pos: Pos, msg: String| Diagnostic::error(code, file, pos.line, pos.col, msg).symbol(&c.name);
+    placement(c, file, "delivery", out);
+    if !c.members.iter().any(|m| matches!(m, Member::Fn(d) if d.name == "run" && d.visibility.is_public())) {
+        out.push(at("E0517", c.pos, format!("host `{}` has no public `run`", c.name)).fix("add `fn run() -> ...`; a host starts through its `run`"));
+    }
+    let fix = "a host holds no state, has no parent and implements nothing; keep state behind a contract";
+    for m in &c.members {
+        match m {
+            Member::Field(fd) => out.push(at("E0513", fd.pos, format!("host `{}` has a field `{}`: a host holds no state", c.name, fd.name)).fix(fix)),
+            Member::Fn(d) if d.visibility == Visibility::Protected => {
+                out.push(at("E0513", d.pos, format!("host `{}` has a protected function `{}`: nothing extends a host", c.name, d.name)).fix(fix))
+            }
+            Member::Fn(d) if d.name != "run" && d.visibility.is_public() => out.push(
+                at("E0517", d.pos, format!("host `{}` has a public function `{}`: `run` is its only public function", c.name, d.name)).fix("make it `private`; a host has `run` as its only public function"),
+            ),
+            _ => {}
+        }
+    }
+    if let (Some(parent), Some(pos)) = (&c.extends, c.extends_pos) {
+        out.push(at("E0513", pos, format!("host `{}` extends `{parent}`: a host has no parent", c.name)).fix(fix));
+    }
+    for s in &c.satisfies {
+        out.push(at("E0513", s.pos, format!("host `{}` satisfies `{}`: a host is not an implementation", c.name, s.name)).fix(fix));
     }
 }
 

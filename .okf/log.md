@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-11
+* **Update**: RFC-038 phase 6 (`host` keyword, `start <Host>`, E0514 to E0517 for hosts) - see [decision](decisions/host-keyword.md).
 * **Update**: RFC-038 phase 3 (`infra` keyword, E0505, E0506, E0516) - see [decision](decisions/infra-keyword.md).
 * **Update**: RFC-038 phase 2 (placement in `nerva check`, `nerva format` removed) - see [placement](tools/placement-in-check.md).
 * **Update**: RFC-038 phase 1 (`usecase` keyword, E0510 to E0515, E0518, W0713) - see [decision](decisions/usecase-keyword.md).

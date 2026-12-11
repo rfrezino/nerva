@@ -1,0 +1,5 @@
+import usecase.greet
+
+composition App {
+  start Greet
+}

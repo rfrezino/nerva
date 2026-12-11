@@ -1,0 +1,9 @@
+import delivery.http
+
+test for Http {
+  test "runs the greeting" {
+    bind Console to MemConsole
+    Http.run()
+    assert 1 == 1
+  }
+}

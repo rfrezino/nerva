@@ -198,3 +198,13 @@ fn infra_prints_canonically_with_and_without_a_description() {
     assert_eq!(d, "infra Db \"Postgres store\" satisfies Store {\n  fn get() -> unit {}\n}\n");
     assert_eq!(fmt(&d), d);
 }
+
+#[test]
+fn host_prints_canonically_and_start_keeps_its_form() {
+    let out = fmt("host   Http \"d\" { private fn z()->unit{}\nfn run()->unit{} }");
+    assert_eq!(out, "host Http \"d\" {\n  fn run() -> unit {}\n\n  private fn z() -> unit {}\n}\n");
+    assert_eq!(fmt(&out), out);
+    let app = fmt("composition   App { start Http }");
+    assert_eq!(app, "composition App {\n  start Http\n}\n");
+    assert_eq!(fmt(&app), app);
+}

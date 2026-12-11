@@ -1,0 +1,5 @@
+import usecase.greet
+
+host Http {
+  fn run() needs Console { print(to_text(Greet.run(1))) }
+}

@@ -179,6 +179,8 @@ fn file_refs(f: &SourceFile) -> HashSet<String> {
                 }
                 if let Some(s) = &a.start {
                     refs.insert(s.name.clone());
+                    refs.extend(a.start_fn());
+                    refs.extend(s.name.split('.').next().map(String::from));
                 }
             }
             Item::Import(_) | Item::Class(_) | Item::TestFor(_) => {}
