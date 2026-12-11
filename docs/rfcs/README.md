@@ -38,5 +38,8 @@
 | [RFC-033](RFC-033-list-higher-order-functions.md) | List higher-order functions: `map`, `filter`, `all`, `any` over a function name | Draft | |
 | [RFC-034](RFC-034-fold.md) | `fold(xs, init, Class.fn)`: a left fold over a function name | Draft | |
 | [RFC-035](RFC-035-classes-fields-inheritance-visibility.md) | Classes with fields, single inheritance, `protected`, and canonical function order | Draft | Design only; supersedes parts of decisions 21 and 38 |
+| [RFC-036](RFC-036-structured-errors.md) | Structured errors: fieldless enum types as error kinds | Draft | Design only; evidence `examples/rosedb/GAPS.md` rows 12 and 20 |
+| [RFC-037](RFC-037-enforced-business-logic-boundary.md) | Enforced separation of business logic from plumbing, and `nerva review` | Draft | Design only; explicit `usecase` keyword; counts measured on 2026-12-11 |
+| [RFC-038](RFC-038-intent-keywords-for-declarations.md) | Intent keywords for declarations: `usecase`, `infra`, `host <Kind>`; `domain` merged into the business layer | Draft | Design only; amends RFC-037 D1 and D5; renames the `application` root keyword to `composition` |
 
 New RFCs follow [TEMPLATE.md](TEMPLATE.md) (adds Security and performance, Acceptance criteria). RFC-001 to RFC-004, RFC-009 to RFC-011, RFC-013, RFC-014 and RFC-021 predate it and lack those two sections. See [COVERAGE.md](COVERAGE.md) for how the original proposal maps to these RFCs.

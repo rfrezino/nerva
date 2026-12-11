@@ -1,0 +1,291 @@
+# RFC-038: Intent keywords for declarations: `usecase`, `infra`, `host`
+
+## Status
+Draft. Design only: nothing in this RFC is built. Not Accepted: the owner decides. Code is illustrative until a phase is built. Amends RFC-037 D1 and D5 (see Supersedes). Builds on RFC-005 (layers), RFC-006 (composition), RFC-028 and RFC-035 (member visibility, classes), RFC-029 (reference table, `rename`) and RFC-030 (formatter). Counts were measured read-only on 2026-12-11 at commit 523df89.
+
+Owner decisions of 2026-12-11, taken as given: (1) the business keyword is `usecase`, plus `infra` and `host <Kind> Name`; `<Kind>` is an extension slot the owner defines later; (2) the `domain` layer is merged into the business layer; (3) the keyword is the source of truth for the layer, the folder must match, and the formatter never moves files; (4) `class` stays as the neutral kind for unlayered programs; (5) who may call a `usecase` is fixed (D4).
+
+## Summary
+Today every declaration of behaviour is `class`, and the layer comes only from the folder. The checker can say "this file is in `infrastructure/`" but a reader of the declaration cannot, and no rule can depend on what a declaration *is*. This RFC adds three declaration keywords that state intent, so the checker, formatter, `nerva review` and the other tools apply a different rule set per kind:
+
+| Keyword | Meaning | Layer folder |
+|---|---|---|
+| `usecase Name "description" { ... }` | all business logic: pure rules and orchestration | `usecase/` (see D2) |
+| `infra Name satisfies Contract { ... }` | plumbing that satisfies a contract | `infra/` |
+| `host Kind Name { ... }` | an entry point of a given kind (an API, a CLI, ...) | `host/` |
+| `class Name { ... }` | neutral: unlayered programs, composition code, tests | anywhere unlayered, `composition/` |
+
+`type` and `contract` stay as they are. The per-kind rules table (D3) is the core of the RFC. Calls are constrained by kind (D4): a `usecase` is called by a `host`, the composition start function, another `usecase` and tests; a `host` or composition function calls only a `usecase`; an `infra` is reached only through its contract.
+
+## Supersedes
+| Earlier text | Effect |
+|---|---|
+| RFC-037 D1 and E0503 ("domain is pure") | Amended. There is no `domain` layer after the merge (D2), so there is no function in a layer that must be pure. Purity is observable instead: a `usecase` function with no `needs` is pure, and `nerva review` shows it so. E0503 is not built. |
+| RFC-037 D5 ("exactly one public function, named `run`", E0507 to E0509) | Amended. A usecase has a mandatory `run` and may have other public functions (D3); the description may be single-line or triple-quoted (kept); folder and caller rules are D2 and D4. E0507 to E0509 are not used by this RFC and stay retired if D5 is replaced. |
+| RFC-037 D2, D3, D4 (E0505, E0506) | Kept as written; this RFC widens the reach of E0505 to every caller of an `infra` and says which kinds the callers are (D4). |
+| RFC-005 "layers `domain`, `application`, ..." | The `domain` layer is merged into the business layer (D2). |
+| RFC-006 `application Name { bind ... start ... }` | The keyword is renamed `composition` (D6). The semantics are unchanged. |
+| `docs/agent/layers.md` rule "Contracts are declared in `domain` or `application`" and E0502 text | Rewritten in the phase that merges the layers. |
+
+## Motivation
+Customer impact first. The customers are the reviewer of agent-written code and the agent itself.
+
+- **Reviewer.** RFC-037 wants `nerva review` to say "read this in full, skim that". Today it can only derive that from the folder and from `needs`, which is a guess: 79 of 136 application functions declare no `needs` at all (RFC-037 Migration), so a business case and a helper look the same. A keyword is the one thing a reader sees in the first word of a declaration.
+- **Agent.** One generic `class` means one set of rules, so the compiler cannot give a sharp error. "Plumbing may not call plumbing" and "a delivery handler may call only business cases" are different rules for different things, and they need different things to attach to.
+- **Intent as data.** A usecase description is a string in the AST, so `explain`, `graph`, `review` and the reference table can show intent next to the change. A comment is not visible to a tool and is not owned by the formatter or `rename`.
+
+Measured state of the tree (examples, packages, services, non-test, 129 `.nrv` files; RFC-037 Migration for method):
+
+| Layer folder | Files | Classes | Satisfy a contract |
+|---|---|---|---|
+| `domain/` | 17 | 0 (types and contracts only) | n/a |
+| `application/` | 18 | 18 | 0 |
+| `infrastructure/` | 20 | 20 | 18 (2 do not: `MysqlConnection`, `PgConnection`) |
+| `delivery/` | 0 | 0 | n/a |
+| `composition/` | 8 | 8 | 0 |
+| unlayered (`coreutils` 60, `shared_log` 4, `hello` 1, `words` 1) | 66 | all `class` | n/a |
+
+Five files declare an `application` composition root block. The tree has no `delivery` code yet, so `host` has no existing user to migrate and no evidence of what its kinds need; that is why it is a slot (D5).
+
+## Design
+
+### D1. Surface syntax
+```text
+usecase CreateInvoice "Creates an invoice for a customer; an amount of zero or less is rejected" {
+  fn run(customer: CustomerId, cents: integer) -> Result<integer, text> needs InvoiceRepository { ... }
+}
+
+infra FileInvoiceRepository satisfies InvoiceRepository {
+  fn save(customer: CustomerId, cents: integer) -> Result<integer, text> needs Filesystem { ... }
+}
+
+host Api InvoiceApi {
+  fn create(...) -> ... { CreateInvoice.run(...) }
+}
+```
+- `usecase`, `infra` and `host` are **contextual keywords**, recognised only at the first token of a top-level item (like `private` and `readonly`, RFC-028 and RFC-035), not added to `KEYWORDS` in `nerva-parser/src/parse.rs`. Reason, measured: `host` is already an identifier in the tree (`fn host()` in `examples/items_api/domain/db_config.nrv` and `infrastructure/app_db_config.nrv`, `PgConfig.host()` in `services/registry`, a parameter `host: text` in three `packages/mysql` files; 9 non-test files in all). Reserving it would break all of them, because `KEYWORDS` makes an identifier E0001. A top level has no expressions, so the first token of an item is unambiguous.
+- `usecase` takes a string literal between the name and `{` (single-line `"..."` or triple-quoted `"""..."""`). The lexer already accepts `"""` as raw multi-line text without escapes or indentation removal (`nerva-lexer/src/lib.rs:116-137`), so the description needs no lexer change. Normalising a multi-line description (drop the first newline, remove the common indentation) is done when a tool *displays* it, in one helper, so the stored text is what the author wrote.
+- `host` takes `Kind` (an UpperCamel name, D5) and then the declaration name. `infra` takes `satisfies` like a class.
+- A declaration keyword is part of the declaration's identity: changing `class X` into `usecase X` is an edit the author makes, never something a tool does silently.
+
+### D2. The keyword is the source of truth for the layer
+The mapping is fixed by the keyword. The folder must agree:
+
+| Keyword | Required folder | Other declarations allowed in that folder |
+|---|---|---|
+| `usecase` | `usecase/` | `type`, `contract`, `class` (transitional, D7) |
+| `infra` | `infra/` | `class` (transitional) |
+| `host` | `host/` | `class` (transitional) |
+| `class` | no layer folder, `composition/`, or transitional | any |
+
+- **Mismatch is an error** (E0510): a `usecase` outside `usecase/`, an `infra` outside `infra/`, a `host` outside `host/`. The diagnostic names the symbol and carries the exact fix, for example "`usecase CreateInvoice` belongs in `usecase/`, this file is `infra/invoice.nrv`: run `nerva move . infra.invoice usecase.invoice`" (D8). One file is one folder, so a file with kinds that belong to two folders is E0510 on the minority declaration, with the fix "split the file".
+- **The formatter never moves a file.** A move changes the module path (`domain.invoice` to `application.invoice`), which every importer and every mirrored test path (ADR 0005) spells. `nerva check` canonicalises layout in place (RFC-030) and stays that way; the move is a separate command (D8). `check` reports the mismatch, it does not fix it.
+- **Merging `domain` into the business layer.** After the merge there is one business layer holding `usecase`, `type` and `contract`. This RFC keeps the folder name `application/` for it, because the folder is already what 18 files and every importer spell. The `domain/` folder (17 files, all types and contracts) stays legal until the merge phase (Phases, 5); after it, a `domain/` file is E0510 with the fix `nerva move`, and E0501 and E0502 drop the `domain` rank. Whether the folder should instead be renamed to match the keyword (`usecase/`, `infra/`, `host/`) is Unresolved: it would make keyword and folder one word, at the price of a rename of every module path in the tree.
+- **Folder names (owner decision, 2026-12-11): the folders take the keyword's name**: `usecase/`, `infra/`, `host/`; `application/`, `infrastructure/`, `delivery/` and `domain/` are the old names. The old names stay legal during a transition, with W0713 ("folder `application/` is now `usecase/`") and the fix `nerva move`. This makes `nerva move` (Phases, 2) a prerequisite of the rename, and the business layer's folder is `usecase/` for types and contracts too.
+- **Contracts and types** carry no behaviour, so they have no keyword rule: they live in `usecase/` (E0502's "domain or application" becomes "usecase"), and an `infra`'s contract is declared there.
+
+### D3. Rules per kind
+"May call" lists what a function of that kind may call; "called by" lists who may call it. Calls to builtins that need no capability, constructors of `type`s and records, and the kind's own functions are always allowed and not repeated. Rows marked (new) are new checks; the rest restate existing checks so the table is the one place to read.
+
+| | `usecase` | `infra` | `host <Kind>` | `class` (neutral) |
+|---|---|---|---|---|
+| Folder | `usecase/` (new, E0510) | `infra/` (new, E0510) | `host/` (new, E0510) | unlayered, `composition/`; transitional elsewhere |
+| Description | mandatory string, non-empty (E0511) | optional string (owner decision) | optional string (owner decision) | none |
+| Fields | none (E0513): a procedure, state lives behind a contract (ADR 0002, RFC-035 D8) | none (E0513): `bind` selects classes with no fields (RFC-035 D8) | none (E0513) | yes (RFC-035) |
+| `extends` | no (E0513) | no (E0513) | no (E0513) | yes (RFC-035) |
+| `satisfies` | no (E0513): not a replaceable part | required, at least one contract (E0516, new) | no (E0513) | yes (existing; in a layered folder see D7) |
+| `needs` | contracts and standard capabilities; raw capabilities open (RFC-037 D2, RFC-032) | capabilities and contracts (never another `infra`, E0506) | contracts and capabilities; the Kind may narrow the set (D5) | any |
+| Public functions | `run` is mandatory (E0512), others allowed (D3.1) | exactly the contract operations (existing E0603); **private helper functions are allowed** (owner decision; E0610 is relaxed for `infra`, not for a `class` that satisfies) | entry functions the Kind defines (D5), plus private helpers | any |
+| `private` / `protected` | `private` yes; `protected` no (no `extends`, E0513) | `private` yes (helpers); `protected` no | `private` yes; `protected` no | yes |
+| May call | other `usecase` (public functions), contract operations it `needs`, own private functions | capabilities it `needs`, contract operations it `needs`, own functions | a `usecase`'s `run` only (E0515); not an `infra` (E0505) | whatever its layer allows; no kind rule on an unlayered file |
+| Called by | `host`, composition functions, other `usecase`, tests (E0514 for anything else) | nobody directly (E0505 for any non-test caller); reached by `needs` and `bind` | composition `start`, the Kind's runtime, tests | any, subject to the callee's row |
+| `bind` target | never (E0513 via E0603-style check) | yes | no | yes (existing) |
+| Tests (`test for X`) | yes | yes | yes | yes |
+
+Tests are exempt from the caller rules in every column, as RFC-037 leaves them.
+
+### D3.1 `run` and the other public functions of a usecase
+Decision: `run` is the **single entry**; it is mandatory, public, and the only function a `host` or composition function may call. Other public functions are allowed and are callable by other usecases and by tests only.
+
+Why not "every public function is an entry": a reader looking for "what does this business case do" wants one name to find, and `nerva review`, `explain` and the graph want one stable edge from a host to a usecase. Why not "only `run` is public" (RFC-037 D5): the owner wants several functions, and one use case calling another needs something callable that is not the entry of a caller. So the usecase API has two audiences: the outside (`run`) and sibling usecases (the other publics). `private` stays for functions no other declaration may call. This is a decision with a real open question (Unresolved): whether a usecase that is *only* shared logic, with no entry for any host, should be allowed to omit `run`; the default here is no, because such logic is better as a function another usecase calls from its own `run`, and E0512 keeps every business case listable by its entry.
+
+### D4. Who may call what
+Rules keyed on the caller's kind and the callee's kind. A "caller" is the function containing the call expression (`Class.fn(...)`, `obj.fn(...)`, a function named as an argument of `map`, `filter`, `all`, `any`, `fold`; the reference table already records these as `call`, `fn_ref` and `needs`).
+
+| Callee | Allowed callers | Error otherwise |
+|---|---|---|
+| `usecase` public function | `host`, a function in `composition/`, the function named by `start`, another `usecase`, tests | E0514, fix "call it from a host or from another usecase" |
+| `usecase` function other than `run` | another `usecase`, tests; **not** `host` or composition | E0515 |
+| `infra` function | tests only; everyone else reaches it through `needs Contract` and `bind` | E0505 (RFC-037, widened) |
+| `host` function | `start`, the Kind's runtime, tests | E0514 |
+| `class` function in a layered folder (transitional) | per the file's layer | existing E0501 and E0505 |
+
+A `host` or composition function may call only: a `usecase`'s `run`, its own private helpers, builtins that need no capability (parsing and formatting input), and constructors of types. It may not declare a `needs` of an `infra` (it cannot name one) and may not call a plain `class` function that declares `needs` (E0515; whether purity is checked transitively is Unresolved). Composition's `bind Contract to Impl` is not a call and stays legal (RFC-037 D3). `start` may name a `host` entry function, a composition function, or a `usecase`'s `run` (Unresolved, how a host is started).
+
+Unlayered files are unconstrained, as today: a `class` in a file with no layer is never the subject of E0514 and E0515. The rule keys on the **caller's** file layer and kind.
+
+### D5. The `host <Kind>` slot
+**How a host starts (owner decision, 2026-12-11):** composition **calls the host**: `start` names a host's entry function, and the host kind defines how it runs (serve, run once, loop). That keeps several ways of running the same app (an API host and a CLI host over the same use cases). A composition function may therefore call a `host` entry function in addition to what D4 allows; it still may not call an `infra` or a plain class, and the host calls only use cases.
+
+`host` is the keyword; `<Kind>` is the extension slot. The owner defines concrete kinds later; this RFC fixes the slot, not a list.
+
+- **A kind is a name from a closed registry** held by the toolchain (a table beside `LAYERS` in `nerva-check/src/layers.rs`). An unknown kind is E0517 and lists the known ones, so the slot does not accept free text. A `host` with no kind is a syntax error (E0001).
+- **A kind may only narrow, never relax.** Every kind inherits the `host` column of D3 and D4 whole. A kind may add: the required entry functions and their signatures, the set of `needs` it allows, naming rules, and extra diagnostics (E0517 range). It cannot allow a call, a field or a layer that the common `host` rules forbid. This keeps "what is a host" answerable from one table plus one line per kind.
+- **A kind entry** is data: `name`, `entry` (required public function shapes), `allowed_needs`, `doc` line. That makes a kind listable by `nerva docs` and checkable in conformance with one case per kind.
+- **The kind is not a symbol.** It is a name in the declaration, recorded in the AST (`host_kind`), not a declaration in the reference table, so `rename` never edits it.
+- Illustration only: if the owner defines `Api`, its entry rule could be "every public function takes a request and returns a response; none may take a capability", with `Http`-style `needs` allowed. The signatures are the owner's to define; nothing here depends on them.
+- The first phase that ships `host` (Phases, 6) needs at least one kind, or every `host` is E0517.
+
+### D6. Name collision with the composition root
+`application Name { bind ... start ... }` collides in three ways with the new vocabulary: the word `application` is also the business layer's folder (`application/`), a reader meets `application` the keyword and `application/` the folder in one file, and "application layer" and "application root" mean different things.
+
+Proposal: rename the keyword to **`composition`**, matching the folder `composition/` where it already must live (E0605) and the glossary term "Composition root":
+
+```text
+composition Billing {
+  bind InvoiceRepository to FixedRepository
+  start App.main
+}
+```
+- The parser accepts both spellings for one release; the printer always writes `composition`, so `nerva check` (which canonicalises through the printer, RFC-030) rewrites existing files with no new tool. A W0712 warning says the old spelling is deprecated.
+- Affected: five files that declare a root; the reference key `app:Name`, the graph node `app:Name`, `explain` kind `application`, E0605 and E0607 wording, `AppDecl` (renaming the Rust type is optional), `docs/agent/layers.md`, `GLOSSARY.md`, RFC-006 and RFC-025 text. `test for Billing` keeps working (the target is looked up by name).
+- This rename is independent of the other keywords and can ship alone (Phases, 4).
+
+### D7. `class` stays neutral
+`class` is not removed here (owner decision 4). It remains the declaration of unlayered programs (66 of 129 measured files), of `composition/` code and of `tests`.
+- In a layered folder (`application/`, `infrastructure/`, `delivery/`) a plain `class` stays legal in phase 1, with today's rules, so nothing breaks. A later phase adds warning W0711 "a layered folder holds a `class`; use `usecase`, `infra` or `host`". Promoting it to an error needs the migration of examples, packages and services, which this RFC deliberately does not plan.
+- `class X satisfies C` in a layered folder keeps meaning a class implementation until it is rewritten as `infra`.
+
+### D8. `nerva move`
+A move changes a module path, so it is a refactoring over the reference table (RFC-029), not a formatter action.
+```text
+nerva move <path> <module> <new-module> [--dry-run] [--format=json]
+nerva move . domain.invoice application.invoice
+```
+- Steps mirror `rename`: the project must check clean; resolve `<module>` to a file; refuse a package or prelude file, an existing target, and a target that fails the layer or keyword rules (E0510); build one edit per `import` site and per mirrored test file (`tests/<old path>` to `tests/<new path>`, ADR 0005); apply in memory; re-parse, lower, check; format the edited files; refuse if any file changed on disk; write all files atomically and restore on failure (`rename`'s protocol).
+- Needs one addition to the reference table: a use kind `import` recorded at the position of each `import` path. RFC-029 lists no such kind today and does not rename modules (its Unresolved names `nerva move`). A moved file keeps every declaration name, so references to classes and functions are untouched.
+- One file moves as a whole: a file whose declarations need two destinations is refused with the split fix.
+- `nerva move` is for any move; E0510 uses it as its suggested fix. A diagnostic's fix is text, never a write.
+
+### D9. Diagnostics
+Continues E05xx. RFC-037 holds E0503 to E0509; this RFC uses E0510 and above, and widens E0505 and E0506 without redefining them.
+
+| Code | Situation | Fix |
+|---|---|---|
+| E0510 | the keyword does not match the folder (`usecase` outside `usecase/`, `infra` outside `infra/`, `host` outside `host/`), or a `domain/` file after the merge | `nerva move <path> <module> <module in the right folder>` |
+| E0511 | a `usecase` without a description, or an empty one | add the description string after the name |
+| E0512 | a `usecase` without a public function `run` | add `fn run(...)`, or make the logic a function of another usecase |
+| E0513 | a `usecase`, `infra` or `host` declares a field, `extends`, a forbidden `satisfies`, `protected`, or is a `bind` target where not allowed | state lives behind a contract; compose instead of extending |
+| E0514 | a function calls a `usecase` or `host` from a kind not allowed by D4 | call it from a host, a composition function or another usecase |
+| E0515 | a `host` or composition function calls anything but a usecase `run`, a pure builtin or a type constructor; or a host calls a usecase function other than `run` | go through a usecase's `run` |
+| E0516 | an `infra` that satisfies no contract | declare a contract in `usecase/` and add `satisfies` |
+| E0517 | `host` with an unknown `Kind`, or a Kind-specific rule is broken | the message lists the known kinds and the entry shape |
+| E0518 | two `usecase`s call each other, directly or through others (a cycle between different use cases; recursion inside one function or one use case stays legal) | extract the shared part into a third `usecase`, or pass the result in |
+| E0519 | a package exports a `usecase` or a `host` (only `infra`, `contract` and `type` are exportable) | export a `contract` and an `infra` that satisfies it |
+| W0711 | a plain `class` inside a layered folder | use `usecase`, `infra` or `host` |
+| W0713 | a file in `application/`, `infrastructure/`, `delivery/` or `domain/` (the old folder names) | `nerva move` to `usecase/`, `infra/`, `host/` |
+| W0712 | `application Name { ... }` spelled with the old keyword | write `composition Name { ... }` (`nerva check` rewrites it) |
+
+E0505 and E0506 keep RFC-037's wording and numbering. All new codes carry `symbol` and `suggested_fix`, as E0501 does.
+
+### D10. Tool surface
+- **AST.** `ClassDecl` (`nerva-parser/src/ast.rs`) gains `kind: DeclKind` (`class`, `usecase`, `infra`, `host`), `description: Option<String>` and `host_kind: Option<String>`, each skipped when default. `Item::Class` stays the one item, so `lower`, the visitor, the graph, rename and the interpreter keep their class paths: a usecase is a class with a kind. `AST_VERSION` goes 13 to 14 (RFC-028 set the precedent: 10 added `private`). The interpreter ignores the kind: run time is unchanged.
+- **IR.** `ir.rs` adds `"decl_kind"` and `"description"` per class (additive, so `IR_VERSION` stays 1, as `visibility` did).
+- **Formatter** (`nerva-fmt/src/printer/items.rs`, class arm at line 83). Prints the keyword, the description (single-line as written, triple-quoted re-indented to the declaration, text untouched), `Kind` for a host, and `composition`. The member order of RFC-035 applies to every kind and `shape` compares the kind and description through the same function, so the "layout only" check cannot hide a keyword change. `run` is not given a special position (Unresolved). The formatter never moves a file.
+- **Checker.** One lookup of the declaring file's layer (`layer_of`, already used by E0501) per declaration for E0510; shape checks (E0511 to E0513, E0516) are one scan of the declaration header and its function headers; E0514, E0515 and E0505 are one lookup per resolved call in a table of class name to kind the checker already builds for classes. No new pass over bodies.
+- **Reference table** (`refs.rs`). Keys stay `class:Name` so `rename` keeps working unchanged and one name space covers all kinds (E0103). The declaration record gains `decl_kind`; `explain --refs` prints it. A new use kind `import` is added only for `nerva move` (D8).
+- **`nerva explain`.** `explain <symbol>` adds `decl_kind` and `description` to the JSON and a line to text. `nerva explain` on a layer folder still lists classes and now lists usecases first.
+- **`nerva graph`.** Nodes stay strings (`class:Name`, `fn:Class.fn`). The graph JSON gains optional `kinds` (map of class node to kind, omitted when every class is plain) and `descriptions` (map, omitted when empty), the same additive pattern as `private` and `protected`.
+- **`nerva review` (RFC-037 D6).** Classification stops guessing: a `usecase` is shown in full with its description, an `infra` is collapsed to one line, a `host` is collapsed to one line, a `class` is shown by the layer rule. A changed description is printed as its own line, since it is the reviewer's statement of intent. "A usecase function with no `needs`" is shown as pure.
+- **`nerva docs`.** The embedded pages (`docs/agent/*.md`) are the only docs surface of the toolchain: `layers.md` gets the D3 table in short form and the new codes; `syntax.md` the three declarations; `errors.md` the codes. It does not list a project's use cases; that is `explain` and `graph`. Byte budgets and valid examples hold (`nerva-cli/tests/docs.rs`).
+- **Both modes.** Every rule is compile time. `nerva run` and a built binary run the same checked program; verify with both (RFC-000 decision 27). `nerva move` and `review` are tools, not part of a binary.
+
+## Examples
+```text
+// usecase/create_invoice.nrv
+import application.invoice
+
+usecase CreateInvoice """
+  Creates an invoice for a customer.
+  An amount of zero or less is rejected.
+""" {
+  fn run(customer: CustomerId, cents: integer) -> Result<integer, text> needs InvoiceRepository {
+    if cents <= 0 { Err("amount must be positive") } else { InvoiceRepository.save(customer, cents) }
+  }
+}
+
+usecase CancelInvoice "Cancels an unpaid invoice" {
+  fn run(id: integer) -> Result<unit, text> needs InvoiceRepository { ... }
+  fn is_cancellable(id: integer) -> bool needs InvoiceRepository { ... }   // other usecases and tests only
+}
+
+usecase Refund "Refunds a paid invoice" {
+  fn run(id: integer) -> Result<unit, text> needs InvoiceRepository {
+    if CancelInvoice.is_cancellable(id) { CancelInvoice.run(id) } else { ... }  // usecase to usecase: allowed
+  }
+}
+```
+```text
+// infra/file_invoice_repository.nrv
+infra FileInvoiceRepository satisfies InvoiceRepository {
+  fn save(customer: CustomerId, cents: integer) -> Result<integer, text> needs Filesystem { ... }
+}
+// host/invoice_api.nrv
+host Api InvoiceApi {
+  fn create(...) -> ... { CreateInvoice.run(...) }                  // ok
+  fn raw(...) -> ... { FileInvoiceRepository.save(...) }            // E0505
+  fn peek(id: integer) -> bool { CancelInvoice.is_cancellable(id) } // E0515: not `run`
+}
+// infra/misplaced.nrv
+usecase Foo "x" { fn run() -> unit { } }   // E0510: usecase belongs in usecase/; fix: nerva move
+```
+
+## Alternatives considered
+- **Doing nothing.** The tree already obeys the cheap rules and RFC-037 can ship with a convention (a business case is a public application function that needs a contract). Cost: zero. Rejected as the end state for the reason RFC-037 already gives: the kind is invisible, and no tool can attach a different rule or a description to a declaration it cannot name. It is the fallback if the keywords prove too heavy, and RFC-037 `review` can still ship on layers alone.
+- **Staged rollout of the keywords** (one keyword per release). Adopted as the Phases, with `usecase` first because it carries the description and the review benefit; `infra` and `host` follow. The cost of staging is that for several releases the tree has a mixed vocabulary: `usecase` beside plain classes in `infrastructure/`.
+- **Keep `class` and add annotations** (`@usecase class X`). The language has no annotation syntax and RFC-022 favours few forms; an annotation can be omitted or mistyped, while a keyword is parsed in a fixed place and shows in the formatter, AST and graph for free. Rejected.
+- **A modifier on class** (`usecase class X`). Two words where one is enough, and `class` still reads as the real kind. Rejected.
+- **The folder alone decides** (no keyword). It is the present state; it cannot carry a description and a file could be moved by an editor into another layer with the declaration keeping its old meaning. Rejected; the keyword wins and the folder must agree.
+- **Reserved keywords instead of contextual.** Simpler to parse; breaks `fn host()` and `host: text` in 9 files of the tree and any user program that names a parameter `host`. Rejected.
+- **A formatter that moves files to the keyword's folder.** One command fewer, but a silent change of module paths and importers. Rejected by the owner (decision 3).
+- **Warnings first, errors later** for E0510 and the caller rules. A warning is read by agents and ignored (RFC-009). The new rules only fire on the new keywords, so the first violation is by construction in new code; errors are the default.
+- **Folder names equal to keywords** (`usecase/`, `infra/`, `host/`). See Unresolved; it removes the keyword/folder table but renames every module path.
+
+## Agent impact
+More choice per declaration: an agent writing a new declaration picks one of `usecase`, `infra`, `host` or `class` where it used to write `class`. The cost is one decision and, for a `usecase`, one description string (tokens). The gain is sharper errors: a violation names the kind, the code and the exact fix, such as `nerva move` with arguments, instead of an import error whose cause is a wrong folder. The decision is mostly mechanical (`satisfies` means `infra`, a `Kind` means `host`, business logic means `usecase`), and the folder the file is in tells the agent which keyword it needs; `nerva new` and `nerva docs layers` repeat the table. Whether the extra choice costs more retries than the sharper errors save is **not measured**: after phase 1, run the benchmark (`benchmark/`) and `nerva-loop` on a layered task and compare check cycles and tokens with a class-only baseline, and keep the answer in this RFC's Acceptance criteria. Description writing is the likeliest cost, and it is only mandatory for `usecase`.
+
+`docs/agent/layers.md` gets the D3 table, `syntax.md` the declarations, `errors.md` the codes, in the same change as each phase (CLAUDE.md, RFC-017). The core page stays small.
+
+## Security and performance
+No run-time effect and not a security boundary: a `host` can still reach an `infra` through a string handler (`http_serve` names, RFC-029) that the checker does not see, as RFC-037 notes. `nerva move` writes only inside the project directory after a clean re-check and never touches package files, like `rename`. Checker cost is described in D10: a table lookup per call and a scan of declaration headers; no new pass over bodies. AST grows by three skipped-when-default fields.
+
+## Counts that the design touches (no migration planned)
+Per the owner, examples, packages and services are fixed after the design is final; this RFC does not plan that. For reference only, at 523df89: 17 `domain/` files (types and contracts, merged by phase 5), 18 `application/` classes (candidates for `usecase`), 20 `infrastructure/` classes (18 satisfy a contract and are candidates for `infra`; 2 satisfy none and would be E0516), 8 `composition/` classes (stay `class`), 0 `delivery/` files, 66 unlayered files (stay `class`), 5 files with a composition root block (D6 rename), 9 files using `host` as an identifier (why the keyword is contextual).
+
+## Phases
+1. **`usecase`, alone.** Contextual keyword, AST kind and description, `AST_VERSION` 14, parser, formatter, checker E0510 (for `usecase` only), E0511 to E0513, E0514 and E0515 for calls into a `usecase`, explain/graph/refs/IR show kind and description, `docs/agent`, `.okf`, conformance `architecture/usecase_*`, both modes. `domain/`, `class`, `application` keyword and every example are untouched, so the tree still checks; `class` in `application/` stays legal.
+2. **`nerva move`** (D8): the `import` use kind, the command, docs, conformance. Needed before any rule that tells people to move files in bulk.
+3. **`infra`:** keyword, E0510 for it, E0516, E0513, E0505 and E0506 widened to every non-test caller.
+4. **Composition keyword rename** (D6): parser accepts both, printer writes `composition`, W0712. Independent; can ship before phase 2.
+5. **Merge `domain` into the business layer:** E0502 text, E0510 for `domain/` files, layer rank, `nerva new`.
+6. **`host <Kind>`:** the slot, the registry and the first kind the owner defines, E0517, host caller rules, how `start` names a host.
+7. Later, not planned here: W0711 for `class` in a layered folder, `review` uses the kinds (RFC-037 phases 4 and 5 can start after phase 1), and any move of `class` to an error.
+
+RFC-037 phases map as: its phase 1 (E0505, E0506) is phase 3 here; its phase 3 (`usecase`) is replaced by phase 1 here; its triple-quote phase is already satisfied by the raw lexer form.
+
+## Acceptance criteria
+- Each kind accepts a valid declaration in its folder and gives its code for each row of D3, in conformance `architecture/usecase_*`, `architecture/infra_*`, `architecture/host_*`.
+- E0510 names the exact `nerva move` command; `nerva check` never moves a file; `nerva move --dry-run` equals the edits it applies; a refused move writes nothing.
+- A `usecase` description appears in `explain`, `graph` (`descriptions`) and `review`; a changed description is reported.
+- `host` stays a legal identifier outside a top-level item start (`fn host()` and `host: text` still check).
+- Round trip: `nerva check` rewrites `application Name {` to `composition Name {` and a second run writes nothing.
+- The same results under `nerva run` and a built binary for a program using each kind (compile-time only).
+- `rename` of a usecase, class or function behaves as for a class (keys unchanged); the formatter is idempotent over each kind.
+- `docs.rs` budgets and example validity hold; every existing example still passes `nerva check --read-only` after phase 1.
+- Measured after phase 1: a layered agent task with `usecase` against a class-only baseline, check cycles and tokens (see Agent impact).
+
+## Unresolved
+- **Decided by the owner (2026-12-11):** folders are renamed to `usecase/`, `infra/`, `host/` (D2); `run` is mandatory in every use case and is the only way a host or composition function enters one (D3.1); a `host` and an `infra` may carry an optional description (D3); `run` is written first in a `usecase` by the formatter (a small exception to the RFC-035 alphabetical order within the public group); composition calls the host (D5); `infra` may have private helpers (D3); a cycle between use cases is an error (E0518); packages export `infra`, `contract` and `type` only, because a use case is implementation and not an interface (E0519).
+- **Transitive purity** for "a host may call pure functions": E0515 checks only the callee's own `needs`.
+- **Raw capabilities in a usecase** (RFC-037 D2, RFC-032) and the `delivery` arm of E0502, which `infra`-in-`infrastructure/` makes unreachable for implementations (0 `delivery/` files today).
+- **Multi-line description normalisation** is a display helper here; RFC-037 D5.1 specified it in the lexer. Pick one.
