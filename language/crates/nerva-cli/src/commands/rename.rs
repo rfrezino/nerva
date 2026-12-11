@@ -177,6 +177,10 @@ pub(super) fn run(c: Ctx) -> i32 {
     };
     let decl = &refs.decls[key];
     let at = site_of(key);
+    if let Some(root) = refs.overrides.get(key) {
+        let r = root.trim_start_matches("fn:");
+        return refuse(diag("E1105", at.as_ref(), NOWHERE, format!("cannot rename `{sym}`: it overrides `{r}`, and an override family is renamed from its root; nothing was written"), &format!("run `nerva rename {path} {r} {new}`"), &sources));
+    }
     if decl.external || decl.foreign {
         let first = at.as_ref().map_or("", |s| s.file.as_str());
         let whose = if decl.foreign { "foreign code" } else if first.starts_with("std/") { "the prelude" } else { "a package" };
@@ -209,7 +213,7 @@ pub(super) fn run(c: Ctx) -> i32 {
     }
 
     // one edit per recorded site; the table, not the text, says where
-    let sites = refs.sites(key);
+    let sites = refs.family_sites(key);
     let mut by_file: BTreeMap<&str, Vec<&Site>> = BTreeMap::new();
     sites.iter().for_each(|s| by_file.entry(s.file.as_str()).or_default().push(s));
     let (mut inputs, _) = read_inputs(Path::new(path));

@@ -9,7 +9,7 @@ Types are the main place an agent learns what a function may do. Explicit signat
 ## Design
 - Nominal types: `type CustomerId = integer` is a new type, not an alias. The compiler recommends domain types (diagnostic level: recommendation) and never requires them.
 - No null. Absence is `Option<T>`; failure is `Result<T, E>` (RFC-010).
-- Immutable by default; mutation is explicit in the binding and the signature.
+- Immutable by default; mutation is explicit in the binding and the signature. (RFC-035 phase 2 amends this: the fields of a class instance are mutable unless `readonly`; locals, records and lists stay immutable.)
 - Built-in generic types: `Option<T>`, `Result<T, E>`, `List<T>`.
 - Prototype scalars: `integer` (64-bit), `decimal` (exact: 128-bit mantissa plus scale, normalised, never binary floating point), `text`, `boolean`, `unit`. Money and Currency are standard library records (`std.money`), not compiler types.
 - Records: `type R { a: T }` with positional construction `R(x)` and field access `r.a`. A newtype `type X = integer` is unwrapped only with `raw()`.

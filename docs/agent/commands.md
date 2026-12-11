@@ -28,7 +28,7 @@ nerva run .                     # run Main.main, or the application's start func
 | `graph <path>` | the call and test graph as JSON |
 | `impact <path> --changed=<symbol,...>` | which tests a change reaches, as JSON |
 | `build <path> --out=<file>` | one self-contained executable; formats own files first like `check` (`--read-only` skips it); behaves exactly like `nerva run`; it has no CLI of its own |
-| `new <path>` | create a project with the layer folders and `composition/main.nrv` |
+| `new <path>` | create a project with the layer folders and `composition/main.nrv`; for a small project do not use it: make a directory with `main.nrv` at the root |
 | `fetch <path>` | install dependencies listed in `nerva.toml` into `.nerva/deps` and write `nerva.lock` |
 | `package <path>`, `publish <path>` | build and upload a package to the registry |
 | `toolchain list`, `toolchain fetch [<version>]` | installed toolchains; download one |
@@ -49,6 +49,7 @@ Refusals are diagnostics with a `fix:` and `also:` lines for the other locations
 | E1102 | the new name is not valid, or is already declared there | choose another name, or rename the other one first |
 | E1103 | a package, prelude or foreign (`unsafe extern`) symbol | rename only your own symbols |
 | E1104 | the project already fails check, an `http_serve` handler cannot be edited, or the result would fail check | fix the errors, make the handler a plain `"Class.fn"` literal, or rename by hand |
+| E1105 | the function overrides another | rename the root function it names |
 
 Not renamed: modules and files, test names, comments (counted in `not_edited`), import aliases and locals inside tests. `http_serve(port, "Class.fn", limit)` handler strings are edited, since the compiler records them.
 

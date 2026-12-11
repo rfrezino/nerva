@@ -1,0 +1,9 @@
+contract Source {
+  fn one() -> integer
+}
+
+class Impl satisfies Source {
+  field n: integer
+
+  fn one() -> integer { 1 }
+}

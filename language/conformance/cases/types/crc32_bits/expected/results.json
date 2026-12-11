@@ -1,0 +1,20 @@
+[
+ {
+  "category": "pure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::crc32 matches the standard vector",
+  "line": 4,
+  "name": "crc32 matches the standard vector",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::bit builtins",
+  "line": 10,
+  "name": "bit builtins",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

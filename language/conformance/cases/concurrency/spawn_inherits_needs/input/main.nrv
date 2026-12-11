@@ -1,10 +1,10 @@
 class Worker {
-  fn stamp() -> integer needs Clock { now() }
-
   fn run() -> integer {
     scope {
       let task = spawn Worker.stamp()
       join(task)
     }
   }
+
+  fn stamp() -> integer needs Clock { now() }
 }

@@ -50,3 +50,5 @@ Familiar surface and a single canonical form give agents fewer valid spellings.
 - Keyword set and reserved words.
 - Generic syntax and effect polymorphism (RFC-001, RFC-004).
 - Whether `.nrv` is final.
+
+> Note (RFC-035): the formatter now also orders the functions of a class: public, protected, private, alphabetical, tests last.

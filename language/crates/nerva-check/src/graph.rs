@@ -17,6 +17,9 @@ pub struct Graph {
     /// `fn:` nodes declared `private` (RFC-028); omitted when none, so existing graph JSON is unchanged.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub private: Vec<String>,
+    /// `fn:` nodes declared `protected` (RFC-035); omitted when none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub protected: Vec<String>,
 }
 
 struct Calls<'a>(&'a mut Vec<String>);
@@ -26,8 +29,11 @@ impl Visit for Calls<'_> {
         if let ExprKind::Call { callee, .. } | ExprKind::Spawn { callee, .. } = &e.kind {
             self.0.push(callee.clone());
         }
+        if let ExprKind::MethodCall { name, .. } = &e.kind {
+            self.0.push(format!("_.{name}")); // the receiver's class is unknown here: `resolve` fans out to every instance function `name`
+        }
         if let ExprKind::Call { callee, args } = &e.kind {
-            if let (true, Some(Expr { kind: ExprKind::Var { name }, .. })) = (FN_ARG_BUILTINS.contains(&callee.as_str()), args.get(1)) {
+            if let (true, Some(Expr { kind: ExprKind::Var { name }, .. })) = (FN_ARG_BUILTINS.contains(&callee.as_str()), fn_arg_index(callee).and_then(|i| args.get(i))) {
                 self.0.push(name.clone());
             }
         }
@@ -38,9 +44,41 @@ pub(crate) fn calls_block(b: &Block, out: &mut Vec<String>) {
     walk_block(&mut Calls(out), b);
 }
 
+/// `obj.f(x)` has no static receiver type here, so it is an edge to every instance function named `f` (an
+/// over-approximation, which only widens what `impact` selects).
+fn resolve(cs: Vec<String>, fns: &HashSet<&str>, methods: &HashMap<&str, Vec<&str>>, parents: &HashMap<&str, &str>) -> Vec<String> {
+    cs.into_iter()
+        .flat_map(|c| match c.rsplit_once('.') {
+            Some((class, f)) if !fns.contains(c.as_str()) => {
+                // `Child.f` defined by an ancestor: the call is that definition
+                let mut cur = parents.get(class).copied();
+                for _ in 0..parents.len() + 1 {
+                    let Some(p) = cur else { break };
+                    let full = format!("{p}.{f}");
+                    if fns.contains(full.as_str()) {
+                        return vec![full];
+                    }
+                    cur = parents.get(p).copied();
+                }
+                methods.get(f).into_iter().flatten().map(|m| m.to_string()).collect()
+            }
+            _ => vec![c],
+        })
+        .collect()
+}
+
 pub fn build(p: &Program) -> Graph {
     let items: Vec<&Item> = p.files.iter().flat_map(|f| &f.items).collect();
     let fns: HashSet<&str> = items.iter().filter_map(|i| if let Item::Fn(f) = i { Some(f.name.as_str()) } else { None }).collect();
+    let parents: HashMap<&str, &str> = items.iter().filter_map(|i| if let Item::Record(r) = i { r.extends.as_deref().map(|p| (r.name.as_str(), p)) } else { None }).collect();
+    let mut methods: HashMap<&str, Vec<&str>> = HashMap::new();
+    for i in &items {
+        if let Item::Fn(f) = i {
+            if f.params.first().is_some_and(|p| p.name == "self") {
+                methods.entry(f.name.rsplit('.').next().unwrap_or(&f.name)).or_default().push(f.name.as_str());
+            }
+        }
+    }
     let (mut nodes, mut edges) = (BTreeSet::new(), BTreeSet::new());
     let mut edge = |nodes: &mut BTreeSet<String>, from: &str, to: String, kind: &str| {
         nodes.insert(from.to_string());
@@ -57,6 +95,7 @@ pub fn build(p: &Program) -> Graph {
                 }
                 let mut cs = vec![];
                 calls_block(&f.body, &mut cs);
+                let cs = resolve(cs, &fns, &methods, &parents);
                 for c in cs.iter().filter(|c| fns.contains(c.as_str())) {
                     edge(&mut nodes, &me, format!("fn:{c}"), "calls");
                 }
@@ -72,6 +111,7 @@ pub fn build(p: &Program) -> Graph {
                 }
                 let mut cs = vec![];
                 calls_block(&t.body, &mut cs);
+                let cs = resolve(cs, &fns, &methods, &parents);
                 for c in cs.iter().filter(|c| fns.contains(c.as_str())) {
                     edge(&mut nodes, &me, format!("fn:{c}"), "calls");
                 }
@@ -90,6 +130,7 @@ pub fn build(p: &Program) -> Graph {
                     }
                     let mut cs = vec![];
                     calls_block(&f.body, &mut cs);
+                    let cs = resolve(cs, &fns, &methods, &parents);
                     for c in cs.iter().filter(|c| fns.contains(c.as_str())) {
                         edge(&mut nodes, &me, format!("fn:{c}"), "calls");
                     }
@@ -108,8 +149,25 @@ pub fn build(p: &Program) -> Graph {
             Item::Type(_) | Item::Import(_) | Item::Record(_) | Item::Class(_) | Item::TestFor(_) => {}
         }
     }
-    let private = items.iter().filter_map(|i| if let Item::Fn(f) = i { f.private.then(|| format!("fn:{}", f.name)) } else { None }).collect();
-    Graph { nodes: nodes.into_iter().collect(), edges: edges.into_iter().collect(), private }
+    // inheritance (RFC-035): `class:Child` extends `class:Parent`; a call to an overridden function may run the override
+    for (child, parent) in &parents {
+        edge(&mut nodes, &format!("class:{child}"), format!("class:{parent}"), "extends");
+    }
+    for i in &items {
+        let Item::Fn(f) = i else { continue };
+        let (Some((class, name)), true) = (f.name.split_once('.'), f.is_override) else { continue };
+        let mut cur = parents.get(class).copied();
+        for _ in 0..parents.len() + 1 {
+            let Some(p) = cur else { break };
+            if fns.contains(format!("{p}.{name}").as_str()) {
+                edge(&mut nodes, &format!("fn:{p}.{name}"), format!("fn:{}", f.name), "overrides");
+                break;
+            }
+            cur = parents.get(p).copied();
+        }
+    }
+    let with = |v: Visibility| items.iter().filter_map(|i| if let Item::Fn(f) = i { (f.visibility == v).then(|| format!("fn:{}", f.name)) } else { None }).collect();
+    Graph { nodes: nodes.into_iter().collect(), edges: edges.into_iter().collect(), private: with(Visibility::Private), protected: with(Visibility::Protected) }
 }
 
 #[derive(Serialize, Debug, Default, PartialEq)]

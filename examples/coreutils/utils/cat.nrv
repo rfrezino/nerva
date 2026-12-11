@@ -22,18 +22,6 @@ class Cat {
     }
   }
 
-  private fn options(p: Parsed) -> CatOpts {
-    CatOpts(Flags.has(p, "n number"), Flags.has(p, "b number-nonblank"), Flags.has(p, "s squeeze-blank"), Flags.has(p, "E e A show-ends show-all"), Flags.has(p, "T t A show-tabs show-all"))
-  }
-
-  // Files are one stream: numbering runs on across them and a last line without a newline joins the next file.
-  private fn slurp(names: List<text>, i: integer, acc: Slurp) -> Slurp needs Filesystem, Console {
-    match get(names, i) {
-      None => acc,
-      Some(f) => Cat.slurp(names, i + 1, Cat.add(acc, f, Inputs.read(f))),
-    }
-  }
-
   private fn add(acc: Slurp, path: text, read: Result<text, text>) -> Slurp needs Console {
     match read {
       Ok(t) => Slurp(acc.text + t, acc.status),
@@ -41,40 +29,10 @@ class Cat {
     }
   }
 
-  private fn output(o: CatOpts, input: Slurp) -> integer needs Console {
-    if Cat.plain(o) {
-      out(input.text)
-    } else {
-      Cat.render(CatRun(Lines.of(input.text), o, Lines.terminated(input.text)))
-    }
-    input.status
-  }
-
-  // Numbering every line needs no state, so it loops over the lines whatever their count; the other
-  // options track the previous line or the lines numbered so far and recurse (a few thousand lines at most).
-  private fn render(r: CatRun) -> unit needs Console {
-    if r.o.number && !r.o.nonblank && !r.o.squeeze {
-      Cat.each_line(r)
-    } else {
-      Cat.emit(r, 0, 1, false)
-    }
-  }
-
   private fn each_line(r: CatRun) -> unit needs Console {
     for i in range(count(r.lines)) {
       out(Cat.row(Cat.line_at(r, i), i + 1, r.o) + Cat.newline(r, i))
     }
-  }
-
-  private fn line_at(r: CatRun, i: integer) -> text {
-    match get(r.lines, i) {
-      Some(line) => line,
-      None => "",
-    }
-  }
-
-  private fn plain(o: CatOpts) -> bool {
-    !o.number && !o.nonblank && !o.squeeze && !o.ends && !o.tabs
   }
 
   // Line `i` onwards; `n` is the next line number and `prev_blank` says the line before was empty.
@@ -95,19 +53,51 @@ class Cat {
     }
   }
 
-  private fn newline(r: CatRun, i: integer) -> text {
-    if i < count(r.lines) - 1 || r.end { "\n" } else { "" }
+  private fn line_at(r: CatRun, i: integer) -> text {
+    match get(r.lines, i) {
+      Some(line) => line,
+      None => "",
+    }
   }
 
-  private fn step(o: CatOpts, blank: bool) -> integer { if Cat.numbered(o, blank) { 1 } else { 0 } }
-
-  private fn numbered(o: CatOpts, blank: bool) -> bool {
-    o.nonblank && !blank || o.number && !o.nonblank
+  private fn newline(r: CatRun, i: integer) -> text {
+    if i < count(r.lines) - 1 || r.end { "\n" } else { "" }
   }
 
   // The number to print before the line, or 0 for none.
   private fn number_for(o: CatOpts, blank: bool, n: integer) -> integer {
     if Cat.numbered(o, blank) { n } else { 0 }
+  }
+
+  private fn numbered(o: CatOpts, blank: bool) -> bool {
+    o.nonblank && !blank || o.number && !o.nonblank
+  }
+
+  private fn options(p: Parsed) -> CatOpts {
+    CatOpts(Flags.has(p, "n number"), Flags.has(p, "b number-nonblank"), Flags.has(p, "s squeeze-blank"), Flags.has(p, "E e A show-ends show-all"), Flags.has(p, "T t A show-tabs show-all"))
+  }
+
+  private fn output(o: CatOpts, input: Slurp) -> integer needs Console {
+    if Cat.plain(o) {
+      out(input.text)
+    } else {
+      Cat.render(CatRun(Lines.of(input.text), o, Lines.terminated(input.text)))
+    }
+    input.status
+  }
+
+  private fn plain(o: CatOpts) -> bool {
+    !o.number && !o.nonblank && !o.squeeze && !o.ends && !o.tabs
+  }
+
+  // Numbering every line needs no state, so it loops over the lines whatever their count; the other
+  // options track the previous line or the lines numbered so far and recurse (a few thousand lines at most).
+  private fn render(r: CatRun) -> unit needs Console {
+    if r.o.number && !r.o.nonblank && !r.o.squeeze {
+      Cat.each_line(r)
+    } else {
+      Cat.emit(r, 0, 1, false)
+    }
   }
 
   // One line as `cat` shows it: numbered when `number` > 0, `$` at the end, tabs as ^I.
@@ -116,4 +106,14 @@ class Cat {
     let tail = if o.ends { body + "$" } else { body }
     if number > 0 { Lines.pad_left(to_text(number), 6) + "\t" + tail } else { tail }
   }
+
+  // Files are one stream: numbering runs on across them and a last line without a newline joins the next file.
+  private fn slurp(names: List<text>, i: integer, acc: Slurp) -> Slurp needs Filesystem, Console {
+    match get(names, i) {
+      None => acc,
+      Some(f) => Cat.slurp(names, i + 1, Cat.add(acc, f, Inputs.read(f))),
+    }
+  }
+
+  private fn step(o: CatOpts, blank: bool) -> integer { if Cat.numbered(o, blank) { 1 } else { 0 } }
 }

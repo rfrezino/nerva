@@ -1,9 +1,16 @@
 use super::*;
 
 impl<'a> Interp<'a> {
-    /// `map|filter|all|any(xs, "Class.fn")`: the checker guarantees a list and a one-parameter function name.
+    /// `map|filter|all|any(xs, Class.fn)` and `fold(xs, init, Class.fn)` (a left fold; the callback takes `(acc, elem)`): the
+    /// checker guarantees a list and a function name of the right arity.
     /// `all` and `any` stop at the first element that decides the result.
     pub(super) fn hof(&mut self, name: &str, args: &[Value]) -> R {
+        if name == "fold" {
+            let (Value::List(items), Value::Str(f)) = (&args[0], &args[2]) else {
+                return Err(Ctl::Fail(ErrorKind::Internal, "fold needs a list, a start value and a function name".into()));
+            };
+            return items.iter().try_fold(args[1].clone(), |acc, item| self.call(f, vec![acc, item.clone()]));
+        }
         let (Value::List(items), Value::Str(f)) = (&args[0], &args[1]) else {
             return Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs a list and a function name")));
         };

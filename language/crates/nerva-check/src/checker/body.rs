@@ -42,6 +42,7 @@ impl Ck {
                 self.decl_local(name, *pos, "local");
                 self.bind(name, t);
             }
+            Stmt::Assign { target, value, .. } => self.assign(target, value),
             Stmt::Expr { expr } => {
                 if matches!(self.expr(expr), Ty::Res(..)) {
                     self.push(self.d("E0204", expr.pos, "a Result must be handled, not ignored").fix("match on it, or propagate with `?`"));

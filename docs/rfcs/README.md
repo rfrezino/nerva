@@ -36,5 +36,7 @@
 | [RFC-031](RFC-031-test-coverage.md) | Test coverage: `nerva test --coverage[=N]` | Draft | |
 | [RFC-032](RFC-032-standard-capabilities-as-contracts.md) | Standard capabilities as contracts with Nerva base implementations | Draft | |
 | [RFC-033](RFC-033-list-higher-order-functions.md) | List higher-order functions: `map`, `filter`, `all`, `any` over a function name | Draft | |
+| [RFC-034](RFC-034-fold.md) | `fold(xs, init, Class.fn)`: a left fold over a function name | Draft | |
+| [RFC-035](RFC-035-classes-fields-inheritance-visibility.md) | Classes with fields, single inheritance, `protected`, and canonical function order | Draft | Design only; supersedes parts of decisions 21 and 38 |
 
 New RFCs follow [TEMPLATE.md](TEMPLATE.md) (adds Security and performance, Acceptance criteria). RFC-001 to RFC-004, RFC-009 to RFC-011, RFC-013, RFC-014 and RFC-021 predate it and lack those two sections. See [COVERAGE.md](COVERAGE.md) for how the original proposal maps to these RFCs.

@@ -53,6 +53,16 @@ impl P {
                 stmts.push(Stmt::Bind { pos: spos, cap, cap_pos, provider, provider_pos, args });
             } else {
                 let e = self.expr()?;
+                if self.sym("=") {
+                    let at = self.cur().clone();
+                    let field_path = matches!(&e.kind, ExprKind::Var { name } if name.contains('.')) || matches!(e.kind, ExprKind::Field { .. });
+                    if !field_path {
+                        return Err(Diagnostic::error("E0711", &self.file, at.line, at.col, "only a field of a class instance can be assigned (`obj.field = e`)").fix("bind a new name with `let x = e`; a local, a record field and a list element cannot be assigned"));
+                    }
+                    self.bump();
+                    stmts.push(Stmt::Assign { pos: spos, target: e, value: self.expr()? });
+                    continue;
+                }
                 while self.eat(";") {}
                 end = self.pos();
                 if self.eat("}") {

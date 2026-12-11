@@ -1,0 +1,10 @@
+import box
+
+class Main {
+  fn f(b: Box) -> integer {
+    scope {
+      let t = spawn Box.get(b)
+      join(t)
+    }
+  }
+}

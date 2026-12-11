@@ -34,4 +34,4 @@ No new authority: effects are charged to the caller. One normal call per element
 Conformance cases `types/hof_*` and `crates/nerva-cli/tests/list_hof.rs` (including `nerva run` equals the built binary).
 
 ## Unresolved
-Contract operations as callbacks; extra context argument; `fold`.
+Contract operations as callbacks; extra context argument. `fold` is closed by [RFC-034](RFC-034-fold.md).

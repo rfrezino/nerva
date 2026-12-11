@@ -1,0 +1,7 @@
+import box
+
+class Main {
+  fn f(b: Box) -> unit {
+    b.n = 3
+  }
+}

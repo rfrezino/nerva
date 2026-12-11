@@ -1,0 +1,20 @@
+[
+ {
+  "category": "unpure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::delete removes a key and keys are sorted",
+  "line": 4,
+  "name": "delete removes a key and keys are sorted",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "unpure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::state is empty again in the next test",
+  "line": 14,
+  "name": "state is empty again in the next test",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

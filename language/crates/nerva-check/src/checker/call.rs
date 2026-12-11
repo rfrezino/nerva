@@ -10,12 +10,27 @@ impl Ck {
     }
 
     pub(super) fn call(&mut self, name: &str, args: &[Expr], pos: Pos) -> Ty {
+        // `Child.f(...)` where an ancestor defines `f`: check against that definition, spell sites as written
+        let written = name;
+        let resolved = self.inherited_name(name);
+        let name = resolved.as_deref().unwrap_or(name);
         let (at, kind) = self.callee_at.take().map_or((pos, "call"), |p| (p, "spawn"));
-        // the callback of map/filter/all/any is a function name, not a value: it is resolved in `fn_arg`
-        let hof = FN_ARG_BUILTINS.contains(&name) && args.len() == 2 && !self.fns.contains_key(name);
-        let ats: Vec<Ty> = args.iter().enumerate().map(|(i, a)| if hof && i == 1 { Ty::Any } else { self.expr(a) }).collect();
+        // the callback of map/filter/all/any/fold is a function name, not a value: it is resolved in `fn_arg`
+        let hof = FN_ARG_BUILTINS.contains(&name) && args.len() == fn_arg_arity(name) && !self.fns.contains_key(name);
+        let cb = fn_arg_index(name);
+        let ats: Vec<Ty> = args.iter().enumerate().map(|(i, a)| if hof && Some(i) == cb { Ty::Any } else { self.expr(a) }).collect();
         if hof {
-            return self.fn_arg(name, args, &ats[0]);
+            return self.fn_arg(name, args, &ats);
+        }
+        if kind == "spawn" {
+            for (a, t) in args.iter().zip(&ats) {
+                self.task_boundary(t, a.pos, "an argument");
+            }
+        }
+        if let Some((recv, f)) = name.rsplit_once('.').filter(|_| !self.fns.contains_key(name)) {
+            if let Some(t) = self.method_call(recv, f, args, &ats, pos, at, kind) {
+                return t;
+            }
         }
         if let Some((head, op)) = name.split_once('.').filter(|_| !self.fns.contains_key(name)) {
             if let Some(ci) = self.contracts.get(head).cloned() {
@@ -98,6 +113,10 @@ impl Ck {
             let m = self.type_module[name].clone();
             self.visible(name, &m, pos);
             self.use_type(name, at, kind);
+            if self.class_fields.contains_key(name) {
+                self.construct(name, args, &ats, pos);
+                return Ty::Named(name.into());
+            }
             if self.arity(name, args, fields.len(), pos) {
                 for ((a, t), (_, ft)) in args.iter().zip(&ats).zip(&fields) {
                     self.want(t, ft, a.pos);
@@ -120,9 +139,17 @@ impl Ck {
         };
         let before = self.diags.len();
         if self.fns.contains_key(name) {
-            self.use_fn(name, at, kind);
+            if written != name {
+                self.use_type(written.split('.').next().unwrap_or(written), at, kind);
+                let f = name.rsplit('.').next().unwrap_or(name);
+                let fat = Pos { line: at.line, col: at.col + written.chars().count() as u32 - f.chars().count() as u32 };
+                let s = self.site(fat, f.chars().count() as u32, kind);
+                self.refs.add(format!("fn:{name}"), s);
+            } else {
+                self.use_fn(name, at, kind);
+            }
         }
-        if name == "http_serve" && !self.external {
+        if matches!(name, "http_serve" | "tcp_serve") && !self.external {
             self.http_handler(args);
         }
         self.visible(name, &sig.module, pos);
@@ -150,15 +177,15 @@ impl Ck {
         }
     }
 
-    /// E0609 when a `private` function is used outside its class (or that class's `test for`).
+    /// E0609 when a `private` or `protected` function is used outside its class (or that class's `test for`).
     pub(super) fn private_check(&mut self, name: &str, sig: &Sig, pos: Pos) {
-        let caller = match &self.ctx {
-            Ctx::Fn { class, .. } => Some(class.clone()),
-            Ctx::Test { target, .. } => target.clone(),
-        };
-        if sig.private && caller.as_deref() != Some(sig.class.as_str()) {
-            let c = &sig.class;
-            self.push(self.d("E0609", pos, format!("`{name}` is private to class `{c}`")).symbol(name).fix(format!("make `{name}` public by removing `private`, or call it from `{c}` or its `test for {c}`")));
+        if !sig.visibility.is_public() && !self.may_use(sig.visibility, &sig.class) {
+            let (c, v) = (&sig.class, sig.visibility.keyword());
+            if sig.visibility == Visibility::Protected {
+                self.push(self.d("E0609", pos, format!("`{name}` is protected; only class `{c}`, its descendants and their tests may use it")).symbol(name).fix(format!("make `{name}` public by removing `protected`, or call it from `{c}`, a class that extends it, or their `test for`")));
+            } else {
+                self.push(self.d("E0609", pos, format!("`{name}` is {v} to class `{c}`")).symbol(name).fix(format!("make `{name}` public by removing `{v}`, or call it from `{c}` or its `test for {c}`")));
+            }
         }
     }
 }

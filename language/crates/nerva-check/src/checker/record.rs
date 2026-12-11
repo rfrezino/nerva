@@ -17,6 +17,8 @@ impl Ck {
             "impl"
         } else if self.contracts.contains_key(n) {
             "contract"
+        } else if self.class_fields.contains_key(n) {
+            "class"
         } else if self.records.contains_key(n) {
             "record"
         } else if self.types.contains_key(n) {
@@ -97,7 +99,7 @@ impl Ck {
         self.refs.declare(key, kind, s, self.external, foreign);
     }
 
-    /// The handler of `http_serve(port, "Class.fn", limit)` is a function named by a string (see `serve.rs`).
+    /// The handler of `http_serve` / `tcp_serve(port, "Class.fn", limit)` is a function named by a string (see `serve.rs`).
     pub(super) fn http_handler(&mut self, args: &[Expr]) {
         match args.get(1) {
             Some(Expr { kind: ExprKind::Str { value }, pos }) => {

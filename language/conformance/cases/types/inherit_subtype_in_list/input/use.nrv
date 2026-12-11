@@ -1,0 +1,6 @@
+import counter
+import doubler
+
+class Use {
+  fn make(i: integer) -> Counter { Doubler(1, i) }
+}

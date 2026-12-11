@@ -47,3 +47,5 @@ Conformance cases per rule and level; an experiment compares code-quality measur
 - Initial thresholds.
 - Whether a project may raise warnings to errors.
 - Detection list for the domain-type recommendation.
+
+> Note (RFC-035): see RFC-035 D9 for the class function order the formatter applies.

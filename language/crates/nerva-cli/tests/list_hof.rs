@@ -103,3 +103,35 @@ fn graph_draws_a_calls_edge_to_the_named_function() {
     let compact: String = g.split_whitespace().collect();
     assert!(compact.contains(r#"{"from":"fn:Main.main","kind":"calls","to":"fn:Words.upper"}"#), "{g}");
 }
+
+const FOLD: &str = r#"class Agg {
+  fn add(acc: integer, x: integer) -> integer { acc + x }
+  fn cat(acc: text, x: integer) -> text { acc + to_text(x) }
+  fn noisy(acc: integer, x: integer) -> integer needs Console {
+    print("x" + to_text(x))
+    acc + x
+  }
+}
+
+class Main {
+  fn main() needs Console {
+    print(to_text(fold(range(5), 0, Agg.add)))
+    print(fold(range(4), "", Agg.cat))
+    print(to_text(fold(range(0), 7, Agg.add)))
+    print(to_text(fold(range(2), 0, Agg.noisy)))
+  }
+}
+"#;
+
+#[test]
+fn fold_is_a_left_fold_and_the_binary_agrees() {
+    let dir = std::env::temp_dir().join(format!("nerva-fold-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("main.nrv"), FOLD).unwrap();
+    let run = out(Command::new(BIN).arg("run").arg(&dir));
+    assert_eq!(run, "10\n0123\n7\nx0\nx1\n1\n");
+    let bin = dir.join("app");
+    out(Command::new(BIN).arg("build").arg(&dir).arg(format!("--out={}", bin.display())));
+    assert_eq!(out(&mut Command::new(Path::new(&bin))), run);
+    let _ = std::fs::remove_dir_all(&dir);
+}

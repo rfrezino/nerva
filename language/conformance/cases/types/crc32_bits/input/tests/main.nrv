@@ -1,0 +1,16 @@
+import main
+
+test for Bits {
+  test "crc32 matches the standard vector" {
+    assert crc32("123456789") == 3421780262
+    assert crc32("") == 0
+    assert crc32("é") == 235179326
+  }
+
+  test "bit builtins" {
+    assert bit_or(12, 10) == 14
+    assert bit_xor(12, 10) == 6
+    assert shift_left(1, 40) == 1099511627776
+    assert Bits.mask(4660) == 35
+  }
+}

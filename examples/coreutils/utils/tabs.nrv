@@ -2,9 +2,64 @@
 class Tabs {
   fn default_stops() -> List<integer> { append(range(0), 8) }
 
+  fn is_blank(c: text) -> bool { c == " " || c == "\t" }
+
+  // Is `col` a tab stop? (With a list, the columns after the last stop are not.)
+  fn is_stop(col: integer, stops: List<integer>) -> bool {
+    if count(stops) == 1 {
+      Tabs.modulo(col, Tabs.first(stops)) == 0
+    } else {
+      Tabs.listed_at(col, stops, 0)
+    }
+  }
+
+  // The first tab stop after column `col`; past the last listed stop a tab is one column wide.
+  fn next(col: integer, stops: List<integer>) -> integer {
+    if count(stops) == 1 {
+      col + Tabs.first(stops) - Tabs.modulo(col, Tabs.first(stops))
+    } else {
+      Tabs.listed(col, stops, 0)
+    }
+  }
+
   // "8" or "4,8,12" (blanks also separate); None when anything is not a positive ascending number.
   fn parse(spec: text) -> Option<List<integer>> {
     Tabs.numbers(split_text(replace(spec, " ", ","), ","), 0, range(0))
+  }
+
+  private fn ascending(acc: List<integer>, n: integer) -> bool {
+    match get(acc, count(acc) - 1) {
+      None => true,
+      Some(last) => last < n,
+    }
+  }
+
+  private fn first(stops: List<integer>) -> integer {
+    match get(stops, 0) {
+      Some(s) => s,
+      None => 8,
+    }
+  }
+
+  private fn listed(col: integer, stops: List<integer>, i: integer) -> integer {
+    match get(stops, i) {
+      None => col + 1,
+      Some(s) => if s > col { s } else { Tabs.listed(col, stops, i + 1) },
+    }
+  }
+
+  private fn listed_at(col: integer, stops: List<integer>, i: integer) -> bool {
+    match get(stops, i) {
+      None => false,
+      Some(s) => s == col || Tabs.listed_at(col, stops, i + 1),
+    }
+  }
+
+  private fn modulo(a: integer, b: integer) -> integer {
+    match rem(a, b) {
+      Ok(r) => r,
+      Err(_) => 0,
+    }
   }
 
   private fn numbers(parts: List<text>, i: integer, acc: List<integer>) -> Option<List<integer>> {
@@ -20,59 +75,4 @@ class Tabs {
       },
     }
   }
-
-  private fn ascending(acc: List<integer>, n: integer) -> bool {
-    match get(acc, count(acc) - 1) {
-      None => true,
-      Some(last) => last < n,
-    }
-  }
-
-  // The first tab stop after column `col`; past the last listed stop a tab is one column wide.
-  fn next(col: integer, stops: List<integer>) -> integer {
-    if count(stops) == 1 {
-      col + Tabs.first(stops) - Tabs.modulo(col, Tabs.first(stops))
-    } else {
-      Tabs.listed(col, stops, 0)
-    }
-  }
-
-  private fn first(stops: List<integer>) -> integer {
-    match get(stops, 0) {
-      Some(s) => s,
-      None => 8,
-    }
-  }
-
-  private fn modulo(a: integer, b: integer) -> integer {
-    match rem(a, b) {
-      Ok(r) => r,
-      Err(_) => 0,
-    }
-  }
-
-  private fn listed(col: integer, stops: List<integer>, i: integer) -> integer {
-    match get(stops, i) {
-      None => col + 1,
-      Some(s) => if s > col { s } else { Tabs.listed(col, stops, i + 1) },
-    }
-  }
-
-  // Is `col` a tab stop? (With a list, the columns after the last stop are not.)
-  fn is_stop(col: integer, stops: List<integer>) -> bool {
-    if count(stops) == 1 {
-      Tabs.modulo(col, Tabs.first(stops)) == 0
-    } else {
-      Tabs.listed_at(col, stops, 0)
-    }
-  }
-
-  private fn listed_at(col: integer, stops: List<integer>, i: integer) -> bool {
-    match get(stops, i) {
-      None => false,
-      Some(s) => s == col || Tabs.listed_at(col, stops, i + 1),
-    }
-  }
-
-  fn is_blank(c: text) -> bool { c == " " || c == "\t" }
 }

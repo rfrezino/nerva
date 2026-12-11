@@ -12,6 +12,51 @@ impl<'a> Interp<'a> {
         self.arity(handler).filter(|n| matches!(n, 3..=5)).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("http_serve handler `{handler}` must exist and take 3 (method, path, body), 4 (plus auth) or 5 (plus query) parameters")))
     }
 
+    pub(super) fn line_handler_check(&self, handler: &str) -> Result<(), Ctl> {
+        self.arity(handler).filter(|n| *n == 1).map(|_| ()).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("tcp_serve handler `{handler}` must exist and take 1 parameter (line: text)")))
+    }
+
+    /// Serves lines on 127.0.0.1 (or NET_BIND) one connection at a time: each line goes to `handler(line)` and the
+    /// returned text plus a newline is written back. Shortcut: sequential, no TLS, no idle timeout beyond 30 s; upgrade
+    /// with the concurrency work (RFC-012). `limit` is the number of connections served, 0 means forever.
+    pub(super) fn tcp_serve(&mut self, port: i64, handler: &str, limit: i64) -> R {
+        use std::io::{BufRead, Write};
+        self.line_handler_check(handler)?;
+        let bind = std::env::var("NET_BIND").unwrap_or_else(|_| "127.0.0.1".into());
+        let listener = std::net::TcpListener::bind((bind.as_str(), port as u16)).map_err(|e| Ctl::Fail(ErrorKind::Io, format!("cannot listen on {bind}:{port}: {e}")))?;
+        eprintln!("listening on tcp://{bind}:{port}");
+        let mut served = 0;
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { continue };
+            let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(30)));
+            let Ok(reader) = stream.try_clone() else { continue };
+            for line in std::io::BufReader::new(reader).lines() {
+                let Ok(line) = line else { break };
+                let line = line.strip_suffix('\r').unwrap_or(&line).to_string();
+                match self.call(handler, vec![Value::Str(line)]) {
+                    Ok(Value::Str(out)) => {
+                        if stream.write_all(format!("{out}\n").as_bytes()).is_err() {
+                            break;
+                        }
+                    }
+                    Ok(_) | Err(Ctl::Ret(_) | Ctl::Tail(..)) => {
+                        eprintln!("handler must return text");
+                        break;
+                    }
+                    Err(Ctl::Fail(_, m)) => {
+                        eprintln!("handler failed: {m}");
+                        break;
+                    }
+                }
+            }
+            served += 1;
+            if limit > 0 && served >= limit {
+                break;
+            }
+        }
+        Ok(Value::Unit)
+    }
+
     pub(super) fn serve(&mut self, port: i64, handler: &str, limit: i64) -> R {
         use std::io::{Read, Write};
         let arity = self.handler_arity(handler)?;

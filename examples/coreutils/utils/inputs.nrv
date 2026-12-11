@@ -1,7 +1,6 @@
 class Inputs {
-  // The text of a file, or of standard input for `-`.
-  fn read(path: text) -> Result<text, text> needs Filesystem, Console {
-    if path == "-" { read_stdin() } else { read_file(path) }
+  fn dot_or(operands: List<text>) -> List<text> {
+    if count(operands) == 0 { split_words(".") } else { operands }
   }
 
   fn failed(util: text, message: text) -> integer needs Console {
@@ -13,16 +12,17 @@ class Inputs {
     Inputs.failed(util, Inputs.name(path) + ": " + message)
   }
 
-  fn name(path: text) -> text { if path == "-" { "standard input" } else { path } }
-
   // `-` reads standard input when no file is named.
   fn files_or_stdin(operands: List<text>) -> List<text> {
     if count(operands) == 0 { split_words("-") } else { operands }
   }
 
-  fn to_status(a: integer, b: integer) -> integer { max(a, b) }
+  fn name(path: text) -> text { if path == "-" { "standard input" } else { path } }
 
-  fn dot_or(operands: List<text>) -> List<text> {
-    if count(operands) == 0 { split_words(".") } else { operands }
+  // The text of a file, or of standard input for `-`.
+  fn read(path: text) -> Result<text, text> needs Filesystem, Console {
+    if path == "-" { read_stdin() } else { read_file(path) }
   }
+
+  fn to_status(a: integer, b: integer) -> integer { max(a, b) }
 }

@@ -1,0 +1,9 @@
+import counter
+import doubler
+import use
+
+test for Doubler {
+  test "a child fits where the parent is expected" {
+    assert count(map(range(2), Use.make)) == 2
+  }
+}

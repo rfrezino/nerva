@@ -48,9 +48,9 @@ impl Ck {
             match fns.get(s.name.as_str()) {
                 None => self.push(self.d("E0101", s.pos, format!("unknown function `{}`", s.name)).symbol(&s.name)),
                 Some(f) if !f.params.is_empty() => self.push(self.d("E0202", s.pos, "the start function takes no arguments").symbol(&s.name)),
-                Some(f) if f.private => {
-                    let c = s.name.split('.').next().unwrap_or_default();
-                    self.push(self.d("E0609", s.pos, format!("`{}` is private to class `{c}`", s.name)).symbol(&s.name).fix(format!("make `{}` public by removing `private`, or start a public function", s.name)));
+                Some(f) if !f.visibility.is_public() => {
+                    let (c, v) = (s.name.split('.').next().unwrap_or_default(), f.visibility.keyword());
+                    self.push(self.d("E0609", s.pos, format!("`{}` is {v} to class `{c}`", s.name)).symbol(&s.name).fix(format!("make `{}` public by removing `{v}`, or start a public function", s.name)));
                 }
                 Some(_) => {}
             }
@@ -74,6 +74,8 @@ impl Ck {
                     continue;
                 }
                 if let Some((head, op)) = c.split_once('.').filter(|_| !fns.contains_key(c.as_str())) {
+                    // `obj.f(x)` on an instance: every instance function named `f` may run
+                    stack.extend(fns.values().filter(|g| g.params.first().is_some_and(|p| p.name == "self") && g.name.rsplit('.').next() == Some(op.rsplit('.').next().unwrap_or(op))));
                     if let Some(m) = bound.get(head).and_then(|i| impl_fns.get(i.as_str())).and_then(|m| m.fns.iter().find(|f| f.name == op)) {
                         stack.push(m);
                     }

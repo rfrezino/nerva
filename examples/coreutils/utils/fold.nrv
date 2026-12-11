@@ -22,8 +22,31 @@ class Fold {
     }
   }
 
+  // The length up to and including the last blank of the piece, or the whole piece when it has none.
+  private fn after_blank(cs: List<text>, i: integer, best: integer) -> integer {
+    match get(cs, count(cs) - 1 - i) {
+      None => best,
+      Some(c) => if c == " " || c == "\t" {
+        count(cs) - i
+      } else {
+        Fold.after_blank(cs, i + 1, best)
+      },
+    }
+  }
+
   private fn bad_width(w: text) -> integer needs Console {
     Inputs.failed("fold", "invalid number of columns: '" + w + "'")
+  }
+
+  private fn cut(line: text, width: integer, spaces: bool) -> integer {
+    if spaces { Fold.after_blank(chars(substring(line, 0, width)), 0, width) } else { width }
+  }
+
+  private fn each(lines: List<text>, i: integer, width: integer, spaces: bool, acc: List<text>) -> List<text> {
+    match get(lines, i) {
+      None => acc,
+      Some(line) => Fold.each(lines, i + 1, width, spaces, concat(acc, Fold.wrap(line, width, spaces))),
+    }
   }
 
   private fn files(names: List<text>, i: integer, width: integer, spaces: bool, status: integer) -> integer needs Filesystem, Console {
@@ -51,13 +74,6 @@ class Fold {
     Lines.join(wrapped, Lines.terminated(content))
   }
 
-  private fn each(lines: List<text>, i: integer, width: integer, spaces: bool, acc: List<text>) -> List<text> {
-    match get(lines, i) {
-      None => acc,
-      Some(line) => Fold.each(lines, i + 1, width, spaces, concat(acc, Fold.wrap(line, width, spaces))),
-    }
-  }
-
   // One line as pieces of at most `width` characters; with `spaces` a piece ends after its last blank.
   private fn wrap(line: text, width: integer, spaces: bool) -> List<text> {
     if length(line) <= width {
@@ -65,22 +81,6 @@ class Fold {
     } else {
       let cut = Fold.cut(line, width, spaces)
       concat(append(split_words(""), substring(line, 0, cut)), Fold.wrap(substring(line, cut, length(line)), width, spaces))
-    }
-  }
-
-  private fn cut(line: text, width: integer, spaces: bool) -> integer {
-    if spaces { Fold.after_blank(chars(substring(line, 0, width)), 0, width) } else { width }
-  }
-
-  // The length up to and including the last blank of the piece, or the whole piece when it has none.
-  private fn after_blank(cs: List<text>, i: integer, best: integer) -> integer {
-    match get(cs, count(cs) - 1 - i) {
-      None => best,
-      Some(c) => if c == " " || c == "\t" {
-        count(cs) - i
-      } else {
-        Fold.after_blank(cs, i + 1, best)
-      },
     }
   }
 }

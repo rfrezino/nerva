@@ -94,7 +94,7 @@ fn a_contract_list_prints_back_unchanged() {
 
 #[test]
 fn private_modifier_round_trips_with_comment() {
-    let src = "class C {\n  // helper\n  private fn h() -> integer { 1 }\n\n  private unsafe extern \"C\" fn g() -> integer needs X\n}\n";
+    let src = "class C {\n  private unsafe extern \"C\" fn g() -> integer needs X\n\n  // helper\n  private fn h() -> integer { 1 }\n}\n";
     assert_eq!(fmt(src), src);
 }
 
@@ -103,4 +103,36 @@ fn function_name_argument_is_idempotent() {
     let once = fmt("class A{fn f(s:text)->bool{true}\nfn g(xs:List<text>)->bool{any(xs,A.f)}}");
     assert!(once.contains("any(xs, A.f)"), "{once}");
     assert_eq!(fmt(&once), once);
+}
+
+const SCRAMBLED: &str = "class C {\n  private fn z() -> integer { 1 }\n\n  test \"t\" { assert true }\n\n  // about b\n  protected fn b() -> integer {\n    // inside\n    2\n  }  // after b\n\n  fn m() -> integer { 3 }\n\n  fn B() -> integer { 4 }\n\n  protected fn a() -> integer { 5 }\n  // last\n}\n";
+
+#[test]
+fn class_functions_are_ordered_and_comments_travel() {
+    let out = fmt(SCRAMBLED);
+    let at = |s: &str| out.find(s).unwrap_or_else(|| panic!("{s} missing in\n{out}"));
+    assert!(at("fn B()") < at("fn m()") && at("fn m()") < at("protected fn a()"));
+    assert!(at("protected fn a()") < at("protected fn b()") && at("protected fn b()") < at("private fn z()"));
+    assert!(at("private fn z()") < at("test \"t\""));
+    assert!(out.contains("  // about b\n  protected fn b() -> integer {\n    // inside\n    2\n  }  // after b\n"));
+    assert!(out.ends_with("  // last\n}\n"), "{out}");
+    assert_eq!(fmt(&out), out);
+    assert_eq!(shape(&items(SCRAMBLED)), shape(&items(&out)));
+}
+
+#[test]
+fn ordering_leaves_other_text_alone() {
+    let src = "class C {\n  fn a() -> integer { 1 }\n}\n\n// next\nfn f() -> integer { 1 }\n";
+    assert_eq!(fmt(src), src);
+    assert_eq!(fmt("class C {\n  fn b_c() -> integer { 1 }\n\n  fn bC() -> integer { 1 }\n\n  fn b() -> integer { 1 }\n}\n"), "class C {\n  fn b() -> integer { 1 }\n\n  fn bC() -> integer { 1 }\n\n  fn b_c() -> integer { 1 }\n}\n");
+}
+
+#[test]
+fn fields_come_first_in_declaration_order() {
+    let src = "class C {\n  fn b(self) -> integer { self.y }\n\n  // the label\n  readonly field label: text\n\n  private field y: integer = 0\n  protected readonly field z: integer\n\n  fn a(self, k: integer) -> integer {\n    self.y = k\n    k\n  }\n}\n";
+    let out = fmt(src);
+    let want = "class C {\n  // the label\n  readonly field label: text\n  private field y: integer = 0\n  protected readonly field z: integer\n\n  fn a(self, k: integer) -> integer {\n    self.y = k\n    k\n  }\n\n  fn b(self) -> integer { self.y }\n}\n";
+    assert_eq!(out, want);
+    assert_eq!(fmt(&out), out);
+    assert_eq!(shape(&items(src)), shape(&items(&out)));
 }

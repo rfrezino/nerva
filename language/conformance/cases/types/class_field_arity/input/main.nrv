@@ -1,0 +1,7 @@
+import box
+
+class Main {
+  fn too_many() -> Box { Box(1, 2) }
+
+  fn wrong_type() -> Box { Box("s") }
+}

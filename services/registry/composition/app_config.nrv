@@ -2,12 +2,12 @@ import std.config
 
 // The one list of everything the API configures, with its defaults (the Tilt database). Add a key here, then to a config contract.
 class AppConfig {
-  private fn schema() -> List<text> {
-    split_lines("PORT:integer=8080\nPG_HOST:text=127.0.0.1\nPG_PORT:integer=5433\nPG_USER:text=postgres\nPG_PASSWORD:secret=registry\nPG_DBNAME:text=registry")
-  }
-
   // Sources in order, the last wins: registry.env (optional), then the environment.
   fn load() -> Result<unit, text> needs Env, Filesystem, Config {
     config_load(concat(ConfigSources.from_file("registry.env"), ConfigSources.from_env()), AppConfig.schema())
+  }
+
+  private fn schema() -> List<text> {
+    split_lines("PORT:integer=8080\nPG_HOST:text=127.0.0.1\nPG_PORT:integer=5433\nPG_USER:text=postgres\nPG_PASSWORD:secret=registry\nPG_DBNAME:text=registry")
   }
 }

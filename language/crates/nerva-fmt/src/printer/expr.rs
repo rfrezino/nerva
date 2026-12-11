@@ -14,6 +14,10 @@ impl Printer {
                 let a: Option<Vec<String>> = args.iter().map(|a| self.inline(a, 0)).collect();
                 format!("{callee}({})", a?.join(", "))
             }
+            ExprKind::MethodCall { recv, name, args, .. } => {
+                let a: Option<Vec<String>> = args.iter().map(|a| self.inline(a, 0)).collect();
+                format!("{}.{name}({})", self.inline(recv, 8)?, a?.join(", "))
+            }
             ExprKind::Binary { op, left, right } => {
                 let p = prec(e);
                 let (lm, rm) = if p == 3 { (4, 4) } else { (p, p + 1) };
@@ -56,6 +60,12 @@ impl Printer {
         match &e.kind {
             ExprKind::Call { callee, args } => {
                 self.out.push_str(&format!("{callee}("));
+                self.list(args, ind);
+                self.out.push(')');
+            }
+            ExprKind::MethodCall { recv, name, args, .. } => {
+                self.expr(recv, 8, ind);
+                self.out.push_str(&format!(".{name}("));
                 self.list(args, ind);
                 self.out.push(')');
             }

@@ -1,0 +1,15 @@
+import maker
+
+test for Maker {
+  test "instances live in lists, options and results" {
+    let boxes = map(range(3), Maker.make)
+    assert count(boxes) == 3
+    assert Maker.first_label(boxes) == "0"
+    let r = Maker.checked(true)
+    let label = match r {
+      Ok(b) => b.label,
+      Err(e) => e,
+    }
+    assert label == "ok"
+  }
+}

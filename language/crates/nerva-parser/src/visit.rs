@@ -11,6 +11,16 @@ pub trait Visit {
     fn branch(&mut self, _: &Block) {}
     /// A `match` arm, before its body is walked.
     fn arm(&mut self, _: &Arm) {}
+    /// A class field, before its initialiser (if any) is walked by `walk_field`.
+    fn field(&mut self, _: &FieldDecl) {}
+}
+
+/// Calls `field`, then walks the initialiser.
+pub fn walk_field<V: Visit + ?Sized>(v: &mut V, f: &FieldDecl) {
+    v.field(f);
+    if let Some(e) = &f.init {
+        walk_expr(v, e);
+    }
 }
 
 /// Calls `func`, then walks the body. It does not check `foreign`: the caller decides which fns to walk.
@@ -25,6 +35,10 @@ pub fn walk_block<V: Visit + ?Sized>(v: &mut V, b: &Block) {
         match s {
             Stmt::Let { value, .. } => walk_expr(v, value),
             Stmt::Expr { expr } | Stmt::Assert { expr, .. } => walk_expr(v, expr),
+            Stmt::Assign { target, value, .. } => {
+                walk_expr(v, target);
+                walk_expr(v, value);
+            }
             Stmt::Bind { args, .. } => args.iter().for_each(|a| walk_expr(v, a)),
             Stmt::For { iter, body, .. } => {
                 walk_expr(v, iter);
@@ -42,6 +56,10 @@ pub fn walk_expr<V: Visit + ?Sized>(v: &mut V, e: &Expr) {
     match &e.kind {
         ExprKind::Unit | ExprKind::Int { .. } | ExprKind::Dec { .. } | ExprKind::Str { .. } | ExprKind::Bool { .. } | ExprKind::Var { .. } => {}
         ExprKind::Call { args, .. } | ExprKind::Spawn { args, .. } => args.iter().for_each(|a| walk_expr(v, a)),
+        ExprKind::MethodCall { recv, args, .. } => {
+            walk_expr(v, recv);
+            args.iter().for_each(|a| walk_expr(v, a));
+        }
         ExprKind::Scope { body } => walk_block(v, body),
         ExprKind::With { lock, body, .. } => {
             walk_expr(v, lock);
@@ -69,12 +87,33 @@ pub fn walk_expr<V: Visit + ?Sized>(v: &mut V, e: &Expr) {
     }
 }
 
-/// Built-ins whose second argument is a function name (`map(xs, Words.upper)`), not a value.
-pub const FN_ARG_BUILTINS: [&str; 4] = ["map", "filter", "all", "any"];
+/// Built-ins that take a function name (`map(xs, Words.upper)`, `fold(xs, 0, Sum.add)`), not a value.
+pub const FN_ARG_BUILTINS: [&str; 5] = ["map", "filter", "all", "any", "fold"];
+
+/// Position of the function-name argument: 1 for `map|filter|all|any`, 2 for `fold`; None for any other name.
+pub fn fn_arg_index(name: &str) -> Option<usize> {
+    match name {
+        "fold" => Some(2),
+        n if FN_ARG_BUILTINS.contains(&n) => Some(1),
+        _ => None,
+    }
+}
+
+/// Number of arguments such a call takes (the callback is last).
+pub fn fn_arg_arity(name: &str) -> usize {
+    fn_arg_index(name).map_or(0, |i| i + 1)
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fn_arg_positions() {
+        assert_eq!((fn_arg_index("map"), fn_arg_arity("map")), (Some(1), 2));
+        assert_eq!((fn_arg_index("fold"), fn_arg_arity("fold")), (Some(2), 3));
+        assert_eq!(fn_arg_index("count"), None);
+    }
 
     struct Log(Vec<String>);
     impl Visit for Log {
@@ -87,6 +126,7 @@ mod tests {
                 Stmt::Expr { .. } => "expr-stmt".into(),
                 Stmt::Assert { .. } => "assert".into(),
                 Stmt::Bind { .. } => "bind".into(),
+                Stmt::Assign { .. } => "assign".into(),
                 Stmt::For { .. } => "for".into(),
             });
         }
@@ -94,6 +134,7 @@ mod tests {
             self.0.push(match &e.kind {
                 ExprKind::Call { callee, .. } => format!("call {callee}"),
                 ExprKind::Spawn { callee, .. } => format!("spawn {callee}"),
+                ExprKind::MethodCall { name, .. } => format!("method {name}"),
                 ExprKind::Var { name } => format!("var {name}"),
                 ExprKind::Int { value } => format!("int {value}"),
                 ExprKind::If { .. } => "if".into(),

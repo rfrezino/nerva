@@ -1,0 +1,31 @@
+{
+ "callees": [],
+ "callers": [
+  "Main.open"
+ ],
+ "col": 16,
+ "file": "main.nrv",
+ "kind": "function",
+ "layer": null,
+ "line": 4,
+ "module": "main",
+ "run": "nerva test <path> --affected --changed=Main.helper",
+ "signature": {
+  "needs": [],
+  "params": [
+   {
+    "name": "n",
+    "type": "integer"
+   }
+  ],
+  "pure": true,
+  "returns": "integer",
+  "visibility": "protected"
+ },
+ "symbol": "Main.helper",
+ "tests": {
+  "covering": [],
+  "declared": [],
+  "reaching": []
+ }
+}

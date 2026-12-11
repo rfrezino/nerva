@@ -1,0 +1,3 @@
+class Box {
+  private field n: integer = 0
+}

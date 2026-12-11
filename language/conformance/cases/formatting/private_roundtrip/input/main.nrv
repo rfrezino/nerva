@@ -1,7 +1,7 @@
 // helpers stay inside
 class Calc {
+  fn quad(a: integer) -> integer { Calc.double(Calc.double(a)) }
+
   // doubles
   private fn double(a: integer) -> integer { a * 2 }
-
-  fn quad(a: integer) -> integer { Calc.double(Calc.double(a)) }
 }

@@ -21,17 +21,9 @@ class Tail {
     }
   }
 
-  private fn unit_name(chars: bool) -> text { if chars { "bytes" } else { "lines" } }
-
   // `5`, `-5` and `+5` as an integer (the sign says from-the-start for +, which `from_start` reads).
   private fn amount(spec: text) -> Option<integer> {
     to_integer(strip_prefix(strip_prefix(spec, "+"), "-"))
-  }
-
-  private fn from_start(spec: text) -> bool { starts_with(spec, "+") }
-
-  private fn headers(p: Parsed, names: List<text>) -> bool {
-    Flags.has(p, "v verbose") || count(names) > 1 && !Flags.has(p, "q quiet silent")
   }
 
   private fn files(names: List<text>, i: integer, o: TailOpts, status: integer) -> integer needs Filesystem, Console {
@@ -39,6 +31,12 @@ class Tail {
       None => status,
       Some(f) => Tail.files(names, i + 1, o, Inputs.to_status(status, Tail.one(f, i, o))),
     }
+  }
+
+  private fn from_start(spec: text) -> bool { starts_with(spec, "+") }
+
+  private fn headers(p: Parsed, names: List<text>) -> bool {
+    Flags.has(p, "v verbose") || count(names) > 1 && !Flags.has(p, "q quiet silent")
   }
 
   private fn one(path: text, i: integer, o: TailOpts) -> integer needs Filesystem, Console {
@@ -51,16 +49,6 @@ class Tail {
   private fn show(t: text) -> integer needs Console {
     out(t)
     0
-  }
-
-  private fn title(path: text, i: integer, o: TailOpts) -> text {
-    if !o.header {
-      ""
-    } else if i == 0 {
-      "==> " + Inputs.name(path) + " <==\n"
-    } else {
-      "\n==> " + Inputs.name(path) + " <==\n"
-    }
   }
 
   private fn take(content: text, spec: text, chars: bool) -> text {
@@ -91,4 +79,16 @@ class Tail {
       Lines.join(slice(lines, max(count(lines) - n, 0), n), Lines.terminated(content))
     }
   }
+
+  private fn title(path: text, i: integer, o: TailOpts) -> text {
+    if !o.header {
+      ""
+    } else if i == 0 {
+      "==> " + Inputs.name(path) + " <==\n"
+    } else {
+      "\n==> " + Inputs.name(path) + " <==\n"
+    }
+  }
+
+  private fn unit_name(chars: bool) -> text { if chars { "bytes" } else { "lines" } }
 }

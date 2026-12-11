@@ -21,14 +21,14 @@ class Readlink {
     }
   }
 
-  private fn resolve(path: text, canonical: bool) -> Result<text, text> needs Filesystem {
-    if canonical { canonicalize(path) } else { read_link(path) }
-  }
-
   private fn end(p: Parsed) -> text {
     if Flags.has(p, "z zero") {
       char_from(0)
     } else if Flags.has(p, "n no-newline") { "" } else { "\n" }
+  }
+
+  private fn failed(path: text, e: text, verbose: bool) -> integer needs Console {
+    if verbose { Inputs.failed("readlink", path + ": " + e) } else { 1 }
   }
 
   // Failure is silent unless -v, as in GNU readlink.
@@ -39,12 +39,12 @@ class Readlink {
     }
   }
 
+  private fn resolve(path: text, canonical: bool) -> Result<text, text> needs Filesystem {
+    if canonical { canonicalize(path) } else { read_link(path) }
+  }
+
   private fn show(line: text) -> integer needs Console {
     out(line)
     0
-  }
-
-  private fn failed(path: text, e: text, verbose: bool) -> integer needs Console {
-    if verbose { Inputs.failed("readlink", path + ": " + e) } else { 1 }
   }
 }

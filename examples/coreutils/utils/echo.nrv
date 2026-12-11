@@ -16,57 +16,39 @@ class Echo {
     0
   }
 
-  private fn ending(newline: bool) -> text { if newline { "\n" } else { "" } }
-
-  private fn render(rest: List<text>, escapes: bool) -> Esc {
-    let joined = join_text(rest, " ")
-    if escapes { Echo.unescape(chars(joined), 0, "") } else { Esc(joined, false) }
-  }
-
-  // Leading arguments made only of n, e, E after a dash are options; the first other argument ends them.
-  private fn options(args: List<text>, i: integer, o: EchoOpts) -> EchoOpts {
-    match get(args, i) {
-      None => o,
-      Some(a) => if Echo.is_option(a) {
-        Echo.options(args, i + 1, Echo.apply(substring(a, 1, length(a)), o, i + 1))
-      } else {
-        o
-      },
-    }
-  }
-
-  private fn is_option(a: text) -> bool {
-    starts_with(a, "-") && length(a) > 1 && replace(replace(replace(substring(a, 1, length(a)), "n", ""), "e", ""), "E", "") == ""
-  }
-
   private fn apply(letters: text, o: EchoOpts, used: integer) -> EchoOpts {
     EchoOpts(o.newline && !contains_text(letters, "n"), Echo.last_e(letters, o.escapes), used)
   }
 
-  // The last of -e / -E in the argument wins.
-  private fn last_e(letters: text, before: bool) -> bool {
-    let e = Echo.last_index(letters, "e")
-    let big = Echo.last_index(letters, "E")
-    if e < 0 && big < 0 { before } else { e > big }
-  }
-
-  private fn last_index(t: text, c: text) -> integer {
-    match find(join_text(reverse(chars(t)), ""), c) {
-      Some(i) => length(t) - 1 - i,
-      None => 0 - 1,
+  private fn code_text(code: text) -> text {
+    match to_integer(code) {
+      Some(n) => char_from(n),
+      None => "",
     }
   }
 
-  private fn unescape(cs: List<text>, i: integer, acc: text) -> Esc {
+  private fn digit(c: text, base: integer) -> Option<integer> {
+    match find("0123456789abcdef", lower(c)) {
+      Some(v) => if v < base { Some(v) } else { None },
+      None => None,
+    }
+  }
+
+  private fn digit_step(i: integer, left: integer, n: Num, d: Option<integer>, cs: List<text>) -> Num {
+    match d {
+      Some(v) => Echo.more(cs, i, left, Num(n.value * n.base + v, n.len + 1, n.base)),
+      None => n,
+    }
+  }
+
+  private fn digits(cs: List<text>, i: integer, left: integer, n: Num) -> Num {
     match get(cs, i) {
-      None => Esc(acc, false),
-      Some(c) => if c == "\\" {
-        Echo.escape(cs, i + 1, acc)
-      } else {
-        Echo.unescape(cs, i + 1, acc + c)
-      },
+      None => n,
+      Some(c) => Echo.digit_step(i, left, n, Echo.digit(c, n.base), cs),
     }
   }
+
+  private fn ending(newline: bool) -> text { if newline { "\n" } else { "" } }
 
   private fn escape(cs: List<text>, i: integer, acc: text) -> Esc {
     match get(cs, i) {
@@ -83,18 +65,26 @@ class Echo {
     }
   }
 
-  private fn simple(c: text) -> text {
-    match find("ntrabefv", c) {
-      Some(k) => Echo.code_text(join_text(slice(split_words("10 9 13 7 8 27 12 11"), k, 1), "")),
-      None => if c == "\\" { "\\" } else { "\\" + c },
+  private fn is_option(a: text) -> bool {
+    starts_with(a, "-") && length(a) > 1 && replace(replace(replace(substring(a, 1, length(a)), "n", ""), "e", ""), "E", "") == ""
+  }
+
+  // The last of -e / -E in the argument wins.
+  private fn last_e(letters: text, before: bool) -> bool {
+    let e = Echo.last_index(letters, "e")
+    let big = Echo.last_index(letters, "E")
+    if e < 0 && big < 0 { before } else { e > big }
+  }
+
+  private fn last_index(t: text, c: text) -> integer {
+    match find(join_text(reverse(chars(t)), ""), c) {
+      Some(i) => length(t) - 1 - i,
+      None => 0 - 1,
     }
   }
 
-  private fn code_text(code: text) -> text {
-    match to_integer(code) {
-      Some(n) => char_from(n),
-      None => "",
-    }
+  private fn more(cs: List<text>, i: integer, left: integer, n: Num) -> Num {
+    if left > 1 { Echo.digits(cs, i + 1, left - 1, n) } else { n }
   }
 
   private fn number_escape(cs: List<text>, i: integer, acc: text, seed: Num, width: integer) -> Esc {
@@ -106,28 +96,38 @@ class Echo {
     }
   }
 
-  private fn digits(cs: List<text>, i: integer, left: integer, n: Num) -> Num {
+  // Leading arguments made only of n, e, E after a dash are options; the first other argument ends them.
+  private fn options(args: List<text>, i: integer, o: EchoOpts) -> EchoOpts {
+    match get(args, i) {
+      None => o,
+      Some(a) => if Echo.is_option(a) {
+        Echo.options(args, i + 1, Echo.apply(substring(a, 1, length(a)), o, i + 1))
+      } else {
+        o
+      },
+    }
+  }
+
+  private fn render(rest: List<text>, escapes: bool) -> Esc {
+    let joined = join_text(rest, " ")
+    if escapes { Echo.unescape(chars(joined), 0, "") } else { Esc(joined, false) }
+  }
+
+  private fn simple(c: text) -> text {
+    match find("ntrabefv", c) {
+      Some(k) => Echo.code_text(join_text(slice(split_words("10 9 13 7 8 27 12 11"), k, 1), "")),
+      None => if c == "\\" { "\\" } else { "\\" + c },
+    }
+  }
+
+  private fn unescape(cs: List<text>, i: integer, acc: text) -> Esc {
     match get(cs, i) {
-      None => n,
-      Some(c) => Echo.digit_step(i, left, n, Echo.digit(c, n.base), cs),
-    }
-  }
-
-  private fn digit_step(i: integer, left: integer, n: Num, d: Option<integer>, cs: List<text>) -> Num {
-    match d {
-      Some(v) => Echo.more(cs, i, left, Num(n.value * n.base + v, n.len + 1, n.base)),
-      None => n,
-    }
-  }
-
-  private fn more(cs: List<text>, i: integer, left: integer, n: Num) -> Num {
-    if left > 1 { Echo.digits(cs, i + 1, left - 1, n) } else { n }
-  }
-
-  private fn digit(c: text, base: integer) -> Option<integer> {
-    match find("0123456789abcdef", lower(c)) {
-      Some(v) => if v < base { Some(v) } else { None },
-      None => None,
+      None => Esc(acc, false),
+      Some(c) => if c == "\\" {
+        Echo.escape(cs, i + 1, acc)
+      } else {
+        Echo.unescape(cs, i + 1, acc + c)
+      },
     }
   }
 }

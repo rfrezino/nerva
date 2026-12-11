@@ -20,23 +20,17 @@ class Ln {
     }
   }
 
-  // One operand links into the current directory; the last of several must be a directory unless there are two.
-  private fn targets(operands: List<text>, force: bool, verbose: bool) -> integer needs Filesystem, Console {
-    if count(operands) == 1 {
-      Ln.one(join_text(operands, ""), Paths.base(join_text(operands, "")), force, verbose)
-    } else if count(operands) == 2 && !Fsx.is_dir(Fsx.last(operands)) {
-      Ln.one(join_text(slice(operands, 0, 1), ""), Fsx.last(operands), force, verbose)
-    } else if Fsx.is_dir(Fsx.last(operands)) {
-      Ln.into(Fsx.sources(operands), 0, Fsx.last(operands), force, verbose)
-    } else {
-      Inputs.failed("ln", "target '" + Fsx.last(operands) + "' is not a directory")
-    }
-  }
-
   private fn into(sources: List<text>, i: integer, dir: text, force: bool, verbose: bool) -> integer needs Filesystem, Console {
     match get(sources, i) {
       None => 0,
       Some(s) => Inputs.to_status(Ln.one(s, Fsx.into_dir(dir, s), force, verbose), Ln.into(sources, i + 1, dir, force, verbose)),
+    }
+  }
+
+  private fn make(target: text, name: text, verbose: bool) -> integer needs Filesystem, Console {
+    match make_link(target, name) {
+      Ok(_) => Ln.say(target, name, verbose),
+      Err(e) => Inputs.failed("ln", "failed to create hard link '" + name + "' => '" + target + "': " + e),
     }
   }
 
@@ -52,12 +46,7 @@ class Ln {
     if force && Fsx.exists(name) && !Fsx.is_dir(name) { remove_file(name) } else { Ok(()) }
   }
 
-  private fn make(target: text, name: text, verbose: bool) -> integer needs Filesystem, Console {
-    match make_link(target, name) {
-      Ok(_) => Ln.say(target, name, verbose),
-      Err(e) => Inputs.failed("ln", "failed to create hard link '" + name + "' => '" + target + "': " + e),
-    }
-  }
+  private fn report(target: text, name: text) -> text { "'" + name + "' => '" + target + "'\n" }
 
   private fn say(target: text, name: text, verbose: bool) -> integer needs Console {
     if verbose { Ln.show(target, name) } else { 0 }
@@ -68,5 +57,16 @@ class Ln {
     0
   }
 
-  private fn report(target: text, name: text) -> text { "'" + name + "' => '" + target + "'\n" }
+  // One operand links into the current directory; the last of several must be a directory unless there are two.
+  private fn targets(operands: List<text>, force: bool, verbose: bool) -> integer needs Filesystem, Console {
+    if count(operands) == 1 {
+      Ln.one(join_text(operands, ""), Paths.base(join_text(operands, "")), force, verbose)
+    } else if count(operands) == 2 && !Fsx.is_dir(Fsx.last(operands)) {
+      Ln.one(join_text(slice(operands, 0, 1), ""), Fsx.last(operands), force, verbose)
+    } else if Fsx.is_dir(Fsx.last(operands)) {
+      Ln.into(Fsx.sources(operands), 0, Fsx.last(operands), force, verbose)
+    } else {
+      Inputs.failed("ln", "target '" + Fsx.last(operands) + "' is not a directory")
+    }
+  }
 }

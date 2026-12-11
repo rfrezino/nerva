@@ -313,6 +313,7 @@ dependencies = [
 name = "nerva-interp"
 version = "0.1.0"
 dependencies = [
+ "crc32fast",
  "hex",
  "nerva-diagnostics",
  "nerva-parser",

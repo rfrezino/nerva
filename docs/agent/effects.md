@@ -32,10 +32,33 @@ fn read_config() -> Result<text, text> needs Filesystem, Console
 | `Random` | `random_int` | `FixedRandom("3 5")` |
 | `Config` | `config_text`, `config_integer`, `config_bool`, `config_secret` | `FixedConfig("HOST=db\nPORT=3307")`, `MemConfig` |
 | `Native`, `Database` | foreign calls, SQL | `RealNative`, `RealDatabase` |
-| `State` | `state_get(key, default)`, `state_set(key, value)` `MemState()` (empty store; bind it in each test) |
-| `Http` | `http_serve` | `MemHttp()`: `http_serve` checks the handler and returns at once, no port; call the handler directly to test responses |
+| `State` | `state_get(key, default)`, `state_set(key, value)`, `state_delete(key)` (absent key: no-op), `state_keys()` (`List<text>`, sorted) | `MemState` (empty store; bind it in each test) |
+| `Net` | `tcp_serve` | `MemNet`: `tcp_serve` checks the handler and returns at once, no port; call the handler directly |
+| `Http` | `http_serve` | `MemHttp`: `http_serve` checks the handler and returns at once, no port; call the handler directly to test responses |
 
 Each test starts with nothing bound: bindings and state never leak between tests.
+
+```nrv registry.nrv
+class Registry {
+  fn forget(k: text) needs State { state_delete(k) }
+
+  fn names() -> List<text> needs State { state_keys() }
+}
+```
+
+```nrv tests/registry.nrv
+import registry
+
+test for Registry {
+  test "forget drops a key and names are sorted" {
+    bind State to MemState
+    state_set("b", "1")
+    state_set("a", "2")
+    Registry.forget("b")
+    assert Registry.names() == split_words("a")
+  }
+}
+```
 
 ## Serving HTTP
 
@@ -74,15 +97,44 @@ test for Server {
 }
 ```
 
+## Serving TCP lines
+
+`tcp_serve(port, "Class.fn", limit)` (capability `Net`) serves on `127.0.0.1` (or `NET_BIND`), one connection at a time. Each line a client sends (without `\n` or `\r\n`) goes to the handler, which is `fn(line: text) -> text`; the returned text plus `\n` is written back. `limit` is the number of connections served, `0` means forever. A handler failure closes that connection.
+
+```nrv line.nrv
+class Echo {
+  fn reply(line: text) -> text { "got " + line }
+}
+```
+
+```nrv line_main.nrv
+class LineMain {
+  fn serve(port: integer) needs Net { tcp_serve(port, "Echo.reply", 0) }
+}
+```
+
+```nrv tests/line_main.nrv
+import line
+import line_main
+
+test for LineMain {
+  test "line server wires the handler" {
+    bind Net to MemNet
+    LineMain.serve(7000)
+    assert Echo.reply("hi") == "got hi"
+  }
+}
+```
+
 ## Example
 
 ```nrv main.nrv
 class Stamp {
+  fn announce(who: text) needs Console { print("hi " + who) }
+
   fn label(base: integer) -> integer needs Clock { base + now() }
 
   fn save(path: text, body: text) -> Result<unit, text> needs Filesystem { write_file(path, body) }
-
-  fn announce(who: text) needs Console { print("hi " + who) }
 }
 ```
 

@@ -2,6 +2,26 @@ use super::*;
 use crate::config::Kind;
 
 impl<'a> Interp<'a> {
+    /// `Class(a, b)`: the arguments fill the fields without an initialiser in order; the others run their initialiser
+    /// (no `self`, no other field, so an empty scope), all in declaration order.
+    fn construct(&mut self, class: &str, decls: &[&FieldDecl], args: Vec<Value>) -> R {
+        let mut args = args.into_iter();
+        let mut fields = Vec::with_capacity(decls.len());
+        for d in decls {
+            let v = match &d.init {
+                Some(init) => {
+                    let saved = std::mem::replace(&mut self.env, vec![HashMap::new()]);
+                    let r = self.eval(init);
+                    self.env = saved;
+                    r?
+                }
+                None => args.next().ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("`{class}` constructor needs a value for `{}`", d.name)))?,
+            };
+            fields.push((d.name.clone(), v));
+        }
+        Ok(Value::Obj(ObjRef(Arc::new(ObjData { class: class.to_string(), fields: Mutex::new(fields) }))))
+    }
+
     pub(crate) fn call(&mut self, name: &str, args: Vec<Value>) -> R {
         self.dispatch(name, args, false)
     }
@@ -11,18 +31,47 @@ impl<'a> Interp<'a> {
         self.dispatch(name, args, true)
     }
 
+    /// `Class.f` when only an ancestor defines `f` (`extends`): the nearest definition above `Class`.
+    fn inherited_fn(&self, name: &str) -> Option<&'a FnDecl> {
+        let (class, f) = name.split_once('.')?;
+        let mut cur = self.records.get(class)?.extends.as_deref();
+        for _ in 0..64 {
+            let c = cur?;
+            if let Some(d) = self.fns.get(format!("{c}.{f}").as_str()) {
+                return Some(d);
+            }
+            cur = self.records.get(c)?.extends.as_deref();
+        }
+        None
+    }
+
+    /// The field declarations of a class, ancestors first.
+    fn chain_decls(&self, class: &str) -> Vec<&'a FieldDecl> {
+        let mut chain = vec![];
+        let mut cur = Some(class);
+        for _ in 0..64 {
+            let Some(r) = cur.and_then(|c| self.records.get(c)) else { break };
+            chain.push(r.class.iter().flatten().collect::<Vec<&'a FieldDecl>>());
+            cur = r.extends.as_deref();
+        }
+        chain.into_iter().rev().flatten().collect()
+    }
+
     pub(super) fn user_fn(&self, name: &str) -> Result<&'a FnDecl, Ctl> {
-        if let Some((contract, op)) = name.split_once('.').filter(|_| !self.fns.contains_key(name)) {
+        if let Some(f) = self.fns.get(name).copied().or_else(|| self.inherited_fn(name)) {
+            return Ok(f);
+        }
+        if let Some((contract, op)) = name.split_once('.') {
             let imp = self.bindings.get(contract).ok_or_else(|| Ctl::Fail(ErrorKind::Capability, format!("no binding for `{contract}`")))?;
             self.impls[imp.as_str()].fns.iter().find(|f| f.name == op).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("`{imp}` has no `{op}`")))
         } else {
-            self.fns.get(name).copied().ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("unknown fn `{name}`")))
+            Err(Ctl::Fail(ErrorKind::Internal, format!("unknown fn `{name}`")))
         }
     }
 
     fn dispatch(&mut self, name: &str, mut args: Vec<Value>, tail: bool) -> R {
         match name {
-            "map" | "filter" | "all" | "any" if !self.fns.contains_key(name) => return self.hof(name, &args),
+            "map" | "filter" | "all" | "any" | "fold" if !self.fns.contains_key(name) => return self.hof(name, &args),
             "Some" => return Ok(Value::SomeV(Box::new(args.remove(0)))),
             "Ok" => return Ok(Value::OkV(Box::new(args.remove(0)))),
             "Err" => return Ok(Value::ErrV(Box::new(args.remove(0)))),
@@ -119,6 +168,16 @@ impl<'a> Interp<'a> {
                 }
                 return Ok(Value::Str(m.get(k).cloned().unwrap_or_else(|| v.clone())));
             }
+            "state_delete" => {
+                let Value::Str(k) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "state_delete needs text".into())) };
+                self.caps.state.lock().unwrap_or_else(|e| e.into_inner()).remove(k);
+                return Ok(Value::Unit);
+            }
+            "state_keys" => {
+                let mut ks: Vec<String> = self.caps.state.lock().unwrap_or_else(|e| e.into_inner()).keys().cloned().collect();
+                ks.sort();
+                return Ok(Value::List(ks.into_iter().map(Value::Str).collect::<Vec<_>>().into()));
+            }
             "env_or" => {
                 let (Value::Str(k), Value::Str(d)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "env_or needs text".into())) };
                 // only the real machine has an environment; a test sees the default, or its FixedEnv
@@ -177,6 +236,17 @@ impl<'a> Interp<'a> {
                     return Err(Ctl::Fail(ErrorKind::Capability, "http_serve needs the real machine; tests cannot open a port".into()));
                 }
                 return self.serve(*port, handler, *limit);
+            }
+            "tcp_serve" => {
+                let (Value::Int(port), Value::Str(handler), Value::Int(limit)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail(ErrorKind::Internal, "tcp_serve needs a port, a handler name and a connection limit".into())) };
+                if self.caps.net {
+                    self.line_handler_check(handler)?;
+                    return Ok(Value::Unit);
+                }
+                if !self.caps.host {
+                    return Err(Ctl::Fail(ErrorKind::Capability, "tcp_serve needs the real machine; tests cannot open a port".into()));
+                }
+                return self.tcp_serve(*port, handler, *limit);
             }
             "json_get" => {
                 let (Value::Str(doc), Value::Str(k)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "json_get needs text".into())) };
@@ -329,6 +399,10 @@ impl<'a> Interp<'a> {
             }
         }
         if let Some(r) = self.records.get(name) {
+            if r.class.is_some() {
+                let decls = self.chain_decls(name);
+                return self.construct(name, &decls, args);
+            }
             let fields = r.fields.iter().map(|f| f.name.clone()).zip(args).collect();
             return Ok(Value::Rec(name.to_string(), fields));
         }

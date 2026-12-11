@@ -74,7 +74,7 @@ impl Visit for Walk<'_> {
 
     fn stmt(&mut self, s: &Stmt) {
         let pos = match s {
-            Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } => *pos,
+            Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } | Stmt::Assign { pos, .. } => *pos,
             Stmt::Expr { expr } => expr.pos,
         };
         self.count(s as *const _ as usize, pos, "statement", None, vec![]);

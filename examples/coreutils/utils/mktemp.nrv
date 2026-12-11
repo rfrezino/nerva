@@ -28,11 +28,6 @@ class Mktemp {
     }
   }
 
-  // How many `X`s end the template.
-  private fn xs(t: text) -> integer {
-    if ends_with(t, "X") { 1 + Mktemp.xs(substring(t, 0, length(t) - 1)) } else { 0 }
-  }
-
   // Tries a fresh random name until one is free (at most `tries` times).
   private fn attempt(o: MktempOpts, tries: integer) -> integer needs Filesystem, Console, Random {
     if tries == 0 {
@@ -42,8 +37,11 @@ class Mktemp {
     }
   }
 
-  private fn name(template: text, suffix: text) -> text needs Random {
-    substring(template, 0, length(template) - Mktemp.xs(template)) + Mktemp.letters(Mktemp.xs(template), "") + suffix
+  private fn create(name: text, dir: bool, dry: bool) -> integer needs Filesystem, Console {
+    match if dry { Ok(()) } else if dir { create_dir(name) } else { touch(name) } {
+      Ok(_) => Mktemp.show(name),
+      Err(e) => Inputs.failed("mktemp", "failed to create " + if dir { "directory" } else { "file" } + " via template '" + name + "': " + e),
+    }
   }
 
   private fn letters(n: integer, acc: text) -> text needs Random {
@@ -54,19 +52,21 @@ class Mktemp {
     }
   }
 
-  private fn try_name(o: MktempOpts, tries: integer, name: text) -> integer needs Filesystem, Console, Random {
-    if Fsx.exists(name) { Mktemp.attempt(o, tries - 1) } else { Mktemp.create(name, o.dir, o.dry) }
-  }
-
-  private fn create(name: text, dir: bool, dry: bool) -> integer needs Filesystem, Console {
-    match if dry { Ok(()) } else if dir { create_dir(name) } else { touch(name) } {
-      Ok(_) => Mktemp.show(name),
-      Err(e) => Inputs.failed("mktemp", "failed to create " + if dir { "directory" } else { "file" } + " via template '" + name + "': " + e),
-    }
+  private fn name(template: text, suffix: text) -> text needs Random {
+    substring(template, 0, length(template) - Mktemp.xs(template)) + Mktemp.letters(Mktemp.xs(template), "") + suffix
   }
 
   private fn show(name: text) -> integer needs Console {
     out(name + "\n")
     0
+  }
+
+  private fn try_name(o: MktempOpts, tries: integer, name: text) -> integer needs Filesystem, Console, Random {
+    if Fsx.exists(name) { Mktemp.attempt(o, tries - 1) } else { Mktemp.create(name, o.dir, o.dry) }
+  }
+
+  // How many `X`s end the template.
+  private fn xs(t: text) -> integer {
+    if ends_with(t, "X") { 1 + Mktemp.xs(substring(t, 0, length(t) - 1)) } else { 0 }
   }
 }

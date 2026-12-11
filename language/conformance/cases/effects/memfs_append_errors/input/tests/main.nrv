@@ -1,0 +1,14 @@
+import main
+
+test for Main {
+  test "append needs an existing directory and not a directory path" {
+    bind Filesystem to MemFs
+    assert Main.log("/mem/missing/log", "x") == Err("No such file or directory")
+    assert create_dir("/mem/d") == Ok(())
+    assert Main.log("/mem/d", "x") == Err("Is a directory")
+    assert Main.log("/mem/d/log", "a") == Ok(())
+    assert Main.log("/mem/d/log", "b") == Ok(())
+    assert read_file("/mem/d/log") == Ok("ab")
+    assert Main.log("/mem/top", "t") == Ok(())
+  }
+}

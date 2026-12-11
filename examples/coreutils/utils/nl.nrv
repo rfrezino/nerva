@@ -28,20 +28,7 @@ class Nl {
     }
   }
 
-  private fn int(p: Parsed, names: text, fallback: integer) -> integer {
-    match to_integer(Flags.value(p, names, "")) {
-      Some(n) => n,
-      None => fallback,
-    }
-  }
-
-  // Numbering carries on from one file to the next.
-  private fn files(names: List<text>, i: integer, o: NlOpts, acc: NlAcc) -> integer needs Filesystem, Console {
-    match get(names, i) {
-      None => acc.status,
-      Some(f) => Nl.after(names, i, o, acc, Inputs.read(f)),
-    }
-  }
+  private fn advance(numbered: bool, step: integer) -> integer { if numbered { step } else { 0 } }
 
   private fn after(names: List<text>, i: integer, o: NlOpts, acc: NlAcc, read: Result<text, text>) -> integer needs Filesystem, Console {
     match read {
@@ -50,21 +37,19 @@ class Nl {
     }
   }
 
-  // Numbering every line, or none, needs no state: loop instead of recursing, so any file size works.
-  private fn stateless(o: NlOpts) -> bool { o.style == "a" || o.style == "n" }
+  private fn cell(number: text, format: text, width: integer) -> text {
+    match format {
+      "ln" => number + repeat(" ", max(width - length(number), 0)),
+      "rz" => Lines.pad_zero(number, width),
+      _ => Lines.pad_left(number, width),
+    }
+  }
 
   private fn each_line(r: NlRun, first: integer) -> integer needs Console {
     for i in range(count(r.lines)) {
       out(Nl.row(Nl.line_at(r, i), r.o.style == "a", first + i * r.o.step, r.o) + Nl.newline(r, i))
     }
     first + Nl.advance(r.o.style == "a", r.o.step) * count(r.lines)
-  }
-
-  private fn line_at(r: NlRun, i: integer) -> text {
-    match get(r.lines, i) {
-      Some(line) => line,
-      None => "",
-    }
   }
 
   // Prints line `i` onwards; `num` is the number the next numbered line gets, which is returned at the end.
@@ -81,18 +66,38 @@ class Nl {
     Nl.emit(r, i + 1, num + Nl.advance(numbered, r.o.step))
   }
 
-  private fn numbered(r: NlRun, first: integer) -> integer needs Console {
-    if Nl.stateless(r.o) { Nl.each_line(r, first) } else { Nl.emit(r, 0, first) }
+  // Numbering carries on from one file to the next.
+  private fn files(names: List<text>, i: integer, o: NlOpts, acc: NlAcc) -> integer needs Filesystem, Console {
+    match get(names, i) {
+      None => acc.status,
+      Some(f) => Nl.after(names, i, o, acc, Inputs.read(f)),
+    }
   }
 
-  private fn advance(numbered: bool, step: integer) -> integer { if numbered { step } else { 0 } }
+  private fn int(p: Parsed, names: text, fallback: integer) -> integer {
+    match to_integer(Flags.value(p, names, "")) {
+      Some(n) => n,
+      None => fallback,
+    }
+  }
+
+  private fn is_numbered(style: text, line: text) -> bool {
+    style == "a" || style == "t" && line != ""
+  }
+
+  private fn line_at(r: NlRun, i: integer) -> text {
+    match get(r.lines, i) {
+      Some(line) => line,
+      None => "",
+    }
+  }
 
   private fn newline(r: NlRun, i: integer) -> text {
     if i < count(r.lines) - 1 || r.end { "\n" } else { "" }
   }
 
-  private fn is_numbered(style: text, line: text) -> bool {
-    style == "a" || style == "t" && line != ""
+  private fn numbered(r: NlRun, first: integer) -> integer needs Console {
+    if Nl.stateless(r.o) { Nl.each_line(r, first) } else { Nl.emit(r, 0, first) }
   }
 
   private fn row(line: text, numbered: bool, num: integer, o: NlOpts) -> text {
@@ -103,11 +108,6 @@ class Nl {
     }
   }
 
-  private fn cell(number: text, format: text, width: integer) -> text {
-    match format {
-      "ln" => number + repeat(" ", max(width - length(number), 0)),
-      "rz" => Lines.pad_zero(number, width),
-      _ => Lines.pad_left(number, width),
-    }
-  }
+  // Numbering every line, or none, needs no state: loop instead of recursing, so any file size works.
+  private fn stateless(o: NlOpts) -> bool { o.style == "a" || o.style == "n" }
 }

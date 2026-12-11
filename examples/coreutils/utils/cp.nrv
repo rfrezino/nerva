@@ -19,36 +19,10 @@ class Cp {
     }
   }
 
-  private fn missing(operands: List<text>) -> text {
-    if count(operands) == 0 {
-      "missing file operand"
-    } else {
-      "missing destination file operand after '" + join_text(operands, "") + "'"
-    }
-  }
-
-  // `cp A B` copies to B (into it when it is a directory); `cp A B ... DIR` needs DIR to be a directory.
-  private fn many(operands: List<text>, o: CpOpts) -> integer needs Filesystem, Console {
-    let target = Fsx.last(operands)
-    if count(operands) > 2 && !Fsx.is_dir(target) {
-      Inputs.failed("cp", "target '" + target + "': Not a directory")
-    } else {
-      Cp.each(Fsx.sources(operands), 0, target, o, 0)
-    }
-  }
-
-  private fn each(sources: List<text>, i: integer, target: text, o: CpOpts, status: integer) -> integer needs Filesystem, Console {
-    match get(sources, i) {
-      None => status,
-      Some(s) => Cp.each(sources, i + 1, target, o, Inputs.to_status(status, Cp.place(s, target, o))),
-    }
-  }
-
-  private fn place(src: text, target: text, o: CpOpts) -> integer needs Filesystem, Console {
-    if Fsx.is_dir(target) {
-      Cp.copy(src, Fsx.into_dir(target, src), o)
-    } else {
-      Cp.copy(src, target, o)
+  private fn contents(src: text, dst: text, names: List<text>, i: integer, o: CpOpts) -> integer needs Filesystem, Console {
+    match get(names, i) {
+      None => 0,
+      Some(n) => Inputs.to_status(Cp.copy(Fsx.child(src, n), Fsx.child(dst, n), o), Cp.contents(src, dst, names, i + 1, o)),
     }
   }
 
@@ -65,13 +39,6 @@ class Cp {
     }
   }
 
-  private fn file(src: text, dst: text, o: CpOpts) -> integer needs Filesystem, Console {
-    match copy_file(src, dst) {
-      Ok(_) => Cp.said(src, dst, o),
-      Err(e) => Inputs.failed("cp", "cannot create regular file '" + dst + "': " + e),
-    }
-  }
-
   private fn directory(src: text, dst: text, o: CpOpts) -> integer needs Filesystem, Console {
     if !o.recursive {
       Inputs.failed("cp", "-r not specified; omitting directory '" + src + "'")
@@ -82,6 +49,20 @@ class Cp {
     }
   }
 
+  private fn each(sources: List<text>, i: integer, target: text, o: CpOpts, status: integer) -> integer needs Filesystem, Console {
+    match get(sources, i) {
+      None => status,
+      Some(s) => Cp.each(sources, i + 1, target, o, Inputs.to_status(status, Cp.place(s, target, o))),
+    }
+  }
+
+  private fn file(src: text, dst: text, o: CpOpts) -> integer needs Filesystem, Console {
+    match copy_file(src, dst) {
+      Ok(_) => Cp.said(src, dst, o),
+      Err(e) => Inputs.failed("cp", "cannot create regular file '" + dst + "': " + e),
+    }
+  }
+
   private fn made(src: text, dst: text, result: Result<unit, text>, o: CpOpts) -> integer needs Filesystem, Console {
     match result {
       Ok(_) => Cp.contents(src, dst, Fsx.entries(src), 0, o),
@@ -89,10 +70,29 @@ class Cp {
     }
   }
 
-  private fn contents(src: text, dst: text, names: List<text>, i: integer, o: CpOpts) -> integer needs Filesystem, Console {
-    match get(names, i) {
-      None => 0,
-      Some(n) => Inputs.to_status(Cp.copy(Fsx.child(src, n), Fsx.child(dst, n), o), Cp.contents(src, dst, names, i + 1, o)),
+  // `cp A B` copies to B (into it when it is a directory); `cp A B ... DIR` needs DIR to be a directory.
+  private fn many(operands: List<text>, o: CpOpts) -> integer needs Filesystem, Console {
+    let target = Fsx.last(operands)
+    if count(operands) > 2 && !Fsx.is_dir(target) {
+      Inputs.failed("cp", "target '" + target + "': Not a directory")
+    } else {
+      Cp.each(Fsx.sources(operands), 0, target, o, 0)
+    }
+  }
+
+  private fn missing(operands: List<text>) -> text {
+    if count(operands) == 0 {
+      "missing file operand"
+    } else {
+      "missing destination file operand after '" + join_text(operands, "") + "'"
+    }
+  }
+
+  private fn place(src: text, target: text, o: CpOpts) -> integer needs Filesystem, Console {
+    if Fsx.is_dir(target) {
+      Cp.copy(src, Fsx.into_dir(target, src), o)
+    } else {
+      Cp.copy(src, target, o)
     }
   }
 

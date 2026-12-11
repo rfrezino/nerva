@@ -28,6 +28,7 @@ struct Caps {
     config: Arc<Mutex<Option<ConfigStore>>>, // the application config, loaded once; shared by tasks and served requests
     state: Arc<Mutex<HashMap<String, String>>>, // State: in-process text values, shared by tasks and served requests; empty at start
     cov: Option<Arc<Mutex<HashSet<usize>>>>, // addresses of the nodes tests reached; set only by `nerva test --coverage`, shared by tasks
+    net: bool,  // MemNet: `tcp_serve` validates the handler and returns, no port
     http: bool, // MemHttp: `http_serve` validates the handler and returns, no port
     host: bool, // `run` uses the real machine; tests only see what they bind
 }
@@ -200,7 +201,7 @@ impl<'a> Interp<'a> {
         self.hit(s);
         if self.depth == 0 {
             self.stmt_pos = Some(match s {
-                Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } => *pos,
+                Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } | Stmt::Assign { pos, .. } => *pos,
                 Stmt::Expr { expr } => expr.pos,
             });
         }
@@ -241,6 +242,10 @@ impl<'a> Interp<'a> {
                     r?;
                 }
             }
+            Stmt::Assign { target, value, .. } => {
+                let v = self.eval(value)?;
+                self.assign(target, v)?;
+            }
             Stmt::Bind { cap, provider, .. } if self.impls.contains_key(provider.as_str()) => {
                 self.bindings.insert(cap.clone(), provider.clone());
             }
@@ -261,6 +266,7 @@ impl<'a> Interp<'a> {
                     ("MemConfig", _) => {}
                     ("MemState", _) => self.caps.state.lock().unwrap_or_else(|e| e.into_inner()).clear(),
                     ("MemHttp", _) => self.caps.http = true,
+                    ("MemNet", _) => self.caps.net = true,
                     ("MemFs", _) => self.caps.fs = Some(Arc::new(Mutex::new(HashMap::new()))),
                     _ => {}
                 }

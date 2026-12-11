@@ -1,0 +1,11 @@
+contract Source {
+  fn one() -> integer
+}
+
+class Impl satisfies Source {
+  fn one() -> integer { 1 }
+}
+
+class Sub extends Impl {
+  fn two() -> integer { 2 }
+}

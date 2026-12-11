@@ -1,12 +1,4 @@
 class Lines {
-  // A text ends with a newline unless its last line was cut short (an empty text counts as ended).
-  fn terminated(content: text) -> bool { content == "" || ends_with(content, "\n") }
-
-  fn of(content: text) -> List<text> {
-    let parts = split_text(content, "\n")
-    if Lines.terminated(content) { slice(parts, 0, count(parts) - 1) } else { parts }
-  }
-
   // The lines back as text; the newline after the last one only when `end` is true.
   fn join(lines: List<text>, end: bool) -> text {
     if count(lines) == 0 {
@@ -14,7 +6,15 @@ class Lines {
     } else if end { join_text(lines, "\n") + "\n" } else { join_text(lines, "\n") }
   }
 
+  fn of(content: text) -> List<text> {
+    let parts = split_text(content, "\n")
+    if Lines.terminated(content) { slice(parts, 0, count(parts) - 1) } else { parts }
+  }
+
   fn pad_left(t: text, width: integer) -> text { repeat(" ", max(width - length(t), 0)) + t }
 
   fn pad_zero(t: text, width: integer) -> text { repeat("0", max(width - length(t), 0)) + t }
+
+  // A text ends with a newline unless its last line was cut short (an empty text counts as ended).
+  fn terminated(content: text) -> bool { content == "" || ends_with(content, "\n") }
 }

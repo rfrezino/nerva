@@ -1,0 +1,5 @@
+import box
+
+class Main {
+  fn f() -> Box { Box(1) }
+}

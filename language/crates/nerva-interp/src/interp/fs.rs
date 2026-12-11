@@ -47,6 +47,12 @@ fn mem(m: &mut Store, name: &str, p: &str, q: &str) -> Out {
     let kind = mem_kind(m, p);
     match name {
         "append_file" => {
+            if kind == "dir" {
+                return Err("Is a directory".into());
+            }
+            if mem_kind(m, parent(p)) != "dir" {
+                return Err(NOENT.into());
+            }
             m.entry(p.to_string()).or_default().push_str(q);
             unit()
         }

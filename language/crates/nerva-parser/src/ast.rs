@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 10;
+pub const AST_VERSION: u32 = 13;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -54,20 +54,42 @@ pub struct TestForDecl {
 pub enum Member {
     Fn(FnDecl),
     Test(TestDecl),
+    Field(FieldDecl),
+}
+
+/// `[protected|private] [readonly] field name: T [= init]` (RFC-035 D2). Mutable unless `readonly`.
+#[derive(Serialize, Clone, Debug)]
+pub struct FieldDecl {
+    pub name: String,
+    pub pos: Pos,
+    pub ty: TypeRef,
+    #[serde(skip_serializing_if = "Visibility::is_public")]
+    pub visibility: Visibility,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub readonly: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub init: Option<Expr>,
 }
 
 /// The home of every function: `class Name { ... }` or `class Name satisfies A, B { ... }`.
-/// shortcut: no fields yet (a class is stateless); add them with the memory model (RFC-011).
 #[derive(Serialize, Clone, Debug)]
 pub struct ClassDecl {
     pub name: String,
     pub pos: Pos,
+    /// `extends Parent`: single inheritance (RFC-035 D4).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extends: Option<String>,
+    #[serde(skip)]
+    pub extends_pos: Option<Pos>,
     /// `satisfies A, B`: the contracts the class implements (empty for a plain class).
     pub satisfies: Vec<ContractRef>,
     /// `from "a|b"`: libraries (tried in order) for the class's foreign fns that name none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lib: Option<String>,
     pub members: Vec<Member>,
+    /// Position of the closing `}`; the formatter uses it to give comments to members (RFC-035 D9).
+    #[serde(skip)]
+    pub end: Pos,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -75,6 +97,15 @@ pub struct RecordDecl {
     pub name: String,
     pub pos: Pos,
     pub fields: Vec<Param>,
+    /// Only produced by `lower`: a class with fields, whose instances are shared references, not values (RFC-035).
+    /// Holds the full field declarations (visibility, `readonly`, initialiser); `fields` repeats name and type.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub class: Option<Vec<FieldDecl>>,
+    /// Only produced by `lower`: the parent of a class (`class` then holds the class's own fields only).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extends: Option<String>,
+    #[serde(skip)]
+    pub extends_pos: Option<Pos>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -170,12 +201,38 @@ pub struct FnDecl {
     /// `unsafe extern "C"` declaration: no body, resolved by name at run time (RFC-003).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub foreign: Option<Foreign>,
-    /// `private fn`: callable only from its own class and that class's tests (RFC-028).
+    /// `private fn` (own class and its tests only, RFC-028) or `protected fn` (same until a class has a child, RFC-035).
+    #[serde(skip_serializing_if = "Visibility::is_public")]
+    pub visibility: Visibility,
+    /// `override fn`: replaces an inherited public or protected function (RFC-035 D6).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub private: bool,
+    pub is_override: bool,
     /// Position of the class name, set by `lower` on a function it moved out of a class (RFC-029).
     #[serde(skip)]
     pub class_pos: Option<Pos>,
+}
+
+/// No keyword means public (RFC-035 D3); `protected` and `private` are contextual modifiers.
+#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Visibility {
+    #[default]
+    Public,
+    Protected,
+    Private,
+}
+
+impl Visibility {
+    pub fn is_public(&self) -> bool {
+        *self == Visibility::Public
+    }
+    pub fn keyword(self) -> &'static str {
+        match self {
+            Visibility::Public => "public",
+            Visibility::Protected => "protected",
+            Visibility::Private => "private",
+        }
+    }
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -241,6 +298,8 @@ pub enum Stmt {
     Expr { expr: Expr },
     Assert { pos: Pos, expr: Expr, msg: Option<String> },
     For { pos: Pos, var: String, #[serde(skip)] var_pos: Pos, iter: Expr, body: Block },
+    /// `obj.field = e`: changes a field of a class instance (RFC-035 D2.1). No value; the target is a field path.
+    Assign { pos: Pos, target: Expr, value: Expr },
     Bind { pos: Pos, cap: String, cap_pos: Pos, provider: String, #[serde(skip)] provider_pos: Pos, args: Vec<Expr> },
 }
 
@@ -286,6 +345,8 @@ pub enum ExprKind {
     Not { operand: Box<Expr> },
     /// `call(x).name`: a record field of any expression (a plain variable's fields are `var.name`).
     Field { operand: Box<Expr>, name: String, #[serde(skip)] name_pos: Pos },
+    /// `recv.name(args)` where the receiver is an expression (`c.add(3).value()`); a plain `obj.f(x)` is a `Call` (RFC-035 D5).
+    MethodCall { recv: Box<Expr>, name: String, #[serde(skip)] name_pos: Pos, args: Vec<Expr> },
     /// `spawn Class.fn(args)`: starts a task and yields its handle. Only legal inside a `scope`.
     Spawn { callee: String, #[serde(skip)] callee_pos: Pos, args: Vec<Expr> },
     /// `scope { ... }`: tasks spawned inside finish before the scope ends (structured concurrency).

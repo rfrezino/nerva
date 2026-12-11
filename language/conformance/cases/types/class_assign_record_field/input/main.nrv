@@ -1,0 +1,7 @@
+type P { x: integer }
+
+class Main {
+  fn f(p: P) -> unit {
+    p.x = 1
+  }
+}

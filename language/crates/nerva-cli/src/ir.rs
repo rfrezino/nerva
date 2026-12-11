@@ -10,7 +10,12 @@ pub(crate) fn signature(d: &nerva_parser::FnDecl) -> Value {
 }
 
 fn vis(d: &nerva_parser::FnDecl) -> &'static str {
-    if d.private { "private" } else { "public" }
+    d.visibility.keyword()
+}
+
+/// The fields of a class with their visibility, `readonly` and whether an initialiser sets them.
+pub(crate) fn class_fields(d: &nerva_parser::RecordDecl) -> Vec<Value> {
+    d.class.iter().flatten().map(|f| json!({"name": f.name, "type": ty(&f.ty), "visibility": f.visibility.keyword(), "readonly": f.readonly, "initialiser": f.init.is_some()})).collect()
 }
 
 fn ty(t: &nerva_parser::TypeRef) -> String {
@@ -22,7 +27,7 @@ fn ty(t: &nerva_parser::TypeRef) -> String {
 pub(crate) fn ir(files: &[&SourceFile]) -> Value {
     use nerva_parser::Item;
     let params = |ps: &[nerva_parser::Param]| ps.iter().map(|p| json!({"name": p.name, "type": ty(&p.ty)})).collect::<Vec<_>>();
-    let func = |d: &nerva_parser::FnDecl| json!({"name": d.name, "params": params(&d.params), "returns": d.ret.as_ref().map(ty), "pure": d.needs.is_empty(), "unsafe": d.foreign.is_some(), "visibility": vis(d), "needs": d.needs.iter().map(|n| &n.name).collect::<Vec<_>>()});
+    let func = |d: &nerva_parser::FnDecl| { let mut v = json!({"name": d.name, "params": params(&d.params), "returns": d.ret.as_ref().map(ty), "pure": d.needs.is_empty(), "unsafe": d.foreign.is_some(), "visibility": vis(d), "needs": d.needs.iter().map(|n| &n.name).collect::<Vec<_>>()}); if d.is_override { v["override"] = json!(true); } v };
     let modules: Vec<Value> = files.iter().map(|f| {
         let mut decls = vec![];
         let mut imports = vec![];
@@ -30,6 +35,7 @@ pub(crate) fn ir(files: &[&SourceFile]) -> Value {
             match i {
                 Item::Import(d) => imports.push(json!(d.path)),
                 Item::Type(d) => decls.push(json!({"kind": "newtype", "name": d.name, "inner": ty(&d.inner)})),
+                Item::Record(d) if d.class.is_some() => decls.push(json!({"kind": "class_fields", "name": d.name, "extends": d.extends, "fields": class_fields(d)})),
                 Item::Record(d) => decls.push(json!({"kind": "record", "name": d.name, "fields": params(&d.fields)})),
                 Item::Fn(d) => decls.push({ let mut v = func(d); v["kind"] = json!("fn"); v }),
                 Item::Test(d) => decls.push(json!({"kind": "test", "name": d.name})),

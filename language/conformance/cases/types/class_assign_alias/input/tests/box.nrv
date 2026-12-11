@@ -1,0 +1,25 @@
+import box
+
+test for Box {
+  test "an alias sees an assignment" {
+    let a = Box("x")
+    let b = a
+    a.n = 5
+    assert b.n == 5
+    b.n = 6
+    assert a.n == 6
+  }
+
+  test "a callee's assignment is visible to the caller" {
+    let a = Box("x")
+    Box.grow(a)
+    assert a.n == 100
+  }
+
+  test "instances are distinct objects" {
+    let a = Box("x")
+    let b = Box("x")
+    a.n = 1
+    assert b.n == 0
+  }
+}

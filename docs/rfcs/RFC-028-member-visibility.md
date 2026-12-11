@@ -47,3 +47,5 @@ Conformance: `syntax/private_member`, `syntax/public_keyword_rejected`, `formatt
 
 ## Unresolved
 `private` classes and types; an unused-private lint; `http_serve` handler strings are not checked.
+
+> Note (RFC-035): the rejection of `protected` is reversed; `protected` exists since RFC-035 phase 1 and equals `private` until a class has a child.

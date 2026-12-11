@@ -14,6 +14,11 @@ class Mkdir {
     }
   }
 
+  private fn created(path: text, verbose: bool) -> integer needs Console {
+    if verbose { out("mkdir: created directory '" + path + "'\n") } else { () }
+    0
+  }
+
   private fn each(p: Parsed, i: integer, status: integer) -> integer needs Filesystem, Console {
     match get(p.operands, i) {
       None => status,
@@ -29,10 +34,5 @@ class Mkdir {
       Ok(_) => Mkdir.created(path, verbose),
       Err(e) => Inputs.failed("mkdir", "cannot create directory '" + path + "': " + e),
     }
-  }
-
-  private fn created(path: text, verbose: bool) -> integer needs Console {
-    if verbose { out("mkdir: created directory '" + path + "'\n") } else { () }
-    0
   }
 }

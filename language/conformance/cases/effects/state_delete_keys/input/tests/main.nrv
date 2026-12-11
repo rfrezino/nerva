@@ -1,0 +1,18 @@
+import main
+
+test for Reg {
+  test "delete removes a key and keys are sorted" {
+    bind State to MemState
+    state_set("b", "1")
+    state_set("a", "2")
+    Reg.drop("b")
+    Reg.drop("absent")
+    assert Reg.names() == split_words("a")
+    assert state_get("b", "d") == "d"
+  }
+
+  test "state is empty again in the next test" {
+    bind State to MemState
+    assert count(Reg.names()) == 0
+  }
+}

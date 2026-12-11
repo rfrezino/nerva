@@ -18,22 +18,16 @@ class Shuf {
     }
   }
 
-  private fn source(p: Parsed) -> integer needs Filesystem, Console, Random {
-    if Flags.value(p, "i input-range", "") != "" {
-      Shuf.numbers(p, Shuf.range_of(Flags.value(p, "i input-range", "")))
-    } else if Flags.has(p, "e echo") {
-      Shuf.pick(p, p.operands)
-    } else if count(p.operands) > 1 {
-      Inputs.failed("shuf", "extra operand '" + join_text(slice(p.operands, 1, 1), "") + "'")
-    } else {
-      Shuf.file(p, join_text(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
-    }
+  private fn bad_count(p: Parsed) -> integer needs Console {
+    Inputs.failed("shuf", "invalid line count: '" + Flags.value(p, "n head-count", "") + "'")
   }
 
-  private fn numbers(p: Parsed, items: Option<List<text>>) -> integer needs Filesystem, Console, Random {
-    match items {
-      Some(l) => Shuf.pick(p, l),
-      None => Inputs.failed("shuf", "invalid input range: '" + Flags.value(p, "i input-range", "") + "'"),
+  // Up to `left` items, each picked at random: taken out of the pool, or kept in it with `repeat`.
+  private fn draw(items: List<text>, left: integer, repeat: bool, acc: text) -> text needs Random {
+    if left == 0 || count(items) == 0 {
+      acc
+    } else {
+      Shuf.take(items, left, repeat, acc, random_int(0, count(items) - 1))
     }
   }
 
@@ -44,28 +38,15 @@ class Shuf {
     }
   }
 
-  // "LO-HI" as the numbers LO..HI, None when it is not a range.
-  private fn range_of(spec: text) -> Option<List<text>> {
-    let parts = split_text(spec, "-")
-    match to_integer(join_text(slice(parts, 0, 1), "")) {
-      Some(lo) => Shuf.upto(lo, to_integer(join_text(slice(parts, 1, 1), "")), count(parts)),
-      None => None,
-    }
-  }
-
-  private fn upto(lo: integer, hi: Option<integer>, parts: integer) -> Option<List<text>> {
-    match hi {
-      Some(h) => if parts == 2 && h >= lo - 1 {
-        Some(Shuf.numbered(lo, h, split_words("")))
-      } else {
-        None
-      },
-      None => None,
-    }
-  }
-
   private fn numbered(lo: integer, hi: integer, acc: List<text>) -> List<text> {
     if lo > hi { acc } else { Shuf.numbered(lo + 1, hi, append(acc, to_text(lo))) }
+  }
+
+  private fn numbers(p: Parsed, items: Option<List<text>>) -> integer needs Filesystem, Console, Random {
+    match items {
+      Some(l) => Shuf.pick(p, l),
+      None => Inputs.failed("shuf", "invalid input range: '" + Flags.value(p, "i input-range", "") + "'"),
+    }
   }
 
   private fn pick(p: Parsed, items: List<text>) -> integer needs Console, Random {
@@ -79,8 +60,17 @@ class Shuf {
     }
   }
 
-  private fn bad_count(p: Parsed) -> integer needs Console {
-    Inputs.failed("shuf", "invalid line count: '" + Flags.value(p, "n head-count", "") + "'")
+  private fn pool(items: List<text>, j: integer, repeat: bool) -> List<text> {
+    if repeat { items } else { concat(slice(items, 0, j), slice(items, j + 1, count(items))) }
+  }
+
+  // "LO-HI" as the numbers LO..HI, None when it is not a range.
+  private fn range_of(spec: text) -> Option<List<text>> {
+    let parts = split_text(spec, "-")
+    match to_integer(join_text(slice(parts, 0, 1), "")) {
+      Some(lo) => Shuf.upto(lo, to_integer(join_text(slice(parts, 1, 1), "")), count(parts)),
+      None => None,
+    }
   }
 
   private fn show(t: text) -> integer needs Console {
@@ -88,12 +78,15 @@ class Shuf {
     0
   }
 
-  // Up to `left` items, each picked at random: taken out of the pool, or kept in it with `repeat`.
-  private fn draw(items: List<text>, left: integer, repeat: bool, acc: text) -> text needs Random {
-    if left == 0 || count(items) == 0 {
-      acc
+  private fn source(p: Parsed) -> integer needs Filesystem, Console, Random {
+    if Flags.value(p, "i input-range", "") != "" {
+      Shuf.numbers(p, Shuf.range_of(Flags.value(p, "i input-range", "")))
+    } else if Flags.has(p, "e echo") {
+      Shuf.pick(p, p.operands)
+    } else if count(p.operands) > 1 {
+      Inputs.failed("shuf", "extra operand '" + join_text(slice(p.operands, 1, 1), "") + "'")
     } else {
-      Shuf.take(items, left, repeat, acc, random_int(0, count(items) - 1))
+      Shuf.file(p, join_text(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
     }
   }
 
@@ -101,7 +94,14 @@ class Shuf {
     Shuf.draw(Shuf.pool(items, j, repeat), left - 1, repeat, acc + join_text(slice(items, j, 1), "") + "\n")
   }
 
-  private fn pool(items: List<text>, j: integer, repeat: bool) -> List<text> {
-    if repeat { items } else { concat(slice(items, 0, j), slice(items, j + 1, count(items))) }
+  private fn upto(lo: integer, hi: Option<integer>, parts: integer) -> Option<List<text>> {
+    match hi {
+      Some(h) => if parts == 2 && h >= lo - 1 {
+        Some(Shuf.numbered(lo, h, split_words("")))
+      } else {
+        None
+      },
+      None => None,
+    }
   }
 }

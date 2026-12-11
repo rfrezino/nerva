@@ -1,13 +1,13 @@
 import domain.pg_config
 
 class AppPgConfig satisfies PgConfig {
+  fn dbname() -> text needs Config { config_text("PG_DBNAME") }
+
   fn host() -> text needs Config { config_text("PG_HOST") }
+
+  fn password() -> Secret needs Config { config_secret("PG_PASSWORD") }
 
   fn port() -> integer needs Config { config_integer("PG_PORT") }
 
   fn user() -> text needs Config { config_text("PG_USER") }
-
-  fn password() -> Secret needs Config { config_secret("PG_PASSWORD") }
-
-  fn dbname() -> text needs Config { config_text("PG_DBNAME") }
 }

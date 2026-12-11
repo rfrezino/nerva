@@ -19,9 +19,13 @@ sources:
 - **Impact** (`nerva impact`): what a changed function touches.
 - **Reference table**: the checker records every resolved name with the position of its token. `nerva explain <path> <symbol> --refs` lists uses; `nerva rename <path> <symbol> <new>` edits exactly those positions, re-checks in memory and writes only if it passes (refusals E1101 to E1104).[^rfc29]
 
-A function passed to `map`/`filter`/`all`/`any` is a `fn_ref` site and a `calls` edge, so rename, impact and test selection follow it.
+A function passed to `map`/`filter`/`all`/`any`/`fold` is a `fn_ref` site and a `calls` edge, so rename, impact and test selection follow it.
 
 New tools should combine these (and the [shared visitor](/architecture/shared-ast-visitor.md)) rather than add their own traversal.
 
 [^graph]: graph.rs
 [^rfc29]: RFC-029
+
+The graph lists `private` and (since RFC-035) `protected` function nodes in separate arrays, omitted when empty. `rename` reformats the files it edits, so a renamed function can move to its alphabetical place; rename then rename back is byte-identical from a canonical file only.
+
+Since RFC-035 phase 2 a reference of kind `assign` marks `obj.field = e` on `field:Class.f`; `explain` lists the fields a function assigns directly (`assigns`) and the fields of a class. A method call `obj.f(x)` records the method name as a `call` of `fn:Class.f` and the receiver as a `local`.

@@ -1,0 +1,5 @@
+import agg
+
+class Main {
+  fn total(xs: List<integer>) -> integer { fold(xs, 0, Agg.add) }
+}

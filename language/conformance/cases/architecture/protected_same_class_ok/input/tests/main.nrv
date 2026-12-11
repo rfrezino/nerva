@@ -1,0 +1,7 @@
+import main
+
+test for A {
+  test "helper is reachable from its own test" {
+    assert A.helper(1) == 2
+  }
+}

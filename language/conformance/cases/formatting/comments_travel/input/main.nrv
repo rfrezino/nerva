@@ -1,0 +1,10 @@
+class Calc {
+  fn a() -> integer { 1 }
+
+  // about b
+  fn b() -> integer {
+    // inside
+    2
+  }  // after b
+  // last
+}

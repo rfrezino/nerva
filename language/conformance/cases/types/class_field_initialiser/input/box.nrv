@@ -1,0 +1,18 @@
+class Box {
+  field label: text
+  field n: integer = 0
+  private field secret: integer = 7
+
+  fn bump(self, by: integer) -> integer {
+    self.n = self.n + by
+    self.n
+  }
+
+  fn grow(b: Box) -> unit {
+    b.n = b.n + 100
+  }
+
+  fn reveal(self) -> integer { self.secret }
+
+  fn same(a: Box, b: Box) -> bool { a.n == b.n }
+}

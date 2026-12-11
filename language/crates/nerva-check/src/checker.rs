@@ -10,6 +10,7 @@ use std::collections::{HashMap, HashSet};
 mod app;
 mod body;
 mod call;
+mod class;
 mod decls;
 mod expr;
 mod fn_arg;
@@ -30,6 +31,17 @@ struct ImplInfo {
     fns: HashMap<String, Sig>,
 }
 
+/// A field of a class (RFC-035): the type, who may touch it, whether it can be assigned, and whether it has an initialiser.
+#[derive(Clone)]
+struct FieldInfo {
+    owner: String, // the class that declares it
+    name: String,
+    ty: Ty,
+    visibility: Visibility,
+    readonly: bool,
+    init: bool,
+}
+
 #[derive(Clone)]
 enum Ctx {
     Fn { name: String, class: String, needs: Vec<String>, ret: Ty },
@@ -43,6 +55,9 @@ struct Ck {
     types: HashMap<String, Ty>, // newtype name -> inner
     type_module: HashMap<String, String>,
     records: HashMap<String, Vec<(String, Ty)>>,
+    parents: HashMap<String, String>, // class -> its parent (`extends`)
+    fn_instance: HashSet<String>,     // `Class.fn` whose first parameter is `self`
+    class_fields: HashMap<String, Vec<FieldInfo>>, // classes with fields: their instances are shared references
     module: String,
     imports: Vec<String>,
     fns: HashMap<String, Sig>,
@@ -66,6 +81,7 @@ pub fn check(p: &Program) -> Vec<Diagnostic> {
 
 /// `check`, and the reference table the checker recorded on the way (RFC-029).
 pub fn check_refs(p: &Program) -> (Vec<Diagnostic>, Refs) {
+    set_parents(HashMap::new());
     let mut c = Ck {
         diags: vec![],
         file: String::new(),
@@ -73,6 +89,9 @@ pub fn check_refs(p: &Program) -> (Vec<Diagnostic>, Refs) {
         types: HashMap::new(),
         type_module: HashMap::new(),
         records: HashMap::new(),
+        parents: HashMap::new(),
+        fn_instance: HashSet::new(),
+        class_fields: HashMap::new(),
         module: String::new(),
         imports: vec![],
         fns: HashMap::new(),
@@ -123,7 +142,8 @@ pub fn check_refs(p: &Program) -> (Vec<Diagnostic>, Refs) {
                     }
                 }
                 Item::Application(a) => c.check_app(a, p),
-                Item::Type(_) | Item::Import(_) | Item::Contract(_) | Item::Record(_) | Item::Class(_) | Item::TestFor(_) => {}
+                Item::Record(r) => c.check_class_inits(r),
+                Item::Type(_) | Item::Import(_) | Item::Contract(_) | Item::Class(_) | Item::TestFor(_) => {}
             }
         }
     }

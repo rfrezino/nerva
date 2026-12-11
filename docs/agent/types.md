@@ -57,6 +57,7 @@ test for Prices {
 
 - A record is built positionally, compared with `==` field by field, and has no methods; put behaviour in a class.
 - An alias is a distinct type: `CustomerId(7)` builds one, `raw(id)` unwraps it, and passing a bare `7` where `CustomerId` is expected is E0201.
+- A class with fields is a type named like the class, but unlike a record it is a shared reference (see `nerva docs syntax`, "Classes with fields"): `List<Counter>`, `Option<Counter>` and `Result<Counter, text>` hold references, and the instance is never copied.
 - Records and aliases are declared at the top of a file next to its class and used by name from any module that imports it. Type, class and test names are unique program-wide (E0103), and a name of a built-in (`Task`, `List`, `Option`, `Result`, `Mutex`, `RwLock`, `Secret`, `integer`, `decimal`, `text`, `bool`, `unit`, `Some`, `None`, `Ok`, `Err`) is refused with the same code, including the standard modules `std.money`, `std.http`, `std.config` (which define `Money`, `Currency` and more): pick another name.
 - `==` works on every type including records, lists and `Result`. Tests compare whole values: `assert f() == Err("why")`.
 
@@ -66,11 +67,11 @@ There is no list literal. An empty `List<T>` of a known element type comes from 
 
 ```nrv empty_lists.nrv
 class EmptyLists {
-  fn none_of(xs: List<text>) -> List<text> { slice(xs, 0, 0) }
-
   fn no_numbers() -> List<integer> { range(0) }
 
   fn no_words() -> List<text> { split_words("") }
+
+  fn none_of(xs: List<text>) -> List<text> { slice(xs, 0, 0) }
 }
 ```
 
@@ -108,8 +109,6 @@ Text and integer literals are patterns (`"cat" => ...`, `0 => ...`) but cover no
 
 ```nrv picks.nrv
 class Picks {
-  fn yes_no(b: bool) -> text { if b { "true" } else { "false" } }
-
   fn first_or(xs: List<text>, other: text) -> text {
     match get(xs, 0) {
       Some(v) => v,
@@ -125,6 +124,8 @@ class Picks {
   }
 
   fn rest(xs: List<text>) -> List<text> { slice(xs, 1, count(xs) - 1) }
+
+  fn yes_no(b: bool) -> text { if b { "true" } else { "false" } }
 }
 ```
 

@@ -63,11 +63,20 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0606 | raw environment access inside a layer | read it in `composition/` |
 | E0607 | `application` binds a capability | bind a contract of your own instead |
 | E0608 | contract listed twice in `satisfies` | remove the duplicate |
-| E0609 | `private` function used outside its class | make it public or call it from its class |
-| E0610 | `private` on a function of a class that satisfies a contract | remove `private` |
+| E0609 | `private` or `protected` function used outside its class | make it public or call it from its class |
+| E0610 | `private` or `protected` on a function of a class that satisfies a contract | remove the modifier |
 | E0701 | function outside a class | move it into a class |
 | E0702 | test outside a `test for` block | wrap it |
 | E0703 | test file not at `tests/<source path>` | move it |
+| E0707 | bad field: in a satisfying class, forbidden type, name clash, or initialiser uses `self`/another field or has the wrong type | fix the field |
+| E0708 | constructor arguments do not match the fields without an initialiser | pass one value per such field, in order |
+| E0704 | `extends`: unknown parent, cycle, parent is not a class, a second parent, a parent that satisfies a contract | remove or fix `extends` |
+| E0705 | a function replaces an inherited one without `override` | write `override` before `fn`, or rename it |
+| E0706 | `override` with nothing to override, a private parent function, or a different signature | match the inherited signature, or remove `override` |
+| E0709 | constructor of a class with a `private`/`protected` field without an initialiser used outside it | add a public factory or an initialiser |
+| E0710 | assignment to a `readonly` field | remove `readonly` or build a new instance |
+| E0711 | assignment target is not a field of a class instance | use `let`, or assign a field of an instance |
+| E0712 | instance with a mutable field in a `spawn` argument or task result | make fields `readonly` or use `State` |
 | E0801 | `spawn` outside a `scope` | wrap it in `scope { }` |
 | E0802 | `write_file` inside a `with read` block | use `with write` |
 | E0901 | file not canonically formatted (`--read-only`) | `nerva check <path>` (rewrites) |
@@ -78,6 +87,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E1102 | `rename`: new name invalid or already declared | choose another name |
 | E1103 | `rename`: package, prelude or foreign symbol | rename only your own symbols |
 | E1104 | `rename` cannot be applied safely (project failing, handler string, result fails check) | follow the `fix:` and retry |
+| E1105 | `rename` of a function that overrides another | rename the root function it names; the whole override family follows |
 
 With any error present, text output hides recommendations (R-codes) behind one count line; fix errors first. Warnings: W0701 nesting too deep, W0702 function too long, W0703 too many parameters, W0704 complexity too high, W0705 unused `let`, W0706 unused import, W0707 more than one class in a file, W0709 test file holds more than a `test for` block, W0710 unused dependency.
 

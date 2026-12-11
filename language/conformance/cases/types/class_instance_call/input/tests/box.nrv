@@ -1,0 +1,10 @@
+import box
+
+test for Box {
+  test "obj.f(x) is Box.f(obj, x)" {
+    let b = Box("x")
+    assert b.bump(2) == 2
+    assert Box.bump(b, 3) == 5
+    assert b.reveal() == 7
+  }
+}

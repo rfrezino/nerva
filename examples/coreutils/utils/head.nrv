@@ -22,17 +22,15 @@ class Head {
     }
   }
 
-  private fn unit_name(chars: bool) -> text { if chars { "bytes" } else { "lines" } }
-
-  private fn headers(p: Parsed, names: List<text>) -> bool {
-    Flags.has(p, "v verbose") || count(names) > 1 && !Flags.has(p, "q quiet silent")
-  }
-
   private fn files(names: List<text>, i: integer, o: HeadOpts, status: integer) -> integer needs Filesystem, Console {
     match get(names, i) {
       None => status,
       Some(f) => Head.files(names, i + 1, o, Inputs.to_status(status, Head.one(f, i, o))),
     }
+  }
+
+  private fn headers(p: Parsed, names: List<text>) -> bool {
+    Flags.has(p, "v verbose") || count(names) > 1 && !Flags.has(p, "q quiet silent")
   }
 
   private fn one(path: text, i: integer, o: HeadOpts) -> integer needs Filesystem, Console {
@@ -45,16 +43,6 @@ class Head {
   private fn show(t: text) -> integer needs Console {
     out(t)
     0
-  }
-
-  private fn title(path: text, i: integer, o: HeadOpts) -> text {
-    if !o.header {
-      ""
-    } else if i == 0 {
-      "==> " + Inputs.name(path) + " <==\n"
-    } else {
-      "\n==> " + Inputs.name(path) + " <==\n"
-    }
   }
 
   private fn take(content: text, spec: text, chars: bool) -> text {
@@ -81,4 +69,16 @@ class Head {
       Lines.join(slice(lines, 0, n), n < count(lines) || Lines.terminated(content))
     }
   }
+
+  private fn title(path: text, i: integer, o: HeadOpts) -> text {
+    if !o.header {
+      ""
+    } else if i == 0 {
+      "==> " + Inputs.name(path) + " <==\n"
+    } else {
+      "\n==> " + Inputs.name(path) + " <==\n"
+    }
+  }
+
+  private fn unit_name(chars: bool) -> text { if chars { "bytes" } else { "lines" } }
 }

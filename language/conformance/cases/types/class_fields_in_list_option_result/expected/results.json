@@ -1,0 +1,11 @@
+[
+ {
+  "category": "pure",
+  "file": "tests/maker.nrv",
+  "id": "tests/maker.nrv::instances live in lists, options and results",
+  "line": 4,
+  "name": "instances live in lists, options and results",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

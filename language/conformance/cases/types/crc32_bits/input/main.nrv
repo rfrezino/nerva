@@ -1,0 +1,3 @@
+class Bits {
+  fn mask(x: integer) -> integer { bit_and(shift_right(x, 4), 255) }
+}

@@ -22,34 +22,37 @@ class Split {
     }
   }
 
-  private fn sizes(p: Parsed, path: text) -> integer needs Filesystem, Console {
-    let size = to_integer(Flags.value(p, "l lines", "1000"))
-    let width = to_integer(Flags.value(p, "a suffix-length", "2"))
-    match size {
-      Some(n) => Split.widths(p, path, n, width),
-      None => Inputs.failed("split", "invalid number of lines: '" + Flags.value(p, "l lines", "1000") + "'"),
-    }
-  }
+  private fn char(d: integer) -> text { substring("0123456789abcdefghijklmnopqrstuvwxyz", d, 1) }
 
-  private fn widths(p: Parsed, path: text, size: integer, width: Option<integer>) -> integer needs Filesystem, Console {
-    match width {
-      Some(w) => if size > 0 && w > 0 {
-        Split.input(path, SplitOpts(size, Split.prefix(p), w, Flags.has(p, "d numeric-suffixes")))
-      } else {
-        Inputs.failed("split", "invalid number: '0'")
-      },
-      None => Inputs.failed("split", "invalid suffix length: '" + Flags.value(p, "a suffix-length", "2") + "'"),
+  // `i` in `base`, zero padded to `width` (longer when it does not fit): "0".."9" as the digit characters.
+  private fn digits(i: integer, base: integer, width: integer, acc: text) -> text {
+    if i == 0 && length(acc) >= width {
+      acc
+    } else {
+      Split.digits(Split.quotient(i, base), base, width, Split.char(Split.remainder(i, base)) + acc)
     }
-  }
-
-  private fn prefix(p: Parsed) -> text {
-    if count(p.operands) > 1 { join_text(slice(p.operands, 1, 1), "") } else { "x" }
   }
 
   private fn input(path: text, o: SplitOpts) -> integer needs Filesystem, Console {
     match Inputs.read(path) {
       Ok(t) => Split.pieces(Lines.of(t), Lines.terminated(t), 0, o),
       Err(e) => Inputs.failed_on("split", path, e),
+    }
+  }
+
+  // Digit characters to the suffix alphabet: letters a..z for the default, digits as they are for `-d`.
+  private fn letters(digits: text, numeric: bool) -> text {
+    if numeric {
+      digits
+    } else {
+      translate(digits, "0123456789abcdefghijklmnop", "abcdefghijklmnopqrstuvwxyz")
+    }
+  }
+
+  private fn piece(lines: List<text>, end: bool, i: integer, o: SplitOpts, suffix: Option<text>) -> integer needs Filesystem, Console {
+    match suffix {
+      None => Inputs.failed("split", "output file suffixes exhausted"),
+      Some(s) => Split.write(lines, end, i, o, o.prefix + s),
     }
   }
 
@@ -62,36 +65,8 @@ class Split {
     }
   }
 
-  private fn piece(lines: List<text>, end: bool, i: integer, o: SplitOpts, suffix: Option<text>) -> integer needs Filesystem, Console {
-    match suffix {
-      None => Inputs.failed("split", "output file suffixes exhausted"),
-      Some(s) => Split.write(lines, end, i, o, o.prefix + s),
-    }
-  }
-
-  private fn write(lines: List<text>, end: bool, i: integer, o: SplitOpts, name: text) -> integer needs Filesystem, Console {
-    let last = (i + 1) * o.size >= count(lines)
-    match write_file(name, Lines.join(slice(lines, i * o.size, o.size), end || !last)) {
-      Ok(_) => Split.pieces(lines, end, i + 1, o),
-      Err(e) => Inputs.failed("split", name + ": " + e),
-    }
-  }
-
-  // The suffix of piece `i`: `aa ab .. zz` (letters, base 26) or `00 01 ..` (digits), `width` long; None when the
-  // suffixes are used up.
-  private fn suffix(i: integer, width: integer, numeric: bool) -> Option<text> {
-    let base = if numeric { 10 } else { 26 }
-    let digits = Split.digits(i, base, width, "")
-    if length(digits) > width { None } else { Some(Split.letters(digits, numeric)) }
-  }
-
-  // `i` in `base`, zero padded to `width` (longer when it does not fit): "0".."9" as the digit characters.
-  private fn digits(i: integer, base: integer, width: integer, acc: text) -> text {
-    if i == 0 && length(acc) >= width {
-      acc
-    } else {
-      Split.digits(Split.quotient(i, base), base, width, Split.char(Split.remainder(i, base)) + acc)
-    }
+  private fn prefix(p: Parsed) -> text {
+    if count(p.operands) > 1 { join_text(slice(p.operands, 1, 1), "") } else { "x" }
   }
 
   private fn quotient(a: integer, b: integer) -> integer {
@@ -108,14 +83,39 @@ class Split {
     }
   }
 
-  private fn char(d: integer) -> text { substring("0123456789abcdefghijklmnopqrstuvwxyz", d, 1) }
+  private fn sizes(p: Parsed, path: text) -> integer needs Filesystem, Console {
+    let size = to_integer(Flags.value(p, "l lines", "1000"))
+    let width = to_integer(Flags.value(p, "a suffix-length", "2"))
+    match size {
+      Some(n) => Split.widths(p, path, n, width),
+      None => Inputs.failed("split", "invalid number of lines: '" + Flags.value(p, "l lines", "1000") + "'"),
+    }
+  }
 
-  // Digit characters to the suffix alphabet: letters a..z for the default, digits as they are for `-d`.
-  private fn letters(digits: text, numeric: bool) -> text {
-    if numeric {
-      digits
-    } else {
-      translate(digits, "0123456789abcdefghijklmnop", "abcdefghijklmnopqrstuvwxyz")
+  // The suffix of piece `i`: `aa ab .. zz` (letters, base 26) or `00 01 ..` (digits), `width` long; None when the
+  // suffixes are used up.
+  private fn suffix(i: integer, width: integer, numeric: bool) -> Option<text> {
+    let base = if numeric { 10 } else { 26 }
+    let digits = Split.digits(i, base, width, "")
+    if length(digits) > width { None } else { Some(Split.letters(digits, numeric)) }
+  }
+
+  private fn widths(p: Parsed, path: text, size: integer, width: Option<integer>) -> integer needs Filesystem, Console {
+    match width {
+      Some(w) => if size > 0 && w > 0 {
+        Split.input(path, SplitOpts(size, Split.prefix(p), w, Flags.has(p, "d numeric-suffixes")))
+      } else {
+        Inputs.failed("split", "invalid number: '0'")
+      },
+      None => Inputs.failed("split", "invalid suffix length: '" + Flags.value(p, "a suffix-length", "2") + "'"),
+    }
+  }
+
+  private fn write(lines: List<text>, end: bool, i: integer, o: SplitOpts, name: text) -> integer needs Filesystem, Console {
+    let last = (i + 1) * o.size >= count(lines)
+    match write_file(name, Lines.join(slice(lines, i * o.size, o.size), end || !last)) {
+      Ok(_) => Split.pieces(lines, end, i + 1, o),
+      Err(e) => Inputs.failed("split", name + ": " + e),
     }
   }
 }

@@ -1,0 +1,11 @@
+[
+ {
+  "category": "pure",
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::fold is a left fold",
+  "line": 5,
+  "name": "fold is a left fold",
+  "scope": "integration",
+  "status": "pass"
+ }
+]

@@ -2,8 +2,12 @@ use super::*;
 
 impl Printer {
     pub(super) fn fn_decl(&mut self, f: &FnDecl, ind: usize) {
-        if f.private {
-            self.out.push_str("private ");
+        if !f.visibility.is_public() {
+            self.out.push_str(f.visibility.keyword());
+            self.out.push(' ');
+        }
+        if f.is_override {
+            self.out.push_str("override ");
         }
         if let Some(fo) = &f.foreign {
             let lib = fo.lib.as_ref().map_or(String::new(), |l| format!(" \"{l}\""));
@@ -52,7 +56,7 @@ impl Printer {
 
     pub(super) fn stmt(&mut self, s: &Stmt, ind: usize) {
         let line = match s {
-            Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } => pos.line,
+            Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } | Stmt::Assign { pos, .. } => pos.line,
             Stmt::Expr { expr } => expr.pos.line,
         };
         self.flush(line, ind);
@@ -63,6 +67,11 @@ impl Printer {
                 self.expr(value, 0, ind);
             }
             Stmt::Expr { expr } => self.expr(expr, 0, ind),
+            Stmt::Assign { target, value, .. } => {
+                self.expr(target, 0, ind);
+                self.out.push_str(" = ");
+                self.expr(value, 0, ind);
+            }
             Stmt::Assert { expr, msg, .. } => {
                 self.out.push_str("assert ");
                 self.expr(expr, 0, ind);

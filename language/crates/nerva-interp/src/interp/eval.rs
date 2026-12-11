@@ -14,12 +14,57 @@ impl<'a> Interp<'a> {
         Err(Ctl::Fail(ErrorKind::NoMatch, "no match arm matched".into()))
     }
 
-    /// Argument values of a call. For `map|filter|all|any` the second argument is a function name, passed as text unevaluated.
+    /// The callee and argument values of a call. `obj.f(x)` on a class instance is `Class.f(obj, x)` (RFC-035 D2.4):
+    /// a local named like the head wins over a class or contract, as it does for field reads.
+    fn prepare_call(&mut self, callee: &str, args: &[Expr]) -> Result<(String, Vec<Value>), Ctl> {
+        if let Some((recv, f)) = callee.rsplit_once('.').filter(|_| !self.fns.contains_key(callee)) {
+            let head = recv.split('.').next().unwrap_or(recv);
+            if self.env.iter().rev().any(|s| s.contains_key(head)) {
+                if let Value::Obj(o) = self.path_value(recv)? {
+                    let mut vs = vec![Value::Obj(o.clone())];
+                    for a in args {
+                        vs.push(self.eval(a)?);
+                    }
+                    return Ok((format!("{}.{f}", o.0.class), vs));
+                }
+            }
+        }
+        Ok((callee.to_string(), self.eval_call_args(callee, args)?))
+    }
+
+    /// The value of `a.b.c`: a local, then fields.
+    fn path_value(&self, path: &str) -> R {
+        let mut segs = path.split('.');
+        let head = segs.next().unwrap_or("");
+        let mut v = self.env.iter().rev().find_map(|s| s.get(head).cloned()).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("unbound `{path}`")))?;
+        for field in segs {
+            v = field_value(v, field)?;
+        }
+        Ok(v)
+    }
+
+    /// `obj.field = value`.
+    pub(super) fn assign(&mut self, target: &Expr, value: Value) -> Result<(), Ctl> {
+        let (recv, field) = match &target.kind {
+            ExprKind::Var { name } => {
+                let (r, f) = name.rsplit_once('.').ok_or_else(|| Ctl::Fail(ErrorKind::Internal, "assignment needs a field".into()))?;
+                (self.path_value(r)?, f.to_string())
+            }
+            ExprKind::Field { operand, name, .. } => (self.eval(operand)?, name.clone()),
+            _ => return Err(Ctl::Fail(ErrorKind::Internal, "assignment needs a field".into())),
+        };
+        match recv {
+            Value::Obj(o) if o.set(&field, value) => Ok(()),
+            _ => Err(Ctl::Fail(ErrorKind::Internal, format!("cannot assign `{field}`"))),
+        }
+    }
+
+    /// Argument values of a call. For `map|filter|all|any|fold` the function-name argument is passed as text unevaluated.
     fn eval_call_args(&mut self, callee: &str, args: &[Expr]) -> Result<Vec<Value>, Ctl> {
-        let fn_arg = FN_ARG_BUILTINS.contains(&callee) && !self.fns.contains_key(callee);
+        let fn_arg = if self.fns.contains_key(callee) { None } else { fn_arg_index(callee) };
         args.iter()
             .enumerate()
-            .map(|(i, a)| match (&a.kind, fn_arg && i == 1) {
+            .map(|(i, a)| match (&a.kind, fn_arg == Some(i)) {
                 (ExprKind::Var { name }, true) => Ok(Value::Str(name.clone())),
                 _ => self.eval(a),
             })
@@ -42,7 +87,8 @@ impl<'a> Interp<'a> {
                 r
             }
             ExprKind::Call { callee, args } => {
-                let vs = self.eval_call_args(callee, args)?;
+                let (callee, vs) = self.prepare_call(callee, args)?;
+                let callee = &callee;
                 let r = self.call_tail(callee, vs);
                 if let Ok(Value::ErrV(p)) = &r {
                     self.note_err(callee, e.pos, p);
@@ -61,28 +107,31 @@ impl<'a> Interp<'a> {
                 let m: i128 = format!("{whole}{frac}").parse().map_err(|_| Ctl::Fail(ErrorKind::Internal, "decimal literal too large".into()))?;
                 Ok(dec_norm(m, frac.len() as u32))
             }
-            ExprKind::Var { name } if name.contains('.') => {
-                let mut segs = name.split('.');
-                let head = segs.next().unwrap_or("");
-                let mut v = self.env.iter().rev().find_map(|s| s.get(head).cloned()).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("unbound `{name}`")))?;
-                for field in segs {
-                    v = match v {
-                        Value::Rec(_, fs) => fs.into_iter().find(|(f, _)| f == field).map(|(_, x)| x).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("no field `{field}`")))?,
-                        _ => return Err(Ctl::Fail(ErrorKind::Internal, format!("`{field}` on a non-record"))),
-                    };
-                }
-                Ok(v)
-            }
+            ExprKind::Var { name } if name.contains('.') => self.path_value(name),
             ExprKind::Int { value } => Ok(Value::Int(*value)),
             ExprKind::Str { value } => Ok(Value::Str(value.clone())),
             ExprKind::Bool { value } => Ok(Value::Bool(*value)),
             ExprKind::Var { name } if name == "None" => Ok(Value::NoneV),
             ExprKind::Var { name } => self.env.iter().rev().find_map(|s| s.get(name).cloned()).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("unbound `{name}`"))),
             ExprKind::Call { callee, args } => {
-                let vs = self.eval_call_args(callee, args)?;
+                let (callee, vs) = self.prepare_call(callee, args)?;
+                let callee = &callee;
                 let r = self.call(callee, vs);
                 if let Ok(Value::ErrV(p)) = &r {
                     self.note_err(callee, e.pos, p);
+                }
+                r
+            }
+            ExprKind::MethodCall { recv, name, args, .. } => {
+                let Value::Obj(o) = self.eval(recv)? else { return Err(Ctl::Fail(ErrorKind::Internal, format!("`.{name}(...)` on a non-instance"))) };
+                let mut vs = vec![Value::Obj(o.clone())];
+                for a in args {
+                    vs.push(self.eval(a)?);
+                }
+                let callee = format!("{}.{name}", o.0.class);
+                let r = self.call(&callee, vs);
+                if let Ok(Value::ErrV(p)) = &r {
+                    self.note_err(&callee, e.pos, p);
                 }
                 r
             }
@@ -135,10 +184,7 @@ impl<'a> Interp<'a> {
                 binary(*op, l, r)
             }
             ExprKind::Not { operand } => Ok(Value::Bool(self.eval(operand)? != Value::Bool(true))),
-            ExprKind::Field { operand, name, .. } => match self.eval(operand)? {
-                Value::Rec(_, fs) => fs.into_iter().find(|(f, _)| f == name).map(|(_, x)| x).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("no field `{name}`"))),
-                _ => Err(Ctl::Fail(ErrorKind::Internal, format!("`{name}` on a non-record"))),
-            },
+            ExprKind::Field { operand, name, .. } => field_value(self.eval(operand)?, name),
             ExprKind::If { cond, then, els } => {
                 let b = if self.eval(cond)? == Value::Bool(true) { then } else { els };
                 self.hit(b);
@@ -165,5 +211,14 @@ impl<'a> Interp<'a> {
                 _ => Err(Ctl::Fail(ErrorKind::Internal, "`?` on a non-Result".into())),
             },
         }
+    }
+}
+
+/// A field of a record (a copy) or of a class instance (the current slot).
+fn field_value(v: Value, field: &str) -> R {
+    match v {
+        Value::Rec(_, fs) => fs.into_iter().find(|(f, _)| f == field).map(|(_, x)| x).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("no field `{field}`"))),
+        Value::Obj(o) => o.get(field).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("no field `{field}`"))),
+        _ => Err(Ctl::Fail(ErrorKind::Internal, format!("`{field}` on a non-record"))),
     }
 }

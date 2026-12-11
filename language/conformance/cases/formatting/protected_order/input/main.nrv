@@ -1,0 +1,7 @@
+class Calc {
+  private fn z() -> integer { 1 }
+
+  protected fn m() -> integer { 2 }
+
+  fn a() -> integer { 3 }
+}

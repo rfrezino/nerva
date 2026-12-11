@@ -14,12 +14,12 @@ class Unlink {
     }
   }
 
-  private fn usage(n: integer) -> text { if n == 0 { "missing operand" } else { "extra operand" } }
-
   private fn one(path: text) -> integer needs Filesystem, Console {
     match remove_file(path) {
       Ok(_) => 0,
       Err(e) => Inputs.failed("unlink", "cannot unlink '" + path + "': " + e),
     }
   }
+
+  private fn usage(n: integer) -> text { if n == 0 { "missing operand" } else { "extra operand" } }
 }

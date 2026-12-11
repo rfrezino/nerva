@@ -1,0 +1,10 @@
+import api
+import main
+
+test for Main {
+  test "main wires the line server without opening a port" {
+    bind Net to MemNet
+    Main.main()
+    assert Echo.reply("hi") == "hi"
+  }
+}

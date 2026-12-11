@@ -37,7 +37,7 @@ impl Ck {
                 match item {
                     Item::Fn(d) => {
                         self.in_fn = d.name.clone();
-                        let params: Vec<Ty> = d.params.iter().map(|x| self.resolve(&x.ty)).collect();
+                        let params: Vec<Ty> = d.params.iter().enumerate().map(|(i, x)| self.param_ty(i, x)).collect();
                         for (x, t) in d.params.iter().zip(&params) {
                             self.recommend(&x.name, x.pos, t);
                         }
@@ -50,7 +50,10 @@ impl Ck {
                         if dup || self.types.contains_key(&d.name) {
                             self.redefined(d.pos, &d.name, &reserved);
                         } else {
-                            self.fns.insert(d.name.clone(), Sig { params, ret, needs, module: self.module.clone(), private: d.private, class: d.name.split('.').next().unwrap_or_default().to_string() });
+                            if d.params.first().is_some_and(|p| p.name == "self") {
+                                self.fn_instance.insert(d.name.clone());
+                            }
+                            self.fns.insert(d.name.clone(), Sig { params, ret, needs, module: self.module.clone(), visibility: d.visibility, class: d.name.split('.').next().unwrap_or_default().to_string() });
                             let bare = d.name.rsplit('.').next().unwrap_or(&d.name);
                             self.decl(format!("fn:{}", d.name), "function", d.pos, bare, d.foreign.is_some());
                             if let (Some(cp), Some((class, _))) = (d.class_pos, d.name.split_once('.')) {
@@ -70,6 +73,7 @@ impl Ck {
             }
         }
         self.declare_impls(p, &reserved);
+        self.declare_hierarchy(p);
     }
 
     pub(super) fn declare_records(&mut self, p: &Program, reserved: &[&str]) {
@@ -82,7 +86,11 @@ impl Ck {
                 } else {
                     self.records.insert(r.name.clone(), vec![]);
                     self.type_module.insert(r.name.clone(), self.module.clone());
-                    self.decl(format!("record:{}", r.name), "record", r.pos, &r.name, false);
+                    if r.class.is_some() {
+                        self.decl(format!("class:{}", r.name), "class", r.pos, &r.name, false);
+                    } else {
+                        self.decl(format!("record:{}", r.name), "record", r.pos, &r.name, false);
+                    }
                 }
             }
         }
@@ -103,6 +111,10 @@ impl Ck {
                         self.push(self.d("E0103", fd.pos, format!("field `{}` is already defined", fd.name)));
                     }
                     fields.push((fd.name.clone(), t));
+                }
+                if let Some(decls) = &r.class {
+                    let info = decls.iter().zip(&fields).map(|(fd, (_, t))| FieldInfo { owner: r.name.clone(), name: fd.name.clone(), ty: t.clone(), visibility: fd.visibility, readonly: fd.readonly, init: fd.init.is_some() }).collect();
+                    self.class_fields.insert(r.name.clone(), info);
                 }
                 self.records.insert(r.name.clone(), fields);
             }
@@ -221,12 +233,21 @@ impl Ck {
     }
 
     pub(super) fn op_sig(&mut self, params_decl: &[Param], ret: &Option<TypeRef>, needs: Vec<String>) -> Sig {
-        let params: Vec<Ty> = params_decl.iter().map(|x| self.resolve(&x.ty)).collect();
+        let params: Vec<Ty> = params_decl.iter().enumerate().map(|(i, x)| self.param_ty(i, x)).collect();
         for (x, t) in params_decl.iter().zip(&params) {
             self.recommend(&x.name, x.pos, t);
         }
         let ret = ret.as_ref().map_or(Ty::Unit, |r| self.resolve(r));
-        Sig { params, ret, needs, module: self.module.clone(), private: false, class: String::new() }
+        Sig { params, ret, needs, module: self.module.clone(), visibility: Visibility::Public, class: String::new() }
+    }
+
+    /// A parameter's type; `self` has no written type (`lower` named its class), so it records no reference.
+    fn param_ty(&mut self, i: usize, x: &Param) -> Ty {
+        if i == 0 && x.name == "self" {
+            Ty::Named(x.ty.name.clone())
+        } else {
+            self.resolve(&x.ty)
+        }
     }
 
     /// RFC-023: a primitive that looks like money or an identifier suggests a domain type.

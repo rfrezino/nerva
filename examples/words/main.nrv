@@ -5,17 +5,17 @@ class Main {
     Ok(split_words(content))
   }
 
-  fn print_all(words: List<text>) needs Console {
-    for w in words {
-      print(w)
-    }
-  }
-
   fn main() -> Result<unit, text> needs Console, Filesystem {
     let path = temp_path("nerva_words.txt")
     write_file(path, "the quick brown fox\njumps over the lazy dog")?
     let words = Main.load_words(path)?
     Main.print_all(words)
     Ok(())
+  }
+
+  fn print_all(words: List<text>) needs Console {
+    for w in words {
+      print(w)
+    }
   }
 }

@@ -1,0 +1,11 @@
+[
+ {
+  "category": "pure",
+  "file": "tests/doubler.nrv",
+  "id": "tests/doubler.nrv::an inherited function is called through the child",
+  "line": 5,
+  "name": "an inherited function is called through the child",
+  "scope": "integration",
+  "status": "pass"
+ }
+]

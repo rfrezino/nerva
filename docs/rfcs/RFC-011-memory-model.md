@@ -17,3 +17,5 @@ Performance goals require compile-time memory safety without a garbage collector
 - Inference algorithm, taken from Hylo-style value semantics or Rust-style borrowing.
 - Whether reference-counted shared ownership exists as a library type.
 - Interpreter representation of ownership before native codegen.
+
+> Note (RFC-035): class instances are reference-counted handles (`Arc`), local to a task: they cannot be passed to `spawn` or returned from a task unless every field is `readonly` (E0712). Ownership and lifetimes remain open here.

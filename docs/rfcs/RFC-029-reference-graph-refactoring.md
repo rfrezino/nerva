@@ -45,3 +45,5 @@ Round trip: rename then rename back is byte-identical for every renameable symbo
 
 ## Unresolved
 Renaming import aliases, locals inside tests, and the parameter names of contract operations; `nerva move`.
+
+> Note (RFC-035): rename reformats the files it edits, so a renamed function can move to its alphabetical place. "Rename, then rename back, is byte-identical" holds from a canonical starting file only.

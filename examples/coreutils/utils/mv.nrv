@@ -19,8 +19,19 @@ class Mv {
     }
   }
 
-  private fn missing(n: integer) -> text {
-    if n == 0 { "missing file operand" } else { "missing destination file operand" }
+  private fn each(sources: List<text>, i: integer, target: text, o: MvOpts, status: integer) -> integer needs Filesystem, Console {
+    match get(sources, i) {
+      None => status,
+      Some(s) => Mv.each(sources, i + 1, target, o, Inputs.to_status(status, Mv.place(s, target, o))),
+    }
+  }
+
+  private fn fallback(src: text, dst: text, e: text, o: MvOpts) -> integer needs Filesystem, Console {
+    if path_kind(src) == "file" && copy_file(src, dst) == Ok(()) && remove_file(src) == Ok(()) {
+      Mv.said(src, dst, o)
+    } else {
+      Inputs.failed("mv", "cannot move '" + src + "' to '" + dst + "': " + e)
+    }
   }
 
   private fn many(operands: List<text>, o: MvOpts) -> integer needs Filesystem, Console {
@@ -32,11 +43,14 @@ class Mv {
     }
   }
 
-  private fn each(sources: List<text>, i: integer, target: text, o: MvOpts, status: integer) -> integer needs Filesystem, Console {
-    match get(sources, i) {
-      None => status,
-      Some(s) => Mv.each(sources, i + 1, target, o, Inputs.to_status(status, Mv.place(s, target, o))),
-    }
+  private fn missing(n: integer) -> text {
+    if n == 0 { "missing file operand" } else { "missing destination file operand" }
+  }
+
+  private fn move(src: text, dst: text, o: MvOpts) -> integer needs Filesystem, Console {
+    if path_kind(src) == "none" {
+      Inputs.failed("mv", "cannot stat '" + src + "': No such file or directory")
+    } else if o.keep && Fsx.exists(dst) { 0 } else { Mv.renamed(src, dst, rename(src, dst), o) }
   }
 
   private fn place(src: text, target: text, o: MvOpts) -> integer needs Filesystem, Console {
@@ -47,25 +61,11 @@ class Mv {
     }
   }
 
-  private fn move(src: text, dst: text, o: MvOpts) -> integer needs Filesystem, Console {
-    if path_kind(src) == "none" {
-      Inputs.failed("mv", "cannot stat '" + src + "': No such file or directory")
-    } else if o.keep && Fsx.exists(dst) { 0 } else { Mv.renamed(src, dst, rename(src, dst), o) }
-  }
-
   // A rename can fail across devices; a plain file is then copied and removed.
   private fn renamed(src: text, dst: text, result: Result<unit, text>, o: MvOpts) -> integer needs Filesystem, Console {
     match result {
       Ok(_) => Mv.said(src, dst, o),
       Err(e) => Mv.fallback(src, dst, e, o),
-    }
-  }
-
-  private fn fallback(src: text, dst: text, e: text, o: MvOpts) -> integer needs Filesystem, Console {
-    if path_kind(src) == "file" && copy_file(src, dst) == Ok(()) && remove_file(src) == Ok(()) {
-      Mv.said(src, dst, o)
-    } else {
-      Inputs.failed("mv", "cannot move '" + src + "' to '" + dst + "': " + e)
     }
   }
 

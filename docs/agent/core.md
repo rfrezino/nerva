@@ -21,7 +21,14 @@ A module is a file; its name is its path (`main.nrv` is module `main`, `domain/i
 type Point { x: integer, y: integer }
 
 class Main {
+  fn double_age(s: text) -> Result<integer, text> {
+    let n = Main.parse_age(s)?
+    Ok(n * 2)
+  }
+
   fn greet(name: text) -> text { "hello, " + name }
+
+  fn main() needs Console { print(Main.greet("world")) }
 
   fn parse_age(s: text) -> Result<integer, text> {
     match to_integer(s) {
@@ -30,14 +37,7 @@ class Main {
     }
   }
 
-  fn double_age(s: text) -> Result<integer, text> {
-    let n = Main.parse_age(s)?
-    Ok(n * 2)
-  }
-
   fn shift(p: Point, dx: integer) -> Point { Point(p.x + dx, p.y) }
-
-  fn main() needs Console { print(Main.greet("world")) }
 }
 ```
 
@@ -117,7 +117,8 @@ tests/reply.nrv:3:8: warning[W0706]: import `std.http` is never used
 | Match | `match v { Some(n) => n, None => 0 }`; must be exhaustive (E0203); `_` matches anything; patterns nest (`Ok(Some(n))`) and accept text and integer literals |
 | Operators | `+ - *`, `== != < > <= >=`, `&& || !`; `+` joins text. No division operator: `div(a, b)` and `rem(a, b)` return `Result` |
 | Result | `expr?` returns the `Err` early from a function that returns `Result`; an ignored `Result` is E0204 |
-| Visibility | `private fn` is callable only inside its class and that class's tests (E0609) |
+| Visibility | no keyword is public; `protected fn` and `private fn` are callable only inside the class and its tests (E0609). The formatter orders class functions public, protected, private, then by name, tests last |
+| Fields | a class may declare `field`s (mutable unless `readonly`); instances are shared references (`t.n = e`, `t.add(1)`); see `nerva docs syntax` |
 | Comments | `// to end of line` |
 | Files | `.nrv`, UTF-8, 2-space indent, no tabs. The last expression of a block is its value |
 
@@ -125,7 +126,7 @@ A file holds one class (W0707). A function that returns something ends with its 
 
 ## Effects: `needs`
 
-A function that touches the outside world declares the capability after its return type: `fn main() needs Console, Filesystem`. Calling something that needs a capability from a function that does not declare it is E0301; the fix is to add the `needs`. Capabilities: `Console` (`print`, `out`, `err`, `read_stdin`), `Filesystem` (`read_file`, `write_file`, `list_dir`, ...), `Clock` (`now`, `pause`), `Env`, `Args`, `Random`, `Config`, `Http` (`http_serve`), `State` (`state_get`, `state_set`: in-memory values that last as long as the program, e.g. across served requests; tests `bind State to MemState()`). A pure function (no `needs`) can be tested with no setup. Capabilities come from the host at run time; there is nothing to bind in a program.
+A function that touches the outside world declares the capability after its return type: `fn main() needs Console, Filesystem`. Calling something that needs a capability from a function that does not declare it is E0301; the fix is to add the `needs`. Capabilities: `Console` (`print`, `out`, `err`, `read_stdin`), `Filesystem` (`read_file`, `write_file`, `list_dir`, ...), `Clock` (`now`, `pause`), `Env`, `Args`, `Random`, `Config`, `Http` (`http_serve`), `Net` (`tcp_serve`, line-oriented TCP), `State` (`state_get`, `state_set`, `state_delete`, `state_keys`: in-memory values that last as long as the program, e.g. across served requests; tests `bind State to MemState()`). A pure function (no `needs`) can be tested with no setup. Capabilities come from the host at run time; there is nothing to bind in a program.
 
 In a test, replace a capability with a double using `bind`; every capability has one (list: `nerva docs effects`, including `MemHttp` for `Http`); an unbound capability is E0401:
 
@@ -147,7 +148,7 @@ application Billing { bind Repo to FileRepo  start App.main }
 
 ## Layers
 
-With the folders `domain`, `application`, `infrastructure`, `delivery`, `composition`, a file's layer is its top folder. Imports point inward only (E0501): `domain` imports nothing outward, `infrastructure` may import `domain` and `application`. Contracts live in `domain` or `application` (E0502 otherwise), their implementations in `infrastructure` or `delivery`, the `application` block only in `composition` (E0605). A small program with files at the project root has no layers and needs none. `nerva new <path>` makes the folders. Details: `nerva docs layers`.
+With the folders `domain`, `application`, `infrastructure`, `delivery`, `composition`, a file's layer is its top folder. Imports point inward only (E0501): `domain` imports nothing outward, `infrastructure` may import `domain` and `application`. Contracts live in `domain` or `application` (E0502 otherwise), their implementations in `infrastructure` or `delivery`, the `application` block only in `composition` (E0605). A small program with files at the project root has no layers and needs none. `nerva new <path>` makes the folders, so for a small project skip it and put `main.nrv` at the root. Details: `nerva docs layers`.
 
 ## Tests
 
@@ -185,6 +186,6 @@ All codes: `nerva docs errors`. Read one failing test with `nerva test <path>`; 
 
 ## Other commands
 
-`nerva explain <path> <symbol> --refs` lists every use of a symbol and `nerva rename <path> <symbol> <new>` renames it everywhere or refuses (E1101 to E1104); use them instead of grep and manual edits (`nerva docs commands`). `nerva build <path> --out=<file>` makes one self-contained executable with the same behaviour as `nerva run`. `nerva +<version> <command>` runs a specific toolchain. `nerva new <path>` starts a project; `nerva fetch`, `package`, `publish` manage dependencies and the registry. `nerva graph|impact|inspect` answer structure questions as JSON. `nerva check <path> --watch` re-checks on every change. See `nerva docs commands`.
+`nerva explain <path> <symbol> --refs` lists every use of a symbol and `nerva rename <path> <symbol> <new>` renames it everywhere or refuses (E1101 to E1105); use them instead of grep and manual edits (`nerva docs commands`). `nerva build <path> --out=<file>` makes one self-contained executable with the same behaviour as `nerva run`. `nerva +<version> <command>` runs a specific toolchain. `nerva new <path>` starts a project; `nerva fetch`, `package`, `publish` manage dependencies and the registry. `nerva graph|impact|inspect` answer structure questions as JSON. `nerva check <path> --watch` re-checks on every change. See `nerva docs commands`.
 
 Topics: `nerva docs --list`.

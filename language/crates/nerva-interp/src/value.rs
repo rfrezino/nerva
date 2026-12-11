@@ -9,6 +9,8 @@ pub enum Value {
     Bool(bool),
     Dec(i128, u32), // mantissa and decimal places, trailing zeros stripped
     Rec(String, Vec<(String, Value)>),
+    /// An instance of a class with fields: a shared reference, so every alias sees an assignment (RFC-035 D2.3).
+    Obj(ObjRef),
     List(Arc<Vec<Value>>), // shared, so passing or reading a list is cheap; build with `Value::list`
     Unit,
     SomeV(Box<Value>),
@@ -37,6 +39,41 @@ impl Secret {
 impl std::fmt::Debug for Secret {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("<secret>")
+    }
+}
+
+/// Slots in declaration order. `Debug` prints the class only (an instance can reach itself).
+pub struct ObjData {
+    pub class: String,
+    pub fields: Mutex<Vec<(String, Value)>>,
+}
+
+/// Two instances are equal only when they are the same object.
+#[derive(Clone)]
+pub struct ObjRef(pub(crate) Arc<ObjData>);
+impl PartialEq for ObjRef {
+    fn eq(&self, o: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &o.0)
+    }
+}
+impl std::fmt::Debug for ObjRef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "<{}>", self.0.class)
+    }
+}
+
+impl ObjRef {
+    pub(crate) fn get(&self, field: &str) -> Option<Value> {
+        self.0.fields.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(f, _)| f == field).map(|(_, v)| v.clone())
+    }
+    pub(crate) fn set(&self, field: &str, v: Value) -> bool {
+        match self.0.fields.lock().unwrap_or_else(|e| e.into_inner()).iter_mut().find(|(f, _)| f == field) {
+            Some(slot) => {
+                slot.1 = v;
+                true
+            }
+            None => false,
+        }
     }
 }
 
@@ -111,6 +148,14 @@ impl Value {
 
 /// A value as Nerva source would write it, for failure messages.
 pub(crate) fn show(v: &Value) -> String {
+    show_at(v, 0)
+}
+
+/// Instances nest at most this deep when shown, so a cycle (`a.next = a`) prints and ends.
+const SHOW_DEPTH: usize = 4;
+
+fn show_at(v: &Value, depth: usize) -> String {
+    let show = |x: &Value| show_at(x, depth + 1);
     let many = |xs: &[Value]| xs.iter().map(show).collect::<Vec<_>>().join(", ");
     match v {
         Value::Int(n) => n.to_string(),
@@ -124,6 +169,12 @@ pub(crate) fn show(v: &Value) -> String {
             if *s == 0 { format!("{sign}{int}") } else { format!("{sign}{int}.{frac}") }
         }
         Value::Rec(n, fs) => format!("{n}({})", fs.iter().map(|(k, x)| format!("{k}: {}", show(x))).collect::<Vec<_>>().join(", ")),
+        Value::Obj(o) if depth >= SHOW_DEPTH => format!("{}(..)", o.0.class),
+        Value::Obj(o) => {
+            // copy the slots out first: the lock is not reentrant and an instance may hold itself
+            let slots = o.0.fields.lock().unwrap_or_else(|e| e.into_inner()).clone();
+            format!("{}({})", o.0.class, slots.iter().map(|(k, x)| format!("{k}: {}", show(x))).collect::<Vec<_>>().join(", "))
+        }
         Value::List(xs) => format!("[{}]", many(xs)),
         Value::Unit => "()".into(),
         Value::SomeV(x) => format!("Some({})", show(x)),
@@ -132,5 +183,19 @@ pub(crate) fn show(v: &Value) -> String {
         Value::ErrV(x) => format!("Err({})", show(x)),
         Value::Lock(_) | Value::RwLock(_) => "<lock>".into(),
         Value::Task(_) => "<task>".into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cycle_of_instances_shows_and_ends() {
+        let a = ObjRef(Arc::new(ObjData { class: "Node".into(), fields: Mutex::new(vec![("next".into(), Value::Unit)]) }));
+        a.set("next", Value::Obj(a.clone()));
+        let text = show(&Value::Obj(a.clone()));
+        assert_eq!(text, "Node(next: Node(next: Node(next: Node(next: Node(..)))))");
+        assert_eq!(Value::Obj(a.clone()), Value::Obj(a));
     }
 }

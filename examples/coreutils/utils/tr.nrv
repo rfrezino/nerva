@@ -12,6 +12,42 @@ class Tr {
     }
   }
 
+  // `tr` on a text with both sets already expanded.
+  private fn apply(t: text, set1: text, set2: text, delete: bool, squeeze: bool) -> text {
+    if delete && squeeze {
+      squeeze_chars(delete_chars(t, set1), set2)
+    } else if delete { delete_chars(t, set1) } else { Tr.map(t, set1, set2, squeeze) }
+  }
+
+  private fn classes(set: text) -> text {
+    replace(replace(replace(replace(replace(replace(replace(set, "[:lower:]", "abcdefghijklmnopqrstuvwxyz"), "[:upper:]", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"), "[:digit:]", "0123456789"), "[:alpha:]", "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"), "[:alnum:]", "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"), "[:space:]", " \t\n\r"), "[:blank:]", " \t")
+  }
+
+  private fn escapes(set: text) -> text {
+    let mark = char_from(1)
+    replace(replace(replace(replace(replace(set, "\\\\", mark), "\\n", "\n"), "\\t", "\t"), "\\r", "\r"), mark, "\\")
+  }
+
+  // A set as the plain list of its characters: classes, escapes and ranges written out.
+  private fn expand(set: text) -> text { Tr.ranges(chars(Tr.escapes(Tr.classes(set))), 0, "") }
+
+  private fn filter(sets: List<text>, delete: bool, squeeze: bool) -> integer needs Console {
+    match read_stdin() {
+      Ok(t) => Tr.show(Tr.apply(t, Tr.expand(join_text(slice(sets, 0, 1), "")), Tr.expand(join_text(slice(sets, 1, 1), "")), delete, squeeze)),
+      Err(e) => Inputs.failed("tr", e),
+    }
+  }
+
+  private fn map(t: text, set1: text, set2: text, squeeze: bool) -> text {
+    if squeeze && set2 == "" {
+      squeeze_chars(t, set1)
+    } else if squeeze {
+      squeeze_chars(translate(t, set1, set2), set2)
+    } else {
+      translate(t, set1, set2)
+    }
+  }
+
   private fn operands(sets: List<text>, delete: bool, squeeze: bool) -> integer needs Console {
     if count(sets) == 0 {
       Inputs.failed("tr", "missing operand")
@@ -29,47 +65,6 @@ class Tr {
     if delete && squeeze { 2 } else if delete || squeeze { 1 } else { 2 }
   }
 
-  private fn filter(sets: List<text>, delete: bool, squeeze: bool) -> integer needs Console {
-    match read_stdin() {
-      Ok(t) => Tr.show(Tr.apply(t, Tr.expand(join_text(slice(sets, 0, 1), "")), Tr.expand(join_text(slice(sets, 1, 1), "")), delete, squeeze)),
-      Err(e) => Inputs.failed("tr", e),
-    }
-  }
-
-  private fn show(t: text) -> integer needs Console {
-    out(t)
-    0
-  }
-
-  // `tr` on a text with both sets already expanded.
-  private fn apply(t: text, set1: text, set2: text, delete: bool, squeeze: bool) -> text {
-    if delete && squeeze {
-      squeeze_chars(delete_chars(t, set1), set2)
-    } else if delete { delete_chars(t, set1) } else { Tr.map(t, set1, set2, squeeze) }
-  }
-
-  private fn map(t: text, set1: text, set2: text, squeeze: bool) -> text {
-    if squeeze && set2 == "" {
-      squeeze_chars(t, set1)
-    } else if squeeze {
-      squeeze_chars(translate(t, set1, set2), set2)
-    } else {
-      translate(t, set1, set2)
-    }
-  }
-
-  // A set as the plain list of its characters: classes, escapes and ranges written out.
-  private fn expand(set: text) -> text { Tr.ranges(chars(Tr.escapes(Tr.classes(set))), 0, "") }
-
-  private fn classes(set: text) -> text {
-    replace(replace(replace(replace(replace(replace(replace(set, "[:lower:]", "abcdefghijklmnopqrstuvwxyz"), "[:upper:]", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"), "[:digit:]", "0123456789"), "[:alpha:]", "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"), "[:alnum:]", "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"), "[:space:]", " \t\n\r"), "[:blank:]", " \t")
-  }
-
-  private fn escapes(set: text) -> text {
-    let mark = char_from(1)
-    replace(replace(replace(replace(replace(set, "\\\\", mark), "\\n", "\n"), "\\t", "\t"), "\\r", "\r"), mark, "\\")
-  }
-
   private fn ranges(cs: List<text>, i: integer, acc: text) -> text {
     match get(cs, i) {
       None => acc,
@@ -79,6 +74,11 @@ class Tr {
         Tr.ranges(cs, i + 1, acc + c)
       },
     }
+  }
+
+  private fn show(t: text) -> integer needs Console {
+    out(t)
+    0
   }
 
   // The characters with codes from `lo` to `hi`.

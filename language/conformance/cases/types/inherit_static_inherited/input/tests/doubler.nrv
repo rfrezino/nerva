@@ -1,0 +1,8 @@
+import counter
+import doubler
+
+test for Doubler {
+  test "an inherited function is called through the child" {
+    assert Doubler.value(Doubler(1, 5)) == 5
+  }
+}

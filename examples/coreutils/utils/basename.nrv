@@ -15,6 +15,17 @@ class Basename {
     }
   }
 
+  private fn each(names: List<text>, suffix: text) -> text {
+    match get(names, 0) {
+      None => "",
+      Some(n) => Basename.line(n, suffix) + Basename.each(slice(names, 1, count(names)), suffix),
+    }
+  }
+
+  private fn line(name: text, suffix: text) -> text {
+    Paths.drop_suffix(Paths.base(name), suffix) + "\n"
+  }
+
   private fn names(p: Parsed) -> integer needs Console {
     let many = Flags.has(p, "a multiple s suffix")
     let suffix = Flags.value(p, "s suffix", "")
@@ -31,17 +42,6 @@ class Basename {
       }
       out(Basename.line(join_text(slice(p.operands, 0, 1), ""), second))
       0
-    }
-  }
-
-  private fn line(name: text, suffix: text) -> text {
-    Paths.drop_suffix(Paths.base(name), suffix) + "\n"
-  }
-
-  private fn each(names: List<text>, suffix: text) -> text {
-    match get(names, 0) {
-      None => "",
-      Some(n) => Basename.line(n, suffix) + Basename.each(slice(names, 1, count(names)), suffix),
     }
   }
 }

@@ -26,7 +26,7 @@ Draft. Source: Nerva Design Overview and Open Issues (rev 29). Syntax in all RFC
 18. **Dependency resolution is compile-time by default; runtime only for declared plugin points.** Source: RFC-006.
 19. **`Money` and `Currency` are standard-library types**; the language has decimal and nominal types. Source: RFC-023.
 20. **Onion profile has four layers plus a composition root outside them**, the only place that binds. Source: RFC-005.
-21. **Every function lives in a class; one class per file (advisory); `class X satisfies C` replaces `implementation`; no inheritance.** Source: user request, ADR 0003.
+21. **Every function lives in a class; one class per file (advisory); `class X satisfies C` replaces `implementation`; no inheritance (inheritance: superseded by RFC-035, single `extends`).** Source: user request, ADR 0003.
 22. **Every test lives in a `test for Class|Application { test "Name" { ... } }` block, one block per file; other test placement is an error.** Source: user request, ADR 0004.
 23. **Test files live in `tests/`, mirroring the path of the file they test; `nerva test` categorizes tests as pure or unpure from `needs`.** Source: user request, ADR 0005.
 24. **Concurrency is built as `scope`, `spawn`, `join` and a scoped `Mutex` (`with`); channels come later.** Source: user request, decision 7, RFC-012.
@@ -43,7 +43,7 @@ Draft. Source: Nerva Design Overview and Open Issues (rev 29). Syntax in all RFC
 35. **One class may satisfy several contracts (`class X satisfies A, B`), with explicit binds and no auto-binding; an `application` may not bind a capability (E0607).** Source: user request, RFC-027.
 36. **Process arguments are their own capability, `Args`: `args()` needs `Args` (not `Env`), the test double is `bind Args to FixedArgs("a b")`, and `args`/`needs Args` stay composition-only (E0606).** Supersedes the `Env` wording of decisions 24 and 32 for `args()`. Source: user request, RFC-027.
 37. **`nerva explain` reports three test sets: `declared` (intent), `reaching` (static call graph) and `covering` (both); the `?` origin trail keeps its one-slot limit for equal payloads (pinned, documented); teardown stays deferred.** Source: user request, RFC-026, RFC-027.
-38. **Member visibility: functions are public by default; `private fn` restricts a function to its own class and the tests of that class (`test for Class`); no `protected`, no `public` keyword, no `private` class or type.** Compile-time only (E0609, E0610). Source: user request, RFC-028.
+38. **Member visibility: functions are public by default; `private fn` restricts a function to its own class and the tests of that class (`test for Class`); no `public` keyword (`protected` added by RFC-035), no `private` class or type.** Compile-time only (E0609, E0610). Source: user request, RFC-028.
 
 ## Deferred
 - Concrete syntax.

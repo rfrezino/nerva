@@ -21,12 +21,15 @@ impl Ck {
                 }
             },
             ExprKind::Call { callee, args } => self.call(callee, args, e.pos),
+            ExprKind::MethodCall { recv, name, name_pos, args } => self.method_expr(recv, name, *name_pos, args, e.pos),
             ExprKind::Spawn { callee, callee_pos, args } => {
                 if self.task_scopes == 0 {
                     self.push(self.d("E0801", e.pos, "`spawn` is only allowed inside a `scope` block").fix("wrap the spawns in `scope { ... }`, which waits for them"));
                 }
                 self.callee_at = Some(*callee_pos);
-                Ty::Task(Box::new(self.call(callee, args, e.pos)))
+                let t = self.call(callee, args, e.pos);
+                self.task_boundary(&t, e.pos, "the result");
+                Ty::Task(Box::new(t))
             }
             ExprKind::Scope { body } => {
                 self.task_scopes += 1;
@@ -63,7 +66,9 @@ impl Ck {
                         Ty::Bool
                     }
                     BinOp::Eq | BinOp::Ne => {
-                        if !compat(&l, &r) || l == Ty::Secret || r == Ty::Secret {
+                        if self.is_instance(&l) || self.is_instance(&r) {
+                            self.push(self.d("E0201", right.pos, format!("cannot compare {l} with {r}: instances are references, `==` is not defined for them")).fix("compare the fields you care about, e.g. `a.id == b.id`"));
+                        } else if !compat(&l, &r) || l == Ty::Secret || r == Ty::Secret {
                             self.push(self.d("E0201", right.pos, format!("cannot compare {l} with {r}")));
                         }
                         Ty::Bool
@@ -147,6 +152,9 @@ impl Ck {
             Ty::Named(n) if self.records.contains_key(n) => match self.records[n].iter().find(|(f, _)| f == field).map(|(_, ft)| ft.clone()) {
                 Some(ft) => {
                     self.use_field(n, field, at);
+                    if let Some(fi) = self.class_fields.get(n).and_then(|fs| fs.iter().find(|f| f.name == field)).cloned() {
+                        self.field_visible(n, &fi, pos);
+                    }
                     ft
                 }
                 None => {

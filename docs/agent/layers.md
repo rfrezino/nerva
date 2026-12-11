@@ -25,7 +25,7 @@ class FileRepo satisfies InvoiceRepository { fn save(...) -> Result<integer, tex
 
 - The class implements every operation with the same name and signature (E0603 for an unknown, missing or mismatched operation). `satisfies A, B` takes several contracts; a contract twice is E0608.
 - A user of the contract declares `needs InvoiceRepository` and calls `InvoiceRepository.save(...)`. A contract needed but never bound is E0601; bound twice is E0602; bindings that need each other are E0604.
-- An implementation's functions are all public: `private` on a class that satisfies a contract is E0610.
+- An implementation's functions are all public: `private` or `protected` on a class that satisfies a contract is E0610.
 - Classes have no fields: an implementation's state lives behind the capability it needs.
 
 ## Composition

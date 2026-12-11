@@ -82,31 +82,13 @@ impl Printer {
             }
             Item::Class(c) => {
                 let from = c.lib.as_ref().map_or(String::new(), |l| format!(" from \"{l}\""));
+                let ext = c.extends.as_ref().map_or(String::new(), |p| format!(" extends {p}"));
                 if c.satisfies.is_empty() {
-                    self.out.push_str(&format!("class {} {{\n", c.name));
+                    self.out.push_str(&format!("class {}{ext} {{\n", c.name));
                 } else {
-                    self.out.push_str(&format!("class {} satisfies {}{from} {{\n", c.name, names(&c.satisfies)));
+                    self.out.push_str(&format!("class {}{ext} satisfies {}{from} {{\n", c.name, names(&c.satisfies)));
                 }
-                for (k, m) in c.members.iter().enumerate() {
-                    if k > 0 {
-                        self.out.push('\n');
-                    }
-                    let line = match m {
-                        Member::Fn(f) => f.pos.line,
-                        Member::Test(t) => t.pos.line,
-                    };
-                    self.flush(line, 1);
-                    self.pad(1);
-                    match m {
-                        Member::Fn(f) => self.fn_decl(f, 1),
-                        Member::Test(t) => {
-                            self.out.push_str(&test_head(t));
-                            self.block(&t.body, 1, false);
-                        }
-                    }
-                    self.out.push('\n');
-                }
-                self.flush(u32::MAX - 1, 1);
+                self.class_members(c);
                 self.out.push_str("}\n");
             }
             Item::TestFor(t) => {
@@ -151,6 +133,76 @@ impl Printer {
 }
 
 impl Printer {
+    /// Members in canonical order. A member owns the comments after the previous member (in source order) up to
+    /// its last line, including a trailing comment on that line; comments after the last member stay last.
+    fn class_members(&mut self, c: &nerva_parser::ClassDecl) {
+        let span = |m: &Member| match m {
+            Member::Fn(f) => (f.pos.line, if f.foreign.is_some() { f.pos.line } else { f.body.end.line }),
+            Member::Test(t) => (t.pos.line, t.body.end.line),
+            Member::Field(f) => (f.pos.line, f.pos.line),
+        };
+        let mut owned: Vec<(VecDeque<Comment>, Option<Comment>)> = vec![];
+        for m in &c.members {
+            let (_, end) = span(m);
+            let mut mine = VecDeque::new();
+            let mut trail = None;
+            while self.comments.front().is_some_and(|k| k.line <= end) {
+                let k = self.comments.pop_front().unwrap();
+                if k.trailing && k.line == end && trail.is_none() {
+                    trail = Some(k);
+                } else {
+                    mine.push_back(k);
+                }
+            }
+            owned.push((mine, trail));
+        }
+        let rest = std::mem::take(&mut self.comments);
+        let (tail, after): (VecDeque<Comment>, VecDeque<Comment>) = rest.into_iter().partition(|k| k.line <= c.end.line);
+        let mut prev_field = false;
+        for (n, &i) in crate::order::class_member_order(&c.members).iter().enumerate() {
+            let is_field = matches!(c.members[i], Member::Field(_));
+            // consecutive fields sit together; everything else is separated by one blank line
+            if n > 0 && !(is_field && prev_field) {
+                self.out.push('\n');
+            }
+            prev_field = is_field;
+            let (mine, trail) = std::mem::take(&mut owned[i]);
+            self.comments = mine;
+            let m = &c.members[i];
+            self.flush(span(m).0, 1);
+            self.pad(1);
+            match m {
+                Member::Fn(f) => self.fn_decl(f, 1),
+                Member::Test(t) => {
+                    self.out.push_str(&test_head(t));
+                    self.block(&t.body, 1, false);
+                }
+                Member::Field(f) => {
+                    if !f.visibility.is_public() {
+                        self.out.push_str(f.visibility.keyword());
+                        self.out.push(' ');
+                    }
+                    if f.readonly {
+                        self.out.push_str("readonly ");
+                    }
+                    self.out.push_str(&format!("field {}: {}", f.name, ty(&f.ty)));
+                    if let Some(e) = &f.init {
+                        self.out.push_str(" = ");
+                        self.expr(e, 0, 1);
+                    }
+                }
+            }
+            if let Some(k) = trail {
+                self.out.push_str(&format!("  {}", k.text));
+            }
+            self.out.push('\n');
+            self.flush(u32::MAX - 1, 1);
+        }
+        self.comments = tail;
+        self.flush(u32::MAX - 1, 1);
+        self.comments = after;
+    }
+
     fn each_rows(&mut self, e: &nerva_parser::Each, ind: usize) {
         self.out.push_str(&format!("each ({}) {{\n", e.names.join(", ")));
         for row in &e.rows {

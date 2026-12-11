@@ -3,25 +3,13 @@ import domain.registry_store
 // Canned store for pure tests. Tokens: "good" is signed in, "owner" may change members. Names: "dup" is a
 // duplicate version (409), "bad" an invalid one (422), "missing" does not exist (404).
 class FixedRegistryStore satisfies RegistryStore {
-  fn signup(body: text) -> Result<text, text> { Ok("{\"token\": \"t\", \"id\": 1}") }
-
-  fn login(body: text) -> Result<text, text> { Err("401:wrong email or password") }
-
-  fn me(token: text) -> Result<text, text> {
-    if token == "good" {
-      Ok("{\"email\": \"a@x.io\", \"accounts\": []}")
-    } else {
-      Err("401:a valid token is required")
-    }
+  fn archive(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> {
+    if version == "0" { Err("404:no archive for this version") } else { Ok("1f8b0800") }
   }
 
-  fn create_token(token: text, body: text) -> Result<text, text> { Ok("{\"id\": 2}") }
-
-  fn list_tokens(token: text) -> Result<text, text> { Ok("[]") }
-
-  fn revoke_token(token: text, token_id: text) -> Result<text, text> { Ok("{}") }
-
   fn create_org(token: text, body: text) -> Result<text, text> { Ok("{\"handle\": \"acme\"}") }
+
+  fn create_token(token: text, body: text) -> Result<text, text> { Ok("{\"id\": 2}") }
 
   fn get_account(token: text, handle: text) -> Result<text, text> {
     if handle == "missing" {
@@ -30,18 +18,6 @@ class FixedRegistryStore satisfies RegistryStore {
       Ok("{\"handle\": \"" + handle + "\"}")
     }
   }
-
-  fn put_member(token: text, handle: text, body: text) -> Result<text, text> {
-    if token == "owner" {
-      Ok("{\"email\": \"b@x.io\", \"role\": \"member\"}")
-    } else {
-      Err("403:you may not do this in " + handle)
-    }
-  }
-
-  fn remove_member(token: text, handle: text, email: text) -> Result<text, text> { Ok("{}") }
-
-  fn list_items(kind: text, handle: text) -> Result<text, text> { Ok("[\"" + kind + "\"]") }
 
   fn get_item(kind: text, handle: text, name: text) -> Result<text, text> {
     if name == "missing" {
@@ -55,16 +31,18 @@ class FixedRegistryStore satisfies RegistryStore {
     Ok("{\"version\": \"" + version + "\"}")
   }
 
-  fn yank(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> {
-    if token == "" { Err("401:missing token") } else { Ok("{\"yanked\": true}") }
-  }
+  fn list_items(kind: text, handle: text) -> Result<text, text> { Ok("[\"" + kind + "\"]") }
 
-  fn unyank(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> {
-    if token == "" { Err("401:missing token") } else { Ok("{\"yanked\": false}") }
-  }
+  fn list_tokens(token: text) -> Result<text, text> { Ok("[]") }
 
-  fn archive(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> {
-    if version == "0" { Err("404:no archive for this version") } else { Ok("1f8b0800") }
+  fn login(body: text) -> Result<text, text> { Err("401:wrong email or password") }
+
+  fn me(token: text) -> Result<text, text> {
+    if token == "good" {
+      Ok("{\"email\": \"a@x.io\", \"accounts\": []}")
+    } else {
+      Err("401:a valid token is required")
+    }
   }
 
   fn publish(token: text, kind: text, handle: text, name: text, body: text) -> Result<text, text> {
@@ -77,6 +55,22 @@ class FixedRegistryStore satisfies RegistryStore {
     }
   }
 
+  fn put_member(token: text, handle: text, body: text) -> Result<text, text> {
+    if token == "owner" {
+      Ok("{\"email\": \"b@x.io\", \"role\": \"member\"}")
+    } else {
+      Err("403:you may not do this in " + handle)
+    }
+  }
+
+  fn recent() -> Result<text, text> {
+    Ok("[{\"kind\": \"contract\", \"owner\": \"acme\", \"name\": \"ledger\", \"version\": \"1\", \"description\": \"\", \"created_at\": \"2026-01-01T00:00:00Z\"}]")
+  }
+
+  fn remove_member(token: text, handle: text, email: text) -> Result<text, text> { Ok("{}") }
+
+  fn revoke_token(token: text, token_id: text) -> Result<text, text> { Ok("{}") }
+
   fn search(term: text) -> Result<text, text> {
     if term == "bad" {
       Err("400:search term: bad")
@@ -85,7 +79,13 @@ class FixedRegistryStore satisfies RegistryStore {
     }
   }
 
-  fn recent() -> Result<text, text> {
-    Ok("[{\"kind\": \"contract\", \"owner\": \"acme\", \"name\": \"ledger\", \"version\": \"1\", \"description\": \"\", \"created_at\": \"2026-01-01T00:00:00Z\"}]")
+  fn signup(body: text) -> Result<text, text> { Ok("{\"token\": \"t\", \"id\": 1}") }
+
+  fn unyank(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> {
+    if token == "" { Err("401:missing token") } else { Ok("{\"yanked\": false}") }
+  }
+
+  fn yank(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> {
+    if token == "" { Err("401:missing token") } else { Ok("{\"yanked\": true}") }
   }
 }

@@ -41,6 +41,86 @@ class Join {
     }
   }
 
+  private fn cross(o: JoinOpts, xs: List<text>, ys: List<text>, key: text) -> text {
+    if o.only1 || o.only2 { "" } else { Join.each_x(o, xs, ys, key, 0) }
+  }
+
+  private fn each_x(o: JoinOpts, xs: List<text>, ys: List<text>, key: text, i: integer) -> text {
+    match get(xs, i) {
+      None => "",
+      Some(x) => Join.each_y(o, JoinPair(Join.fields(x, o.delim), split_words(""), key), ys, 0, "") + Join.each_x(o, xs, ys, key, i + 1),
+    }
+  }
+
+  private fn each_y(o: JoinOpts, p: JoinPair, ys: List<text>, j: integer, acc: text) -> text {
+    match get(ys, j) {
+      None => acc,
+      Some(y) => Join.each_y(o, p, ys, j + 1, acc + Join.line(Join.parts(JoinPair(p.x, Join.fields(y, o.delim), p.key), o), o)),
+    }
+  }
+
+  // Field `k`, counting from 1; "" when the line is shorter.
+  private fn field(fields: List<text>, k: integer) -> text {
+    match get(fields, k - 1) {
+      Some(t) => t,
+      None => "",
+    }
+  }
+
+  private fn fields(line: text, delim: text) -> List<text> {
+    if delim == "" { split_words(line) } else { split_text(line, delim) }
+  }
+
+  private fn fill(v: text, o: JoinOpts) -> text { if v == "" { o.empty } else { v } }
+
+  // Equal keys: every line of file 1 with that key pairs with every line of file 2 with it.
+  private fn group(m: JoinIn, i: integer, j: integer, acc: text) -> text {
+    let key = Join.key(Join.line_at(m.a, i), m.o.f1, m.o.delim)
+    let ie = i + Join.run_length(m.a, i, key, m.o.f1, m.o.delim)
+    let je = j + Join.run_length(m.b, j, key, m.o.f2, m.o.delim)
+    Join.merge(m, ie, je, acc + Join.cross(m.o, slice(m.a, i, ie - i), slice(m.b, j, je - j), key))
+  }
+
+  // `-o 0,1.2,2.1`: `0` is the join field, `N.M` field M of file N; empty fields become the `-e` text.
+  private fn items(items: List<text>, i: integer, p: JoinPair, o: JoinOpts, acc: List<text>) -> List<text> {
+    match get(items, i) {
+      None => acc,
+      Some(item) => Join.items(items, i + 1, p, o, append(acc, Join.fill(Join.pick(item, p), o))),
+    }
+  }
+
+  private fn key(line: text, f: integer, delim: text) -> text {
+    Join.field(Join.fields(line, delim), f)
+  }
+
+  private fn left(o: JoinOpts, first: text, second: text) -> integer needs Filesystem, Console {
+    match Inputs.read(first) {
+      Ok(a) => Join.right(o, a, second),
+      Err(e) => Inputs.failed_on("join", first, e),
+    }
+  }
+
+  private fn line(parts: List<text>, o: JoinOpts) -> text { join_text(parts, Join.sep(o)) + "\n" }
+
+  private fn line_at(lines: List<text>, i: integer) -> text { join_text(slice(lines, i, 1), "") }
+
+  private fn lone(line: text, which: integer, o: JoinOpts) -> List<text> {
+    let f = Join.fields(line, o.delim)
+    let key = Join.field(f, if which == 1 { o.f1 } else { o.f2 })
+    Join.parts(if which == 1 {
+      JoinPair(f, split_words(""), key)
+    } else {
+      JoinPair(split_words(""), f, key)
+    }, o)
+  }
+
+  private fn merge(m: JoinIn, i: integer, j: integer, acc: text) -> text {
+    match get(m.a, i) {
+      None => Join.rest(m, j, acc),
+      Some(x) => Join.with_a(m, i, j, acc, x),
+    }
+  }
+
   // `-1 N` and `-2 N` read like negative numbers to the option parser: they become `--j1 N` and `--j2 N`.
   private fn normalize(args: List<text>, i: integer, acc: List<text>) -> List<text> {
     match get(args, i) {
@@ -60,6 +140,74 @@ class Join {
     }
   }
 
+  private fn opts(p: Parsed, f1: integer, f2: integer) -> JoinOpts {
+    let a = Join.values(p.values, "a=", 0, "")
+    let v = Join.values(p.values, "v=", 0, "")
+    JoinOpts(f1, f2, Flags.value(p, "t", ""), contains_text(a, "1") || contains_text(v, "1"), contains_text(a, "2") || contains_text(v, "2"), contains_text(v, "1"), contains_text(v, "2"), Flags.value(p, "e", ""), Flags.value(p, "o", ""))
+  }
+
+  private fn order(m: JoinIn, i: integer, j: integer, acc: text, c: integer) -> text {
+    if c < 0 {
+      Join.merge(m, i + 1, j, acc + Join.single(Join.line_at(m.a, i), 1, m.o))
+    } else if c > 0 {
+      Join.merge(m, i, j + 1, acc + Join.single(Join.line_at(m.b, j), 2, m.o))
+    } else {
+      Join.group(m, i, j, acc)
+    }
+  }
+
+  // The fields except the join field.
+  private fn others(fields: List<text>, f: integer) -> List<text> {
+    concat(slice(fields, 0, f - 1), slice(fields, f, count(fields)))
+  }
+
+  // The output fields of a pair: key, then the rest of file 1, then the rest of file 2 (or the `-o` list).
+  private fn parts(p: JoinPair, o: JoinOpts) -> List<text> {
+    if o.order == "" {
+      concat(append(split_words(""), p.key), concat(Join.others(p.x, o.f1), Join.others(p.y, o.f2)))
+    } else {
+      Join.items(split_text(o.order, ","), 0, p, o, split_words(""))
+    }
+  }
+
+  private fn pick(item: text, p: JoinPair) -> text {
+    let k = match to_integer(join_text(slice(split_text(item, "."), 1, 1), "")) {
+      Some(n) => n,
+      None => 0,
+    }
+    if item == "0" {
+      p.key
+    } else if starts_with(item, "1.") {
+      Join.field(p.x, k)
+    } else if starts_with(item, "2.") { Join.field(p.y, k) } else { "" }
+  }
+
+  // File 1 is used up: what is left of file 2 is unpaired.
+  private fn rest(m: JoinIn, j: integer, acc: text) -> text {
+    match get(m.b, j) {
+      None => acc,
+      Some(y) => Join.rest(m, j + 1, acc + Join.single(y, 2, m.o)),
+    }
+  }
+
+  private fn right(o: JoinOpts, a: text, second: text) -> integer needs Filesystem, Console {
+    match Inputs.read(second) {
+      Ok(b) => Join.show(Join.text(a, b, o)),
+      Err(e) => Inputs.failed_on("join", second, e),
+    }
+  }
+
+  private fn run_length(lines: List<text>, i: integer, key: text, f: integer, delim: text) -> integer {
+    match get(lines, i) {
+      None => 0,
+      Some(l) => if Join.key(l, f, delim) == key {
+        1 + Join.run_length(lines, i + 1, key, f, delim)
+      } else {
+        0
+      },
+    }
+  }
+
   private fn second(p: Parsed, first: text, second: text, f1: integer, f2: Option<integer>) -> integer needs Filesystem, Console {
     match f2 {
       Some(y) => if f1 > 0 && y > 0 {
@@ -71,10 +219,24 @@ class Join {
     }
   }
 
-  private fn opts(p: Parsed, f1: integer, f2: integer) -> JoinOpts {
-    let a = Join.values(p.values, "a=", 0, "")
-    let v = Join.values(p.values, "v=", 0, "")
-    JoinOpts(f1, f2, Flags.value(p, "t", ""), contains_text(a, "1") || contains_text(v, "1"), contains_text(a, "2") || contains_text(v, "2"), contains_text(v, "1"), contains_text(v, "2"), Flags.value(p, "e", ""), Flags.value(p, "o", ""))
+  private fn sep(o: JoinOpts) -> text { if o.delim == "" { " " } else { o.delim } }
+
+  private fn show(t: text) -> integer needs Console {
+    out(t)
+    0
+  }
+
+  // An unpaired line from file `which`: shown for `-a` or `-v` of that file.
+  private fn single(line: text, which: integer, o: JoinOpts) -> text {
+    if which == 1 && (o.show1 || o.only1) || which == 2 && (o.show2 || o.only2) {
+      Join.line(Join.lone(line, which, o), o)
+    } else {
+      ""
+    }
+  }
+
+  private fn text(a: text, b: text, o: JoinOpts) -> text {
+    Join.merge(JoinIn(Lines.of(a), Lines.of(b), o), 0, 0, "")
   }
 
   // Every value given to an option (`a=1`, `a=2`) joined, so `-a 1 -a 2` shows both.
@@ -89,172 +251,10 @@ class Join {
     }
   }
 
-  private fn left(o: JoinOpts, first: text, second: text) -> integer needs Filesystem, Console {
-    match Inputs.read(first) {
-      Ok(a) => Join.right(o, a, second),
-      Err(e) => Inputs.failed_on("join", first, e),
-    }
-  }
-
-  private fn right(o: JoinOpts, a: text, second: text) -> integer needs Filesystem, Console {
-    match Inputs.read(second) {
-      Ok(b) => Join.show(Join.text(a, b, o)),
-      Err(e) => Inputs.failed_on("join", second, e),
-    }
-  }
-
-  private fn show(t: text) -> integer needs Console {
-    out(t)
-    0
-  }
-
-  private fn text(a: text, b: text, o: JoinOpts) -> text {
-    Join.merge(JoinIn(Lines.of(a), Lines.of(b), o), 0, 0, "")
-  }
-
-  private fn fields(line: text, delim: text) -> List<text> {
-    if delim == "" { split_words(line) } else { split_text(line, delim) }
-  }
-
-  // Field `k`, counting from 1; "" when the line is shorter.
-  private fn field(fields: List<text>, k: integer) -> text {
-    match get(fields, k - 1) {
-      Some(t) => t,
-      None => "",
-    }
-  }
-
-  private fn key(line: text, f: integer, delim: text) -> text {
-    Join.field(Join.fields(line, delim), f)
-  }
-
-  private fn line_at(lines: List<text>, i: integer) -> text { join_text(slice(lines, i, 1), "") }
-
-  private fn merge(m: JoinIn, i: integer, j: integer, acc: text) -> text {
-    match get(m.a, i) {
-      None => Join.rest(m, j, acc),
-      Some(x) => Join.with_a(m, i, j, acc, x),
-    }
-  }
-
-  // File 1 is used up: what is left of file 2 is unpaired.
-  private fn rest(m: JoinIn, j: integer, acc: text) -> text {
-    match get(m.b, j) {
-      None => acc,
-      Some(y) => Join.rest(m, j + 1, acc + Join.single(y, 2, m.o)),
-    }
-  }
-
   private fn with_a(m: JoinIn, i: integer, j: integer, acc: text, x: text) -> text {
     match get(m.b, j) {
       None => Join.merge(m, i + 1, j, acc + Join.single(x, 1, m.o)),
       Some(y) => Join.order(m, i, j, acc, compare(Join.key(x, m.o.f1, m.o.delim), Join.key(y, m.o.f2, m.o.delim))),
     }
-  }
-
-  private fn order(m: JoinIn, i: integer, j: integer, acc: text, c: integer) -> text {
-    if c < 0 {
-      Join.merge(m, i + 1, j, acc + Join.single(Join.line_at(m.a, i), 1, m.o))
-    } else if c > 0 {
-      Join.merge(m, i, j + 1, acc + Join.single(Join.line_at(m.b, j), 2, m.o))
-    } else {
-      Join.group(m, i, j, acc)
-    }
-  }
-
-  // Equal keys: every line of file 1 with that key pairs with every line of file 2 with it.
-  private fn group(m: JoinIn, i: integer, j: integer, acc: text) -> text {
-    let key = Join.key(Join.line_at(m.a, i), m.o.f1, m.o.delim)
-    let ie = i + Join.run_length(m.a, i, key, m.o.f1, m.o.delim)
-    let je = j + Join.run_length(m.b, j, key, m.o.f2, m.o.delim)
-    Join.merge(m, ie, je, acc + Join.cross(m.o, slice(m.a, i, ie - i), slice(m.b, j, je - j), key))
-  }
-
-  private fn run_length(lines: List<text>, i: integer, key: text, f: integer, delim: text) -> integer {
-    match get(lines, i) {
-      None => 0,
-      Some(l) => if Join.key(l, f, delim) == key {
-        1 + Join.run_length(lines, i + 1, key, f, delim)
-      } else {
-        0
-      },
-    }
-  }
-
-  private fn cross(o: JoinOpts, xs: List<text>, ys: List<text>, key: text) -> text {
-    if o.only1 || o.only2 { "" } else { Join.each_x(o, xs, ys, key, 0) }
-  }
-
-  private fn each_x(o: JoinOpts, xs: List<text>, ys: List<text>, key: text, i: integer) -> text {
-    match get(xs, i) {
-      None => "",
-      Some(x) => Join.each_y(o, JoinPair(Join.fields(x, o.delim), split_words(""), key), ys, 0, "") + Join.each_x(o, xs, ys, key, i + 1),
-    }
-  }
-
-  private fn each_y(o: JoinOpts, p: JoinPair, ys: List<text>, j: integer, acc: text) -> text {
-    match get(ys, j) {
-      None => acc,
-      Some(y) => Join.each_y(o, p, ys, j + 1, acc + Join.line(Join.parts(JoinPair(p.x, Join.fields(y, o.delim), p.key), o), o)),
-    }
-  }
-
-  private fn line(parts: List<text>, o: JoinOpts) -> text { join_text(parts, Join.sep(o)) + "\n" }
-
-  private fn sep(o: JoinOpts) -> text { if o.delim == "" { " " } else { o.delim } }
-
-  // The output fields of a pair: key, then the rest of file 1, then the rest of file 2 (or the `-o` list).
-  private fn parts(p: JoinPair, o: JoinOpts) -> List<text> {
-    if o.order == "" {
-      concat(append(split_words(""), p.key), concat(Join.others(p.x, o.f1), Join.others(p.y, o.f2)))
-    } else {
-      Join.items(split_text(o.order, ","), 0, p, o, split_words(""))
-    }
-  }
-
-  // The fields except the join field.
-  private fn others(fields: List<text>, f: integer) -> List<text> {
-    concat(slice(fields, 0, f - 1), slice(fields, f, count(fields)))
-  }
-
-  // An unpaired line from file `which`: shown for `-a` or `-v` of that file.
-  private fn single(line: text, which: integer, o: JoinOpts) -> text {
-    if which == 1 && (o.show1 || o.only1) || which == 2 && (o.show2 || o.only2) {
-      Join.line(Join.lone(line, which, o), o)
-    } else {
-      ""
-    }
-  }
-
-  private fn lone(line: text, which: integer, o: JoinOpts) -> List<text> {
-    let f = Join.fields(line, o.delim)
-    let key = Join.field(f, if which == 1 { o.f1 } else { o.f2 })
-    Join.parts(if which == 1 {
-      JoinPair(f, split_words(""), key)
-    } else {
-      JoinPair(split_words(""), f, key)
-    }, o)
-  }
-
-  // `-o 0,1.2,2.1`: `0` is the join field, `N.M` field M of file N; empty fields become the `-e` text.
-  private fn items(items: List<text>, i: integer, p: JoinPair, o: JoinOpts, acc: List<text>) -> List<text> {
-    match get(items, i) {
-      None => acc,
-      Some(item) => Join.items(items, i + 1, p, o, append(acc, Join.fill(Join.pick(item, p), o))),
-    }
-  }
-
-  private fn fill(v: text, o: JoinOpts) -> text { if v == "" { o.empty } else { v } }
-
-  private fn pick(item: text, p: JoinPair) -> text {
-    let k = match to_integer(join_text(slice(split_text(item, "."), 1, 1), "")) {
-      Some(n) => n,
-      None => 0,
-    }
-    if item == "0" {
-      p.key
-    } else if starts_with(item, "1.") {
-      Join.field(p.x, k)
-    } else if starts_with(item, "2.") { Join.field(p.y, k) } else { "" }
   }
 }

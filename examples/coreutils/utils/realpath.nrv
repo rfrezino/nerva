@@ -23,6 +23,10 @@ class Realpath {
 
   private fn end(p: Parsed) -> text { if Flags.has(p, "z zero") { char_from(0) } else { "\n" } }
 
+  private fn failed(path: text, e: text, quiet: bool) -> integer needs Console {
+    if quiet { 1 } else { Inputs.failed("realpath", path + ": " + e) }
+  }
+
   private fn one(path: text, quiet: bool, end: text) -> integer needs Filesystem, Console {
     match canonicalize(path) {
       Ok(r) => Realpath.show(r + end),
@@ -33,9 +37,5 @@ class Realpath {
   private fn show(line: text) -> integer needs Console {
     out(line)
     0
-  }
-
-  private fn failed(path: text, e: text, quiet: bool) -> integer needs Console {
-    if quiet { 1 } else { Inputs.failed("realpath", path + ": " + e) }
   }
 }

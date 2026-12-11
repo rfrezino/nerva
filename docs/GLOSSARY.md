@@ -29,12 +29,34 @@ A file under `tests/`, at the path of the source file it tests, with one `test f
 _Avoid_: Test class, spec
 
 **Class**:
-The home of every function: a named group of functions, one per file. A class that satisfies a contract provides that contract's operations. It has no inheritance and no fields; a program keeps values in memory through the `State` capability (`state_get`, `state_set`).
-_Avoid_: Module (a module is a file), object, service
+The home of every function: a named group of functions, one per file. A class that satisfies a contract provides that contract's operations. It may declare fields (see Field); it may extend one class (see Inheritance). Process-wide, cross-task memory is the `State` capability (`state_get`, `state_set`).
+_Avoid_: Module (a module is a file), object, service. The formatter always orders the functions of a class: public, protected, private, alphabetical inside each group, then tests (RFC-035).
+
+**Field**:
+A named, typed slot of a class (`field name: T`, optionally `= init`, `protected`/`private`, `readonly`). Mutable unless `readonly`. The constructor takes the fields without an initialiser, in order. A class with fields is also a type.
+_Avoid_: property, attribute, member variable
+
+**Inheritance**:
+`class Child extends Parent`: one parent, nominal subtyping, the child inherits fields and functions. The parent's version is called as `Parent.fn(self, args)` (no `super`).
+_Avoid_: subclass (say child class), mixin
+
+**Override**:
+`override fn` in a child that replaces an inherited public or protected instance function with the same signature. Mandatory (E0705); `obj.fn(x)` runs the version of the object's runtime class.
+
+**Readonly**:
+A modifier that makes a field assignable only at construction. An instance whose fields are all `readonly` can cross a task boundary.
+
+**Instance**:
+A value built by a class constructor. Instances are shared references: aliases see each other's assignments. `==` is not defined for them.
+_Avoid_: object (when a record is meant)
+
+**Protected** (visibility):
+A class function marked `protected fn`. Callable from its own class, its descendants and their tests; otherwise E0609. A `private` function is never visible to a child.
+_Avoid_: internal, public (as a keyword)
 
 **Private** (visibility):
 A class function marked `private fn` is callable only from its own class and from the tests of that class (`test for Class`). Every other function is public, which is the default and has no keyword. The scope is the class, not the file or module; layer rules (RFC-005) decide which modules may import each other and are separate.
-_Avoid_: Protected, internal, public (as a keyword)
+_Avoid_: internal, public (as a keyword)
 
 **Contract**:
 A versioned, immutable set of typed operations and behavioral rules, with a conformance suite and no implementation code. The only way code depends on behavior it does not define.

@@ -9,19 +9,6 @@ import utils.tools
 
 // The multicall entry, like uutils' `coreutils <utility> [args...]`: the first argument names the utility.
 class Main {
-  private fn main() -> integer needs Args, Env, Console, Filesystem, Clock, Random {
-    let a = args()
-    match get(a, 0) {
-      None => Main.list(),
-      Some(name) => Main.dispatch(name, slice(a, 1, count(a))),
-    }
-  }
-
-  private fn list() -> integer needs Console {
-    out("Available utilities:\n" + join_text(Registry.all(), "\n") + "\n")
-    0
-  }
-
   private fn dispatch(name: text, rest: List<text>) -> integer needs Env, Console, Filesystem, Clock, Random {
     match Registry.group(name) {
       "simple" => Simple.run(name, rest),
@@ -31,6 +18,19 @@ class Main {
       "text" => Text.run(name, rest),
       "tools" => Tools.run(name, rest),
       _ => Inputs.failed("coreutils", "unknown utility '" + name + "'"),
+    }
+  }
+
+  private fn list() -> integer needs Console {
+    out("Available utilities:\n" + join_text(Registry.all(), "\n") + "\n")
+    0
+  }
+
+  private fn main() -> integer needs Args, Env, Console, Filesystem, Clock, Random {
+    let a = args()
+    match get(a, 0) {
+      None => Main.list(),
+      Some(name) => Main.dispatch(name, slice(a, 1, count(a))),
     }
   }
 }

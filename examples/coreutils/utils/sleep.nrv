@@ -15,29 +15,23 @@ class Sleep {
     }
   }
 
-  private fn wait(operands: List<text>) -> integer needs Console, Clock {
-    match Sleep.total(operands, 0, 0) {
-      Ok(ms) => Sleep.nap(ms),
-      Err(bad) => Inputs.failed("sleep", "invalid time interval '" + bad + "'"),
-    }
-  }
-
-  private fn nap(ms: integer) -> integer needs Clock {
-    pause(ms)
-    0
-  }
-
-  private fn total(operands: List<text>, i: integer, sum: integer) -> Result<integer, text> {
-    match get(operands, i) {
-      None => Ok(sum),
-      Some(t) => Sleep.add(operands, i, sum, Sleep.millis(t)),
-    }
-  }
-
   private fn add(operands: List<text>, i: integer, sum: integer, ms: Option<integer>) -> Result<integer, text> {
     match ms {
       Some(n) => Sleep.total(operands, i + 1, sum + n),
       None => Err(join_text(slice(operands, i, 1), "")),
+    }
+  }
+
+  private fn digits(t: text) -> Option<integer> {
+    if t == "" {
+      Some(0)
+    } else if starts_with(t, "-") || starts_with(t, "+") { None } else { to_integer(t) }
+  }
+
+  private fn join_parts(whole: Option<integer>, fraction: Option<integer>) -> Option<integer> {
+    match whole {
+      Some(w) => Sleep.with_fraction(w, fraction),
+      None => None,
     }
   }
 
@@ -51,13 +45,15 @@ class Sleep {
     }
   }
 
-  private fn unit(c: text) -> integer {
-    match c {
-      "s" => 1,
-      "m" => 60,
-      "h" => 3600,
-      "d" => 86400,
-      _ => 0,
+  private fn nap(ms: integer) -> integer needs Clock {
+    pause(ms)
+    0
+  }
+
+  private fn part(parts: List<text>, i: integer) -> text {
+    match get(parts, i) {
+      Some(t) => t,
+      None => "",
     }
   }
 
@@ -73,10 +69,27 @@ class Sleep {
     }
   }
 
-  private fn join_parts(whole: Option<integer>, fraction: Option<integer>) -> Option<integer> {
-    match whole {
-      Some(w) => Sleep.with_fraction(w, fraction),
-      None => None,
+  private fn total(operands: List<text>, i: integer, sum: integer) -> Result<integer, text> {
+    match get(operands, i) {
+      None => Ok(sum),
+      Some(t) => Sleep.add(operands, i, sum, Sleep.millis(t)),
+    }
+  }
+
+  private fn unit(c: text) -> integer {
+    match c {
+      "s" => 1,
+      "m" => 60,
+      "h" => 3600,
+      "d" => 86400,
+      _ => 0,
+    }
+  }
+
+  private fn wait(operands: List<text>) -> integer needs Console, Clock {
+    match Sleep.total(operands, 0, 0) {
+      Ok(ms) => Sleep.nap(ms),
+      Err(bad) => Inputs.failed("sleep", "invalid time interval '" + bad + "'"),
     }
   }
 
@@ -85,18 +98,5 @@ class Sleep {
       Some(f) => Some(w * 1000 + f),
       None => None,
     }
-  }
-
-  private fn part(parts: List<text>, i: integer) -> text {
-    match get(parts, i) {
-      Some(t) => t,
-      None => "",
-    }
-  }
-
-  private fn digits(t: text) -> Option<integer> {
-    if t == "" {
-      Some(0)
-    } else if starts_with(t, "-") || starts_with(t, "+") { None } else { to_integer(t) }
   }
 }

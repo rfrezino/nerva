@@ -1,0 +1,5 @@
+class A {
+  fn open(n: integer) -> integer { A.helper(n) }
+
+  protected fn helper(n: integer) -> integer { n + 1 }
+}

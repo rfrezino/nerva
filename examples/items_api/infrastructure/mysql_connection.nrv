@@ -3,6 +3,14 @@ import domain.db_config
 import application.rows
 
 class MysqlConnection {
+  fn exec(handle: integer, sql: text) -> Result<integer, text> needs MysqlClient {
+    if MysqlClient.mysql_query(handle, sql) == 0 {
+      Ok(MysqlClient.mysql_affected_rows(handle))
+    } else {
+      Err(MysqlConnection.reason(MysqlClient.mysql_errno(handle)))
+    }
+  }
+
   fn open() -> Result<integer, text> needs MysqlClient, DbConfig {
     let handle = MysqlClient.mysql_init(0)
     let connected = MysqlClient.mysql_real_connect(handle, DbConfig.host(), DbConfig.user(), reveal(DbConfig.password()), DbConfig.name(), DbConfig.port(), 0, 0)
@@ -11,14 +19,6 @@ class MysqlConnection {
       Err("database unavailable")
     } else {
       Ok(handle)
-    }
-  }
-
-  fn exec(handle: integer, sql: text) -> Result<integer, text> needs MysqlClient {
-    if MysqlClient.mysql_query(handle, sql) == 0 {
-      Ok(MysqlClient.mysql_affected_rows(handle))
-    } else {
-      Err(MysqlConnection.reason(MysqlClient.mysql_errno(handle)))
     }
   }
 

@@ -1,0 +1,5 @@
+class Reg {
+  fn names() -> List<text> needs State { state_keys() }
+
+  fn drop(k: text) needs State { state_delete(k) }
+}

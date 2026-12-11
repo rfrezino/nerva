@@ -1,7 +1,7 @@
 use std::fmt;
 
 pub const CAPS: &[&str] = &[
-    "Console", "Filesystem", "Clock", "Random", "Network", "Http", "Env", "Args", "Process", "Logging", "Config", "State", "Database", "Crypto", "Native",
+    "Console", "Filesystem", "Clock", "Random", "Net", "Http", "Env", "Args", "Process", "Logging", "Config", "State", "Database", "Crypto", "Native",
 ];
 
 #[derive(Clone, PartialEq, Debug)]
@@ -43,9 +43,36 @@ impl fmt::Display for Ty {
     }
 }
 
+thread_local! {
+    /// class -> parent of the program being checked (RFC-035 D4); `compat` is a free function, so it reads this.
+    static PARENTS: std::cell::RefCell<std::collections::HashMap<String, String>> = Default::default();
+}
+
+pub(crate) fn set_parents(m: std::collections::HashMap<String, String>) {
+    PARENTS.with(|p| *p.borrow_mut() = m);
+}
+
+/// `sub` is a strict descendant of `sup`.
+pub(crate) fn is_subclass(sub: &str, sup: &str) -> bool {
+    PARENTS.with(|p| {
+        let p = p.borrow();
+        let mut cur = sub;
+        for _ in 0..p.len() + 1 {
+            match p.get(cur) {
+                Some(parent) if parent == sup => return true,
+                Some(parent) => cur = parent,
+                None => return false,
+            }
+        }
+        false
+    })
+}
+
+/// `got` may be used where `exp` is expected: equal, or a descendant class, also inside list, option and result.
 pub(crate) fn compat(a: &Ty, b: &Ty) -> bool {
     match (a, b) {
         (Ty::Any, _) | (_, Ty::Any) => true,
+        (Ty::Named(x), Ty::Named(y)) => x == y || is_subclass(x, y),
         (Ty::Opt(x), Ty::Opt(y)) | (Ty::List(x), Ty::List(y)) | (Ty::Task(x), Ty::Task(y)) => compat(x, y),
         (Ty::Res(a1, b1), Ty::Res(a2, b2)) => compat(a1, a2) && compat(b1, b2),
         _ => a == b,
@@ -58,6 +85,7 @@ pub(crate) fn join(a: Ty, b: Ty) -> Ty {
         (Ty::Opt(x), Ty::Opt(y)) => Ty::Opt(Box::new(join(*x, *y))),
         (Ty::List(x), Ty::List(y)) => Ty::List(Box::new(join(*x, *y))),
         (Ty::Res(a1, b1), Ty::Res(a2, b2)) => Ty::Res(Box::new(join(*a1, *a2)), Box::new(join(*b1, *b2))),
+        (Ty::Named(x), Ty::Named(y)) if is_subclass(&x, &y) => Ty::Named(y),
         (a, _) => a,
     }
 }
@@ -68,7 +96,7 @@ pub struct Sig {
     pub ret: Ty,
     pub needs: Vec<String>,
     pub module: String, // defining module; empty for builtins
-    pub private: bool,
+    pub visibility: nerva_parser::Visibility,
     pub class: String, // owning class of a `private` fn; empty for builtins and contract ops
 }
 
@@ -101,8 +129,11 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "reveal" => (vec![Ty::Secret], Ty::Text, &[]),
         "state_get" => (vec![Ty::Text, Ty::Text], Ty::Text, &["State"]),
         "state_set" => (vec![Ty::Text, Ty::Text], Ty::Unit, &["State"]),
+        "state_delete" => (vec![Ty::Text], Ty::Unit, &["State"]),
+        "state_keys" => (vec![], Ty::List(Box::new(Ty::Text)), &["State"]),
         "env_or" => (vec![Ty::Text, Ty::Text], Ty::Text, &["Env"]),
         "http_serve" => (vec![Ty::Int, Ty::Text, Ty::Int], Ty::Unit, &["Http"]),
+        "tcp_serve" => (vec![Ty::Int, Ty::Text, Ty::Int], Ty::Unit, &["Net"]),
         "json_get" => (vec![Ty::Text, Ty::Text], Ty::Opt(Box::new(Ty::Text)), &[]),
         "json_kind" => (vec![Ty::Text, Ty::Text], Ty::Opt(Box::new(Ty::Text)), &[]),
         "json_items" => (vec![Ty::Text], Ty::List(Box::new(Ty::Text)), &[]),
@@ -119,6 +150,8 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "read_stdin" => (vec![], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["Console"]),
         "out" | "err" => (vec![Ty::Text], Ty::Unit, &["Console"]),
         "length" | "text_bytes" => (vec![Ty::Text], Ty::Int, &[]),
+        "crc32" => (vec![Ty::Text], Ty::Int, &[]),
+        "bit_and" | "bit_or" | "bit_xor" | "shift_left" | "shift_right" => (vec![Ty::Int, Ty::Int], Ty::Int, &[]),
         "char_code" => (vec![Ty::Text], Ty::Int, &[]),
         "char_from" => (vec![Ty::Int], Ty::Text, &[]),
         "env_get" => (vec![Ty::Text], Ty::Opt(Box::new(Ty::Text)), &["Env"]),
@@ -149,6 +182,7 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         // the callback is a function name, typed in `Ck::fn_arg`
         "map" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any], Ty::List(Box::new(Ty::Any)), &[]),
         "filter" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any], Ty::List(Box::new(Ty::Any)), &[]),
+        "fold" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any, Ty::Any], Ty::Any, &[]),
         "all" | "any" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any], Ty::Bool, &[]),
         "sort_text" => (vec![Ty::List(Box::new(Ty::Text))], Ty::List(Box::new(Ty::Text)), &[]),
         "sort_integer" => (vec![Ty::List(Box::new(Ty::Int))], Ty::List(Box::new(Ty::Int)), &[]),
@@ -162,7 +196,7 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "pause" => (vec![Ty::Int], Ty::Unit, &["Clock"]),
         _ => return None,
     };
-    Some(Sig { params, ret, needs: needs.iter().map(|s| s.to_string()).collect(), module: String::new(), private: false, class: String::new() })
+    Some(Sig { params, ret, needs: needs.iter().map(|s| s.to_string()).collect(), module: String::new(), visibility: nerva_parser::Visibility::Public, class: String::new() })
 }
 
 /// Test doubles a test may `bind` a capability to: provider -> (capability, argument types).
@@ -179,6 +213,7 @@ pub fn provider(name: &str) -> Option<(&'static str, Vec<Ty>)> {
         "MemState" => Some(("State", vec![])),
         "MemFs" => Some(("Filesystem", vec![])),
         "MemHttp" => Some(("Http", vec![])),
+        "MemNet" => Some(("Net", vec![])),
         "RealNative" => Some(("Native", vec![])),
         "RealDatabase" => Some(("Database", vec![])),
         _ => None,
@@ -187,7 +222,7 @@ pub fn provider(name: &str) -> Option<(&'static str, Vec<Ty>)> {
 
 /// True when some test double provides `cap` (drives the coverage "no test double" label).
 pub fn has_double(cap: &str) -> bool {
-    ["FixedClock", "FixedConfig", "MemConfig", "FixedEnv", "FixedArgs", "FixedRandom", "FixedStdin", "MemConsole", "MemState", "MemFs", "MemHttp", "RealNative", "RealDatabase"]
+    ["FixedClock", "FixedConfig", "MemConfig", "FixedEnv", "FixedArgs", "FixedRandom", "FixedStdin", "MemConsole", "MemState", "MemFs", "MemHttp", "MemNet", "RealNative", "RealDatabase"]
         .iter()
         .any(|p| provider(p).is_some_and(|(c, _)| c == cap))
 }
@@ -198,7 +233,7 @@ pub(crate) fn ambient(head: &str) -> Option<&'static str> {
         "fs" => Some("Filesystem"),
         "time" => Some("Clock"),
         "io" => Some("Console"),
-        "net" => Some("Network"),
+        "net" => Some("Net"),
         "os" => Some("Process"),
         "env" => Some("Env"),
         "rand" => Some("Random"),

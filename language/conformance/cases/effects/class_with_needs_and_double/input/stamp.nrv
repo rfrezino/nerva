@@ -1,0 +1,8 @@
+class Stamp {
+  field issued: integer = 0
+
+  fn issue(self) -> integer needs Clock {
+    self.issued = now()
+    self.issued
+  }
+}

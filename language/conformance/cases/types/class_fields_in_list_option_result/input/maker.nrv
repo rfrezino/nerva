@@ -1,0 +1,14 @@
+import box
+
+class Maker {
+  fn checked(ok: bool) -> Result<Box, text> { if ok { Ok(Box("ok")) } else { Err("no") } }
+
+  fn first_label(boxes: List<Box>) -> text {
+    match get(boxes, 0) {
+      Some(b) => b.label,
+      None => "none",
+    }
+  }
+
+  fn make(i: integer) -> Box { Box(to_text(i)) }
+}

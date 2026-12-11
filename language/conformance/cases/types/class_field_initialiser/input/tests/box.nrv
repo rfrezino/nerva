@@ -1,0 +1,9 @@
+import box
+
+test for Box {
+  test "a field with an initialiser is not a constructor argument" {
+    let b = Box("x")
+    assert b.n == 0
+    assert b.reveal() == 7
+  }
+}

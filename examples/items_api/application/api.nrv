@@ -31,6 +31,24 @@ class Api {
     }
   }
 
+  private fn failure(reason: text) -> HttpResponse {
+    if starts_with(reason, "bad request:") {
+      HttpResponse(400, "{\"error\": \"the body must be JSON like {\\\"name\\\": \\\"text up to 100 characters\\\"}\"}")
+    } else {
+      HttpResponse(500, "{\"error\": \"internal error\"}")
+    }
+  }
+
+  private fn found(result: Result<Option<text>, text>) -> HttpResponse {
+    match result {
+      Ok(found) => match found {
+        Some(item) => HttpResponse(200, item),
+        None => HttpResponse(404, "{\"error\": \"not found\"}"),
+      },
+      Err(e) => Api.failure(e),
+    }
+  }
+
   private fn member(method: text, id: ItemId, body: text) -> HttpResponse needs ItemStore {
     if method == "GET" {
       Api.found(ItemStore.get(id))
@@ -53,24 +71,6 @@ class Api {
       }
     } else {
       HttpResponse(405, "{\"error\": \"use GET, PUT or DELETE on /items/{id}\"}")
-    }
-  }
-
-  private fn found(result: Result<Option<text>, text>) -> HttpResponse {
-    match result {
-      Ok(found) => match found {
-        Some(item) => HttpResponse(200, item),
-        None => HttpResponse(404, "{\"error\": \"not found\"}"),
-      },
-      Err(e) => Api.failure(e),
-    }
-  }
-
-  private fn failure(reason: text) -> HttpResponse {
-    if starts_with(reason, "bad request:") {
-      HttpResponse(400, "{\"error\": \"the body must be JSON like {\\\"name\\\": \\\"text up to 100 characters\\\"}\"}")
-    } else {
-      HttpResponse(500, "{\"error\": \"internal error\"}")
     }
   }
 }

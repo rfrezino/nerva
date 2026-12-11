@@ -1,0 +1,11 @@
+import counter
+import doubler
+import use
+
+test for Doubler {
+  test "override dispatches on the runtime class" {
+    let c = Doubler(1, 0)
+    assert Use.twice(c) == 6
+    assert Counter.add(c, 3).value() == 3
+  }
+}

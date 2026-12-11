@@ -494,6 +494,29 @@ const FILES: &[(&str, &str)] = &[
 import std.http
 
 class Orders {
+  fn count() -> integer needs Store { Store.count() }
+
+  fn fanout() -> integer needs Console {
+    scope {
+      let t = spawn Orders.sum_all(range(3))
+      join(t)
+    }
+  }
+
+  fn handle(method: text, path: text, body: text) -> HttpResponse {
+    HttpResponse(200, method + path + body)
+  }
+
+  fn pair(a: integer) -> integer {
+    if a == 0 {
+      let t = 1
+      t
+    } else {
+      let t = 2
+      t
+    }
+  }
+
   fn place(customer: CustomerId, cents: Cents) -> Result<integer, text> needs Store {
     let order = Order(customer, cents)
     let total = order.total
@@ -510,29 +533,6 @@ class Orders {
       None => 0,
     }
   }
-
-  fn pair(a: integer) -> integer {
-    if a == 0 {
-      let t = 1
-      t
-    } else {
-      let t = 2
-      t
-    }
-  }
-
-  fn fanout() -> integer needs Console {
-    scope {
-      let t = spawn Orders.sum_all(range(3))
-      join(t)
-    }
-  }
-
-  fn handle(method: text, path: text, body: text) -> HttpResponse {
-    HttpResponse(200, method + path + body)
-  }
-
-  fn count() -> integer needs Store { Store.count() }
 }
 "#),
     ("composition/app.nrv", r#"import application.orders
@@ -574,17 +574,17 @@ contract Audit {
     ("infrastructure/mem_store.nrv", r#"import domain.shapes
 
 class MemStore satisfies Store, Audit {
-  fn save(order: Order) -> Result<integer, text> { Ok(raw(order.total)) }
-
   fn count() -> integer { 1 }
+
+  fn save(order: Order) -> Result<integer, text> { Ok(raw(order.total)) }
 }
 "#),
     ("infrastructure/other_store.nrv", r#"import domain.shapes
 
 class OtherStore satisfies Store {
-  fn save(order: Order) -> Result<integer, text> { Ok(0) }
-
   fn count() -> integer { 2 }
+
+  fn save(order: Order) -> Result<integer, text> { Ok(0) }
 }
 "#),
     ("tests/application/orders.nrv", r#"import application.orders

@@ -22,21 +22,26 @@ class Pathchk {
     }
   }
 
-  private fn one(name: text, portable: bool, strict: bool) -> integer needs Console {
-    let problem = Pathchk.problem(name, portable, strict)
-    if problem == "" { 0 } else { Inputs.failed("pathchk", problem) }
+  private fn component(parts: List<text>, i: integer, max: integer) -> text {
+    match get(parts, i) {
+      None => "",
+      Some(c) => if text_bytes(c) > max {
+        "limit " + to_text(max) + " exceeded by length " + to_text(text_bytes(c)) + " of file name component '" + c + "'"
+      } else {
+        Pathchk.component(parts, i + 1, max)
+      },
+    }
   }
 
-  // "" when the name passes, else the message. `portable` (-p): the POSIX character set and length limits;
-  // `strict` (-P): no empty name and no component starting with "-". Without options only the system limits apply.
-  private fn problem(name: text, portable: bool, strict: bool) -> text {
-    if name == "" {
-      Pathchk.empty(portable || strict)
-    } else if strict && Pathchk.dash(split_text(name, "/"), 0) {
-      "leading '-' in a component of file name '" + name + "'"
-    } else {
-      Pathchk.measure(name, portable)
+  private fn dash(parts: List<text>, i: integer) -> bool {
+    match get(parts, i) {
+      None => false,
+      Some(c) => starts_with(c, "-") || Pathchk.dash(parts, i + 1),
     }
+  }
+
+  private fn empty(checked: bool) -> text {
+    if checked { "empty file name" } else { "'': No such file or directory" }
   }
 
   private fn measure(name: text, portable: bool) -> text {
@@ -46,19 +51,6 @@ class Pathchk {
       "nonportable character '" + Pathchk.odd(chars(name), 0) + "' in file name '" + name + "'"
     } else {
       Pathchk.component(split_text(name, "/"), 0, if portable { 14 } else { 255 })
-    }
-  }
-
-  private fn empty(checked: bool) -> text {
-    if checked { "empty file name" } else { "'': No such file or directory" }
-  }
-
-  private fn path_max(portable: bool) -> integer { if portable { 255 } else { 4096 } }
-
-  private fn dash(parts: List<text>, i: integer) -> bool {
-    match get(parts, i) {
-      None => false,
-      Some(c) => starts_with(c, "-") || Pathchk.dash(parts, i + 1),
     }
   }
 
@@ -74,14 +66,22 @@ class Pathchk {
     }
   }
 
-  private fn component(parts: List<text>, i: integer, max: integer) -> text {
-    match get(parts, i) {
-      None => "",
-      Some(c) => if text_bytes(c) > max {
-        "limit " + to_text(max) + " exceeded by length " + to_text(text_bytes(c)) + " of file name component '" + c + "'"
-      } else {
-        Pathchk.component(parts, i + 1, max)
-      },
+  private fn one(name: text, portable: bool, strict: bool) -> integer needs Console {
+    let problem = Pathchk.problem(name, portable, strict)
+    if problem == "" { 0 } else { Inputs.failed("pathchk", problem) }
+  }
+
+  private fn path_max(portable: bool) -> integer { if portable { 255 } else { 4096 } }
+
+  // "" when the name passes, else the message. `portable` (-p): the POSIX character set and length limits;
+  // `strict` (-P): no empty name and no component starting with "-". Without options only the system limits apply.
+  private fn problem(name: text, portable: bool, strict: bool) -> text {
+    if name == "" {
+      Pathchk.empty(portable || strict)
+    } else if strict && Pathchk.dash(split_text(name, "/"), 0) {
+      "leading '-' in a component of file name '" + name + "'"
+    } else {
+      Pathchk.measure(name, portable)
     }
   }
 }

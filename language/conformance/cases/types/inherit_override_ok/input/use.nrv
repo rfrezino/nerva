@@ -1,0 +1,5 @@
+import counter
+
+class Use {
+  fn twice(c: Counter) -> integer { c.add(3).value() }
+}

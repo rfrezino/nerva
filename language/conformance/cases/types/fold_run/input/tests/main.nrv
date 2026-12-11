@@ -1,0 +1,10 @@
+import agg
+import main
+
+test for Main {
+  test "fold is a left fold" {
+    assert Main.total(range(5)) == 10
+    assert fold(range(4), "", Agg.cat) == "0123"
+    assert fold(range(0), 7, Agg.add) == 7
+  }
+}

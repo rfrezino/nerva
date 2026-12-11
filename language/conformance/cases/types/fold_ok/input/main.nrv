@@ -1,0 +1,7 @@
+import agg
+
+class Main {
+  fn joined(xs: List<integer>) -> text { fold(xs, "", Agg.cat) }
+
+  fn total(xs: List<integer>) -> integer { fold(xs, 0, Agg.add) }
+}

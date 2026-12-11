@@ -1,0 +1,10 @@
+import stamp
+
+test for Stamp {
+  test "a test double still binds under a class with fields" {
+    bind Clock to FixedClock(42)
+    let s = Stamp()
+    assert s.issue() == 42
+    assert s.issued == 42
+  }
+}

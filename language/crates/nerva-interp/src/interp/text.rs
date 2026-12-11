@@ -58,6 +58,24 @@ pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
         "replace" => (|| st(s(&a[0], name)?.replace(s(&a[1], name)?, s(&a[2], name)?)))(),
         "chars" => s(&a[0], name).map(|t| Value::list(t.chars().map(|c| Value::Str(c.to_string())).collect())),
         "repeat" => (|| st(s(&a[0], name)?.repeat(n(&a[1], name)?.max(0) as usize)))(),
+        "crc32" => s(&a[0], name).map(|t| Value::Int(i64::from(crc32fast::hash(t.as_bytes())))),
+        "bit_and" => (|| Ok(Value::Int(n(&a[0], name)? & n(&a[1], name)?)))(),
+        "bit_or" => (|| Ok(Value::Int(n(&a[0], name)? | n(&a[1], name)?)))(),
+        "bit_xor" => (|| Ok(Value::Int(n(&a[0], name)? ^ n(&a[1], name)?)))(),
+        "shift_left" | "shift_right" => (|| {
+            let (x, c) = (n(&a[0], name)?, n(&a[1], name)?);
+            if !(0..=62).contains(&c) {
+                return Err(Ctl::Fail(ErrorKind::Overflow, "shift count out of range".into()));
+            }
+            if name == "shift_right" {
+                return Ok(Value::Int(x >> c));
+            }
+            let y = x << c;
+            if y >> c != x {
+                return Err(Ctl::Fail(ErrorKind::Overflow, "integer overflow".into()));
+            }
+            Ok(Value::Int(y))
+        })(),
         "char_code" => s(&a[0], name).map(|t| Value::Int(t.chars().next().map_or(0, |c| c as i64))),
         "char_from" => n(&a[0], name).map(|c| Value::Str(u32::try_from(c).ok().and_then(char::from_u32).map(String::from).unwrap_or_default())),
         // `tr`: `to` is padded with its last character when shorter than `from`

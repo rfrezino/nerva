@@ -1,0 +1,14 @@
+import box
+
+test for Box {
+  test "constructor takes the fields without an initialiser" {
+    let b = Box("x")
+    assert b.label == "x"
+    assert b.n == 0
+    assert Box("y").label == "y"
+  }
+
+  test "a test may read a private field" {
+    assert Box("x").secret == 7
+  }
+}

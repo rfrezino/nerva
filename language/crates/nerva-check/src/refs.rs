@@ -37,6 +37,8 @@ pub struct Refs {
     pub unresolved_handlers: Vec<Site>,
     /// `Impl.f` to the `op:Contract.f` keys it implements.
     pub impl_ops: BTreeMap<String, Vec<String>>,
+    /// `fn:Child.f` to the `fn:Root.f` it overrides (RFC-035 D6): an override family renames together.
+    pub overrides: BTreeMap<String, String>,
 }
 
 fn bare_of(key: &str) -> &str {
@@ -49,6 +51,19 @@ impl Refs {
         let bare = bare_of(&key).to_string();
         let d = self.decls.entry(key).or_insert(Decl { kind, bare, external, foreign, sites: vec![] });
         d.sites.push(site);
+    }
+
+    /// Every site of a symbol and of the overrides that depend on it.
+    pub fn family_sites(&self, key: &str) -> Vec<Site> {
+        let mut all = self.sites(key);
+        for (child, root) in &self.overrides {
+            if root == key {
+                all.extend(self.sites(child));
+            }
+        }
+        all.sort_by(|a, b| (&a.file, a.line, a.col, a.len).cmp(&(&b.file, b.line, b.col, b.len)));
+        all.dedup_by(|a, b| (&a.file, a.line, a.col, a.len) == (&b.file, b.line, b.col, b.len));
+        all
     }
 
     pub fn add(&mut self, key: String, site: Site) {

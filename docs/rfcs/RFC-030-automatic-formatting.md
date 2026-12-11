@@ -40,3 +40,5 @@ The tests in `nerva-cli/tests/format.rs` (default rewrite and idempotence, `--re
 
 ## Unresolved
 None.
+
+> Note (RFC-035): "layout only" is reversed for one case: the functions of a class are put in the RFC-035 order (public, protected, private, by name, tests last). Run and build stay identical because order has no meaning.

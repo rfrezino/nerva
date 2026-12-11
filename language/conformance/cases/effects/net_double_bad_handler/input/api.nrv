@@ -1,0 +1,5 @@
+class Echo {
+  fn reply(a: text, b: text) -> text {
+    a
+  }
+}

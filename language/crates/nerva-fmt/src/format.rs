@@ -28,7 +28,7 @@ pub fn shape(items: &[Item]) -> String {
             _ => {}
         }
     }
-    let mut v = serde_json::to_value(items).unwrap();
+    let mut v = serde_json::to_value(crate::order::canonical(items)).unwrap();
     strip(&mut v);
     v.to_string()
 }

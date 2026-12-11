@@ -38,6 +38,7 @@ fn depth_block(b: &Block) -> usize {
             Stmt::Let { value, .. } => depth_expr(value),
             Stmt::Expr { expr } | Stmt::Assert { expr, .. } => depth_expr(expr),
             Stmt::For { iter, body, .. } => depth_expr(iter).max(1 + depth_block(body)),
+            Stmt::Assign { value, .. } => depth_expr(value),
             Stmt::Bind { .. } => 0,
         });
     }
@@ -76,7 +77,7 @@ fn metrics(b: &Block) -> Metrics {
     };
     let mut branches = 0usize;
     let mut fe_closure = |e: &Expr| match &e.kind {
-        ExprKind::Var { name } => {
+        ExprKind::Var { name } | ExprKind::Call { callee: name, .. } => {
             used.insert(name.split('.').next().unwrap_or("").to_string());
         }
         ExprKind::If { .. } | ExprKind::Try { .. } | ExprKind::Binary { op: BinOp::And | BinOp::Or, .. } => branches += 1,
@@ -154,7 +155,11 @@ fn file_refs(f: &SourceFile) -> HashSet<String> {
             Item::Fn(d) => fn_refs(d, &mut refs, &mut block_refs),
             Item::Test(t) => block_refs(&t.body, &mut refs),
             Item::Type(t) => type_refs(&t.inner, &mut refs),
-            Item::Record(r) => r.fields.iter().for_each(|p| type_refs(&p.ty, &mut refs)),
+            Item::Record(r) => {
+                r.fields.iter().for_each(|p| type_refs(&p.ty, &mut refs));
+                r.class.iter().flatten().for_each(|f| type_refs(&f.ty, &mut refs));
+                refs.extend(r.extends.clone());
+            }
             Item::Contract(c) => c.ops.iter().for_each(|o| {
                 o.params.iter().for_each(|p| type_refs(&p.ty, &mut refs));
                 if let Some(r) = &o.ret {

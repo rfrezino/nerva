@@ -1,0 +1,3 @@
+class Main {
+  fn log(path: text, line: text) -> Result<unit, text> needs Filesystem { append_file(path, line) }
+}

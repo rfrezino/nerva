@@ -43,7 +43,7 @@ pub(crate) fn ty(t: &TypeRef) -> String {
 }
 
 pub(crate) fn params(ps: &[Param]) -> String {
-    ps.iter().map(|p| format!("{}: {}", p.name, ty(&p.ty))).collect::<Vec<_>>().join(", ")
+    ps.iter().map(|p| if p.name == "self" && p.ty.name == "Self" { "self".to_string() } else { format!("{}: {}", p.name, ty(&p.ty)) }).collect::<Vec<_>>().join(", ")
 }
 
 pub(crate) fn quote(s: &str) -> String {

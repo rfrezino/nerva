@@ -1,0 +1,12 @@
+class Counter {
+  field step: integer
+  field total: integer
+
+  fn add(self, n: integer) -> Counter { Counter(self.step, self.total + n * self.step) }
+
+  fn value(self) -> integer { self.total }
+
+  protected fn clamp(self, n: integer) -> integer { n }
+
+  private fn cap() -> integer { 1000 }
+}

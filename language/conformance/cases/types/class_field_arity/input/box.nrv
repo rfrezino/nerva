@@ -1,0 +1,4 @@
+class Box {
+  field n: integer
+  field label: text = "x"
+}

@@ -1,0 +1,24 @@
+[
+ {
+  "category": "unpure",
+  "failure": {
+   "assertion": "",
+   "col": 5,
+   "error": "tcp_serve handler `Echo.reply` must exist and take 1 parameter (line: text)",
+   "file": "tests/main.nrv",
+   "kind": "internal",
+   "line": 7,
+   "source": "    Main.main()",
+   "trace": [
+    "Main.main"
+   ]
+  },
+  "file": "tests/main.nrv",
+  "id": "tests/main.nrv::a wrong handler fails even under the double",
+  "line": 5,
+  "message": "test stopped on error[internal]: tcp_serve handler `Echo.reply` must exist and take 1 parameter (line: text)\n  at tests/main.nrv:7:5\n  7 |     Main.main()\n    |     ^^^^^^^^^^^\n  raised in Main.main\n  test \"a wrong handler fails even under the double\"",
+  "name": "a wrong handler fails even under the double",
+  "scope": "integration",
+  "status": "fail"
+ }
+]

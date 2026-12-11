@@ -27,18 +27,15 @@ class Tsort {
     }
   }
 
-  private fn input(path: text) -> integer needs Filesystem, Console {
-    match Inputs.read(path) {
-      Ok(t) => Tsort.words(path, split_words(t)),
-      Err(e) => Inputs.failed_on("tsort", path, e),
-    }
-  }
-
-  private fn words(path: text, ws: List<text>) -> integer needs Console {
-    if rem(count(ws), 2) != Ok(0) {
-      Inputs.failed_on("tsort", path, "input contains an odd number of tokens")
-    } else {
-      Tsort.report(path, Tsort.sort(Tsort.begin(ws)))
+  // The pairs left once the ones starting at `n` are gone.
+  private fn after(edges: List<text>, n: text, i: integer, acc: List<text>) -> List<text> {
+    match get(edges, i) {
+      None => acc,
+      Some(from) => Tsort.after(edges, n, i + 2, if from == n {
+        acc
+      } else {
+        concat(acc, slice(edges, i, 2))
+      }),
     }
   }
 
@@ -47,14 +44,18 @@ class Tsort {
     TsortState(Tsort.pick(nodes, ws, false, 0, split_words("")), Tsort.pick(nodes, ws, true, 0, split_words("")), ws, split_words(""), split_words(""))
   }
 
-  private fn report(path: text, s: TsortOrder) -> integer needs Console {
-    out(Tsort.lines(s.order, 0, ""))
-    if count(s.loops) == 0 {
-      0
+  private fn broken(s: TsortState) -> TsortState {
+    TsortState(slice(s.nodes, 1, count(s.nodes)), slice(s.nodes, 0, 1), s.edges, s.order, if count(s.loops) == 0 {
+      s.nodes
     } else {
-      err("tsort: " + Inputs.name(path) + ": input contains a loop:\n")
-      err(Tsort.lines(s.loops, 0, "tsort: "))
-      1
+      s.loops
+    })
+  }
+
+  private fn input(path: text) -> integer needs Filesystem, Console {
+    match Inputs.read(path) {
+      Ok(t) => Tsort.words(path, split_words(t)),
+      Err(e) => Inputs.failed_on("tsort", path, e),
     }
   }
 
@@ -72,33 +73,6 @@ class Tsort {
       None => acc,
       Some(w) => Tsort.nodes(ws, i + 1, if contains(acc, w) { acc } else { append(acc, w) }),
     }
-  }
-
-  // Writes the nodes nothing points to, in the order they became free (a queue, as GNU does). When every node left
-  // is pointed to there is a loop: the nodes left are recorded once and the first of them is written to break it.
-  private fn sort(s: TsortState) -> TsortOrder {
-    match get(s.ready, 0) {
-      Some(n) => Tsort.sort(Tsort.release(s, n)),
-      None => if count(s.nodes) == 0 {
-        TsortOrder(s.order, s.loops)
-      } else {
-        Tsort.sort(Tsort.broken(s))
-      },
-    }
-  }
-
-  // Writes `n`, drops the pairs that start at it, and queues the nodes that are free now.
-  private fn release(s: TsortState, n: text) -> TsortState {
-    let edges = Tsort.after(s.edges, n, 0, split_words(""))
-    TsortState(Tsort.pick(s.nodes, edges, false, 0, split_words("")), concat(slice(s.ready, 1, count(s.ready)), Tsort.pick(s.nodes, edges, true, 0, split_words(""))), edges, append(s.order, n), s.loops)
-  }
-
-  private fn broken(s: TsortState) -> TsortState {
-    TsortState(slice(s.nodes, 1, count(s.nodes)), slice(s.nodes, 0, 1), s.edges, s.order, if count(s.loops) == 0 {
-      s.nodes
-    } else {
-      s.loops
-    })
   }
 
   // The nodes that are free (`free`) or that are still pointed to (not `free`).
@@ -121,15 +95,41 @@ class Tsort {
     }
   }
 
-  // The pairs left once the ones starting at `n` are gone.
-  private fn after(edges: List<text>, n: text, i: integer, acc: List<text>) -> List<text> {
-    match get(edges, i) {
-      None => acc,
-      Some(from) => Tsort.after(edges, n, i + 2, if from == n {
-        acc
+  // Writes `n`, drops the pairs that start at it, and queues the nodes that are free now.
+  private fn release(s: TsortState, n: text) -> TsortState {
+    let edges = Tsort.after(s.edges, n, 0, split_words(""))
+    TsortState(Tsort.pick(s.nodes, edges, false, 0, split_words("")), concat(slice(s.ready, 1, count(s.ready)), Tsort.pick(s.nodes, edges, true, 0, split_words(""))), edges, append(s.order, n), s.loops)
+  }
+
+  private fn report(path: text, s: TsortOrder) -> integer needs Console {
+    out(Tsort.lines(s.order, 0, ""))
+    if count(s.loops) == 0 {
+      0
+    } else {
+      err("tsort: " + Inputs.name(path) + ": input contains a loop:\n")
+      err(Tsort.lines(s.loops, 0, "tsort: "))
+      1
+    }
+  }
+
+  // Writes the nodes nothing points to, in the order they became free (a queue, as GNU does). When every node left
+  // is pointed to there is a loop: the nodes left are recorded once and the first of them is written to break it.
+  private fn sort(s: TsortState) -> TsortOrder {
+    match get(s.ready, 0) {
+      Some(n) => Tsort.sort(Tsort.release(s, n)),
+      None => if count(s.nodes) == 0 {
+        TsortOrder(s.order, s.loops)
       } else {
-        concat(acc, slice(edges, i, 2))
-      }),
+        Tsort.sort(Tsort.broken(s))
+      },
+    }
+  }
+
+  private fn words(path: text, ws: List<text>) -> integer needs Console {
+    if rem(count(ws), 2) != Ok(0) {
+      Inputs.failed_on("tsort", path, "input contains an odd number of tokens")
+    } else {
+      Tsort.report(path, Tsort.sort(Tsort.begin(ws)))
     }
   }
 }

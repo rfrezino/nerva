@@ -18,6 +18,13 @@ class Uniq {
     }
   }
 
+  // What a run of `size` lines starting with `line` prints.
+  private fn entry(line: text, size: integer, o: UniqOpts) -> text {
+    if o.repeated && size < 2 || o.unique && size > 1 {
+      ""
+    } else if o.counts { Lines.pad_left(to_text(size), 7) + " " + line + "\n" } else { line + "\n" }
+  }
+
   private fn input(o: UniqOpts, path: text) -> integer needs Filesystem, Console {
     match Inputs.read(path) {
       Ok(t) => Uniq.walk(Lines.of(t), 0, o),
@@ -25,26 +32,7 @@ class Uniq {
     }
   }
 
-  // One output entry per run of equal adjacent lines, starting at line `i`.
-  private fn walk(lines: List<text>, i: integer, o: UniqOpts) -> integer needs Console {
-    match get(lines, i) {
-      None => 0,
-      Some(line) => Uniq.step(lines, i, o, line, Uniq.run_length(lines, i, o.fold)),
-    }
-  }
-
-  private fn step(lines: List<text>, i: integer, o: UniqOpts, line: text, size: integer) -> integer needs Console {
-    out(Uniq.entry(line, size, o))
-    Uniq.walk(lines, i + size, o)
-  }
-
-  // How many lines from `i` on equal line `i`.
-  private fn run_length(lines: List<text>, i: integer, fold: bool) -> integer {
-    match get(lines, i) {
-      None => 0,
-      Some(line) => 1 + Uniq.more(lines, i + 1, Uniq.key(line, fold), fold),
-    }
-  }
+  private fn key(line: text, fold: bool) -> text { if fold { lower(line) } else { line } }
 
   private fn more(lines: List<text>, i: integer, key: text, fold: bool) -> integer {
     match get(lines, i) {
@@ -57,12 +45,24 @@ class Uniq {
     }
   }
 
-  private fn key(line: text, fold: bool) -> text { if fold { lower(line) } else { line } }
+  // How many lines from `i` on equal line `i`.
+  private fn run_length(lines: List<text>, i: integer, fold: bool) -> integer {
+    match get(lines, i) {
+      None => 0,
+      Some(line) => 1 + Uniq.more(lines, i + 1, Uniq.key(line, fold), fold),
+    }
+  }
 
-  // What a run of `size` lines starting with `line` prints.
-  private fn entry(line: text, size: integer, o: UniqOpts) -> text {
-    if o.repeated && size < 2 || o.unique && size > 1 {
-      ""
-    } else if o.counts { Lines.pad_left(to_text(size), 7) + " " + line + "\n" } else { line + "\n" }
+  private fn step(lines: List<text>, i: integer, o: UniqOpts, line: text, size: integer) -> integer needs Console {
+    out(Uniq.entry(line, size, o))
+    Uniq.walk(lines, i + size, o)
+  }
+
+  // One output entry per run of equal adjacent lines, starting at line `i`.
+  private fn walk(lines: List<text>, i: integer, o: UniqOpts) -> integer needs Console {
+    match get(lines, i) {
+      None => 0,
+      Some(line) => Uniq.step(lines, i, o, line, Uniq.run_length(lines, i, o.fold)),
+    }
   }
 }

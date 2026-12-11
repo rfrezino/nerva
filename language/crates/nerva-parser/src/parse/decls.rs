@@ -77,7 +77,7 @@ impl P {
                     break;
                 }
             }
-            return Ok(Item::Record(RecordDecl { name, pos, fields }));
+            return Ok(Item::Record(RecordDecl { name, pos, fields, class: None, extends: None, extends_pos: None }));
         }
         self.want("=")?;
         Ok(Item::Type(TypeDecl { name, pos, inner: self.type_ref()? }))
@@ -90,6 +90,17 @@ impl P {
         let mut params = vec![];
         while !self.sym(")") {
             let (pname, ppos) = self.name()?;
+            if pname == "self" && params.is_empty() && !self.sym(":") {
+                // an instance function: `self` is typed as its class (`lower` names the class)
+                params.push(Param { name: pname, pos: ppos, ty: TypeRef { name: "Self".into(), args: vec![], pos: ppos } });
+                if !self.eat(",") {
+                    break;
+                }
+                continue;
+            }
+            if pname == "self" {
+                return Err(Diagnostic::error("E0001", &self.file, ppos.line, ppos.col, "`self` is the first parameter of an instance function and takes no type").fix("write `self` first, without `: Type`"));
+            }
             self.want(":")?;
             params.push(Param { name: pname, pos: ppos, ty: self.type_ref()? });
             if !self.eat(",") {
@@ -114,7 +125,7 @@ impl P {
 
     pub(super) fn fn_decl_inner(&mut self) -> R<FnDecl> {
         let (name, pos, params, ret, needs) = self.fn_header()?;
-        Ok(FnDecl { name, pos, params, ret, needs, body: self.block()?, foreign: None, private: false, class_pos: None })
+        Ok(FnDecl { name, pos, params, ret, needs, body: self.block()?, foreign: None, visibility: Visibility::Public, is_override: false, class_pos: None })
     }
 
     /// `unsafe extern "C" ["lib"] fn name(...) -> T needs X` — a declaration without a body.
@@ -135,7 +146,7 @@ impl P {
         };
         let (name, pos, params, ret, needs) = self.fn_header()?;
         let body = Block { pos, end: pos, stmts: vec![], tail: None };
-        Ok(FnDecl { name, pos, params, ret, needs, body, foreign: Some(Foreign { lib }), private: false, class_pos: None })
+        Ok(FnDecl { name, pos, params, ret, needs, body, foreign: Some(Foreign { lib }), visibility: Visibility::Public, is_override: false, class_pos: None })
     }
 
     pub(super) fn fn_decl(&mut self) -> R<Item> {
@@ -149,6 +160,9 @@ impl P {
         let mut ops = vec![];
         while !self.eat("}") {
             let (name, pos, params, ret, _) = self.fn_header()?;
+            if params.first().is_some_and(|p| p.name == "self") {
+                return Err(Diagnostic::error("E0001", &self.file, pos.line, pos.col, "a contract operation has no `self`").fix("remove `self`; contract operations are not instance functions"));
+            }
             ops.push(OpSig { name, pos, params, ret });
         }
         Ok(Item::Contract(ContractDecl { name, pos, ops }))
@@ -157,6 +171,16 @@ impl P {
     pub(super) fn class_decl(&mut self) -> R<Item> {
         self.want_kw("class")?;
         let (name, pos) = self.name()?;
+        let (mut extends, mut extends_pos) = (None, None);
+        if self.kw("extends") {
+            self.bump();
+            let (parent, ppos) = self.ref_name()?;
+            if self.sym(",") {
+                let t = self.cur();
+                return Err(Diagnostic::error("E0704", &self.file, t.line, t.col, "a class extends one class").fix("single inheritance only: keep one parent and share code through a function"));
+            }
+            (extends, extends_pos) = (Some(parent), Some(ppos));
+        }
         let mut satisfies = vec![];
         if self.kw("satisfies") {
             self.bump();
@@ -183,24 +207,72 @@ impl P {
         };
         self.want("{")?;
         let mut members = vec![];
-        while !self.eat("}") {
+        let end = loop {
+            let at = self.pos();
+            if self.eat("}") {
+                break at;
+            }
             if self.kw("test") {
                 let Item::Test(t) = self.test_decl()? else { unreachable!() };
                 members.push(Member::Test(t));
-            } else if self.kw("private") {
-                self.bump();
+            } else if self.kw("private") || self.kw("protected") || self.kw("readonly") || self.kw("field") || self.kw("override") {
+                let vis = if self.kw("private") {
+                    self.bump();
+                    Visibility::Private
+                } else if self.kw("protected") {
+                    self.bump();
+                    Visibility::Protected
+                } else {
+                    Visibility::Public
+                };
+                if self.kw("private") || self.kw("protected") {
+                    let t = self.cur();
+                    return Err(Diagnostic::error("E0001", &self.file, t.line, t.col, "a member is private or protected, not both").fix("keep one of `private` and `protected`"));
+                }
+                let is_override = self.kw("override");
+                if is_override {
+                    if vis == Visibility::Private {
+                        let t = self.cur();
+                        return Err(Diagnostic::error("E0001", &self.file, t.line, t.col, "a private function cannot be overridden").fix("remove `private` or `override`"));
+                    }
+                    self.bump();
+                }
+                let readonly = self.kw("readonly");
+                if readonly && !is_override {
+                    self.bump();
+                } else if readonly {
+                    let t = self.cur();
+                    return Err(Diagnostic::error("E0001", &self.file, t.line, t.col, "`override` applies to a function").fix("write `override fn name(...)`"));
+                }
+                if self.kw("field") {
+                    self.bump();
+                    let (fname, fpos) = self.name()?;
+                    self.want(":")?;
+                    let ty = self.type_ref()?;
+                    let init = if self.eat("=") { Some(self.expr()?) } else { None };
+                    members.push(Member::Field(FieldDecl { name: fname, pos: fpos, ty, visibility: vis, readonly, init }));
+                    continue;
+                }
+                if readonly {
+                    let t = self.cur();
+                    return Err(Diagnostic::error("E0001", &self.file, t.line, t.col, "`readonly` applies to a field").fix("write `readonly field name: Type`"));
+                }
+                if is_override && !self.kw("fn") {
+                    return self.fail("`fn` after `override`");
+                }
                 let mut d = if self.kw("fn") {
                     self.fn_decl_inner()?
                 } else if self.kw("unsafe") {
                     self.foreign_decl()?
                 } else {
-                    return self.fail("`fn` or `unsafe` after `private`");
+                    return self.fail(&format!("`fn`, `unsafe` or `field` after `{}`", vis.keyword()));
                 };
-                d.private = true;
+                d.visibility = vis;
+                d.is_override = is_override;
                 members.push(Member::Fn(d));
             } else if self.kw("public") {
                 let t = self.cur();
-                return Err(Diagnostic::error("E0001", &self.file, t.line, t.col, "functions are public by default").fix("remove `public`"));
+                return Err(Diagnostic::error("E0001", &self.file, t.line, t.col, "public is the default; write nothing").fix("remove `public`"));
             } else if self.kw("fn") {
                 members.push(Member::Fn(self.fn_decl_inner()?));
             } else if self.kw("unsafe") {
@@ -208,8 +280,8 @@ impl P {
             } else {
                 return self.fail("`fn`, `unsafe`, `test` or `}`");
             }
-        }
-        Ok(Item::Class(ClassDecl { name, pos, satisfies, lib, members }))
+        };
+        Ok(Item::Class(ClassDecl { name, pos, extends, extends_pos, satisfies, lib, members, end }))
     }
 
     pub(super) fn app_decl(&mut self) -> R<Item> {

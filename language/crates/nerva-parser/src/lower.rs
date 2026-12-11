@@ -1,6 +1,9 @@
 use crate::ast::*;
 
 pub fn lower(p: &Program) -> Program {
+    // a class that is extended is a type even without fields
+    let extended: std::collections::HashSet<&str> =
+        p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Class(c) = i { c.extends.as_deref() } else { None }).collect();
     let files = p
         .files
         .iter()
@@ -16,8 +19,19 @@ pub fn lower(p: &Program) -> Program {
                     continue;
                 };
                 let mut fns = vec![];
+                let fields: Vec<FieldDecl> = c.members.iter().filter_map(|m| if let Member::Field(f) = m { Some(f.clone()) } else { None }).collect();
+                if !fields.is_empty() || c.extends.is_some() || extended.contains(c.name.as_str()) {
+                    let params = fields.iter().map(|f| Param { name: f.name.clone(), pos: f.pos, ty: f.ty.clone() }).collect();
+                    items.push(Item::Record(RecordDecl { name: c.name.clone(), pos: c.pos, fields: params, class: Some(fields), extends: c.extends.clone(), extends_pos: c.extends_pos }));
+                }
                 for m in &c.members {
                     let mut m = m.clone();
+                    if let Member::Fn(d) = &mut m {
+                        // `self` is typed as the class
+                        if let Some(p) = d.params.first_mut().filter(|p| p.name == "self" && p.ty.name == "Self") {
+                            p.ty.name = c.name.clone();
+                        }
+                    }
                     if let (Member::Fn(d), Some(lib)) = (&mut m, &c.lib) {
                         if let Some(fo) = d.foreign.as_mut().filter(|fo| fo.lib.is_none()) {
                             fo.lib = Some(lib.clone());
@@ -27,6 +41,7 @@ pub fn lower(p: &Program) -> Program {
                         Member::Fn(d) if !c.satisfies.is_empty() => fns.push(d.clone()),
                         Member::Fn(d) => items.push(Item::Fn(FnDecl { name: format!("{}.{}", c.name, d.name), class_pos: Some(c.pos), ..d.clone() })),
                         Member::Test(t) => items.push(Item::Test(t.clone())),
+                        Member::Field(_) => {}
                     }
                 }
                 if !c.satisfies.is_empty() {

@@ -1,0 +1,5 @@
+import counter
+
+class Doubler extends Counter {
+  fn add(self, n: integer) -> Counter { Counter.add(self, n * 2) }
+}

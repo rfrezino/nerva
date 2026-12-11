@@ -1,4 +1,4 @@
-use crate::ir::signature;
+use crate::ir::{class_fields, signature};
 use crate::load::user_files;
 use crate::output::emit;
 use nerva_check::graph::{build, callees, callers, impact};
@@ -71,10 +71,41 @@ pub(super) fn run(c: Ctx) -> i32 {
         "tests": {"declared": declared, "reaching": reaching, "covering": covering},
         "run": format!("nerva test <path> --affected --changed={changed}"),
     });
+    // the fields a function assigns directly, from the reference table (RFC-035 D2.5); omitted when none
+    let assigns = |full: &str| -> Vec<String> {
+        let mut v: Vec<String> = refs.uses.iter().filter(|(_, s)| s.iter().any(|s| s.kind == "assign" && s.in_fn == full)).filter_map(|(k, _)| k.strip_prefix("field:").map(String::from)).collect();
+        v.sort();
+        v
+    };
     if kind == "function" {
         out["signature"] = signature(own[0].decl);
+        let a = assigns(&sym);
+        if !a.is_empty() {
+            out["assigns"] = json!(a);
+        }
     } else {
-        out["functions"] = json!(own.iter().map(|f| json!({"symbol": f.full, "signature": signature(f.decl)})).collect::<Vec<_>>());
+        out["functions"] = json!(own
+            .iter()
+            .map(|f| {
+                let mut v = json!({"symbol": f.full, "signature": signature(f.decl)});
+                if f.decl.is_override {
+                    v["override"] = json!(true);
+                }
+                let a = assigns(&f.full);
+                if !a.is_empty() {
+                    v["assigns"] = json!(a);
+                }
+                v
+            })
+            .collect::<Vec<_>>());
+        let fields: Vec<Value> = prog.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Record(r) = i { Some(r) } else { None }).filter(|r| r.name == sym && r.class.is_some()).flat_map(|r| class_fields(r)).collect();
+        if !fields.is_empty() {
+            out["fields"] = json!(fields);
+        }
+        let parent = prog.files.iter().flat_map(|f| &f.items).find_map(|i| if let Item::Record(r) = i { r.extends.clone().filter(|_| r.name == sym) } else { None });
+        if let Some(p) = parent {
+            out["extends"] = json!(p);
+        }
     }
     if args.iter().any(|a| a == "--refs") {
         let prefixes: &[&str] = if kind == "function" { &["fn:", "op:"] } else { &["class:", "impl:"] };
@@ -139,7 +170,10 @@ fn other(sym: &str, json: bool, diags: Vec<nerva_diagnostics::Diagnostic>, refs:
 
 fn print_text(v: &Value) {
     let list = |k: &str| v[k].as_array().unwrap().iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ");
-    let private = |s: &Value| if s["visibility"] == "private" { "private " } else { "" };
+    let private = |s: &Value| match s["visibility"].as_str() {
+        Some(v @ ("private" | "protected")) => format!("{v} "),
+        _ => String::new(),
+    };
     let sig = |s: &Value| {
         let ps: Vec<String> = s["params"].as_array().unwrap().iter().map(|p| format!("{}: {}", p["name"].as_str().unwrap(), p["type"].as_str().unwrap())).collect();
         let ret = s["returns"].as_str().map(|r| format!(" -> {r}")).unwrap_or_default();
@@ -150,8 +184,26 @@ fn print_text(v: &Value) {
     if v["kind"] == "function" {
         println!("  signature: {}{}", private(&v["signature"]), sig(&v["signature"]));
     }
+    if let Some(p) = v["extends"].as_str() {
+        println!("  extends {p}");
+    }
+    for f in v["fields"].as_array().into_iter().flatten() {
+        let vis = match f["visibility"].as_str() {
+            Some("public") | None => String::new(),
+            Some(v) => format!("{v} "),
+        };
+        let ro = if f["readonly"] == true { "readonly " } else { "" };
+        println!("  {vis}{ro}field {}: {}", f["name"].as_str().unwrap(), f["type"].as_str().unwrap());
+    }
     for f in v["functions"].as_array().into_iter().flatten() {
-        println!("  {}fn {} {}", private(&f["signature"]), f["symbol"].as_str().unwrap(), sig(&f["signature"]));
+        let ov = if f["override"] == true { "override " } else { "" };
+        println!("  {}{ov}fn {} {}", private(&f["signature"]), f["symbol"].as_str().unwrap(), sig(&f["signature"]));
+        if let Some(a) = f["assigns"].as_array() {
+            println!("    assigns: {}", a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "));
+        }
+    }
+    if let Some(a) = v["assigns"].as_array() {
+        println!("  assigns: {}", a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "));
     }
     println!("  callers: {}", list("callers"));
     println!("  callees: {}", list("callees"));

@@ -2,17 +2,10 @@ import utils.paths
 
 // Small helpers the file utilities share.
 class Fsx {
-  fn is_dir(path: text) -> bool needs Filesystem { path_kind(path) == "dir" }
-
-  fn exists(path: text) -> bool needs Filesystem { path_kind(path) != "none" }
-
   // `name` inside directory `dir`, without a doubled slash.
   fn child(dir: text, name: text) -> text {
     if ends_with(dir, "/") { dir + name } else { dir + "/" + name }
   }
-
-  // Where `src` lands when it is copied or moved into directory `dir`.
-  fn into_dir(dir: text, src: text) -> text { Fsx.child(dir, Paths.base(src)) }
 
   // The entries of a directory, or none when it cannot be read.
   fn entries(path: text) -> List<text> needs Filesystem {
@@ -22,8 +15,15 @@ class Fsx {
     }
   }
 
-  // `a b c` but the last operand: the sources of a copy or move.
-  fn sources(operands: List<text>) -> List<text> { slice(operands, 0, count(operands) - 1) }
+  fn exists(path: text) -> bool needs Filesystem { path_kind(path) != "none" }
+
+  // Where `src` lands when it is copied or moved into directory `dir`.
+  fn into_dir(dir: text, src: text) -> text { Fsx.child(dir, Paths.base(src)) }
+
+  fn is_dir(path: text) -> bool needs Filesystem { path_kind(path) == "dir" }
 
   fn last(operands: List<text>) -> text { join_text(slice(operands, count(operands) - 1, 1), "") }
+
+  // `a b c` but the last operand: the sources of a copy or move.
+  fn sources(operands: List<text>) -> List<text> { slice(operands, 0, count(operands) - 1) }
 }

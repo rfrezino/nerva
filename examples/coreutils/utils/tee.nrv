@@ -15,11 +15,6 @@ class Tee {
     }
   }
 
-  private fn write(p: Parsed, t: text) -> integer needs Filesystem, Console {
-    out(t)
-    Tee.files(p.operands, 0, t, Flags.has(p, "a append"), 0)
-  }
-
   private fn files(names: List<text>, i: integer, t: text, append_mode: bool, status: integer) -> integer needs Filesystem, Console {
     match get(names, i) {
       None => status,
@@ -33,5 +28,10 @@ class Tee {
       Ok(_) => 0,
       Err(e) => Inputs.failed_on("tee", path, e),
     }
+  }
+
+  private fn write(p: Parsed, t: text) -> integer needs Filesystem, Console {
+    out(t)
+    Tee.files(p.operands, 0, t, Flags.has(p, "a append"), 0)
   }
 }

@@ -1,0 +1,7 @@
+class Box {
+  readonly field n: integer
+
+  fn set(self, x: integer) -> unit {
+    self.n = x
+  }
+}

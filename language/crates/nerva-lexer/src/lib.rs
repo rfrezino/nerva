@@ -26,6 +26,8 @@ const SYMS: &[&str] = &[
 pub struct Comment {
     pub line: u32,
     pub text: String,
+    /// Code precedes the comment on its line.
+    pub trailing: bool,
 }
 
 struct Cur {
@@ -74,7 +76,8 @@ pub fn lex_with_comments(file: &str, src: &str) -> (Vec<Token>, Vec<Diagnostic>,
                 text.push(c);
                 cur.bump();
             }
-            comments.push(Comment { line, text: text.trim_end().to_string() });
+            let trailing = toks.last().is_some_and(|t: &Token| t.line == line);
+            comments.push(Comment { line, text: text.trim_end().to_string(), trailing });
         } else if c.is_ascii_digit() {
             let mut s = String::new();
             while let Some(d) = cur.peek(0).filter(|d| d.is_ascii_digit()) {
