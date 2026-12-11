@@ -1,0 +1,13 @@
+import domain.keydir
+import domain.wal
+import application.command
+
+class Server {
+  fn handle(line: text) -> text needs Keydir, Wal, Clock, Env, Filesystem {
+    Command.run(Server.log_path(), line)
+  }
+
+  fn log_path() -> text needs Env, Filesystem { env_or("ROSEDB_LOG", temp_path("rosedb.log")) }
+
+  fn serve(port: integer) needs Net { tcp_serve(port, "Server.handle", 0) }
+}

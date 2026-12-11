@@ -20,7 +20,7 @@ The demo deletes and rewrites the log named by `ROSEDB_LOG` (default: a temp fil
 | M2 | Append-only log: record encode and decode, checksum, durable writes (log first, then the keydir) | done |
 | M3 | Recovery: rebuild the keydir from the log on start and reseed `next_batch_id` | done |
 | M4 | Compaction: rewrite live records to a temp file and `rename` it over the log, hint files | done |
-| M5 | TCP server with `GET`, `SET`, `DEL` | planned, blocked by GAPS.md 11 |
+| M5 | TCP server with `GET`, `SET`, `DEL` | done |
 
 ## Layout
 
@@ -38,8 +38,21 @@ The demo deletes and rewrites the log named by `ROSEDB_LOG` (default: a temp fil
 | `application/record_kind.nrv`, `keydir_text.nrv` | record kind codes, text helpers for the keydir |
 | `infrastructure/state_keydir.nrv` | `Keydir` over the `State` capability (`state_delete`, `state_keys`) |
 | `infrastructure/file_wal.nrv` | `Wal` over `Filesystem` |
-| `composition/app.nrv` | the demo and the `application` block |
+| `application/command.nrv` | `Command`: one protocol line in, one reply line out |
+| `composition/server.nrv` | `Server`: log path from `Env`, the `tcp_serve` handler |
+| `composition/app.nrv` | the demo, the server switch and the `application` block |
 | `tests/` | one file per class, same paths |
+
+## Server
+
+`ROSEDB_LOG=/tmp/r.log ROSEDB_PORT=7777 nerva run examples/rosedb` recovers the log (no reset) and serves forever, one connection at a time. Without `ROSEDB_PORT` the demo runs.
+
+| Command | Reply |
+|---|---|
+| `GET <key>` | `OK <value>` or `NOT_FOUND` |
+| `SET <key> <value>` (value is the rest of the line, may be empty) | `OK` |
+| `DEL <key>` | `OK` (also when absent) |
+| anything else, a missing key, any failure | `ERR <reason>` |
 
 ## Log format
 

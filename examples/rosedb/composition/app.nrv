@@ -9,6 +9,7 @@ import application.compaction
 import application.hint
 import application.log_scan
 import application.recovery
+import composition.server
 
 class App {
   fn compact(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console {
@@ -19,14 +20,21 @@ class App {
     Ok(())
   }
 
-  fn main() -> Result<unit, text> needs Keydir, Wal, Clock, Console, Env, Filesystem {
-    let path = env_or("ROSEDB_LOG", temp_path("rosedb.log"))
+  fn demo(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console, Env, Filesystem {
     if env_or("ROSEDB_KEEP", "") == "1" { Ok(()) } else { App.reset(path) }?
     let tail = Recovery.run(path)?
     print("recovered: " + to_text(count(Store.keys())) + " keys, torn tail: " + App.yes_no(tail.torn))
     App.script(path)?
     App.restart(path)?
     App.compact(path)
+  }
+
+  fn main() -> Result<unit, text> needs Keydir, Wal, Clock, Console, Env, Filesystem, Net {
+    let path = Server.log_path()
+    match to_integer(env_or("ROSEDB_PORT", "")) {
+      Some(port) => App.serve(path, port),
+      None => App.demo(path),
+    }
   }
 
   fn reset(path: text) -> Result<unit, text> needs Filesystem {
@@ -55,6 +63,13 @@ class App {
     DurableStore.put_ttl(path, "t", "x", 60)?
     print("ttl of t is set: " + App.show_ttl(Store.ttl("t")))
     print("log records after ttl put: " + to_text(LogScan.verify(Wal.read(path)?)?))
+    Ok(())
+  }
+
+  fn serve(path: text, port: integer) -> Result<unit, text> needs Keydir, Wal, Clock, Console, Net {
+    let tail = Recovery.run(path)?
+    print("recovered: " + to_text(count(Store.keys())) + " keys, torn tail: " + App.yes_no(tail.torn))
+    Server.serve(port)
     Ok(())
   }
 
