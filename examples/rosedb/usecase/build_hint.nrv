@@ -1,0 +1,20 @@
+import usecase.decode_record
+import usecase.encode_record
+import usecase.decoded
+import usecase.log_record
+
+usecase BuildHint "Builds the hint of a compacted log: one entry per record holding that record's offset and size" {
+  fn run(t: text) -> Result<text, text> { BuildHint.build(t, 0, "") }
+
+  private fn build(t: text, pos: integer, acc: text) -> Result<text, text> {
+    match DecodeRecord.decode_text(t, pos)? {
+      Some(d) => BuildHint.build_next(t, pos, acc, d),
+      None => Ok(acc),
+    }
+  }
+
+  private fn build_next(t: text, pos: integer, acc: text, d: Decoded) -> Result<text, text> {
+    let frame = EncodeRecord.run(LogRecord(0, 0, d.record.expire, d.record.key, to_text(pos) + " " + to_text(d.next - pos)))?
+    BuildHint.build(t, d.next, acc + frame)
+  }
+}

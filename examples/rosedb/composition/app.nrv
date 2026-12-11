@@ -1,101 +1,19 @@
+import composition.server
+import host.demo
+import host.tcp_server
+import infra.file_wal
+import infra.state_keydir
 import usecase.keydir
 import usecase.wal
-import infrastructure.state_keydir
-import infrastructure.file_wal
-import application.store
-import application.batch
-import application.durable_store
-import application.compaction
-import application.hint
-import application.log_scan
-import application.recovery
-import composition.server
 
 class App {
-  fn compact(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console {
-    let n = Compaction.run(path)?
-    print("compacted live keys: " + to_text(n))
-    print("log records after compaction: " + to_text(LogScan.verify(Wal.read(path)?)?))
-    print("hint entries: " + to_text(Hint.verify(Wal.read(path + ".hint")?, Wal.read(path)?)?))
-    Ok(())
-  }
-
-  fn demo(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console, Env, Filesystem {
-    if env_or("ROSEDB_KEEP", "") == "1" { Ok(()) } else { App.reset(path) }?
-    let tail = Recovery.run(path)?
-    print("recovered: " + to_text(count(Store.keys())) + " keys, torn tail: " + App.yes_no(tail.torn))
-    App.script(path)?
-    App.restart(path)?
-    App.compact(path)
-  }
-
   fn main() -> Result<unit, text> needs Keydir, Wal, Clock, Console, Env, Filesystem, Net {
     let path = Server.log_path()
     match to_integer(env_or("ROSEDB_PORT", "")) {
-      Some(port) => App.serve(path, port),
-      None => App.demo(path),
+      Some(port) => TcpServer.run(path, port),
+      None => Demo.run(path, env_or("ROSEDB_KEEP", "") == "1"),
     }
   }
-
-  fn reset(path: text) -> Result<unit, text> needs Filesystem {
-    if path_kind(path) == "none" { Ok(()) } else { remove_file(path) }
-  }
-
-  fn restart(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console {
-    let again = Recovery.run(path)?
-    print("after restart keys: " + join_text(Store.keys(), ",") + ", torn tail: " + App.yes_no(again.torn))
-    print("next batch id: " + to_text(Keydir.next_batch_id()?))
-    Ok(())
-  }
-
-  fn script(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console {
-    DurableStore.put(path, "name", "rose")?
-    print("get name: " + App.show(Store.get("name")))
-    DurableStore.delete(path, "name")?
-    print("get name after delete: " + App.show(Store.get("name")))
-    let p = Batch.put(Batch.put(Batch.begin(), "a", "1"), "b", "2")
-    print("pending a: " + App.show_pending(Batch.lookup(p, "a")))
-    DurableStore.commit(path, Batch.delete(p, "a"))?
-    print("keys: " + join_text(Store.keys(), ","))
-    print("ttl of b persistent: " + App.show_ttl(Store.ttl("b")))
-    let log = Wal.read(path)?
-    print("log records: " + to_text(LogScan.verify(log)?) + ", log characters: " + to_text(length(log)))
-    DurableStore.put_ttl(path, "t", "x", 60)?
-    print("ttl of t is set: " + App.show_ttl(Store.ttl("t")))
-    print("log records after ttl put: " + to_text(LogScan.verify(Wal.read(path)?)?))
-    Ok(())
-  }
-
-  fn serve(path: text, port: integer) -> Result<unit, text> needs Keydir, Wal, Clock, Console, Net {
-    let tail = Recovery.run(path)?
-    print("recovered: " + to_text(count(Store.keys())) + " keys, torn tail: " + App.yes_no(tail.torn))
-    Server.serve(port)
-    Ok(())
-  }
-
-  fn show(v: Option<text>) -> text {
-    match v {
-      Some(s) => s,
-      None => "(none)",
-    }
-  }
-
-  fn show_pending(v: Option<Option<text>>) -> text {
-    match v {
-      Some(inner) => App.show(inner),
-      None => "(untouched)",
-    }
-  }
-
-  fn show_ttl(r: Result<Option<integer>, text>) -> text {
-    match r {
-      Ok(Some(_)) => "yes",
-      Ok(None) => "no",
-      Err(e) => e,
-    }
-  }
-
-  fn yes_no(b: bool) -> text { if b { "yes" } else { "no" } }
 }
 
 composition Rosedb {

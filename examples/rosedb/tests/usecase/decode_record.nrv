@@ -1,0 +1,41 @@
+import usecase.decode_record
+import usecase.decoded
+import usecase.log_record
+
+test for DecodeRecord {
+  test "Nothing at the end of the log" {
+    assert DecodeRecord.run("", 0) == Ok(None)
+    assert DecodeRecord.run("802008580 0 0 0 1 1\na1\n", 23) == Ok(None)
+  }
+
+  test "Two records back to back follow next" {
+    let a = LogRecord(0, 0, 0, "a", "1")
+    let b = LogRecord(1, 0, 0, "bb", "")
+    let one = "802008580 0 0 0 1 1\na1\n"
+    let log = one + "1393533997 1 0 0 2 0\nbb\n"
+    assert DecodeRecord.run(log, 0) == Ok(Some(Decoded(a, length(one))))
+    assert DecodeRecord.run(log, length(one)) == Ok(Some(Decoded(b, length(log))))
+  }
+
+  test "Every corruption has a reason and an offset" {
+    assert DecodeRecord.run("no newline here", 0) == Err(CodecError(BadHeader, 0))
+    assert DecodeRecord.run("zz 0 0 0 1 1\na1\n", 0) == Err(CodecError(BadHeader, 0))
+    assert DecodeRecord.run("1 0 0 0 1\na1\n", 0) == Err(CodecError(BadHeader, 0))
+    assert DecodeRecord.run("1 0 0 0 -1 1\na1\n", 0) == Err(CodecError(BadHeader, 0))
+    assert DecodeRecord.run("2695838035 0 0 0 1 5\na1\n", 0) == Err(CodecError(Truncated, 0))
+    assert DecodeRecord.run("802008580 0 0 0 1 1\na1X", 0) == Err(CodecError(BadTerminator, 0))
+    assert DecodeRecord.run("802008580 0 0 0 1 1\na2\n", 0) == Err(CodecError(ChecksumMismatch, 0))
+  }
+
+  test "A message names the offset and the kind" {
+    assert DecodeRecord.message(CodecError(Truncated, 7)) == "corrupt record at 7: truncated"
+    assert DecodeRecord.message(CodecError(BadHeader, 0)) == "corrupt record at 0: bad header"
+    assert DecodeRecord.message(CodecError(BadTerminator, 3)) == "corrupt record at 3: bad terminator"
+    assert DecodeRecord.message(CodecError(ChecksumMismatch, 9)) == "corrupt record at 9: checksum mismatch"
+  }
+
+  test "decode_text renders the same error as text" {
+    assert DecodeRecord.decode_text("no newline here", 0) == Err("corrupt record at 0: bad header")
+    assert DecodeRecord.decode_text("", 0) == Ok(None)
+  }
+}

@@ -1,6 +1,6 @@
+import usecase.command
 import usecase.keydir
 import usecase.wal
-import application.command
 
 class Server {
   fn handle(line: text) -> text needs Keydir, Wal, Clock, Env, Filesystem {
@@ -8,6 +8,4 @@ class Server {
   }
 
   fn log_path() -> text needs Env, Filesystem { env_or("ROSEDB_LOG", temp_path("rosedb.log")) }
-
-  fn serve(port: integer) needs Net { tcp_serve(port, "Server.handle", 0) }
 }

@@ -1,5 +1,5 @@
-import usecase.entry
 import application.keydir_text
+import usecase.entry
 
 test for KeydirText {
   test "Entry round trips through its stored text" {

@@ -2,18 +2,17 @@ import usecase.item_store
 import usecase.db_config
 import usecase.http_config
 import composition.app_config
-import infrastructure.app_db_config
-import infrastructure.app_http_config
+import host.api
+import infra.app_db_config
+import infra.app_http_config
 import usecase.mysql_client
 import infrastructure.libmysqlclient
-import infrastructure.mysql_item_store
+import infra.mysql_item_store
 
 class Main {
   fn main() -> Result<unit, text> needs ItemStore, HttpConfig, Http, Env, Filesystem, Config {
     AppConfig.load()?
-    ItemStore.migrate()?
-    http_serve(HttpConfig.port(), "Api.handle", 0)
-    Ok(())
+    Api.run()
   }
 }
 

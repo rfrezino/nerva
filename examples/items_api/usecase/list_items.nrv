@@ -1,0 +1,5 @@
+import usecase.item_store
+
+usecase ListItems "Lists every item, ordered by id, as a JSON array" {
+  fn run() -> Result<text, text> needs ItemStore { ItemStore.list() }
+}

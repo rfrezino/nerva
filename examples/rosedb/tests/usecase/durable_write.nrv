@@ -1,0 +1,70 @@
+import usecase.durable_write
+import usecase.encode_record
+import usecase.read_key
+import usecase.verify_log
+import infra.file_wal
+import infra.state_keydir
+import usecase.keydir
+import usecase.log_record
+import usecase.wal
+
+test for DurableWrite {
+  test "Put writes one frame and updates the keydir" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    assert DurableWrite.run("/mem/log", "a", "1") == Ok(())
+    assert ReadKey.run("a") == Some("1")
+    assert Wal.read("/mem/log") == EncodeRecord.run(LogRecord(0, 0, 0, "a", "1"))
+    assert VerifyLog.run("802008580 0 0 0 1 1\na1\n") == Ok(1)
+  }
+
+  test "A TTL put logs the absolute expire time" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    assert DurableWrite.put_ttl("/mem/log", "a", "1", 10) == Ok(())
+    assert Wal.read("/mem/log") == EncodeRecord.run(LogRecord(0, 0, 110, "a", "1"))
+    assert DurableWrite.put_ttl("/mem/log", "b", "1", 0) == Err("ttl must be positive")
+  }
+
+  test "Delete writes a kind 1 record" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    assert DurableWrite.run("/mem/log", "a", "1") == Ok(())
+    assert DurableWrite.delete("/mem/log", "a") == Ok(())
+    assert ReadKey.run("a") == None
+    assert Wal.read("/mem/log") == Ok("802008580 0 0 0 1 1\na1\n" + "1844725468 1 0 0 1 0\na\n")
+  }
+
+  test "An invalid key logs and applies nothing" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    assert DurableWrite.run("/mem/log", "", "1") == Err("invalid key")
+    assert DurableWrite.delete("/mem/log", "a\nb") == Err("invalid key")
+    assert Wal.read("/mem/log") == Ok("")
+    assert count(ReadKey.keys()) == 0
+  }
+
+  test "A failed append leaves the keydir untouched" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    assert DurableWrite.run("/mem/missing/log", "a", "1") == Err("No such file or directory")
+    assert ReadKey.run("a") == None
+    assert DurableWrite.delete("/mem/missing/log", "a") == Err("No such file or directory")
+    assert count(ReadKey.keys()) == 0
+  }
+}

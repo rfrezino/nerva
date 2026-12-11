@@ -1,0 +1,101 @@
+import usecase.checksum
+import usecase.encode_record
+import usecase.decoded
+import usecase.log_record
+
+// What is wrong with a frame. Callers branch on the kind, never on message text.
+type CorruptKind = Truncated | BadHeader | BadTerminator | ChecksumMismatch
+
+type CodecError { kind: CorruptKind, at: integer }
+
+// Frame: "<crc> <kind> <batch> <expire> <klen> <vlen>\n<key><value>\n". Lengths are characters, so no escaping.
+usecase DecodeRecord """
+  Decodes the frame at an offset of a log; a bad header, a truncated frame, a wrong
+  terminator or a checksum mismatch is refused with a typed CodecError
+""" {
+  // Ok(None) at the end of the log; Err(CodecError(kind, pos)) for anything malformed.
+  fn run(t: text, pos: integer) -> Result<Option<Decoded>, CodecError> {
+    if pos >= length(t) { Ok(None) } else { DecodeRecord.header(t, pos) }
+  }
+
+  // decode_at with the error rendered, for callers that only report it.
+  fn decode_text(t: text, pos: integer) -> Result<Option<Decoded>, text> {
+    match DecodeRecord.run(t, pos) {
+      Ok(r) => Ok(r),
+      Err(e) => Err(DecodeRecord.message(e)),
+    }
+  }
+
+  // "corrupt record at <at>: <reason>"; the reason is chosen by an exhaustive match, so a new kind is E0203 here.
+  fn message(e: CodecError) -> text {
+    let reason = match e.kind {
+      Truncated => "truncated",
+      BadHeader => "bad header",
+      BadTerminator => "bad terminator",
+      ChecksumMismatch => "checksum mismatch",
+    }
+    "corrupt record at " + to_text(e.at) + ": " + reason
+  }
+
+  private fn at(f: List<text>, i: integer) -> integer {
+    match get(f, i) {
+      Some(s) => DecodeRecord.number(s),
+      None => 0,
+    }
+  }
+
+  private fn corrupt(pos: integer, kind: CorruptKind) -> Result<Option<Decoded>, CodecError> {
+    Err(CodecError(kind, pos))
+  }
+
+  private fn fields(t: text, pos: integer, f: List<text>, body_at: integer) -> Result<Option<Decoded>, CodecError> {
+    if count(f) == 6 && all(f, DecodeRecord.is_number) && DecodeRecord.at(f, 4) >= 0 && DecodeRecord.at(f, 5) >= 0 {
+      DecodeRecord.sized(t, pos, f, body_at, body_at + DecodeRecord.at(f, 4) + DecodeRecord.at(f, 5))
+    } else {
+      DecodeRecord.corrupt(pos, BadHeader)
+    }
+  }
+
+  private fn header(t: text, pos: integer) -> Result<Option<Decoded>, CodecError> {
+    match find(substring(t, pos, 96), "\n") {
+      Some(nl) => DecodeRecord.fields(t, pos, split_text(substring(t, pos, nl), " "), pos + nl + 1),
+      None => DecodeRecord.corrupt(pos, BadHeader),
+    }
+  }
+
+  private fn is_number(s: text) -> bool {
+    match to_integer(s) {
+      Some(_) => true,
+      None => false,
+    }
+  }
+
+  private fn number(s: text) -> integer {
+    match to_integer(s) {
+      Some(n) => n,
+      None => 0,
+    }
+  }
+
+  private fn sized(t: text, pos: integer, f: List<text>, body_at: integer, end: integer) -> Result<Option<Decoded>, CodecError> {
+    if end + 1 > length(t) {
+      DecodeRecord.corrupt(pos, Truncated)
+    } else if substring(t, end, 1) != "\n" {
+      DecodeRecord.corrupt(pos, BadTerminator)
+    } else {
+      let klen = DecodeRecord.at(f, 4)
+      DecodeRecord.verify(pos, DecodeRecord.at(f, 0), LogRecord(DecodeRecord.at(f, 1), DecodeRecord.at(f, 2), DecodeRecord.at(f, 3), substring(t, body_at, klen), substring(t, body_at + klen, end - body_at - klen)), end + 1)
+    }
+  }
+
+  private fn verify(pos: integer, crc: integer, rec: LogRecord, next: integer) -> Result<Option<Decoded>, CodecError> {
+    match Checksum.run(EncodeRecord.body(rec)) {
+      Ok(actual) => if actual == crc {
+        Ok(Some(Decoded(rec, next)))
+      } else {
+        DecodeRecord.corrupt(pos, ChecksumMismatch)
+      },
+      Err(_) => DecodeRecord.corrupt(pos, ChecksumMismatch),
+    }
+  }
+}

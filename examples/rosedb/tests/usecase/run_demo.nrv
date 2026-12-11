@@ -1,0 +1,14 @@
+import usecase.run_demo
+
+test for RunDemo {
+  test "Show helpers" {
+    assert RunDemo.yes_no(true) == "yes"
+    assert RunDemo.yes_no(false) == "no"
+    assert RunDemo.show(None) == "(none)"
+    assert RunDemo.show_pending(Some(None)) == "(none)"
+    assert RunDemo.show_pending(None) == "(untouched)"
+    assert RunDemo.show_ttl(Err("key not found")) == "key not found"
+    assert RunDemo.show_ttl(Ok(Some(3))) == "yes"
+    assert RunDemo.show_ttl(Ok(None)) == "no"
+  }
+}

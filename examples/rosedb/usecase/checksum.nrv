@@ -1,0 +1,3 @@
+usecase Checksum "Computes the CRC-32 (IEEE) of a text's UTF-8 bytes" {
+  fn run(t: text) -> Result<integer, text> { Ok(crc32(t)) }
+}

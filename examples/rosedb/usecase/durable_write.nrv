@@ -1,0 +1,34 @@
+import usecase.apply_record
+import usecase.encode_record
+import application.record_kind
+import usecase.write_key
+import usecase.keydir
+import usecase.log_record
+import usecase.wal
+
+usecase DurableWrite """
+  Writes a key to the log first and to the keydir second, so an invalid key or a failed
+  append leaves the keydir untouched; covers put, put with a TTL and delete
+""" {
+  fn run(path: text, key: text, value: text) -> Result<unit, text> needs Keydir, Wal {
+    WriteKey.check_key(key)?
+    DurableWrite.write(path, LogRecord(RecordKind.normal(), 0, 0, key, value))
+  }
+
+  fn delete(path: text, key: text) -> Result<unit, text> needs Keydir, Wal {
+    WriteKey.check_key(key)?
+    DurableWrite.write(path, LogRecord(RecordKind.deleted(), 0, 0, key, ""))
+  }
+
+  fn put_ttl(path: text, key: text, value: text, ttl: integer) -> Result<unit, text> needs Keydir, Wal, Clock {
+    WriteKey.check_key(key)?
+    WriteKey.check_ttl(ttl)?
+    DurableWrite.write(path, LogRecord(RecordKind.normal(), 0, now() + ttl, key, value))
+  }
+
+  private fn write(path: text, rec: LogRecord) -> Result<unit, text> needs Keydir, Wal {
+    let frame = EncodeRecord.run(rec)?
+    Wal.append(path, frame)?
+    ApplyRecord.run(rec)
+  }
+}

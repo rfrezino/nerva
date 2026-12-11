@@ -1,4 +1,0 @@
-// CRC-32 (IEEE) of the UTF-8 bytes, from the `crc32` builtin.
-class Checksum {
-  fn crc(t: text) -> Result<integer, text> { Ok(crc32(t)) }
-}

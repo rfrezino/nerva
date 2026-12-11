@@ -1,0 +1,28 @@
+import usecase.decode_record
+import usecase.encode_record
+import usecase.decoded
+import usecase.log_record
+
+test for EncodeRecord {
+  test "Encodes a fixed record exactly" {
+    assert EncodeRecord.run(LogRecord(0, 0, 0, "a", "1")) == Ok("802008580 0 0 0 1 1\na1\n")
+  }
+
+  test "Round trips keys and values with spaces, newlines and non-ASCII" {
+    let rec = LogRecord(0, 3, 99, "k e\ny", "v \n é |")
+    let frame = match EncodeRecord.run(rec) {
+      Ok(f) => f,
+      Err(m) => m,
+    }
+    assert DecodeRecord.run(frame, 0) == Ok(Some(Decoded(rec, length(frame))))
+  }
+
+  test "Empty value round trips" {
+    let rec = LogRecord(1, 0, 0, "k", "")
+    let frame = match EncodeRecord.run(rec) {
+      Ok(f) => f,
+      Err(m) => m,
+    }
+    assert DecodeRecord.run(frame, 0) == Ok(Some(Decoded(rec, length(frame))))
+  }
+}

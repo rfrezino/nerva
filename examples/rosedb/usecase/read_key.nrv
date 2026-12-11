@@ -1,0 +1,39 @@
+import usecase.entry
+import usecase.keydir
+
+usecase ReadKey """
+  Reads a key's value; an entry whose expire time has passed (expire above 0 and not after
+  now) reads as absent, and keys, exists and ttl follow the same rule
+""" {
+  fn run(key: text) -> Option<text> needs Keydir, Clock {
+    match ReadKey.live(key) {
+      Some(e) => Some(e.value),
+      None => None,
+    }
+  }
+
+  fn exists(key: text) -> bool needs Keydir, Clock {
+    match ReadKey.live(key) {
+      Some(_) => true,
+      None => false,
+    }
+  }
+
+  fn keys() -> List<text> needs Keydir, Clock { filter(Keydir.keys(), ReadKey.exists) }
+
+  // Expired means expire > 0 and expire <= now, like IsExpired in rosedb.
+  fn live(key: text) -> Option<Entry> needs Keydir, Clock {
+    match Keydir.get(key) {
+      Some(e) => if e.expire > 0 && e.expire <= now() { None } else { Some(e) },
+      None => None,
+    }
+  }
+
+  // Err when absent or expired, Ok(None) when persistent, Ok(Some(seconds left)) otherwise.
+  fn ttl(key: text) -> Result<Option<integer>, text> needs Keydir, Clock {
+    match ReadKey.live(key) {
+      Some(e) => Ok(if e.expire == 0 { None } else { Some(e.expire - now()) }),
+      None => Err("key not found"),
+    }
+  }
+}

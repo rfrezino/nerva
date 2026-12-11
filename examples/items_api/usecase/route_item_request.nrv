@@ -1,0 +1,85 @@
+import std.http
+import usecase.item_store
+import usecase.create_item
+import usecase.list_items
+import usecase.get_item
+import usecase.update_item
+import usecase.delete_item
+
+usecase RouteItemRequest """
+  Routes an items HTTP request to the item usecases and gives each outcome a status:
+  400 for a bad id or body, 404 for a missing item, 405 for a wrong method,
+  500 without details for any other failure.
+""" {
+  fn run(method: text, path: text, body: text) -> HttpResponse needs ItemStore {
+    if path == "/items" {
+      RouteItemRequest.collection(method, body)
+    } else if starts_with(path, "/items/") {
+      match to_integer(strip_prefix(path, "/items/")) {
+        Some(n) => RouteItemRequest.member(method, ItemId(n), body),
+        None => HttpResponse(400, "{\"error\": \"the item id must be an integer\"}"),
+      }
+    } else {
+      HttpResponse(404, "{\"error\": \"not found\"}")
+    }
+  }
+
+  private fn collection(method: text, body: text) -> HttpResponse needs ItemStore {
+    if method == "GET" {
+      match ListItems.run() {
+        Ok(items) => HttpResponse(200, items),
+        Err(e) => RouteItemRequest.failure(e),
+      }
+    } else if method == "POST" {
+      match CreateItem.run(body) {
+        Ok(item) => HttpResponse(201, item),
+        Err(e) => RouteItemRequest.failure(e),
+      }
+    } else {
+      HttpResponse(405, "{\"error\": \"use GET or POST on /items\"}")
+    }
+  }
+
+  private fn failure(reason: text) -> HttpResponse {
+    if starts_with(reason, "bad request:") {
+      HttpResponse(400, "{\"error\": \"the body must be JSON like {\\\"name\\\": \\\"text up to 100 characters\\\"}\"}")
+    } else {
+      HttpResponse(500, "{\"error\": \"internal error\"}")
+    }
+  }
+
+  private fn found(result: Result<Option<text>, text>) -> HttpResponse {
+    match result {
+      Ok(found) => match found {
+        Some(item) => HttpResponse(200, item),
+        None => HttpResponse(404, "{\"error\": \"not found\"}"),
+      },
+      Err(e) => RouteItemRequest.failure(e),
+    }
+  }
+
+  private fn member(method: text, id: ItemId, body: text) -> HttpResponse needs ItemStore {
+    if method == "GET" {
+      RouteItemRequest.found(GetItem.run(id))
+    } else if method == "PUT" {
+      RouteItemRequest.found(UpdateItem.run(id, body))
+    } else {
+      RouteItemRequest.removal(method, id)
+    }
+  }
+
+  private fn removal(method: text, id: ItemId) -> HttpResponse needs ItemStore {
+    if method == "DELETE" {
+      match DeleteItem.run(id) {
+        Ok(removed) => if removed {
+          HttpResponse(204, "")
+        } else {
+          HttpResponse(404, "{\"error\": \"not found\"}")
+        },
+        Err(e) => RouteItemRequest.failure(e),
+      }
+    } else {
+      HttpResponse(405, "{\"error\": \"use GET, PUT or DELETE on /items/{id}\"}")
+    }
+  }
+}

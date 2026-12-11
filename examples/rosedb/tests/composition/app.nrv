@@ -1,10 +1,10 @@
-import usecase.keydir
-import usecase.wal
-import infrastructure.file_wal
-import infrastructure.state_keydir
-import application.log_scan
+import usecase.verify_log
 import composition.app
 import composition.server
+import infra.file_wal
+import infra.state_keydir
+import usecase.keydir
+import usecase.wal
 
 test for App {
   test "The demo runs against an in-memory file system" {
@@ -35,7 +35,7 @@ test for App {
       Ok(t) => t,
       Err(e) => e,
     }
-    assert LogScan.verify(log) == Ok(2)
+    assert VerifyLog.run(log) == Ok(2)
   }
 
   test "ROSEDB_KEEP=1 recovers an existing log instead of resetting it" {
@@ -53,7 +53,7 @@ test for App {
       Ok(t) => t,
       Err(e) => e,
     }
-    assert LogScan.verify(log) == Ok(2)
+    assert VerifyLog.run(log) == Ok(2)
   }
 
   test "ROSEDB_PORT recovers the log without resetting it and serves" {
@@ -72,17 +72,6 @@ test for App {
       Ok(t) => t,
       Err(e) => e,
     }
-    assert LogScan.verify(log) == Ok(1)
-  }
-
-  test "Show helpers" {
-    assert App.yes_no(true) == "yes"
-    assert App.yes_no(false) == "no"
-    assert App.show(None) == "(none)"
-    assert App.show_pending(Some(None)) == "(none)"
-    assert App.show_pending(None) == "(untouched)"
-    assert App.show_ttl(Err("key not found")) == "key not found"
-    assert App.show_ttl(Ok(Some(3))) == "yes"
-    assert App.show_ttl(Ok(None)) == "no"
+    assert VerifyLog.run(log) == Ok(1)
   }
 }

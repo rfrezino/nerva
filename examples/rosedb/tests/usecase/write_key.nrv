@@ -1,0 +1,80 @@
+import usecase.read_key
+import usecase.write_key
+import infra.state_keydir
+import usecase.entry
+import usecase.keydir
+
+test for WriteKey {
+  test "Put, overwrite and get" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Clock to FixedClock(100)
+    assert WriteKey.run("a", "1") == Ok(())
+    assert ReadKey.run("a") == Some("1")
+    assert WriteKey.run("a", "2") == Ok(())
+    assert ReadKey.run("a") == Some("2")
+    assert ReadKey.exists("a")
+    assert ReadKey.run("zz") == None
+  }
+
+  test "Empty values are allowed" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Clock to FixedClock(100)
+    assert WriteKey.run("a", "") == Ok(())
+    assert ReadKey.run("a") == Some("")
+  }
+
+  test "Delete hides the key, delete of a missing key is Ok, re-put restores" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Clock to FixedClock(100)
+    assert WriteKey.run("a", "1") == Ok(())
+    assert WriteKey.delete("a") == Ok(())
+    assert ReadKey.run("a") == None
+    assert WriteKey.delete("nope") == Ok(())
+    assert WriteKey.run("a", "again") == Ok(())
+    assert ReadKey.run("a") == Some("again")
+  }
+
+  test "Invalid keys are refused" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Clock to FixedClock(100)
+    assert WriteKey.run("", "x") == Err("invalid key")
+    assert WriteKey.run("a\nb", "x") == Err("invalid key")
+    assert WriteKey.delete("") == Err("invalid key")
+    assert WriteKey.put_ttl("", "x", 5) == Err("invalid key")
+  }
+
+  test "A TTL entry expires exactly at its expire time" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Clock to FixedClock(100)
+    assert WriteKey.put_ttl("a", "1", 10) == Ok(())
+    assert Keydir.get("a") == Some(Entry("1", 110))
+    assert ReadKey.run("a") == Some("1")
+  }
+
+  test "A TTL must be positive" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Clock to FixedClock(100)
+    assert WriteKey.put_ttl("a", "1", 0) == Err("ttl must be positive")
+    assert WriteKey.expire("a", -1) == Err("ttl must be positive")
+  }
+
+  test "Expire and persist rewrite the entry" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Clock to FixedClock(100)
+    assert WriteKey.expire("a", 5) == Err("key not found")
+    assert WriteKey.persist("a") == Err("key not found")
+    assert WriteKey.run("a", "1") == Ok(())
+    assert WriteKey.expire("a", 5) == Ok(())
+    assert ReadKey.ttl("a") == Ok(Some(5))
+    assert WriteKey.persist("a") == Ok(())
+    assert ReadKey.ttl("a") == Ok(None)
+    assert ReadKey.run("a") == Some("1")
+  }
+}

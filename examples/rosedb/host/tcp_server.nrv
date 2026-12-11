@@ -1,0 +1,11 @@
+import usecase.report_recovery
+import usecase.keydir
+import usecase.wal
+
+host TcpServer "Recovers the log, then serves GET, SET and DEL over TCP one connection at a time" {
+  fn run(path: text, port: integer) -> Result<unit, text> needs Keydir, Wal, Clock, Console, Net {
+    ReportRecovery.run(path)?
+    tcp_serve(port, "Server.handle", 0)
+    Ok(())
+  }
+}

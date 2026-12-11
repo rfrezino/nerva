@@ -1,0 +1,19 @@
+import usecase.build_hint
+import usecase.verify_hint
+
+test for BuildHint {
+  test "From log gives one entry per record and verify counts them" {
+    let a = "802008580 0 0 0 1 1\na1\n"
+    let d = "1844725468 1 0 0 1 0\na\n"
+    let h = match BuildHint.run(a + d) {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert VerifyHint.run(h, a + d) == Ok(2)
+  }
+
+  test "An empty log gives an empty hint" {
+    assert BuildHint.run("") == Ok("")
+    assert VerifyHint.run("", "") == Ok(0)
+  }
+}

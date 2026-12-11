@@ -1,16 +1,11 @@
+import usecase.recovery
+import composition.server
+import infra.file_wal
+import infra.state_keydir
 import usecase.keydir
 import usecase.wal
-import infrastructure.file_wal
-import infrastructure.state_keydir
-import application.recovery
-import composition.server
 
 test for Server {
-  test "serve wires the handler" {
-    bind Net to MemNet
-    Server.serve(1234)
-  }
-
   test "The handler reads the log path from the environment" {
     bind State to MemState
     bind Keydir to StateKeydir

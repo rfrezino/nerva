@@ -1,0 +1,44 @@
+import usecase.encode_record
+import usecase.verify_hint
+import usecase.log_record
+
+test for VerifyHint {
+  test "A wrong key, size, offset or value is a mismatch" {
+    let a = "802008580 0 0 0 1 1\na1\n"
+    let size = to_text(length(a))
+    let h0 = match EncodeRecord.run(LogRecord(0, 0, 0, "b", "0 " + size)) {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert VerifyHint.run(h0, a) == Err("hint mismatch at 0: entry does not match the log record")
+    let h1 = match EncodeRecord.run(LogRecord(0, 0, 0, "a", "0 5")) {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert VerifyHint.run(h1, a) == Err("hint mismatch at 0: entry does not match the log record")
+    let h2 = match EncodeRecord.run(LogRecord(0, 0, 0, "a", "99 5")) {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert VerifyHint.run(h2, a) == Err("hint mismatch at 0: no record at the offset")
+    let h3 = match EncodeRecord.run(LogRecord(0, 0, 0, "a", "x")) {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert VerifyHint.run(h3, a) == Err("hint mismatch at 0: no record at the offset")
+    let h4 = match EncodeRecord.run(LogRecord(0, 0, 0, "a", "0 x")) {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert VerifyHint.run(h4, a) == Err("hint mismatch at 0: entry does not match the log record")
+    let far = match EncodeRecord.run(LogRecord(0, 0, 0, "a", "5 5")) {
+      Ok(t) => t,
+      Err(e) => e,
+    }
+    assert VerifyHint.run(far, "garbage here\n" + a) == Err("hint mismatch at 0: no record at the offset")
+  }
+
+  test "A corrupt hint is a mismatch" {
+    assert VerifyHint.run("802008580 0 0 0 1 1\na2\n", "") == Err("hint mismatch at 0: corrupt record at 0: checksum mismatch")
+  }
+}

@@ -1,0 +1,5 @@
+import usecase.item_store
+
+usecase CreateItem "Creates an item from a JSON body with a name; the store refuses a missing or too long name as a bad request" {
+  fn run(body: text) -> Result<text, text> needs ItemStore { ItemStore.create(body) }
+}

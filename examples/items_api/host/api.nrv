@@ -1,0 +1,11 @@
+import usecase.migrate_items
+import usecase.item_store
+import usecase.http_config
+
+host Api "Serves the items API over HTTP on the configured port, one request at a time" {
+  fn run() -> Result<unit, text> needs ItemStore, HttpConfig, Http {
+    MigrateItems.run()?
+    http_serve(HttpConfig.port(), "RouteItemRequest.run", 0)
+    Ok(())
+  }
+}

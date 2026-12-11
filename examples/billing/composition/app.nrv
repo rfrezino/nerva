@@ -1,17 +1,8 @@
-import application.invoice_service
+import host.billing_cli
 import usecase.invoice
-import infrastructure.file_repository
-
-class App {
-  fn main() -> Result<unit, text> needs InvoiceRepository, Console {
-    let cents = InvoiceService.create_invoice(CustomerId(7), 1500)?
-    print("saved invoice, cents: " + to_text(cents))
-    print("stored invoices: " + to_text(InvoiceService.stored_invoices()))
-    Ok(())
-  }
-}
+import infra.file_repository
 
 composition Billing {
   bind InvoiceRepository to FileInvoiceRepository
-  start App.main
+  start BillingCli
 }

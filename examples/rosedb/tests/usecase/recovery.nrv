@@ -1,0 +1,105 @@
+import usecase.read_key
+import usecase.recovery
+import infra.file_wal
+import infra.state_keydir
+import usecase.entry
+import usecase.keydir
+import usecase.tail
+import usecase.wal
+
+test for Recovery {
+  test "Rebuilds puts, deletes and TTL entries" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    let log = "802008580 0 0 0 1 1\na1\n" + "1844725468 1 0 0 1 0\na\n"
+    assert Wal.append("/mem/log", log) == Ok(())
+    assert Recovery.run("/mem/log") == Ok(Tail(length(log), 0, false))
+    assert Keydir.get("a") == None
+    assert count(ReadKey.keys()) == 0
+  }
+
+  test "Applies puts and keeps the expire" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    assert Wal.append("/mem/log", "802008580 0 0 0 1 1\na1\n") == Ok(())
+    assert Recovery.run("/mem/log") == Ok(Tail(23, 0, false))
+    assert Keydir.get("a") == Some(Entry("1", 0))
+  }
+
+  test "A torn tail keeps the prefix, backs up the original and later appends are seen" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    let a = "802008580 0 0 0 1 1\na1\n"
+    let torn = a + substring("1844725468 1 0 0 1 0\na\n", 0, 22)
+    assert Wal.append("/mem/log", torn) == Ok(())
+    assert Recovery.run("/mem/log") == Ok(Tail(length(a), 0, true))
+    assert Wal.read("/mem/log") == Ok(a)
+    assert Wal.read("/mem/log.torn") == Ok(torn)
+    assert Keydir.get("a") == Some(Entry("1", 0))
+    assert Recovery.run("/mem/log") == Ok(Tail(length(a), 0, false))
+    assert Wal.append("/mem/log", "1844725468 1 0 0 1 0\na\n") == Ok(())
+    assert Recovery.run("/mem/log") == Ok(Tail(length(a) + 23, 0, false))
+    assert Keydir.get("a") == None
+  }
+
+  test "An unfinished batch is not applied but its id is not reused" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    let a = "802008580 0 0 0 1 1\na1\n"
+    assert Wal.append("/mem/log", a + "1915471683 0 1 0 1 1\nb2\n") == Ok(())
+    assert Recovery.run("/mem/log") == Ok(Tail(length(a), 1, true))
+    assert Keydir.get("b") == None
+    assert Keydir.get("a") == Some(Entry("1", 0))
+    assert Keydir.next_batch_id() == Ok(2)
+  }
+
+  test "A finished batch is applied and reseeds the counter" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    let log = "4144004503 0 2 0 1 1\nc3\n" + "679610389 2 2 0 1 0\n2\n"
+    assert Wal.append("/mem/log", log) == Ok(())
+    assert Recovery.run("/mem/log") == Ok(Tail(length(log), 2, false))
+    assert Keydir.get("c") == Some(Entry("3", 0))
+    assert Keydir.next_batch_id() == Ok(3)
+  }
+
+  test "Damage returns Err and changes nothing" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    let bad = "802008580 0 0 0 1 1\na2\n" + "802008580 0 0 0 1 1\na1\n"
+    assert Wal.append("/mem/log", bad) == Ok(())
+    assert Keydir.put("z", Entry("9", 0)) == Ok(())
+    assert Recovery.run("/mem/log") == Err("corrupt record at 0: checksum mismatch")
+    assert Wal.read("/mem/log") == Ok(bad)
+    assert Keydir.get("z") == Some(Entry("9", 0))
+  }
+
+  test "A missing log is empty and stale keys are dropped" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    assert Keydir.put("z", Entry("9", 0)) == Ok(())
+    assert Recovery.run("/mem/none") == Ok(Tail(0, 0, false))
+    assert Keydir.get("z") == None
+  }
+}

@@ -1,11 +1,12 @@
-import application.invoice_service
+import usecase.create_invoice
+import usecase.count_stored_invoices
 import usecase.invoice
-import infrastructure.fixed_repository
+import infra.fixed_repository
 
 test for Billing {
   test "Creates invoice with the fixed repository" {
     bind InvoiceRepository to FixedInvoiceRepository
-    assert InvoiceService.create_invoice(CustomerId(1), 500) == Ok(500)
-    assert InvoiceService.stored_invoices() == 1
+    assert CreateInvoice.run(CustomerId(1), 500) == Ok(500)
+    assert CountStoredInvoices.run() == 1
   }
 }

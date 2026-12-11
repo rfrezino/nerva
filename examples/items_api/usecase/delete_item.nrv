@@ -1,0 +1,5 @@
+import usecase.item_store
+
+usecase DeleteItem "Deletes an item by id; reports whether it existed" {
+  fn run(id: ItemId) -> Result<bool, text> needs ItemStore { ItemStore.delete(id) }
+}

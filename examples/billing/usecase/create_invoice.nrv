@@ -1,0 +1,7 @@
+import usecase.invoice
+
+usecase CreateInvoice "Creates an invoice for a customer and returns its amount in cents; the repository stores it" {
+  fn run(customer: CustomerId, cents: integer) -> Result<integer, text> needs InvoiceRepository {
+    InvoiceRepository.save(customer, cents)
+  }
+}

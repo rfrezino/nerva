@@ -1,0 +1,27 @@
+import infra.file_wal
+import usecase.wal
+
+test for FileWal {
+  test "Appends concatenate and read returns them" {
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    assert Wal.append("/mem/log", "one\n") == Ok(())
+    assert Wal.append("/mem/log", "two\n") == Ok(())
+    assert Wal.read("/mem/log") == Ok("one\ntwo\n")
+  }
+
+  test "Replace creates and overwrites the file without leaving a temp file" {
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    assert Wal.replace("/mem/log", "one\n") == Ok(())
+    assert Wal.replace("/mem/log", "two\n") == Ok(())
+    assert Wal.read("/mem/log") == Ok("two\n")
+    assert path_kind("/mem/log.tmp") == "none"
+  }
+
+  test "A missing file reads as empty" {
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    assert Wal.read("/mem/none") == Ok("")
+  }
+}

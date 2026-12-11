@@ -1,0 +1,5 @@
+import usecase.item_store
+
+usecase GetItem "Finds one item by id; none when no such item exists" {
+  fn run(id: ItemId) -> Result<Option<text>, text> needs ItemStore { ItemStore.get(id) }
+}

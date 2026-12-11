@@ -1,0 +1,18 @@
+import host.tcp_server
+import infra.file_wal
+import infra.state_keydir
+import usecase.keydir
+import usecase.wal
+
+test for TcpServer {
+  test "serve wires the handler" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    bind Console to MemConsole
+    bind Net to MemNet
+    assert TcpServer.run("/mem/s.log", 1234) == Ok(())
+  }
+}

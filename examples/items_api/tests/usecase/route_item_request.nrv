@@ -1,0 +1,64 @@
+import usecase.route_item_request
+import usecase.item_store
+import infra.fixed_item_store
+
+test for RouteItemRequest {
+  test "Lists items" {
+    bind ItemStore to FixedItemStore
+    let r = RouteItemRequest.run("GET", "/items", "")
+    assert r.status == 200
+    assert r.body == "[{\"id\": 1, \"name\": \"apple\"}]"
+  }
+
+  test "Creates an item" {
+    bind ItemStore to FixedItemStore
+    let r1 = RouteItemRequest.run("POST", "/items", "{\"name\": \"apple\"}")
+    assert r1.status == 201
+  }
+
+  test "Rejects a bad body with 400" {
+    bind ItemStore to FixedItemStore
+    let r2 = RouteItemRequest.run("POST", "/items", "")
+    assert r2.status == 400
+  }
+
+  test "Reads one item" {
+    bind ItemStore to FixedItemStore
+    let r3 = RouteItemRequest.run("GET", "/items/1", "")
+    assert r3.status == 200
+    let r4 = RouteItemRequest.run("GET", "/items/2", "")
+    assert r4.status == 404
+  }
+
+  test "Rejects a non numeric id" {
+    bind ItemStore to FixedItemStore
+    let r5 = RouteItemRequest.run("GET", "/items/abc", "")
+    assert r5.status == 400
+  }
+
+  test "Updates an item" {
+    bind ItemStore to FixedItemStore
+    let r6 = RouteItemRequest.run("PUT", "/items/1", "{\"name\": \"pear\"}")
+    assert r6.status == 200
+    let r7 = RouteItemRequest.run("PUT", "/items/2", "{\"name\": \"pear\"}")
+    assert r7.status == 404
+  }
+
+  test "Deletes an item" {
+    bind ItemStore to FixedItemStore
+    let r8 = RouteItemRequest.run("DELETE", "/items/1", "")
+    assert r8.status == 204
+    let r9 = RouteItemRequest.run("DELETE", "/items/2", "")
+    assert r9.status == 404
+  }
+
+  test "Answers 405 and 404" {
+    bind ItemStore to FixedItemStore
+    let r10 = RouteItemRequest.run("PATCH", "/items", "")
+    assert r10.status == 405
+    let r11 = RouteItemRequest.run("PATCH", "/items/1", "")
+    assert r11.status == 405
+    let r12 = RouteItemRequest.run("GET", "/nothing", "")
+    assert r12.status == 404
+  }
+}

@@ -1,0 +1,14 @@
+import usecase.db_config
+import infra.app_db_config
+
+test for AppDbConfig {
+  test "Reads typed values and reveals the secret" {
+    bind Config to FixedConfig("DB_HOST=db.local\nDB_PORT=3307\nDB_USER=app\nDB_PASSWORD=s3cret\nDB_NAME=shop")
+    bind DbConfig to AppDbConfig
+    assert DbConfig.host() == "db.local"
+    assert DbConfig.port() == 3307
+    assert DbConfig.user() == "app"
+    assert reveal(DbConfig.password()) == "s3cret"
+    assert DbConfig.name() == "shop"
+  }
+}

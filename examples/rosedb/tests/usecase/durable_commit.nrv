@@ -1,0 +1,37 @@
+import usecase.batch
+import usecase.durable_commit
+import usecase.read_key
+import infra.file_wal
+import infra.state_keydir
+import usecase.keydir
+import usecase.wal
+
+test for DurableCommit {
+  test "A batch is one append: ops then a finished record, ids differ per commit" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    let p = Batch.delete(Batch.put(Batch.put(Batch.begin(), "a", "1"), "b", "2"), "a")
+    assert DurableCommit.run("/mem/log", p) == Ok(())
+    let first = "3222259002 0 1 0 1 1\na1\n" + "1915471683 0 1 0 1 1\nb2\n" + "2056213151 1 1 0 1 0\na\n" + "2282120554 2 1 0 1 0\n1\n"
+    assert Wal.read("/mem/log") == Ok(first)
+    assert ReadKey.run("a") == None
+    assert ReadKey.run("b") == Some("2")
+    assert DurableCommit.run("/mem/log", Batch.put(Batch.begin(), "c", "3")) == Ok(())
+    assert Wal.read("/mem/log") == Ok(first + "4144004503 0 2 0 1 1\nc3\n" + "679610389 2 2 0 1 0\n2\n")
+  }
+
+  test "A batch with a bad key logs nothing" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    let p = Batch.put(Batch.put(Batch.begin(), "a", "1"), "", "2")
+    assert DurableCommit.run("/mem/log", p) == Err("invalid key")
+    assert Wal.read("/mem/log") == Ok("")
+    assert ReadKey.run("a") == None
+  }
+}

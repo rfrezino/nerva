@@ -1,0 +1,7 @@
+import usecase.item_store
+
+usecase UpdateItem "Renames an item from a JSON body with a name; none when no such item exists" {
+  fn run(id: ItemId, body: text) -> Result<Option<text>, text> needs ItemStore {
+    ItemStore.update(id, body)
+  }
+}

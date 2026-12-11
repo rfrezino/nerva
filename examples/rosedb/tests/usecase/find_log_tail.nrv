@@ -1,0 +1,52 @@
+import usecase.find_log_tail
+import usecase.tail
+
+test for FindLogTail {
+  test "A clean log has its end as safe and is not torn" {
+    let a = "802008580 0 0 0 1 1\na1\n"
+    let d = "1844725468 1 0 0 1 0\na\n"
+    assert FindLogTail.run(a + d) == Ok(Tail(length(a + d), 0, false))
+    assert FindLogTail.run("") == Ok(Tail(0, 0, false))
+  }
+
+  test "A truncated frame is a torn tail" {
+    let a = "802008580 0 0 0 1 1\na1\n"
+    let d = "1844725468 1 0 0 1 0\na\n"
+    assert FindLogTail.run(a + substring(d, 0, 22)) == Ok(Tail(length(a), 0, true))
+  }
+
+  test "A header cut before its newline is a torn tail" {
+    let a = "802008580 0 0 0 1 1\na1\n"
+    let d = "1844725468 1 0 0 1 0\na\n"
+    assert FindLogTail.run(a + substring(d, 0, 10)) == Ok(Tail(length(a), 0, true))
+  }
+
+  test "An unfinished batch is torn and keeps its id" {
+    let a = "802008580 0 0 0 1 1\na1\n"
+    let op = "3222259002 0 1 0 1 1\na1\n"
+    assert FindLogTail.run(a + op) == Ok(Tail(length(a), 1, true))
+  }
+
+  test "A finished batch moves safe to its marker" {
+    let op = "3222259002 0 1 0 1 1\na1\n"
+    let done = "2282120554 2 1 0 1 0\n1\n"
+    assert FindLogTail.run(op + done) == Ok(Tail(length(op + done), 1, false))
+  }
+
+  test "Damage in the middle is an error" {
+    let a = "802008580 0 0 0 1 1\na1\n"
+    let bad = "802008580 0 0 0 1 1\na2\n"
+    assert FindLogTail.run(bad + a) == Err("corrupt record at 0: checksum mismatch")
+    assert FindLogTail.run(a + "802008580 0 0 0 1 1\na1X") == Err("corrupt record at " + to_text(length(a)) + ": bad terminator")
+    assert FindLogTail.run("garbage here\n" + a) == Err("corrupt record at 0: bad header")
+  }
+
+  test "The kind decides torn or damage, per kind" {
+    let a = "802008580 0 0 0 1 1\na1\n"
+    assert FindLogTail.run(a + "2695838035 0 0 0 1 5\na1\n") == Ok(Tail(length(a), 0, true))
+    assert FindLogTail.run(a + "no newline") == Ok(Tail(length(a), 0, true))
+    assert FindLogTail.run(a + "bad header\n" + a) == Err("corrupt record at " + to_text(length(a)) + ": bad header")
+    assert FindLogTail.run(a + "802008580 0 0 0 1 1\na1X") == Err("corrupt record at " + to_text(length(a)) + ": bad terminator")
+    assert FindLogTail.run("802008580 0 0 0 1 1\na2\n") == Err("corrupt record at 0: checksum mismatch")
+  }
+}

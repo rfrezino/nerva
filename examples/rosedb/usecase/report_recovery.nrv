@@ -1,0 +1,16 @@
+import usecase.read_key
+import usecase.recovery
+import usecase.keydir
+import usecase.wal
+
+usecase ReportRecovery "Recovers the log into the keydir and prints how many keys came back and whether a torn tail was cut" {
+  fn run(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console {
+    let tail = Recovery.run(path)?
+    print("recovered: " + to_text(count(ReadKey.keys())) + " keys, torn tail: " + if tail.torn {
+      "yes"
+    } else {
+      "no"
+    })
+    Ok(())
+  }
+}

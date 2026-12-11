@@ -1,6 +1,6 @@
 import std.config
 import usecase.db_config
-import infrastructure.app_db_config
+import infra.app_db_config
 import composition.app_config
 
 test for AppConfig {

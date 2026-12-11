@@ -1,0 +1,13 @@
+import usecase.decode_record
+
+usecase VerifyLog "Counts the records of a log, or reports the first corruption with its character offset" {
+  // The number of records, or the first corruption with its character offset.
+  fn run(t: text) -> Result<integer, text> { VerifyLog.from(t, 0, 0) }
+
+  private fn from(t: text, pos: integer, n: integer) -> Result<integer, text> {
+    match DecodeRecord.decode_text(t, pos)? {
+      Some(d) => VerifyLog.from(t, d.next, n + 1),
+      None => Ok(n),
+    }
+  }
+}

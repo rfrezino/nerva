@@ -1,0 +1,15 @@
+import usecase.checksum
+import usecase.log_record
+
+usecase EncodeRecord "Encodes a log record as a CRC-32 checksummed text frame with length prefixes, so keys and values need no escaping" {
+  fn run(rec: LogRecord) -> Result<text, text> {
+    let body = EncodeRecord.body(rec)
+    let crc = Checksum.run(body)?
+    Ok(to_text(crc) + " " + body + "\n")
+  }
+
+  // The checksummed part of a frame.
+  fn body(rec: LogRecord) -> text {
+    to_text(rec.kind) + " " + to_text(rec.batch) + " " + to_text(rec.expire) + " " + to_text(length(rec.key)) + " " + to_text(length(rec.value)) + "\n" + rec.key + rec.value
+  }
+}

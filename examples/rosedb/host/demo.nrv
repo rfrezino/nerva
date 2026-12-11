@@ -1,0 +1,9 @@
+import usecase.run_demo
+import usecase.keydir
+import usecase.wal
+
+host Demo "Prints the rosedb demo script; the log path and the keep flag come from the composition" {
+  fn run(path: text, keep: bool) -> Result<unit, text> needs Keydir, Wal, Clock, Console, Filesystem {
+    RunDemo.run(path, keep)
+  }
+}

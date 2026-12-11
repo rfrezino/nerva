@@ -1,0 +1,48 @@
+import usecase.apply_record
+import usecase.read_key
+import application.record_kind
+import usecase.keydir
+import usecase.log_record
+
+usecase WriteKey """
+  Writes and deletes keys in the keydir: a key is non-empty and holds no newline, a TTL is
+  positive, deleting a missing key succeeds, and expire and persist need a live key
+""" {
+  fn run(key: text, value: text) -> Result<unit, text> needs Keydir {
+    WriteKey.check_key(key)?
+    ApplyRecord.run(LogRecord(RecordKind.normal(), 0, 0, key, value))
+  }
+
+  fn check_key(key: text) -> Result<unit, text> {
+    if length(key) == 0 || contains_text(key, "\n") { Err("invalid key") } else { Ok(()) }
+  }
+
+  fn check_ttl(ttl: integer) -> Result<unit, text> {
+    if ttl > 0 { Ok(()) } else { Err("ttl must be positive") }
+  }
+
+  fn delete(key: text) -> Result<unit, text> needs Keydir {
+    WriteKey.check_key(key)?
+    ApplyRecord.run(LogRecord(RecordKind.deleted(), 0, 0, key, ""))
+  }
+
+  fn expire(key: text, ttl: integer) -> Result<unit, text> needs Keydir, Clock {
+    WriteKey.check_ttl(ttl)?
+    WriteKey.rewrite(key, now() + ttl)
+  }
+
+  fn persist(key: text) -> Result<unit, text> needs Keydir, Clock { WriteKey.rewrite(key, 0) }
+
+  fn put_ttl(key: text, value: text, ttl: integer) -> Result<unit, text> needs Keydir, Clock {
+    WriteKey.check_key(key)?
+    WriteKey.check_ttl(ttl)?
+    ApplyRecord.run(LogRecord(RecordKind.normal(), 0, now() + ttl, key, value))
+  }
+
+  private fn rewrite(key: text, expire: integer) -> Result<unit, text> needs Keydir, Clock {
+    match ReadKey.live(key) {
+      Some(e) => ApplyRecord.run(LogRecord(RecordKind.normal(), 0, expire, key, e.value)),
+      None => Err("key not found"),
+    }
+  }
+}

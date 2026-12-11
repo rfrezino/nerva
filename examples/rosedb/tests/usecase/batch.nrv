@@ -1,0 +1,50 @@
+import usecase.batch
+import usecase.read_key
+import application.record_kind
+import usecase.write_key
+import infra.state_keydir
+import usecase.keydir
+import usecase.log_record
+
+test for Batch {
+  test "Reads see pending writes and deletes" {
+    let p = Batch.put(Batch.put(Batch.begin(), "a", "1"), "a", "2")
+    assert Batch.lookup(p, "a") == Some(Some("2"))
+    assert Batch.lookup(p, "b") == None
+    assert Batch.lookup(Batch.delete(p, "a"), "a") == Some(None)
+    assert Batch.count(p) == 2
+  }
+
+  test "Rollback empties the batch" {
+    let p = Batch.put(Batch.begin(), "a", "1")
+    assert Batch.count(Batch.rollback(p)) == 0
+  }
+
+  test "Records come out in order with the batch id" {
+    let p = Batch.delete(Batch.put(Batch.begin(), "a", "1"), "b")
+    assert Batch.record_at(p, 0, 7) == Some(LogRecord(RecordKind.normal(), 7, 0, "a", "1"))
+    assert Batch.record_at(p, 1, 7) == Some(LogRecord(RecordKind.deleted(), 7, 0, "b", ""))
+    assert Batch.record_at(p, 2, 7) == None
+  }
+
+  test "Commit applies in order" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Clock to FixedClock(100)
+    assert WriteKey.run("gone", "x") == Ok(())
+    let p = Batch.delete(Batch.put(Batch.put(Batch.put(Batch.begin(), "a", "1"), "b", "2"), "a", "3"), "gone")
+    assert Batch.run(p) == Ok(())
+    assert ReadKey.run("a") == Some("3")
+    assert ReadKey.run("b") == Some("2")
+    assert ReadKey.run("gone") == None
+  }
+
+  test "A bad key applies nothing" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Clock to FixedClock(100)
+    let p = Batch.put(Batch.put(Batch.begin(), "a", "1"), "", "2")
+    assert Batch.run(p) == Err("invalid key")
+    assert ReadKey.run("a") == None
+  }
+}

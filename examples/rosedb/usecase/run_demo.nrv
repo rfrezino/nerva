@@ -1,0 +1,85 @@
+import usecase.batch
+import usecase.compaction
+import usecase.durable_commit
+import usecase.durable_write
+import usecase.read_key
+import usecase.recovery
+import usecase.report_recovery
+import usecase.verify_hint
+import usecase.verify_log
+import usecase.keydir
+import usecase.wal
+
+usecase RunDemo """
+  Runs the fixed demo script of rosedb on a fresh log, or on the existing one when it is
+  kept: put, get, delete, batch, TTL, restart and compaction, one printed line per step
+""" {
+  fn run(path: text, keep: bool) -> Result<unit, text> needs Keydir, Wal, Clock, Console, Filesystem {
+    if keep { Ok(()) } else { RunDemo.reset(path) }?
+    ReportRecovery.run(path)?
+    RunDemo.script(path)?
+    RunDemo.restart(path)?
+    RunDemo.compact(path)
+  }
+
+  fn show(v: Option<text>) -> text {
+    match v {
+      Some(s) => s,
+      None => "(none)",
+    }
+  }
+
+  fn show_pending(v: Option<Option<text>>) -> text {
+    match v {
+      Some(inner) => RunDemo.show(inner),
+      None => "(untouched)",
+    }
+  }
+
+  fn show_ttl(r: Result<Option<integer>, text>) -> text {
+    match r {
+      Ok(Some(_)) => "yes",
+      Ok(None) => "no",
+      Err(e) => e,
+    }
+  }
+
+  fn yes_no(b: bool) -> text { if b { "yes" } else { "no" } }
+
+  private fn compact(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console {
+    let n = Compaction.run(path)?
+    print("compacted live keys: " + to_text(n))
+    print("log records after compaction: " + to_text(VerifyLog.run(Wal.read(path)?)?))
+    print("hint entries: " + to_text(VerifyHint.run(Wal.read(path + ".hint")?, Wal.read(path)?)?))
+    Ok(())
+  }
+
+  private fn reset(path: text) -> Result<unit, text> needs Filesystem {
+    if path_kind(path) == "none" { Ok(()) } else { remove_file(path) }
+  }
+
+  private fn restart(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console {
+    let again = Recovery.run(path)?
+    print("after restart keys: " + join_text(ReadKey.keys(), ",") + ", torn tail: " + RunDemo.yes_no(again.torn))
+    print("next batch id: " + to_text(Keydir.next_batch_id()?))
+    Ok(())
+  }
+
+  private fn script(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console {
+    DurableWrite.run(path, "name", "rose")?
+    print("get name: " + RunDemo.show(ReadKey.run("name")))
+    DurableWrite.delete(path, "name")?
+    print("get name after delete: " + RunDemo.show(ReadKey.run("name")))
+    let p = Batch.put(Batch.put(Batch.begin(), "a", "1"), "b", "2")
+    print("pending a: " + RunDemo.show_pending(Batch.lookup(p, "a")))
+    DurableCommit.run(path, Batch.delete(p, "a"))?
+    print("keys: " + join_text(ReadKey.keys(), ","))
+    print("ttl of b persistent: " + RunDemo.show_ttl(ReadKey.ttl("b")))
+    let log = Wal.read(path)?
+    print("log records: " + to_text(VerifyLog.run(log)?) + ", log characters: " + to_text(length(log)))
+    DurableWrite.put_ttl(path, "t", "x", 60)?
+    print("ttl of t is set: " + RunDemo.show_ttl(ReadKey.ttl("t")))
+    print("log records after ttl put: " + to_text(VerifyLog.run(Wal.read(path)?)?))
+    Ok(())
+  }
+}

@@ -1,0 +1,43 @@
+import usecase.build_hint
+import usecase.encode_record
+import usecase.read_key
+import application.record_kind
+import usecase.recovery
+import usecase.keydir
+import usecase.log_record
+import usecase.wal
+
+// Rewrites the log with only the live keys, then writes <log>.hint. The keydir and the batch counter are not touched.
+usecase Compaction """
+  Rewrites the log with only the live, unexpired keys and writes the hint file; it
+  recovers first, so an empty keydir can never wipe the log
+""" {
+  // Recovers first, so the keydir equals the log and an empty keydir can never wipe a log. Returns the live key count.
+  fn run(path: text) -> Result<integer, text> needs Keydir, Wal, Clock {
+    Recovery.run(path)?
+    let keys = ReadKey.keys()
+    let log = Compaction.frames(keys, 0)?
+    Wal.replace(path, log)?
+    Wal.replace(path + ".hint", BuildHint.run(log)?)?
+    Ok(count(keys))
+  }
+
+  private fn frame_next(keys: List<text>, i: integer, frame: text) -> Result<text, text> needs Keydir {
+    let rest = Compaction.frames(keys, i + 1)?
+    Ok(frame + rest)
+  }
+
+  private fn frame_of(keys: List<text>, i: integer, k: text) -> Result<text, text> needs Keydir {
+    match Keydir.get(k) {
+      Some(e) => Compaction.frame_next(keys, i, EncodeRecord.run(LogRecord(RecordKind.normal(), 0, e.expire, k, e.value))?),
+      None => Compaction.frames(keys, i + 1),
+    }
+  }
+
+  private fn frames(keys: List<text>, i: integer) -> Result<text, text> needs Keydir {
+    match get(keys, i) {
+      Some(k) => Compaction.frame_of(keys, i, k),
+      None => Ok(""),
+    }
+  }
+}

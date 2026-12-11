@@ -1,0 +1,12 @@
+import usecase.create_invoice
+import usecase.count_stored_invoices
+import usecase.invoice
+
+host BillingCli "Creates one demo invoice and prints how many are stored" {
+  fn run() -> Result<unit, text> needs InvoiceRepository, Console {
+    let cents = CreateInvoice.run(CustomerId(7), 1500)?
+    print("saved invoice, cents: " + to_text(cents))
+    print("stored invoices: " + to_text(CountStoredInvoices.run()))
+    Ok(())
+  }
+}

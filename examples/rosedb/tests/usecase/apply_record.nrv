@@ -1,0 +1,16 @@
+import usecase.apply_record
+import usecase.read_key
+import application.record_kind
+import infra.state_keydir
+import usecase.keydir
+import usecase.log_record
+
+test for ApplyRecord {
+  test "Apply ignores a batch-finished record" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Clock to FixedClock(100)
+    assert ApplyRecord.run(LogRecord(RecordKind.batch_finished(), 1, 0, "1", "")) == Ok(())
+    assert count(ReadKey.keys()) == 0
+  }
+}

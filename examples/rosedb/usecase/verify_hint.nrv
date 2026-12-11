@@ -1,0 +1,52 @@
+import usecase.decode_record
+import usecase.decoded
+
+usecase VerifyHint "Checks a hint against its log and counts its entries; the first entry that does not match the log is refused with its index" {
+  // The number of entries, or Err("hint mismatch at <n>: <reason>") for the first entry that does not match the log.
+  fn run(hint: text, log: text) -> Result<integer, text> { VerifyHint.check(hint, log, 0, 0) }
+
+  private fn check(hint: text, log: text, pos: integer, n: integer) -> Result<integer, text> {
+    match DecodeRecord.decode_text(hint, pos) {
+      Ok(Some(d)) => VerifyHint.check_entry(hint, log, n, d),
+      Ok(None) => Ok(n),
+      Err(e) => Err("hint mismatch at " + to_text(n) + ": " + e),
+    }
+  }
+
+  private fn check_entry(hint: text, log: text, n: integer, d: Decoded) -> Result<integer, text> {
+    let parts = split_text(d.record.value, " ")
+    match VerifyHint.target(log, parts) {
+      Some(t) => if t.record.key == d.record.key && t.next - VerifyHint.offset(parts) == VerifyHint.size(parts) {
+        VerifyHint.check(hint, log, d.next, n + 1)
+      } else {
+        Err("hint mismatch at " + to_text(n) + ": entry does not match the log record")
+      },
+      None => Err("hint mismatch at " + to_text(n) + ": no record at the offset"),
+    }
+  }
+
+  private fn offset(parts: List<text>) -> integer { VerifyHint.part(parts, 0) }
+
+  private fn part(parts: List<text>, i: integer) -> integer {
+    match get(parts, i) {
+      Some(s) => match to_integer(s) {
+        Some(n) => n,
+        None => -1,
+      },
+      None => -1,
+    }
+  }
+
+  private fn size(parts: List<text>) -> integer { VerifyHint.part(parts, 1) }
+
+  private fn target(log: text, parts: List<text>) -> Option<Decoded> {
+    if count(parts) == 2 && VerifyHint.offset(parts) >= 0 {
+      match DecodeRecord.decode_text(log, VerifyHint.offset(parts)) {
+        Ok(found) => found,
+        Err(_) => None,
+      }
+    } else {
+      None
+    }
+  }
+}

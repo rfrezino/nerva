@@ -1,0 +1,15 @@
+import usecase.verify_log
+
+test for VerifyLog {
+  test "Counts records" {
+    let log = "802008580 0 0 0 1 1\na1\n" + "1844725468 1 0 0 1 0\na\n"
+    assert VerifyLog.run(log) == Ok(2)
+    assert VerifyLog.run("") == Ok(0)
+  }
+
+  test "An error carries the offset of the bad record" {
+    let first = "802008580 0 0 0 1 1\na1\n"
+    let bad = first + "802008580 0 0 0 1 1\na2\n"
+    assert VerifyLog.run(bad) == Err("corrupt record at " + to_text(length(first)) + ": checksum mismatch")
+  }
+}
