@@ -3,7 +3,7 @@
 ## Status
 Draft. Phases 1 to 5 are built (`usecase`, placement in `nerva check`, `infra`, `composition`, `domain` merged into `usecase/`); the examples, packages and services are migrated for the `composition` rename and the `domain` merge only. The rest (`host`) is design only. Not Accepted: the owner decides. Code is illustrative until a phase is built. Amends RFC-037 D1 and D5 (see Supersedes). Builds on RFC-005 (layers), RFC-006 (composition), RFC-028 and RFC-035 (member visibility, classes), RFC-029 (reference table, `rename`) and RFC-030 (formatter). Counts were measured read-only on 2026-12-11 at commit 523df89.
 
-Owner decisions of 2026-12-11, taken as given: (1) the business keyword is `usecase`, plus `infra` and `host <Kind> Name`; `<Kind>` is an extension slot the owner defines later; (2) the `domain` layer is merged into the business layer; (3) the keyword is the source of truth for the layer, the folder must match, and the formatter never moves files; (4) `class` stays as the neutral kind for unlayered programs; (5) who may call a `usecase` is fixed (D4).
+Owner decisions of 2026-12-11, taken as given: (1) the business keyword is `usecase`, plus `infra` and `host Name`; the name after `host` is free, like a class name (there is no kind and no registry); a host has one entry, `run`, and composition says `start Name`; (2) the `domain` layer is merged into the business layer; (3) the keyword is the source of truth for the layer, the folder must match, and the formatter never moves files; (4) `class` stays as the neutral kind for unlayered programs; (5) who may call a `usecase` is fixed (D4).
 
 ## Summary
 Today every declaration of behaviour is `class`, and the layer comes only from the folder. The checker can say "this file is in `infrastructure/`" but a reader of the declaration cannot, and no rule can depend on what a declaration *is*. This RFC adds three declaration keywords that state intent, so the checker, formatter, `nerva review` and the other tools apply a different rule set per kind:
@@ -12,7 +12,7 @@ Today every declaration of behaviour is `class`, and the layer comes only from t
 |---|---|---|
 | `usecase Name "description" { ... }` | all business logic: pure rules and orchestration | `usecase/` (see D2) |
 | `infra Name satisfies Contract { ... }` | plumbing that satisfies a contract | `infra/` |
-| `host Kind Name { ... }` | an entry point of a given kind (an API, a CLI, ...) | `host/` |
+| `host Name { ... }` | an entry point (an API, a CLI, a job; the name says which) | `host/` |
 | `class Name { ... }` | neutral: unlayered programs, composition code, tests | anywhere unlayered, `composition/` |
 
 `type` and `contract` stay as they are. The per-kind rules table (D3) is the core of the RFC. Calls are constrained by kind (D4): a `usecase` is called by a `host`, the composition start function, another `usecase` and tests; a `host` or composition function calls only a `usecase`; an `infra` is reached only through its contract.
@@ -65,7 +65,7 @@ host Api InvoiceApi {
 ```
 - `usecase`, `infra` and `host` are **contextual keywords**, recognised only at the first token of a top-level item (like `private` and `readonly`, RFC-028 and RFC-035), not added to `KEYWORDS` in `nerva-parser/src/parse.rs`. Reason, measured: `host` is already an identifier in the tree (`fn host()` in `examples/items_api/domain/db_config.nrv` and `infrastructure/app_db_config.nrv`, `PgConfig.host()` in `services/registry`, a parameter `host: text` in three `packages/mysql` files; 9 non-test files in all). Reserving it would break all of them, because `KEYWORDS` makes an identifier E0001. A top level has no expressions, so the first token of an item is unambiguous.
 - `usecase` takes a string literal between the name and `{` (single-line `"..."` or triple-quoted `"""..."""`). The lexer already accepts `"""` as raw multi-line text without escapes or indentation removal (`nerva-lexer/src/lib.rs:116-137`), so the description needs no lexer change. Normalising a multi-line description (drop the first newline, remove the common indentation) is done when a tool *displays* it, in one helper, so the stored text is what the author wrote.
-- `host` takes `Kind` (an UpperCamel name, D5) and then the declaration name. `infra` takes `satisfies` like a class.
+- `host` takes the declaration name, free like any class name (D5). `infra` takes `satisfies` like a class.
 - A declaration keyword is part of the declaration's identity: changing `class X` into `usecase X` is an edit the author makes, never something a tool does silently.
 
 ### D2. The keyword is the source of truth for the layer
@@ -87,18 +87,18 @@ The mapping is fixed by the keyword. The folder must agree:
 ### D3. Rules per kind
 "May call" lists what a function of that kind may call; "called by" lists who may call it. Calls to builtins that need no capability, constructors of `type`s and records, and the kind's own functions are always allowed and not repeated. Rows marked (new) are new checks; the rest restate existing checks so the table is the one place to read.
 
-| | `usecase` | `infra` | `host <Kind>` | `class` (neutral) |
+| | `usecase` | `infra` | `host` | `class` (neutral) |
 |---|---|---|---|---|
 | Folder | `usecase/` (new, E0510) | `infra/` (new, E0510) | `host/` (new, E0510) | unlayered, `composition/`; transitional elsewhere |
 | Description | mandatory string, non-empty (E0511) | optional string (owner decision) | optional string (owner decision) | none |
 | Fields | none (E0513): a procedure, state lives behind a contract (ADR 0002, RFC-035 D8) | none (E0513): `bind` selects classes with no fields (RFC-035 D8) | none (E0513) | yes (RFC-035) |
 | `extends` | no (E0513) | no (E0513) | no (E0513) | yes (RFC-035) |
 | `satisfies` | no (E0513): not a replaceable part | required, at least one contract (E0516, new) | no (E0513) | yes (existing; in a layered folder see D7) |
-| `needs` | contracts and standard capabilities; raw capabilities open (RFC-037 D2, RFC-032) | capabilities and contracts (never another `infra`, E0506) | contracts and capabilities; the Kind may narrow the set (D5) | any |
-| Public functions | `run` is mandatory (E0512), others allowed (D3.1) | exactly the contract operations (existing E0603); **private helper functions are allowed** (owner decision; E0610 is relaxed for `infra`, not for a `class` that satisfies) | entry functions the Kind defines (D5), plus private helpers | any |
+| `needs` | contracts and standard capabilities; raw capabilities open (RFC-037 D2, RFC-032) | capabilities and contracts (never another `infra`, E0506) | contracts and capabilities | any |
+| Public functions | `run` is mandatory (E0512), others allowed (D3.1) | exactly the contract operations (existing E0603); **private helper functions are allowed** (owner decision; E0610 is relaxed for `infra`, not for a `class` that satisfies) | `run` is mandatory (E0517), plus private helpers (D5) | any |
 | `private` / `protected` | `private` yes; `protected` no (no `extends`, E0513) | `private` yes (helpers); `protected` no | `private` yes; `protected` no | yes |
 | May call | other `usecase` (public functions), contract operations it `needs`, own private functions | capabilities it `needs`, contract operations it `needs`, own functions | a `usecase`'s `run` only (E0515); not an `infra` (E0505) | whatever its layer allows; no kind rule on an unlayered file |
-| Called by | `host`, composition functions, other `usecase`, tests (E0514 for anything else) | nobody directly (E0505 for any non-test caller); reached by `needs` and `bind` | composition `start`, the Kind's runtime, tests | any, subject to the callee's row |
+| Called by | `host`, composition functions, other `usecase`, tests (E0514 for anything else) | nobody directly (E0505 for any non-test caller); reached by `needs` and `bind` | composition `start`, tests | any, subject to the callee's row |
 | `bind` target | never (E0513 via E0603-style check) | yes | no | yes (existing) |
 | Tests (`test for X`) | yes | yes | yes | yes |
 
@@ -117,24 +117,32 @@ Rules keyed on the caller's kind and the callee's kind. A "caller" is the functi
 | `usecase` public function | `host`, a function in `composition/`, the function named by `start`, another `usecase`, tests | E0514, fix "call it from a host or from another usecase" |
 | `usecase` function other than `run` | another `usecase`, tests; **not** `host` or composition | E0515 |
 | `infra` function | tests only; everyone else reaches it through `needs Contract` and `bind` | E0505 (RFC-037, widened) |
-| `host` function | `start`, the Kind's runtime, tests | E0514 |
+| `host` function | `start`, tests | E0514 |
 | `class` function in a layered folder (transitional) | per the file's layer | existing E0501 and E0505 |
 
 A `host` or composition function may call only: a `usecase`'s `run`, its own private helpers, builtins that need no capability (parsing and formatting input), and constructors of types. It may not declare a `needs` of an `infra` (it cannot name one) and may not call a plain `class` function that declares `needs` (E0515; whether purity is checked transitively is Unresolved). Composition's `bind Contract to Impl` is not a call and stays legal (RFC-037 D3). `start` may name a `host` entry function, a composition function, or a `usecase`'s `run` (Unresolved, how a host is started).
 
 Unlayered files are unconstrained, as today: a `class` in a file with no layer is never the subject of E0514 and E0515. The rule keys on the **caller's** file layer and kind.
 
-### D5. The `host <Kind>` slot
-**How a host starts (owner decision, 2026-12-11):** composition **calls the host**: `start` names a host's entry function, and the host kind defines how it runs (serve, run once, loop). That keeps several ways of running the same app (an API host and a CLI host over the same use cases). A composition function may therefore call a `host` entry function in addition to what D4 allows; it still may not call an `infra` or a plain class, and the host calls only use cases.
+### D5. `host Name` and how it starts
+`host` is the keyword and the name after it is free text, chosen like a class or function name (`host Http`, `host Cli`, `host NightlyJob`). There is no kind, no registry of kinds, and nothing for the toolchain to look up: the name is a symbol like any other, so `rename` edits it.
 
-`host` is the keyword; `<Kind>` is the extension slot. The owner defines concrete kinds later; this RFC fixes the slot, not a list.
+**How a host starts (owner decision, 2026-12-11):** composition **starts the host by name**: `start Http` calls the host's `run`, the same single entry a `usecase` has (D3.1). A host decides for itself how it runs (serve until stopped, run once, loop), by what it does in `run`. Several ways of running one app are several hosts over the same use cases, and `start` picks one.
 
-- **A kind is a name from a closed registry** held by the toolchain (a table beside `LAYERS` in `nerva-check/src/layers.rs`). An unknown kind is E0517 and lists the known ones, so the slot does not accept free text. A `host` with no kind is a syntax error (E0001).
-- **A kind may only narrow, never relax.** Every kind inherits the `host` column of D3 and D4 whole. A kind may add: the required entry functions and their signatures, the set of `needs` it allows, naming rules, and extra diagnostics (E0517 range). It cannot allow a call, a field or a layer that the common `host` rules forbid. This keeps "what is a host" answerable from one table plus one line per kind.
-- **A kind entry** is data: `name`, `entry` (required public function shapes), `allowed_needs`, `doc` line. That makes a kind listable by `nerva docs` and checkable in conformance with one case per kind.
-- **The kind is not a symbol.** It is a name in the declaration, recorded in the AST (`host_kind`), not a declaration in the reference table, so `rename` never edits it.
-- Illustration only: if the owner defines `Api`, its entry rule could be "every public function takes a request and returns a response; none may take a capability", with `Http`-style `needs` allowed. The signatures are the owner's to define; nothing here depends on them.
-- The first phase that ships `host` (Phases, 6) needs at least one kind, or every `host` is E0517.
+```text
+host Http "Public invoice API" {
+  fn run() -> unit needs Net { ... CreateInvoice.run(...) ... }
+}
+
+composition Billing {
+  bind InvoiceRepository to FileInvoiceRepository
+  start Http
+}
+```
+- A `host` has a mandatory public `run` (E0517) and any number of private helpers; it has no other public function. The description is optional.
+- `start` accepts a host name (it calls `run`) or, during the transition, `Class.fn` for a plain class. Naming a non-host with the bare form, or `Host.other`, is E0515.
+- A host calls only a `usecase`'s `run` (E0515), never an `infra` (E0505) and never another host. It may `need` contracts and capabilities.
+- Because the name is free, the checker cannot tell an "Api" host from a "Cli" host and does not try; the capabilities a host `needs` already say what it does.
 
 ### D6. Name collision with the composition root
 `application Name { bind ... start ... }` collides in three ways with the new vocabulary: the word `application` is also the business layer's folder (`application/`), a reader meets `application` the keyword and `application/` the folder in one file, and "application layer" and "application root" mean different things.
@@ -183,7 +191,7 @@ Continues E05xx. RFC-037 holds E0503 to E0509; this RFC uses E0510 and above, an
 | E0514 | a function calls a `usecase` or `host` from a kind not allowed by D4 | call it from a host, a composition function or another usecase |
 | E0515 | a `host` or composition function calls anything but a usecase `run`, a pure builtin or a type constructor; or a host calls a usecase function other than `run` | go through a usecase's `run` |
 | E0516 | an `infra` that satisfies no contract | declare a contract in `usecase/` and add `satisfies` |
-| E0517 | `host` with an unknown `Kind`, or a Kind-specific rule is broken | the message lists the known kinds and the entry shape |
+| E0517 | a `host` without a public `run`, or with another public function | add `run`; make the others private |
 | E0518 | two `usecase`s call each other, directly or through others (a cycle between different use cases; recursion inside one function or one use case stays legal) | extract the shared part into a third `usecase`, or pass the result in |
 | E0519 | a package exports a `usecase` or a `host` (only `infra`, `contract` and `type` are exportable) | export a `contract` and an `infra` that satisfies it |
 | W0711 | a plain `class` inside a layered folder | use `usecase`, `infra` or `host` |
@@ -193,9 +201,9 @@ Continues E05xx. RFC-037 holds E0503 to E0509; this RFC uses E0510 and above, an
 E0505 and E0506 keep RFC-037's wording and numbering. All new codes carry `symbol` and `suggested_fix`, as E0501 does.
 
 ### D10. Tool surface
-- **AST.** `ClassDecl` (`nerva-parser/src/ast.rs`) gains `kind: DeclKind` (`class`, `usecase`, `infra`, `host`), `description: Option<String>` and `host_kind: Option<String>`, each skipped when default. `Item::Class` stays the one item, so `lower`, the visitor, the graph, rename and the interpreter keep their class paths: a usecase is a class with a kind. `AST_VERSION` goes 13 to 14 (RFC-028 set the precedent: 10 added `private`). The interpreter ignores the kind: run time is unchanged.
+- **AST.** `ClassDecl` (`nerva-parser/src/ast.rs`) gains `kind: DeclKind` (`class`, `usecase`, `infra`, `host`), `description: Option<String>`, each skipped when default. `Item::Class` stays the one item, so `lower`, the visitor, the graph, rename and the interpreter keep their class paths: a usecase is a class with a kind. `AST_VERSION` goes 13 to 14 (RFC-028 set the precedent: 10 added `private`). The interpreter ignores the kind: run time is unchanged.
 - **IR.** `ir.rs` adds `"decl_kind"` and `"description"` per class (additive, so `IR_VERSION` stays 1, as `visibility` did).
-- **Formatter** (`nerva-fmt/src/printer/items.rs`, class arm at line 83). Prints the keyword, the description (single-line as written, triple-quoted re-indented to the declaration, text untouched), `Kind` for a host, and `composition`. The member order of RFC-035 applies to every kind and `shape` compares the kind and description through the same function, so the "layout only" check cannot hide a keyword change. `run` is not given a special position (Unresolved). The formatter never moves a file.
+- **Formatter** (`nerva-fmt/src/printer/items.rs`, class arm at line 83). Prints the keyword, the description (single-line as written, triple-quoted re-indented to the declaration, text untouched), and `composition`. The member order of RFC-035 applies to every kind and `shape` compares the kind and description through the same function, so the "layout only" check cannot hide a keyword change. `run` is not given a special position (Unresolved). The formatter never moves a file.
 - **Checker.** One lookup of the declaring file's layer (`layer_of`, already used by E0501) per declaration for E0510; shape checks (E0511 to E0513, E0516) are one scan of the declaration header and its function headers; E0514, E0515 and E0505 are one lookup per resolved call in a table of class name to kind the checker already builds for classes. No new pass over bodies.
 - **Reference table** (`refs.rs`). Keys stay `class:Name` so `rename` keeps working unchanged and one name space covers all kinds (E0103). The declaration record gains `decl_kind`; `explain --refs` prints it. A new use kind `import` is added only for the placement pass (D8).
 - **`nerva explain`.** `explain <symbol>` adds `decl_kind` and `description` to the JSON and a line to text. `nerva explain` on a layer folder still lists classes and now lists usecases first.
@@ -272,7 +280,7 @@ Examples, packages and services were migrated with phases 4 and 5 for the `compo
 3. **`infra`** (built): keyword, E0510 for it, E0516, E0513, E0505 and E0506. Deviations as built: E0505 and E0506 replace the existing E0101 at a direct call, so a test still gets E0101 (no mechanism lets a test call an implementation); E0506 is the call form only (no import check); an infra's private helper lowers to a plain function, so an infra with a helper has both a `class:` and an `impl:` reference key; the graph keys an infra by `impl:Name`; the description is optional.
 4. **Composition keyword rename** (D6) (built): parser accepts both, printer writes `composition`, W0712 (visible only under `--read-only`, since writing mode rewrites first). `application` stays reserved; `AppDecl` is not renamed; the IR `"kind": "application"` and the reference key `app:Name` are unchanged; `explain` reports the kind `composition`. `AST_VERSION` 17.
 5. **Merge `domain` into the business layer** (built): one business rank for `domain`, `application` and `usecase`; E0502 text; `nerva new`. Deviations as built: a types-only (types, enums, contracts, no class of any kind) file in `domain/` or `application/` gets W0713, not E0510, and `nerva check` moves it to `usecase/`; a file with a plain `class` is not moved; `domain`, `application` and `infrastructure` stay recognised old folder names (they still namespace package files and feed E0514 and E0606); package-module imports in consumers were rewritten by a scoped `sed`, because placement records `module:` sites only for own modules; conformance cases about the domain rank were repurposed (`domain_imports_infrastructure` became `usecase_imports_infrastructure`, `usecase_domain_imports_usecase_e0501` became `domain_imports_usecase_ok`).
-6. **`host <Kind>`:** the slot, the registry and the first kind the owner defines, E0517, host caller rules, how `start` names a host.
+6. **`host Name`:** the keyword, the mandatory `run` (E0517), host caller rules, and `start <Host>`.
 7. Later, not planned here: W0711 for `class` in a layered folder, `review` uses the kinds (RFC-037 phases 4 and 5 can start after phase 1), and any move of `class` to an error.
 
 RFC-037 phases map as: its phase 1 (E0505, E0506) is phase 3 here; its phase 3 (`usecase`) is replaced by phase 1 here; its triple-quote phase is already satisfied by the raw lexer form.
