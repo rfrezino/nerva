@@ -1,7 +1,7 @@
 # RFC-035: Classes with fields, single inheritance and three member visibilities
 
 ## Status
-Draft. Phase 1 (`protected`, canonical order) and phase 2 (mutable fields, `readonly`, instance functions) are built; phase 3 (inheritance, `override`, rename families) is built too. Not yet Accepted: the owner decides. Requested by the project owner. It reverses recorded decisions (see Supersedes). Code in this RFC is illustrative until each phase is built.
+Accepted (owner, 2026-12-11), including: instances are references, no marker on functions that assign, E0712 for mutable instances across tasks, leaking cycles, and instances not outliving their holder. Phase 1 (`protected`, canonical order) and phase 2 (mutable fields, `readonly`, instance functions) are built; phase 3 (inheritance, `override`, rename families) is built too.  Requested by the project owner. It reverses recorded decisions (see Supersedes). Code in this RFC is illustrative until each phase is built.
 
 Owner decisions of 2026-12-10, applied below: Q1 there is no `public` keyword (no keyword means public); Q3 `protected` ships in phase 1; Q7 reversed: fields are mutable by default and a `readonly` modifier makes one immutable.
 
