@@ -197,6 +197,23 @@ impl AppDecl {
     }
 }
 
+/// The functions `nerva run` may start when no composition has a `start`: `main` functions of the
+/// project's own classes (private ones too: `coreutils` starts a private `main`) (lowered program), sorted by name so every consumer sees the same order. One is the
+/// entry; two or more is E0612, so the interpreter and a built binary never choose between them.
+pub fn entry_candidates(p: &Program) -> Vec<(&SourceFile, &FnDecl)> {
+    let mut v: Vec<_> = p
+        .files
+        .iter()
+        .filter(|f| !f.external)
+        .flat_map(|f| f.items.iter().filter_map(move |i| match i {
+            Item::Fn(d) if (d.name == "main" || d.name.ends_with(".main")) => Some((f, d)),
+            _ => None,
+        }))
+        .collect();
+    v.sort_by(|a, b| a.1.name.cmp(&b.1.name).then_with(|| a.0.name.cmp(&b.0.name)));
+    v
+}
+
 #[derive(Serialize, Clone, Debug)]
 pub struct ImportDecl {
     pub path: String,

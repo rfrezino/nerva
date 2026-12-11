@@ -27,6 +27,7 @@ A `usecase` is business logic with a name and a description, in `usecase/`: `use
 | called only by another usecase, a composition function or a test; a plain class in a layer folder calling it is E0514 | E0514 |
 | a composition function, the `start` function or a host calls only `run` of a usecase | E0515 |
 | usecases that call each other, directly or through others (recursion inside one usecase is fine) | E0518 |
+| a package declares a `usecase` or a `host`: packages export `infra`, `contract` and `type` only | E0519 |
 
 `nerva check <path>` moves the file for E0510 and W0713 (importers and mirrored test included, all or nothing; see `nerva docs commands`); with `--read-only` it only names the target. Unlayered files are not constrained.
 
@@ -115,7 +116,7 @@ class FileRepo satisfies InvoiceRepository { fn save(...) -> Result<integer, tex
 
 ## Composition
 
-`composition Name { bind Contract to Class  start Host }` (or `start Class.fn`) is the one place that picks implementations (`application` is the old spelling: W0712, `nerva check` rewrites it). `nerva run <path>` starts `start`'s function (`start Host` runs `Host.run`) (or `Main.main` when there is no `composition`). Tests do not use the `composition`: they `bind` inside the test.
+`composition Name { bind Contract to Class  start Host }` (or `start Class.fn`) is the one place that picks implementations (`application` is the old spelling: W0712, `nerva check` rewrites it). `nerva run <path>` starts `start`'s function (`start Host` runs `Host.run`) (with no `start`, the one `main` function; two or more is E0612). Tests do not use the `composition`: they `bind` inside the test.
 
 ## Example
 

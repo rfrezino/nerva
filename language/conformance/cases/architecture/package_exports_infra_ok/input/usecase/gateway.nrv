@@ -1,0 +1,5 @@
+contract Gateway {
+  fn charge(n: integer) -> integer
+}
+
+type Cents = integer

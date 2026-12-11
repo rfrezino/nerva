@@ -7,7 +7,7 @@
 ```text
 nerva check . --format=json     # fix every diagnostic (also formats files and places them)
 nerva test .                    # run all tests; --test='<id>' for one
-nerva run .                     # run Main.main, or the composition's start function
+nerva run .                     # run the composition's start function, or the one `main`
 ```
 
 Placement: `check` on a project folder moves a file that holds a layered keyword (`usecase`, `infra`, `host`) into its folder (`application/greet.nrv` becomes `usecase/greet.nrv`, `infrastructure/db.nrv` becomes `infra/db.nrv`, `delivery/http.nrv` becomes `host/http.nrv`; a root or unknown folder is prefixed). A file in `domain/` or `application/` that holds only types, enums and contracts (no class at all) moves to `usecase/` too; one with a plain `class` stays, rewrites every `import` of it and moves its mirrored `tests/` file, then reports `moved: <from> -> <to>`. It writes only if the whole moved project checks clean, so a refused move changes nothing: the remaining E0510 or W0713 says `not moved: <reason>` (target exists, the file is in `composition/` or `tests/`, the project has other errors, the move breaks another check, a single file). `--format=json` has `result.placement`: `dry_run`, `moves` (`from`, `to`, `symbols`), `edits` (`file`, `line`, `col`, `before`, `after`) and `refused` (`file`, `reason`). A second `check` writes nothing.

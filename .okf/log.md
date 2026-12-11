@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-11
+* **Update**: E0519 (a package exports a `usecase` or `host`) and E0612 (several `main`, no `start`; the built binary no longer picks by hash order) - see [diagnostics](diagnostics/lint-and-recommendations.md).
 * **Update**: a `host` may need `Env` and `Args` (E0606 relaxed for hosts) and a composition has one `start` (E0611) - see [decision](decisions/host-keyword.md).
 * **Update**: nerva review built (RFC-037 D6 phases 4 and 5) - see [decision](decisions/review-command.md).
 * **Update**: RFC-038 phase 6 (`host` keyword, `start <Host>`, E0514 to E0517 for hosts) - see [decision](decisions/host-keyword.md).

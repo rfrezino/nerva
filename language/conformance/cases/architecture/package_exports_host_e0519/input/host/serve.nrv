@@ -1,0 +1,3 @@
+host Serve "Serves" {
+  fn run() needs Console { print("up") }
+}

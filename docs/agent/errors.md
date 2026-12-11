@@ -104,6 +104,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0517 | `host` with no public `run`, or another public function | add `fn run()`; make the others `private` |
 | E0516 | `infra` that satisfies no contract | declare a contract in `usecase/` and add `satisfies` |
 | E0518 | usecases call each other in a cycle | move the shared logic into a third usecase function |
+| E0519 | a package (a project whose `nerva.toml` has `[package]`, or one you import) declares a `usecase` or a `host`; packages export `infra`, `contract` and `type` | export a `contract` and an `infra` that satisfies it |
 | E0601 | contract needed but never bound | add `bind C to Impl` to the `composition` (or the test) |
 | E0602 | contract bound twice | keep one |
 | E0603 | class does not match its contract | align operation names and signatures |
@@ -115,6 +116,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0609 | `private` or `protected` function used outside its class | make it public or call it from its class |
 | E0610 | `private` or `protected` on a function of a class that satisfies a contract (not an `infra`) | remove the modifier |
 | E0611 | second `start` in one composition | keep one `start`; pick one or split into two compositions |
+| E0612 | no `start`, and more than one `main` function | add `start Class.main` to a `composition`, or leave one `main` |
 | E0701 | function outside a class | move it into a class |
 | E0702 | test outside a `test for` block | wrap it |
 | E0703 | test file not at `tests/<source path>` | move it |

@@ -45,7 +45,15 @@ struct Ctx<'a> {
 fn analyse(path: &str, write_diags: Vec<Diagnostic>) -> (Program, Program, Vec<Diagnostic>, Vec<(String, String)>, nerva_check::Refs) {
     let (raw, mut diags, sources) = load(Path::new(path));
     diags.extend(write_diags);
-    analyse_parsed(raw, diags, sources)
+    let mut out = analyse_parsed(raw, diags, sources);
+    // E0519 needs the manifest, which a parsed program does not carry
+    let own_package = std::fs::read_to_string(Path::new(path).join("nerva.toml")).ok().and_then(|t| t.parse::<toml::Table>().ok()).is_some_and(|t| t.contains_key("package"));
+    let mut exports = nerva_check::package_exports(&out.0, own_package);
+    for d in &mut exports {
+        d.source = out.3.iter().find(|(n, _)| *n == d.file).and_then(|(_, t)| t.lines().nth(d.line.saturating_sub(1) as usize)).map(|t| t.trim_end().to_string());
+    }
+    out.2.extend(exports);
+    out
 }
 
 /// The checking half of `analyse`, for a program that is already parsed (the base of `review` is built in memory).

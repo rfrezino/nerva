@@ -263,3 +263,24 @@ fn forbidden_field_type(t: &TypeRef) -> Option<&str> {
     }
     t.args.iter().find_map(forbidden_field_type)
 }
+
+/// RFC-038 D9, E0519: a package exports `infra`, `contract` and `type`, never a `usecase` or a `host` (a use case is
+/// implementation, not an interface). The package model has no export list, so the exported surface is every file the
+/// package ships: the files of a package the program imports (`external`), and, when `own_package` (the project's
+/// `nerva.toml` has a `[package]`), the project's own files outside `tests/`, which `nerva package` leaves out.
+pub fn package_exports(p: &Program, own_package: bool) -> Vec<Diagnostic> {
+    let mut out = vec![];
+    for f in p.files.iter().filter(|f| f.external || (own_package && !f.name.starts_with("tests/"))) {
+        for c in f.items.iter().filter_map(|i| if let Item::Class(c) = i { Some(c) } else { None }) {
+            if c.kind == DeclKind::Usecase || c.kind == DeclKind::Host {
+                let kw = c.kind.keyword();
+                out.push(
+                    Diagnostic::error("E0519", &f.name, c.pos.line, c.pos.col, format!("a package exports {kw} `{}`: only `infra`, `contract` and `type` are exportable", c.name))
+                        .symbol(&c.name)
+                        .fix("export a `contract` and an `infra` that satisfies it; keep the usecase or host in the application that uses the package"),
+                );
+            }
+        }
+    }
+    out
+}

@@ -1,0 +1,3 @@
+class Main {
+  fn main() needs Console { print("Main.main") }
+}

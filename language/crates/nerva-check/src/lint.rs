@@ -299,8 +299,23 @@ fn usecase_cycles(p: &Program, out: &mut Vec<Diagnostic>) {
     }
 }
 
+/// Without a `start`, `nerva run` needs exactly one `main`; with several it would pick one silently (E0612).
+fn ambiguous_entry(p: &Program, out: &mut Vec<Diagnostic>) {
+    let app = p.files.iter().flat_map(|f| &f.items).find_map(|i| if let Item::Application(a) = i { Some(a) } else { None });
+    if app.is_some_and(|a| a.start.is_some()) {
+        return;
+    }
+    let cands = entry_candidates(p);
+    if let [(f, d), _, ..] = cands.as_slice() {
+        let names: Vec<&str> = cands.iter().map(|(_, d)| d.name.as_str()).collect();
+        let msg = format!("{} functions can start the program and no `start` picks one: {}", names.len(), names.join(", "));
+        out.push(Diagnostic::error("E0612", &f.name, d.pos.line, d.pos.col, msg).symbol(&d.name).fix("add `start Class.main` to a `composition`, or rename all but one `main`"));
+    }
+}
+
 pub fn lint(p: &Program) -> Vec<Diagnostic> {
     let mut out = vec![];
+    ambiguous_entry(p, &mut out);
     import_cycles(p, &mut out);
     usecase_cycles(p, &mut out);
     let defs: HashMap<String, Vec<String>> = {

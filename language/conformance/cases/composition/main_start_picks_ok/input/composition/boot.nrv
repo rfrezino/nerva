@@ -1,0 +1,5 @@
+import app
+
+composition Boot {
+  start App.main
+}

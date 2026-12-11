@@ -1,0 +1,5 @@
+import usecase.gateway
+
+infra FakeGateway satisfies Gateway {
+  fn charge(n: integer) -> integer { n }
+}

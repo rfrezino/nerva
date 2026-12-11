@@ -163,7 +163,8 @@ fn run_main_here(p: &Program) -> Result<i32, (Option<ErrorKind>, String)> {
     it.prog = Some(arc.clone());
     let app = items(p).find_map(|i| if let Item::Application(a) = i { Some(a) } else { None });
     // without an application, the entry is the class function named `main` (e.g. `Hello.main`)
-    let default = it.fns.keys().find(|k| **k == "main" || k.ends_with(".main")).copied().unwrap_or("main");
+    // (E0612 makes two candidates an error, so the sorted first is the only one in a checked program)
+    let default = nerva_parser::entry_candidates(p).first().map_or("main", |(_, d)| d.name.as_str());
     let started;
     let entry = match app {
         Some(a) => {
