@@ -23,6 +23,10 @@ impl Ck {
             if self.impls.contains_key(&b.implementation) {
                 self.use_type(&b.implementation, b.impl_pos, "bind");
             }
+            if self.kinds.get(&b.implementation) == Some(&DeclKind::Usecase) {
+                self.push(self.d("E0513", b.impl_pos, format!("`{}` is a usecase: a usecase is never a bind target", b.implementation)).symbol(&b.implementation).fix("bind an implementation of the contract; a usecase is not a contract"));
+                continue;
+            }
             match self.impls.get(&b.implementation).cloned() {
                 None => self.push(self.d("E0102", b.impl_pos, format!("unknown implementation `{}`", b.implementation)).symbol(&b.implementation)),
                 Some(ii) if !ii.contracts.contains(&b.contract) => {

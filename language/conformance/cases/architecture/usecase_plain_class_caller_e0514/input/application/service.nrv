@@ -1,0 +1,5 @@
+import usecase.total
+
+class Service {
+  fn go() -> integer { Total.run(1, 2) }
+}

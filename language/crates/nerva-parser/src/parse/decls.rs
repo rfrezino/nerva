@@ -203,8 +203,16 @@ impl P {
     }
 
     pub(super) fn class_decl(&mut self) -> R<Item> {
-        self.want_kw("class")?;
+        let kind = if self.kw("usecase") { DeclKind::Usecase } else { DeclKind::Class };
+        self.want_kw(kind.keyword())?;
         let (name, pos) = self.name()?;
+        let mut description = None;
+        if kind == DeclKind::Usecase {
+            if let Tok::Str(d) = &self.cur().tok {
+                description = Some(d.clone());
+                self.bump();
+            }
+        }
         let (mut extends, mut extends_pos) = (None, None);
         if self.kw("extends") {
             self.bump();
@@ -315,7 +323,7 @@ impl P {
                 return self.fail("`fn`, `unsafe`, `test` or `}`");
             }
         };
-        Ok(Item::Class(ClassDecl { name, pos, extends, extends_pos, satisfies, lib, members, end }))
+        Ok(Item::Class(ClassDecl { kind, name, pos, description, extends, extends_pos, satisfies, lib, members, end }))
     }
 
     pub(super) fn app_decl(&mut self) -> R<Item> {

@@ -89,6 +89,9 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                         .fix("move it into a `class` in this file"),
                 ),
                 Item::Class(c) => {
+                    if c.kind == DeclKind::Usecase {
+                        usecase_rules(c, &f.name, &mut out);
+                    }
                     for m in &c.members {
                         if let nerva_parser::Member::Fn(d) = m {
                             foreign_rules(c, d, &f.name, &mut out);
@@ -134,6 +137,41 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
         }
     }
     out
+}
+
+/// RFC-038 D3: what a `usecase` must and must not hold, and where it lives.
+fn usecase_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
+    let at = |code: &str, pos: Pos, msg: String| Diagnostic::error(code, file, pos.line, pos.col, msg).symbol(&c.name);
+    let move_fix = "move the file to `usecase/` and update its importers and its mirrored test path (`nerva move` will do this, RFC-038 phase 2; it does not exist yet)";
+    match layer_of(&module_of(file)) {
+        Some("usecase") => {}
+        Some("application") => out.push(
+            Diagnostic::warning("W0713", file, c.pos.line, c.pos.col, format!("usecase `{}` is in `application/`; usecases live in `usecase/`", c.name)).symbol(&c.name).fix(move_fix),
+        ),
+        _ => out.push(at("E0510", c.pos, format!("usecase `{}` is in `{file}`, outside `usecase/`", c.name)).fix(move_fix)),
+    }
+    if c.description.as_deref().is_none_or(|d| d.trim().is_empty()) {
+        out.push(at("E0511", c.pos, format!("usecase `{}` has no description", c.name)).fix(format!("add the description string after the name: `usecase {} \"what it does\" {{`", c.name)));
+    }
+    if !c.members.iter().any(|m| matches!(m, Member::Fn(d) if d.name == "run" && d.visibility.is_public())) {
+        out.push(at("E0512", c.pos, format!("usecase `{}` has no public `run`", c.name)).fix("add `fn run(...)`, or make the logic a function of another usecase"));
+    }
+    let fix = "state lives behind a contract; compose instead of extending; a usecase is not a contract";
+    for m in &c.members {
+        match m {
+            Member::Field(fd) => out.push(at("E0513", fd.pos, format!("usecase `{}` has a field `{}`: a usecase holds no state", c.name, fd.name)).fix(fix)),
+            Member::Fn(d) if d.visibility == Visibility::Protected => {
+                out.push(at("E0513", d.pos, format!("usecase `{}` has a protected function `{}`: nothing extends a usecase", c.name, d.name)).fix(fix))
+            }
+            _ => {}
+        }
+    }
+    if let (Some(parent), Some(pos)) = (&c.extends, c.extends_pos) {
+        out.push(at("E0513", pos, format!("usecase `{}` extends `{parent}`: a usecase has no parent", c.name)).fix(fix));
+    }
+    for s in &c.satisfies {
+        out.push(at("E0513", s.pos, format!("usecase `{}` satisfies `{}`: a usecase is not an implementation", c.name, s.name)).fix(fix));
+    }
 }
 
 /// A lock or a task handle: shared between tasks by design, so not a plain field (RFC-035 D2.6).

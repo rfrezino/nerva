@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 14;
+pub const AST_VERSION: u32 = 15;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -71,11 +71,37 @@ pub struct FieldDecl {
     pub init: Option<Expr>,
 }
 
+/// The keyword a class-shaped declaration was written with (RFC-038): `class` or `usecase`.
+#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum DeclKind {
+    #[default]
+    Class,
+    Usecase,
+}
+
+impl DeclKind {
+    pub fn is_class(&self) -> bool {
+        *self == DeclKind::Class
+    }
+    pub fn keyword(self) -> &'static str {
+        match self {
+            DeclKind::Class => "class",
+            DeclKind::Usecase => "usecase",
+        }
+    }
+}
+
 /// The home of every function: `class Name { ... }` or `class Name satisfies A, B { ... }`.
 #[derive(Serialize, Clone, Debug)]
 pub struct ClassDecl {
+    #[serde(skip_serializing_if = "DeclKind::is_class")]
+    pub kind: DeclKind,
     pub name: String,
     pub pos: Pos,
+    /// `usecase Name "description" { ... }`: the text between the quotes, as the author wrote it (RFC-038 D1).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     /// `extends Parent`: single inheritance (RFC-035 D4).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub extends: Option<String>,

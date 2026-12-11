@@ -32,6 +32,10 @@ _Avoid_: Test class, spec
 The home of every function: a named group of functions, one per file. A class that satisfies a contract provides that contract's operations. It may declare fields (see Field); it may extend one class (see Inheritance). Process-wide, cross-task memory is the `State` capability (`state_get`, `state_set`).
 _Avoid_: Module (a module is a file), object, service. The formatter always orders the functions of a class: public, protected, private, alphabetical inside each group, then tests (RFC-035).
 
+**Usecase**:
+A class-shaped declaration for business logic, written `usecase Name "what it does" { ... }` in `usecase/` (RFC-038). The description and a public `run` are mandatory; it has no fields, `extends`, `satisfies` or `protected`, and is never a `bind` target. Other usecases, composition functions and tests call it; composition and `start` call only `run`.
+_Avoid_: Service, interactor, command
+
 **Field**:
 A named, typed slot of a class (`field name: T`, optionally `= init`, `protected`/`private`, `readonly`). Mutable unless `readonly`. The constructor takes the fields without an initialiser, in order. A class with fields is also a type.
 _Avoid_: property, attribute, member variable

@@ -1,12 +1,14 @@
 //! Nerva parser: tokens to AST (`ast`), one syntax error at a time (`parse`), class lowering (`lower`).
 
 mod ast;
+mod describe;
 mod lower;
 mod parse;
 mod render;
 mod visit;
 
 pub use ast::*;
+pub use describe::description_text;
 pub use lower::lower;
 pub use parse::{parse, KEYWORDS};
 pub use render::{quote as quote_text, render_expr};
@@ -66,5 +68,40 @@ mod field_tests {
         ] {
             assert!(parse(bad).is_err(), "{bad}");
         }
+    }
+}
+
+#[cfg(test)]
+mod usecase_tests {
+    fn parse(src: &str) -> Result<Vec<crate::Item>, nerva_diagnostics::Diagnostic> {
+        let (toks, _) = nerva_lexer::lex("t.nrv", src);
+        crate::parse("t.nrv", toks)
+    }
+
+    #[test]
+    fn usecase_parses_with_kind_and_description() {
+        let items = parse("usecase A \"does a thing\" { fn run() -> unit { } }").unwrap();
+        let crate::Item::Class(c) = &items[0] else { panic!() };
+        assert_eq!(c.kind, crate::DeclKind::Usecase);
+        assert_eq!(c.description.as_deref(), Some("does a thing"));
+    }
+
+    #[test]
+    fn usecase_stays_a_legal_identifier() {
+        assert!(parse("class C { fn usecase(usecase: text) -> text { usecase } }").is_ok());
+        assert!(parse("fn usecase() -> integer { let usecase = 1\n usecase }").is_ok());
+    }
+
+    #[test]
+    fn usecase_needs_a_name() {
+        assert_eq!(parse("usecase { }").unwrap_err().code, "E0001");
+    }
+
+    #[test]
+    fn lowering_keeps_only_a_usecase_declaration() {
+        let prog = crate::Program { files: vec![crate::SourceFile { name: "t.nrv".into(), items: parse("usecase A \"d\" { fn run() -> unit { } }\nclass B { fn f() -> unit { } }").unwrap(), external: false }] };
+        let low = crate::lower(&prog);
+        let classes = low.files[0].items.iter().filter(|i| matches!(i, crate::Item::Class(_))).count();
+        assert_eq!(classes, 1);
     }
 }

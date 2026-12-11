@@ -1,7 +1,7 @@
 # RFC-038: Intent keywords for declarations: `usecase`, `infra`, `host`
 
 ## Status
-Draft. Design only: nothing in this RFC is built. Not Accepted: the owner decides. Code is illustrative until a phase is built. Amends RFC-037 D1 and D5 (see Supersedes). Builds on RFC-005 (layers), RFC-006 (composition), RFC-028 and RFC-035 (member visibility, classes), RFC-029 (reference table, `rename`) and RFC-030 (formatter). Counts were measured read-only on 2026-12-11 at commit 523df89.
+Draft. Phase 1 (`usecase` alone) is built; the rest is design only. Not Accepted: the owner decides. Code is illustrative until a phase is built. Amends RFC-037 D1 and D5 (see Supersedes). Builds on RFC-005 (layers), RFC-006 (composition), RFC-028 and RFC-035 (member visibility, classes), RFC-029 (reference table, `rename`) and RFC-030 (formatter). Counts were measured read-only on 2026-12-11 at commit 523df89.
 
 Owner decisions of 2026-12-11, taken as given: (1) the business keyword is `usecase`, plus `infra` and `host <Kind> Name`; `<Kind>` is an extension slot the owner defines later; (2) the `domain` layer is merged into the business layer; (3) the keyword is the source of truth for the layer, the folder must match, and the formatter never moves files; (4) `class` stays as the neutral kind for unlayered programs; (5) who may call a `usecase` is fixed (D4).
 

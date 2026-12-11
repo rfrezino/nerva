@@ -65,7 +65,15 @@ pub(crate) fn ir(files: &[&SourceFile]) -> Value {
                 _ => {}
             }
         }
-        let classes: Vec<Value> = classes.into_iter().map(|(name, (satisfies, ext))| json!({"name": name, "satisfies": satisfies, "pure": ext.is_empty(), "external": ext})).collect();
+        let usecases: std::collections::BTreeMap<&str, Option<&str>> = f.items.iter().filter_map(|i| if let Item::Class(c) = i { Some((c.name.as_str(), c.description.as_deref())) } else { None }).collect();
+        let classes: Vec<Value> = classes.into_iter().map(|(name, (satisfies, ext))| {
+            let mut v = json!({"name": name, "satisfies": satisfies, "pure": ext.is_empty(), "external": ext});
+            if let Some(d) = usecases.get(name.as_str()) {
+                v["decl_kind"] = json!("usecase");
+                v["description"] = json!(d.map(nerva_parser::description_text).unwrap_or_default());
+            }
+            v
+        }).collect();
         json!({"module": nerva_check::module_of(&f.name), "layer": nerva_check::layer_of(&f.name), "imports": imports, "classes": classes, "declarations": decls})
     }).collect();
     json!({"ir_version": IR_VERSION, "bodies": "omitted", "modules": modules})

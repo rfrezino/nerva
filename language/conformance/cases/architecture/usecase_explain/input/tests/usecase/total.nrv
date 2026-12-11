@@ -1,0 +1,7 @@
+import usecase.total
+
+test for Total {
+  test fn run "Adds twice the first and the second" {
+    assert Total.run(1, 2) == 4
+  }
+}

@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-11
+* **Update**: RFC-038 phase 1 (`usecase` keyword, E0510 to E0515, E0518, W0713) - see [decision](decisions/usecase-keyword.md).
+
 ## 2026-12-10
 * **Creation**: Scaffolded the Nerva bundle with `okf_init.py` — see [getting started](getting-started.md).
 * **Update**: RFC-035 phase 1 (canonical class function order, `protected`) - see [decision](decisions/class-function-order-and-protected.md).

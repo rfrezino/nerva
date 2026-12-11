@@ -18,6 +18,10 @@ pub fn lower(p: &Program) -> Program {
                     items.push(item.clone());
                     continue;
                 };
+                // a usecase keeps its declaration (kind, description) for the checker, graph and IR (RFC-038 D10)
+                if c.kind != DeclKind::Class {
+                    items.push(item.clone());
+                }
                 let mut fns = vec![];
                 let fields: Vec<FieldDecl> = c.members.iter().filter_map(|m| if let Member::Field(f) = m { Some(f.clone()) } else { None }).collect();
                 if !fields.is_empty() || c.extends.is_some() || extended.contains(c.name.as_str()) {

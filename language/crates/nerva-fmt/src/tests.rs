@@ -158,3 +158,33 @@ fn malformed_enums_stay_malformed() {
     assert_eq!(fmt("type K = A |"), "type K = A |\n");
     assert_eq!(fmt("type K = A(integer) | B"), "type K = A(..) | B\n");
 }
+
+#[test]
+fn usecase_prints_canonically_with_run_first() {
+    let out = fmt("usecase   Greet   \"Say hi\"{ private fn z()->unit{}\nfn b()->unit{}\nfn run()->unit{}\nfn a()->unit{} }");
+    assert_eq!(out, "usecase Greet \"Say hi\" {\n  fn run() -> unit {}\n\n  fn a() -> unit {}\n\n  fn b() -> unit {}\n\n  private fn z() -> unit {}\n}\n");
+    assert_eq!(fmt(&out), out);
+}
+
+#[test]
+fn usecase_descriptions_keep_their_form() {
+    let multi = "usecase U \"\"\"\n  Line one\n  Line two\n  \"\"\" {\n  fn run() -> unit {}\n}\n";
+    assert_eq!(fmt(multi), multi);
+    let one = "usecase U \"one line\" {\n  fn run() -> unit {}\n}\n";
+    assert_eq!(fmt(one), one);
+}
+
+#[test]
+fn usecase_comments_around_the_declaration_stay() {
+    let src = "// above\nusecase U \"d\" {\n  fn run() -> unit {}\n}\n\n// below\nfn f() -> unit {}\n";
+    assert_eq!(fmt(src), src);
+}
+
+#[test]
+fn usecase_shape_sees_kind_and_description_not_member_order() {
+    let a = "usecase U \"d\" { fn run() -> unit {}\nfn a() -> unit {} }";
+    let b = "usecase U \"d\" { fn a() -> unit {}\nfn run() -> unit {} }";
+    assert_eq!(shape(&items(a)), shape(&items(b)));
+    assert_ne!(shape(&items(a)), shape(&items("usecase U \"e\" { fn run() -> unit {}\nfn a() -> unit {} }")));
+    assert_ne!(shape(&items(a)), shape(&items("class U { fn run() -> unit {}\nfn a() -> unit {} }")));
+}

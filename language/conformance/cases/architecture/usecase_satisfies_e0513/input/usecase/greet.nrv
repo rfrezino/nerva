@@ -1,0 +1,7 @@
+import domain.clock_port
+
+usecase Greet "Satisfies a contract" satisfies ClockPort {
+  fn run() -> integer { 1 }
+
+  fn now() -> integer { 2 }
+}

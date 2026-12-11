@@ -1,0 +1,5 @@
+import usecase.total
+
+usecase Report "Reports a total" {
+  fn run() -> integer { Total.add(1, 2) }
+}

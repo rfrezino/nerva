@@ -21,11 +21,11 @@ nerva run .                     # run Main.main, or the application's start func
 | `test <path>` | run tests; `--test=<id,...>`, `--affected --changed=<symbol,...>`, `--category=pure\|unpure`, `--scope=unit\|integration\|acceptance`, `--coverage[=<N>]` (see `nerva docs tests`) |
 | `run <path>` | interpret the program; arguments after `--` reach `args()` (needs `needs Args`) |
 | `format <path>` | rewrite files canonically without checking; prints how many changed; `check` already does it |
-| `explain <path> Class.fn` | signature, callers, callees, layer and the tests declared, reaching and covering it, plus the `run:` command; a class name lists its functions; records, contracts, newtypes, fields and locals (`Class.fn#x`) are explained too |
+| `explain <path> Class.fn` | signature, callers, callees, layer and the tests declared, reaching and covering it, plus the `run:` command; a class name lists its functions (a usecase adds `decl_kind` and `description`); records, contracts, newtypes, fields and locals (`Class.fn#x`) are explained too |
 | `explain <path> <symbol> --refs` | the same, then every use of the symbol as `file:line:col: kind  who` (the declaration included); with `--format=json` a `references` list |
 | `rename <path> <symbol> <new> [--dry-run]` | rename a symbol at every use the compiler recorded, or refuse and write nothing; see Renaming |
 | `inspect <path> <symbol>` | the declaration as JSON (parameters, `needs`, return type) |
-| `graph <path>` | the call and test graph as JSON |
+| `graph <path>` | the call and test graph as JSON (`kinds` and `descriptions` map `class:Name` for usecases) |
 | `impact <path> --changed=<symbol,...>` | which tests a change reaches, as JSON |
 | `build <path> --out=<file>` | one self-contained executable; formats own files first like `check` (`--read-only` skips it); behaves exactly like `nerva run`; it has no CLI of its own |
 | `new <path>` | create a project with the layer folders and `composition/main.nrv`; for a small project do not use it: make a directory with `main.nrv` at the root |

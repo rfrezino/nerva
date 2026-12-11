@@ -2,17 +2,33 @@
 
 ## Layers
 
-A file's layer is its top-level folder. Inner to outer: `domain`, `application`, `infrastructure`, `delivery`, then `composition` (outside the layers) and `tests`. A file at the project root, or in any other folder, has no layer and is not constrained.
+A file's layer is its top-level folder. Inner to outer: `domain`, `application` and `usecase` (equal rank), `infrastructure`, `delivery`, then `composition` (outside the layers) and `tests`. A file at the project root, or in any other folder, has no layer and is not constrained.
 
 | Rule | Code |
 |---|---|
 | An import may point to the same layer or an inner one, never outward (`domain` imports only `domain`, `application` imports `domain` and `application`, and so on) | E0501 |
-| Contracts are declared in `domain` or `application`; classes that `satisfies` a contract live in `infrastructure` or `delivery` | E0502 |
+| Contracts are declared in `domain`, `application` or `usecase`; classes that `satisfies` a contract live in `infrastructure` or `delivery` | E0502 |
 | `application Name { ... }` appears only under `composition/` | E0605 |
 | Two modules may not import each other (directly or through others) | E0504 |
 | `env_or`, `env_get`, `env_list`, `args`, `config_load`, `needs Env`, `needs Args` are for the composition root only | E0606 |
 
 When an inner layer needs something an outer one provides, declare a contract in the inner layer and bind the implementation in `composition/` (the `suggested_fix` says so). `nerva new <path>` creates all folders plus `composition/main.nrv`.
+
+## Usecases
+
+A `usecase` is business logic with a name and a description, in `usecase/`: `usecase Name "what it does" { ... }` (a multi-line description uses `"""`). It has the rank of `application`, so it imports `domain`, `application` and `usecase` only.
+
+| Rule | Code |
+|---|---|
+| a usecase outside `usecase/` (a usecase in `application/` is only warned, W0713; `application/` stays legal) | E0510 |
+| the description is mandatory and not blank | E0511 |
+| a public `run` is mandatory; other public functions are allowed | E0512 |
+| no fields, no `extends`, no `satisfies`, no `protected`; never a `bind` target | E0513 |
+| called only by another usecase, a composition function or a test; a plain class in a layer folder calling it is E0514 | E0514 |
+| a composition function or the `start` function calls only `run` of a usecase | E0515 |
+| usecases that call each other, directly or through others (recursion inside one usecase is fine) | E0518 |
+
+`nerva move`, named in the E0510 and W0713 fixes, is not built yet (RFC-038 phase 2): move the file by hand and fix its importers and its `tests/` path. Unlayered files are not constrained.
 
 ## Contracts
 
@@ -76,6 +92,20 @@ class App {
 application Billing {
   bind InvoiceRepository to FixedRepository
   start App.main
+}
+```
+
+```nrv usecase/greet_customer.nrv
+usecase GreetCustomer "Greets a customer by name" {
+  fn run(name: text) -> text { "Hello, " + name }
+}
+```
+
+```nrv main.nrv
+import usecase.greet_customer
+
+class Main {
+  fn main() needs Console { print(GreetCustomer.run("Ada")) }
 }
 ```
 

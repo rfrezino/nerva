@@ -1,0 +1,5 @@
+import usecase.report
+
+class App {
+  fn go() -> integer { Report.run() }
+}

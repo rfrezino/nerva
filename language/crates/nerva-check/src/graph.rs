@@ -1,7 +1,7 @@
 //! Symbol and effect graph, and test selection from it (no cache; see plan phase 5).
 use nerva_parser::*;
 use serde::Serialize;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 #[derive(Serialize, Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Edge {
@@ -20,6 +20,12 @@ pub struct Graph {
     /// `fn:` nodes declared `protected` (RFC-035); omitted when none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub protected: Vec<String>,
+    /// `class:Name` to its keyword, for the classes that are not plain `class` (RFC-038); omitted when none.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub kinds: BTreeMap<String, String>,
+    /// `class:Name` to the normalised description of a usecase; omitted when none.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub descriptions: BTreeMap<String, String>,
 }
 
 struct Calls<'a>(&'a mut Vec<String>);
@@ -167,7 +173,15 @@ pub fn build(p: &Program) -> Graph {
         }
     }
     let with = |v: Visibility| items.iter().filter_map(|i| if let Item::Fn(f) = i { (f.visibility == v).then(|| format!("fn:{}", f.name)) } else { None }).collect();
-    Graph { nodes: nodes.into_iter().collect(), edges: edges.into_iter().collect(), private: with(Visibility::Private), protected: with(Visibility::Protected) }
+    let (mut kinds, mut descriptions) = (BTreeMap::new(), BTreeMap::new());
+    for i in &items {
+        let Item::Class(c) = i else { continue };
+        kinds.insert(format!("class:{}", c.name), c.kind.keyword().to_string());
+        if let Some(d) = &c.description {
+            descriptions.insert(format!("class:{}", c.name), description_text(d));
+        }
+    }
+    Graph { nodes: nodes.into_iter().collect(), edges: edges.into_iter().collect(), private: with(Visibility::Private), protected: with(Visibility::Protected), kinds, descriptions }
 }
 
 #[derive(Serialize, Debug, Default, PartialEq)]

@@ -1,0 +1,5 @@
+import usecase.total
+
+class Runner {
+  fn go() -> integer { Total.add(1, 2) }
+}

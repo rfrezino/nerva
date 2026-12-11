@@ -1,0 +1,95 @@
+{
+ "callees": [],
+ "callers": [
+  "Main.main",
+  "Report.run"
+ ],
+ "col": 9,
+ "decl_kind": "usecase",
+ "description": "Adds the lines of an invoice",
+ "file": "usecase/total.nrv",
+ "functions": [
+  {
+   "signature": {
+    "needs": [],
+    "params": [
+     {
+      "name": "a",
+      "type": "integer"
+     },
+     {
+      "name": "b",
+      "type": "integer"
+     }
+    ],
+    "pure": true,
+    "returns": "integer",
+    "visibility": "public"
+   },
+   "symbol": "Total.run"
+  },
+  {
+   "signature": {
+    "needs": [],
+    "params": [
+     {
+      "name": "a",
+      "type": "integer"
+     },
+     {
+      "name": "b",
+      "type": "integer"
+     }
+    ],
+    "pure": true,
+    "returns": "integer",
+    "visibility": "public"
+   },
+   "symbol": "Total.add"
+  },
+  {
+   "signature": {
+    "needs": [],
+    "params": [
+     {
+      "name": "n",
+      "type": "integer"
+     }
+    ],
+    "pure": true,
+    "returns": "integer",
+    "visibility": "private"
+   },
+   "symbol": "Total.twice"
+  }
+ ],
+ "kind": "class",
+ "layer": null,
+ "line": 1,
+ "module": "usecase.total",
+ "run": "nerva test <path> --affected --changed=Total",
+ "symbol": "Total",
+ "tests": {
+  "covering": [
+   {
+    "file": "tests/usecase/total.nrv",
+    "id": "tests/usecase/total.nrv::Adds twice the first and the second",
+    "line": 4
+   }
+  ],
+  "declared": [
+   {
+    "file": "tests/usecase/total.nrv",
+    "id": "tests/usecase/total.nrv::Adds twice the first and the second",
+    "line": 4
+   }
+  ],
+  "reaching": [
+   {
+    "file": "tests/usecase/total.nrv",
+    "id": "tests/usecase/total.nrv::Adds twice the first and the second",
+    "line": 4
+   }
+  ]
+ }
+}

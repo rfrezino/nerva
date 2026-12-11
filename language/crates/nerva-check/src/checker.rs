@@ -75,6 +75,8 @@ struct Ck {
     apps: HashSet<String>,
     rejected: HashSet<String>,    // built-in names a program tried to redefine (E0103 already explains them)
     callee_at: Option<Pos>,       // the callee token of the `spawn` being checked
+    kinds: HashMap<String, DeclKind>, // usecases by class name (RFC-038); plain classes are absent
+    starts: HashSet<String>,      // the functions named by an application's `start`
 }
 
 pub fn check(p: &Program) -> Vec<Diagnostic> {
@@ -111,8 +113,15 @@ pub fn check_refs(p: &Program) -> (Vec<Diagnostic>, Refs) {
         apps: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Application(a) = i { Some(a.name.clone()) } else { None }).collect(),
         callee_at: None,
         rejected: HashSet::new(),
+        kinds: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Class(c) = i { Some((c.name.clone(), c.kind)) } else { None }).collect(),
+        starts: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Application(a) = i { a.start.as_ref().map(|s| s.name.clone()) } else { None }).collect(),
     };
     c.declare(p);
+    for (name, _) in c.kinds.clone().iter().filter(|(_, k)| **k == DeclKind::Usecase) {
+        if let Some(d) = c.refs.decls.get_mut(&format!("class:{name}")) {
+            d.decl_kind = Some("usecase");
+        }
+    }
     c.check_imports(p);
     for f in &p.files {
         c.set_file(f);

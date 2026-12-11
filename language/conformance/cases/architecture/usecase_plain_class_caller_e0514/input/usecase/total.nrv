@@ -1,0 +1,7 @@
+usecase Total "Adds the lines of an invoice" {
+  fn run(a: integer, b: integer) -> integer { Total.add(a, b) }
+
+  fn add(a: integer, b: integer) -> integer { Total.twice(a) + b }
+
+  private fn twice(n: integer) -> integer { n * 2 }
+}

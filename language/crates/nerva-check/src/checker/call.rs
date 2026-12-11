@@ -179,6 +179,34 @@ impl Ck {
 
     /// E0609 when a `private` or `protected` function is used outside its class (or that class's `test for`).
     pub(super) fn private_check(&mut self, name: &str, sig: &Sig, pos: Pos) {
+        let before = self.diags.len();
+        self.visibility_check(name, sig, pos);
+        if self.diags.len() == before {
+            self.kind_check(name, sig, pos);
+        }
+    }
+
+    /// RFC-038 D3, D3.1: who may call a usecase. Tests and usecases call any public function; composition
+    /// functions and the `start` function only `run` (E0515); other layered code none (E0514); unlayered code is free.
+    fn kind_check(&mut self, name: &str, sig: &Sig, pos: Pos) {
+        if self.kinds.get(&sig.class) != Some(&DeclKind::Usecase) {
+            return;
+        }
+        let Ctx::Fn { name: caller, class, .. } = self.ctx.clone() else { return };
+        if self.kinds.get(&class) == Some(&DeclKind::Usecase) {
+            return;
+        }
+        let layer = layer_of(&self.module);
+        if layer == Some(COMPOSITION) || self.starts.contains(&caller) {
+            if !name.ends_with(".run") {
+                self.push(self.d("E0515", pos, format!("`{caller}` calls `{name}`; composition and `start` may call only a usecase's `run`")).symbol(name).fix(format!("go through the usecase's `run`: call `{}.run`", sig.class)));
+            }
+        } else if layer.is_some_and(|l| LAYERS.contains(&l)) {
+            self.push(self.d("E0514", pos, format!("`{caller}` calls usecase function `{name}`; only another usecase, a composition function or a test may")).symbol(name).fix("call it from another usecase, a composition function, or move the call into a usecase"));
+        }
+    }
+
+    fn visibility_check(&mut self, name: &str, sig: &Sig, pos: Pos) {
         if !sig.visibility.is_public() && !self.may_use(sig.visibility, &sig.class) {
             let (c, v) = (&sig.class, sig.visibility.keyword());
             if sig.visibility == Visibility::Protected {

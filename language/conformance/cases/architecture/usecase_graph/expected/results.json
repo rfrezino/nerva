@@ -1,0 +1,60 @@
+{
+ "descriptions": {
+  "class:Report": "Reports a total",
+  "class:Total": "Adds the lines of an invoice"
+ },
+ "edges": [
+  {
+   "from": "fn:App.go",
+   "kind": "calls",
+   "to": "fn:Report.run"
+  },
+  {
+   "from": "fn:Main.main",
+   "kind": "needs",
+   "to": "cap:Console"
+  },
+  {
+   "from": "fn:Main.main",
+   "kind": "calls",
+   "to": "fn:Total.run"
+  },
+  {
+   "from": "fn:Report.run",
+   "kind": "calls",
+   "to": "fn:Total.add"
+  },
+  {
+   "from": "fn:Total.add",
+   "kind": "calls",
+   "to": "fn:Total.twice"
+  },
+  {
+   "from": "fn:Total.run",
+   "kind": "calls",
+   "to": "fn:Total.add"
+  },
+  {
+   "from": "test:tests/usecase/total.nrv::Adds twice the first and the second",
+   "kind": "calls",
+   "to": "fn:Total.run"
+  }
+ ],
+ "kinds": {
+  "class:Report": "usecase",
+  "class:Total": "usecase"
+ },
+ "nodes": [
+  "cap:Console",
+  "fn:App.go",
+  "fn:Main.main",
+  "fn:Report.run",
+  "fn:Total.add",
+  "fn:Total.run",
+  "fn:Total.twice",
+  "test:tests/usecase/total.nrv::Adds twice the first and the second"
+ ],
+ "private": [
+  "fn:Total.twice"
+ ]
+}

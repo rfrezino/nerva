@@ -100,10 +100,13 @@ impl Printer {
             Item::Class(c) => {
                 let from = c.lib.as_ref().map_or(String::new(), |l| format!(" from \"{l}\""));
                 let ext = c.extends.as_ref().map_or(String::new(), |p| format!(" extends {p}"));
+                let desc = c.description.as_ref().map_or(String::new(), |d| format!(" {}", text_literal(d)));
+                let kw = c.kind.keyword();
                 if c.satisfies.is_empty() {
-                    self.out.push_str(&format!("class {}{ext} {{\n", c.name));
+                    let from = if c.kind.is_class() { String::new() } else { from };
+                    self.out.push_str(&format!("{kw} {}{desc}{ext}{from} {{\n", c.name));
                 } else {
-                    self.out.push_str(&format!("class {}{ext} satisfies {}{from} {{\n", c.name, names(&c.satisfies)));
+                    self.out.push_str(&format!("{kw} {}{desc}{ext} satisfies {}{from} {{\n", c.name, names(&c.satisfies)));
                 }
                 self.class_members(c);
                 self.out.push_str("}\n");
@@ -176,7 +179,7 @@ impl Printer {
         let rest = std::mem::take(&mut self.comments);
         let (tail, after): (VecDeque<Comment>, VecDeque<Comment>) = rest.into_iter().partition(|k| k.line <= c.end.line);
         let mut prev_field = false;
-        for (n, &i) in crate::order::class_member_order(&c.members).iter().enumerate() {
+        for (n, &i) in crate::order::class_member_order(&c.members, c.kind).iter().enumerate() {
             let is_field = matches!(c.members[i], Member::Field(_));
             // consecutive fields sit together; everything else is separated by one blank line
             if n > 0 && !(is_field && prev_field) {
@@ -242,8 +245,13 @@ fn names(contracts: &[nerva_parser::ContractRef]) -> String {
     contracts.iter().map(|c| c.name.as_str()).collect::<Vec<_>>().join(", ")
 }
 
+/// A description or test name: `"""text"""` when it spans lines, else a quoted string.
+fn text_literal(t: &str) -> String {
+    if t.contains('\n') && !t.contains("\"\"\"") { format!("\"\"\"{t}\"\"\"") } else { crate::helpers::quote(t) }
+}
+
 fn test_head(t: &nerva_parser::TestDecl) -> String {
     let f = t.func.as_ref().map(|f| format!("fn {f} ")).unwrap_or_default();
-    let name = if t.name.contains('\n') && !t.name.contains("\"\"\"") { format!("\"\"\"{}\"\"\"", t.name) } else { crate::helpers::quote(&t.name) };
+    let name = text_literal(&t.name);
     format!("test {f}{name} ")
 }

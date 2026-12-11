@@ -1,0 +1,5 @@
+usecase Greet "Holds state" {
+  field count: integer = 0
+
+  fn run() -> integer { 1 }
+}

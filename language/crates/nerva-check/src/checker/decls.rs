@@ -134,8 +134,8 @@ impl Ck {
                     self.redefined(c.pos, &c.name, &reserved);
                     continue;
                 }
-                if let Some(l) = layer_of(&self.module).filter(|l| !["domain", "application"].contains(l)) {
-                    self.push(self.d("E0502", c.pos, format!("contracts belong in domain or application, not {l}")).symbol(&c.name));
+                if let Some(l) = layer_of(&self.module).filter(|l| !["domain", "application", "usecase"].contains(l)) {
+                    self.push(self.d("E0502", c.pos, format!("contracts belong in domain, application or usecase, not {l}")).symbol(&c.name));
                 }
                 let mut ops = HashMap::new();
                 self.in_fn = c.name.clone();

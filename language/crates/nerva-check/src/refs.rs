@@ -26,6 +26,8 @@ pub struct Decl {
     pub bare: String,
     pub external: bool,
     pub foreign: bool,
+    /// `usecase` for a class declared with that keyword (RFC-038); `None` for everything else.
+    pub decl_kind: Option<&'static str>,
     pub sites: Vec<Site>,
 }
 
@@ -49,7 +51,7 @@ fn bare_of(key: &str) -> &str {
 impl Refs {
     pub fn declare(&mut self, key: String, kind: &'static str, site: Site, external: bool, foreign: bool) {
         let bare = bare_of(&key).to_string();
-        let d = self.decls.entry(key).or_insert(Decl { kind, bare, external, foreign, sites: vec![] });
+        let d = self.decls.entry(key).or_insert(Decl { kind, bare, external, foreign, decl_kind: None, sites: vec![] });
         d.sites.push(site);
     }
 

@@ -1,0 +1,3 @@
+contract ClockPort {
+  fn now() -> integer
+}

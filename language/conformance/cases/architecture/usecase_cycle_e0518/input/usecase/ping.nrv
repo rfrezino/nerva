@@ -1,0 +1,5 @@
+import usecase.pong
+
+usecase Ping "Calls pong" {
+  fn run() -> integer { Pong.run() }
+}

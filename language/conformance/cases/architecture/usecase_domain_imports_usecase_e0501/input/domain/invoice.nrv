@@ -1,0 +1,5 @@
+import usecase.total
+
+class Invoice {
+  fn sum() -> integer { Total.run(1, 2) }
+}

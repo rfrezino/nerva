@@ -245,9 +245,61 @@ fn import_cycles(p: &Program, out: &mut Vec<Diagnostic>) {
     }
 }
 
+/// Usecases that call each other, directly or through others, are an error (RFC-038 D9, E0518); one report per
+/// cycle, at its alphabetically first usecase. Recursion inside one usecase stays legal.
+fn usecase_cycles(p: &Program, out: &mut Vec<Diagnostic>) {
+    let mut at: BTreeMap<&str, (&str, Pos)> = BTreeMap::new();
+    for f in &p.files {
+        for i in &f.items {
+            if let Item::Class(c) = i {
+                if c.kind == DeclKind::Usecase {
+                    at.insert(&c.name, (&f.name, c.pos));
+                }
+            }
+        }
+    }
+    let mut edges: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for f in &p.files {
+        for i in &f.items {
+            let Item::Fn(d) = i else { continue };
+            let Some((from, _)) = d.name.split_once('.').filter(|(c, _)| at.contains_key(c)) else { continue };
+            let mut calls = vec![];
+            crate::graph::calls_block(&d.body, &mut calls);
+            for c in &calls {
+                if let Some((&to, _)) = c.split_once('.').and_then(|(t, _)| at.get_key_value(t)).filter(|(t, _)| **t != from) {
+                    edges.entry(from).or_default().insert(to);
+                }
+            }
+        }
+    }
+    let reach = |s: &str| {
+        let (mut seen, mut stack) = (BTreeSet::new(), vec![s]);
+        while let Some(n) = stack.pop() {
+            for &m in edges.get(n).into_iter().flatten() {
+                if seen.insert(m) {
+                    stack.push(m);
+                }
+            }
+        }
+        seen
+    };
+    let mut done: BTreeSet<&str> = BTreeSet::new();
+    for &a in at.keys() {
+        let r = reach(a);
+        if !r.contains(a) || done.contains(a) {
+            continue;
+        }
+        let cycle: Vec<&str> = r.iter().copied().filter(|b| reach(b).contains(a)).chain([a]).collect::<BTreeSet<_>>().into_iter().collect();
+        done.extend(cycle.iter().copied());
+        let (file, pos) = at[a];
+        out.push(Diagnostic::error("E0518", file, pos.line, pos.col, format!("usecases call each other: {}", cycle.join(" -> "))).symbol(a).fix("move the shared logic into a third usecase function that neither calls back, or merge the usecases"));
+    }
+}
+
 pub fn lint(p: &Program) -> Vec<Diagnostic> {
     let mut out = vec![];
     import_cycles(p, &mut out);
+    usecase_cycles(p, &mut out);
     let defs: HashMap<String, Vec<String>> = {
         let mut m: HashMap<String, Vec<String>> = HashMap::new();
         for f in &p.files {

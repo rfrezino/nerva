@@ -1,0 +1,3 @@
+usecase Greet "Greets a customer" {
+  fn run() -> integer { 1 }
+}

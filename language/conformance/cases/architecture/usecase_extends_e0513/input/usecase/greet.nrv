@@ -1,0 +1,5 @@
+import domain.base
+
+usecase Greet "Extends a class" extends Base {
+  fn run() -> integer { 1 }
+}

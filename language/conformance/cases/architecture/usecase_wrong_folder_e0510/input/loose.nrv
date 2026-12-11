@@ -1,0 +1,3 @@
+usecase Loose "Lives outside every layer" {
+  fn run() -> integer { 1 }
+}

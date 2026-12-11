@@ -1,0 +1,7 @@
+contract ClockPort {
+  fn now() -> integer
+}
+
+usecase Stamp "Stamps with the clock" {
+  fn run() -> integer { 1 }
+}
