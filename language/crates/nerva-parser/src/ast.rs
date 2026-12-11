@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 15;
+pub const AST_VERSION: u32 = 16;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -71,13 +71,14 @@ pub struct FieldDecl {
     pub init: Option<Expr>,
 }
 
-/// The keyword a class-shaped declaration was written with (RFC-038): `class` or `usecase`.
+/// The keyword a class-shaped declaration was written with (RFC-038): `class`, `usecase` or `infra`.
 #[derive(Serialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum DeclKind {
     #[default]
     Class,
     Usecase,
+    Infra,
 }
 
 impl DeclKind {
@@ -88,6 +89,7 @@ impl DeclKind {
         match self {
             DeclKind::Class => "class",
             DeclKind::Usecase => "usecase",
+            DeclKind::Infra => "infra",
         }
     }
 }

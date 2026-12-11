@@ -55,6 +55,7 @@ impl Ck {
                     let msg = format!("`{name}` reaches the outside world without a capability");
                     self.push(self.d("E0302", pos, msg).symbol(name).fix(format!("declare `needs {cap}` and use the {cap} capability's operation")));
                 }
+                None if self.kinds.get(head) == Some(&DeclKind::Infra) && self.infra_call(head, name, pos) => {}
                 None => {
                     let mut d = self.d("E0101", pos, format!("unknown name `{name}`")).symbol(name);
                     if self.lookup(head).is_some() {
@@ -184,6 +185,22 @@ impl Ck {
         if self.diags.len() == before {
             self.kind_check(name, sig, pos);
         }
+    }
+
+    /// RFC-038 D3: an `infra` is reached through its contract. Reports E0505 (any caller) or E0506 (another infra)
+    /// for a direct call and returns true; false when the call is the infra's own or from a test (plain E0101).
+    fn infra_call(&mut self, head: &str, name: &str, pos: Pos) -> bool {
+        let Ctx::Fn { class, .. } = self.ctx.clone() else { return false };
+        if class == head {
+            return false;
+        }
+        let fix = "bind the contract and call `Contract.op(...)`; an infra is reached through `needs` and `bind`";
+        if self.kinds.get(&class) == Some(&DeclKind::Infra) {
+            self.push(self.d("E0506", pos, format!("infra `{class}` calls infra `{head}` (`{name}`): an infra never calls another infra")).symbol(name).fix(fix));
+        } else {
+            self.push(self.d("E0505", pos, format!("`{name}` calls infra `{head}` directly: an infra is reached through its contract")).symbol(name).fix(fix));
+        }
+        true
     }
 
     /// RFC-038 D3, D3.1: who may call a usecase. Tests and usecases call any public function; composition

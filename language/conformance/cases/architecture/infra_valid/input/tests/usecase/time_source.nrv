@@ -1,0 +1,9 @@
+import usecase.time_source
+import infra.fixed_time
+
+test for Stamp {
+  test "Stamps through a bound infra" {
+    bind TimeSource to FixedTime
+    assert Stamp.run(5) == 106
+  }
+}

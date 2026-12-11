@@ -1,0 +1,5 @@
+import infra.fixed_time
+
+class Page {
+  fn show() -> integer { FixedTime.now() }
+}

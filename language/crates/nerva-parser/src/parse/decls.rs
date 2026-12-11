@@ -203,11 +203,17 @@ impl P {
     }
 
     pub(super) fn class_decl(&mut self) -> R<Item> {
-        let kind = if self.kw("usecase") { DeclKind::Usecase } else { DeclKind::Class };
+        let kind = if self.kw("usecase") {
+            DeclKind::Usecase
+        } else if self.kw("infra") {
+            DeclKind::Infra
+        } else {
+            DeclKind::Class
+        };
         self.want_kw(kind.keyword())?;
         let (name, pos) = self.name()?;
         let mut description = None;
-        if kind == DeclKind::Usecase {
+        if kind != DeclKind::Class {
             if let Tok::Str(d) = &self.cur().tok {
                 description = Some(d.clone());
                 self.bump();

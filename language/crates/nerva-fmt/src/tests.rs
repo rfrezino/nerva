@@ -188,3 +188,13 @@ fn usecase_shape_sees_kind_and_description_not_member_order() {
     assert_ne!(shape(&items(a)), shape(&items("usecase U \"e\" { fn run() -> unit {}\nfn a() -> unit {} }")));
     assert_ne!(shape(&items(a)), shape(&items("class U { fn run() -> unit {}\nfn a() -> unit {} }")));
 }
+
+#[test]
+fn infra_prints_canonically_with_and_without_a_description() {
+    let out = fmt("infra   Db  satisfies   Store{ private fn z()->unit{}\nfn get()->unit{} }");
+    assert_eq!(out, "infra Db satisfies Store {\n  fn get() -> unit {}\n\n  private fn z() -> unit {}\n}\n");
+    assert_eq!(fmt(&out), out);
+    let d = fmt("infra Db \"Postgres store\" satisfies Store { fn get()->unit{} }");
+    assert_eq!(d, "infra Db \"Postgres store\" satisfies Store {\n  fn get() -> unit {}\n}\n");
+    assert_eq!(fmt(&d), d);
+}

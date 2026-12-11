@@ -117,9 +117,12 @@ pub fn check_refs(p: &Program) -> (Vec<Diagnostic>, Refs) {
         starts: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Application(a) = i { a.start.as_ref().map(|s| s.name.clone()) } else { None }).collect(),
     };
     c.declare(p);
-    for (name, _) in c.kinds.clone().iter().filter(|(_, k)| **k == DeclKind::Usecase) {
-        if let Some(d) = c.refs.decls.get_mut(&format!("class:{name}")) {
-            d.decl_kind = Some("usecase");
+    for (name, kind) in c.kinds.clone().iter().filter(|(_, k)| !k.is_class()) {
+        // an infra is an implementation (`impl:`), plus a class when it has private helpers
+        for key in [format!("class:{name}"), format!("impl:{name}")] {
+            if let Some(d) = c.refs.decls.get_mut(&key) {
+                d.decl_kind = Some(kind.keyword());
+            }
         }
     }
     c.check_imports(p);

@@ -1,0 +1,7 @@
+import usecase.time_source
+
+infra FixedTime satisfies TimeSource {
+  field count: integer = 0
+
+  fn now() -> integer { 100 }
+}

@@ -1,0 +1,42 @@
+{
+ "descriptions": {
+  "impl:FixedTime": "A clock that never moves"
+ },
+ "edges": [
+  {
+   "from": "app:App",
+   "kind": "starts",
+   "to": "fn:Main.main"
+  },
+  {
+   "from": "app:App",
+   "kind": "binds",
+   "to": "impl:FixedTime"
+  },
+  {
+   "from": "fn:Main.main",
+   "kind": "needs",
+   "to": "cap:Console"
+  },
+  {
+   "from": "fn:Main.main",
+   "kind": "needs",
+   "to": "cap:TimeSource"
+  },
+  {
+   "from": "impl:FixedTime",
+   "kind": "satisfies",
+   "to": "cap:TimeSource"
+  }
+ ],
+ "kinds": {
+  "impl:FixedTime": "infra"
+ },
+ "nodes": [
+  "app:App",
+  "cap:Console",
+  "cap:TimeSource",
+  "fn:Main.main",
+  "impl:FixedTime"
+ ]
+}

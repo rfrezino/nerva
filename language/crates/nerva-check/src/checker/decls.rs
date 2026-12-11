@@ -161,7 +161,8 @@ impl Ck {
                     self.redefined(i.pos, &i.name, &reserved);
                     continue;
                 }
-                if let Some(l) = layer_of(&self.module).filter(|l| !["infrastructure", "delivery"].contains(l)) {
+                let infra = self.kinds.get(&i.name) == Some(&DeclKind::Infra); // E0510 already names a misplaced infra
+                if let Some(l) = layer_of(&self.module).filter(|l| !infra && !["infrastructure", "infra", "delivery"].contains(l)) {
                     self.push(self.d("E0502", i.pos, format!("implementations belong in infrastructure or delivery, not {l}")).symbol(&i.name));
                 }
                 self.in_fn = i.name.clone();

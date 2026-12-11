@@ -1,7 +1,7 @@
 # RFC-038: Intent keywords for declarations: `usecase`, `infra`, `host`
 
 ## Status
-Draft. Phases 1 (`usecase` alone) and 2 (placement in `nerva check`) are built; the rest is design only. Not Accepted: the owner decides. Code is illustrative until a phase is built. Amends RFC-037 D1 and D5 (see Supersedes). Builds on RFC-005 (layers), RFC-006 (composition), RFC-028 and RFC-035 (member visibility, classes), RFC-029 (reference table, `rename`) and RFC-030 (formatter). Counts were measured read-only on 2026-12-11 at commit 523df89.
+Draft. Phases 1 (`usecase` alone), 2 (placement in `nerva check`) and 3 (`infra`) are built; the rest is design only. Not Accepted: the owner decides. Code is illustrative until a phase is built. Amends RFC-037 D1 and D5 (see Supersedes). Builds on RFC-005 (layers), RFC-006 (composition), RFC-028 and RFC-035 (member visibility, classes), RFC-029 (reference table, `rename`) and RFC-030 (formatter). Counts were measured read-only on 2026-12-11 at commit 523df89.
 
 Owner decisions of 2026-12-11, taken as given: (1) the business keyword is `usecase`, plus `infra` and `host <Kind> Name`; `<Kind>` is an extension slot the owner defines later; (2) the `domain` layer is merged into the business layer; (3) the keyword is the source of truth for the layer, the folder must match, and the formatter never moves files; (4) `class` stays as the neutral kind for unlayered programs; (5) who may call a `usecase` is fixed (D4).
 
@@ -269,7 +269,7 @@ Per the owner, examples, packages and services are fixed after the design is fin
 ## Phases
 1. **`usecase`, alone.** Contextual keyword, AST kind and description, `AST_VERSION` 14, parser, formatter, checker E0510 (for `usecase` only), E0511 to E0513, E0514 and E0515 for calls into a `usecase`, explain/graph/refs/IR show kind and description, `docs/agent`, `.okf`, conformance `architecture/usecase_*`, both modes. `domain/`, `class`, `application` keyword and every example are untouched, so the tree still checks; `class` in `application/` stays legal.
 2. **Placement in `nerva check`** (D8) (built): the `import` use kind, moving files with their importers and mirrored tests, the all-or-nothing re-check, removal of `nerva format`, docs, conformance. Needed before the folder rename.
-3. **`infra`:** keyword, E0510 for it, E0516, E0513, E0505 and E0506 widened to every non-test caller.
+3. **`infra`** (built): keyword, E0510 for it, E0516, E0513, E0505 and E0506. Deviations as built: E0505 and E0506 replace the existing E0101 at a direct call, so a test still gets E0101 (no mechanism lets a test call an implementation); E0506 is the call form only (no import check); an infra's private helper lowers to a plain function, so an infra with a helper has both a `class:` and an `impl:` reference key; the graph keys an infra by `impl:Name`; the description is optional.
 4. **Composition keyword rename** (D6): parser accepts both, printer writes `composition`, W0712. Independent; can ship before phase 2.
 5. **Merge `domain` into the business layer:** E0502 text, E0510 for `domain/` files, layer rank, `nerva new`.
 6. **`host <Kind>`:** the slot, the registry and the first kind the owner defines, E0517, host caller rules, how `start` names a host.

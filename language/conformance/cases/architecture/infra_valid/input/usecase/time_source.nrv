@@ -1,0 +1,7 @@
+contract TimeSource {
+  fn now() -> integer
+}
+
+usecase Stamp "Stamps a value with the time" {
+  fn run(n: integer) -> integer needs TimeSource { TimeSource.now() + n }
+}

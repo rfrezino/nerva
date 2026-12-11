@@ -5,4 +5,5 @@
 * [RFC-035 phase 3: single inheritance and override](class-inheritance.md) - accepted, built
 * [RFC-036 phase 1: fieldless enums](fieldless-enums.md) - draft RFC, phase 1 built
 * [RFC-038 phase 1: the `usecase` keyword](usecase-keyword.md) - draft RFC, phase 1 built
+* [RFC-038 phase 3: the `infra` keyword](infra-keyword.md) - draft RFC, phase 3 built
 * [RFC-032: standard capabilities as contracts](standard-capabilities-as-contracts.md) - draft, needs a decision

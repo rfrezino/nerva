@@ -1,0 +1,11 @@
+import usecase.time_source
+import infra.fixed_time
+
+class Main {
+  fn main() needs Console, TimeSource { print(to_text(TimeSource.now())) }
+}
+
+application App {
+  bind TimeSource to FixedTime
+  start Main.main
+}

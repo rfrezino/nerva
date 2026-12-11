@@ -1,0 +1,9 @@
+import usecase.time_source
+
+infra FixedTime satisfies TimeSource {
+  fn now() -> integer { FixedTime.add(FixedTime.base(), 1) }
+
+  private fn add(a: integer, b: integer) -> integer { a + b }
+
+  private fn base() -> integer { 100 }
+}

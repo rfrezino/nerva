@@ -1,0 +1,31 @@
+{
+ "callees": [],
+ "callers": [],
+ "col": 7,
+ "decl_kind": "infra",
+ "description": "A clock that never moves",
+ "file": "infra/fixed_time.nrv",
+ "functions": [
+  {
+   "signature": {
+    "needs": [],
+    "params": [],
+    "pure": true,
+    "returns": "integer",
+    "visibility": "public"
+   },
+   "symbol": "FixedTime.now"
+  }
+ ],
+ "kind": "class",
+ "layer": null,
+ "line": 3,
+ "module": "infra.fixed_time",
+ "run": "nerva test <path> --affected --changed=FixedTime",
+ "symbol": "FixedTime",
+ "tests": {
+  "covering": [],
+  "declared": [],
+  "reaching": []
+ }
+}

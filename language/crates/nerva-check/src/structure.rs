@@ -89,20 +89,23 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                         .fix("move it into a `class` in this file"),
                 ),
                 Item::Class(c) => {
-                    if c.kind == DeclKind::Usecase {
-                        usecase_rules(c, &f.name, &mut out);
+                    match c.kind {
+                        DeclKind::Usecase => usecase_rules(c, &f.name, &mut out),
+                        DeclKind::Infra => infra_rules(c, &f.name, &mut out),
+                        DeclKind::Class => {}
                     }
+                    let infra = c.kind == DeclKind::Infra; // E0513 and E0516 cover an infra's private helpers and fields
                     for m in &c.members {
                         if let nerva_parser::Member::Fn(d) = m {
                             foreign_rules(c, d, &f.name, &mut out);
-                            if !d.visibility.is_public() && !c.satisfies.is_empty() {
+                            if !d.visibility.is_public() && !c.satisfies.is_empty() && !infra {
                                 let (sym, v) = (format!("{}.{}", c.name, d.name), d.visibility.keyword());
                                 out.push(Diagnostic::error("E0610", &f.name, d.pos.line, d.pos.col, format!("`{v}` function in a class that satisfies a contract: contract operations are public")).symbol(&sym).fix(format!("remove `{v}`; move helpers to a plain class")));
                             }
                         }
                         if let nerva_parser::Member::Field(fd) = m {
                             let e = |msg: String, fix: &str| Diagnostic::error("E0707", &f.name, fd.pos.line, fd.pos.col, msg).symbol(&format!("{}.{}", c.name, fd.name)).fix(fix);
-                            if !c.satisfies.is_empty() {
+                            if !c.satisfies.is_empty() && !infra {
                                 out.push(e(format!("field `{}` in a class that satisfies a contract: an implementation has no fields", fd.name), "move the state to a plain class with fields, or keep it in `State`"));
                             }
                             if c.members.iter().any(|o| matches!(o, nerva_parser::Member::Fn(g) if g.name == fd.name)) {
@@ -139,26 +142,53 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
     out
 }
 
-/// RFC-038 D3: what a `usecase` must and must not hold, and where it lives.
-fn usecase_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
-    let at = |code: &str, pos: Pos, msg: String| Diagnostic::error(code, file, pos.line, pos.col, msg).symbol(&c.name);
-    let folder = folder_of(c.kind).unwrap_or("usecase");
+/// E0510 when the declaration sits outside its kind's folder, W0713 in the folder the kind replaced (RFC-038 D2).
+fn placement(c: &ClassDecl, file: &str, old: &str, out: &mut Vec<Diagnostic>) {
+    let (kw, folder) = (c.kind.keyword(), folder_of(c.kind).unwrap_or("usecase"));
     let target = placement_target(file, folder);
     match layer_of(&module_of(file)) {
-        Some("usecase") => {}
-        Some("application") => out.push(
-            Diagnostic::warning("W0713", file, c.pos.line, c.pos.col, format!("usecase `{}` is in `application/`; usecases live in `usecase/`", c.name))
+        Some(l) if l == folder => {}
+        Some(l) if l == old => out.push(
+            Diagnostic::warning("W0713", file, c.pos.line, c.pos.col, format!("{kw} `{}` is in `{old}/`; {kw}s live in `{folder}/`", c.name))
                 .symbol(&c.name)
-                .fix(format!("folder `application/` is now `usecase/`: run `nerva check` to move it to `{}`", target.unwrap_or_default())),
+                .fix(format!("folder `{old}/` is now `{folder}/`: run `nerva check` to move it to `{}`", target.unwrap_or_default())),
         ),
         _ => {
             let fix = match target {
-                Some(t) => format!("`usecase {}` belongs in `usecase/`: run `nerva check` to move it to `{t}`", c.name),
-                None => format!("`usecase {}` belongs in `usecase/`: move the declaration to a file under `usecase/`", c.name),
+                Some(t) => format!("`{kw} {}` belongs in `{folder}/`: run `nerva check` to move it to `{t}`", c.name),
+                None => format!("`{kw} {}` belongs in `{folder}/`: move the declaration to a file under `{folder}/`", c.name),
             };
-            out.push(at("E0510", c.pos, format!("usecase `{}` is in `{file}`, outside `usecase/`", c.name)).fix(fix))
+            out.push(Diagnostic::error("E0510", file, c.pos.line, c.pos.col, format!("{kw} `{}` is in `{file}`, outside `{folder}/`", c.name)).symbol(&c.name).fix(fix))
         }
     }
+}
+
+/// RFC-038 D4: an `infra` implements a contract, holds no state and has no parent; helpers are private.
+fn infra_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
+    let at = |code: &str, pos: Pos, msg: String| Diagnostic::error(code, file, pos.line, pos.col, msg).symbol(&c.name);
+    placement(c, file, "infrastructure", out);
+    if c.satisfies.is_empty() {
+        out.push(at("E0516", c.pos, format!("infra `{}` satisfies no contract", c.name)).fix("declare a contract in `usecase/` and add `satisfies <Contract>`; an infra implements one"));
+    }
+    let fix = "state lives behind a contract (keep it in `State`); an infra does not extend and has no protected members";
+    for m in &c.members {
+        match m {
+            Member::Field(fd) => out.push(at("E0513", fd.pos, format!("infra `{}` has a field `{}`: an infra holds no state", c.name, fd.name)).fix(fix)),
+            Member::Fn(d) if d.visibility == Visibility::Protected => {
+                out.push(at("E0513", d.pos, format!("infra `{}` has a protected function `{}`: nothing extends an infra", c.name, d.name)).fix(fix))
+            }
+            _ => {}
+        }
+    }
+    if let (Some(parent), Some(pos)) = (&c.extends, c.extends_pos) {
+        out.push(at("E0513", pos, format!("infra `{}` extends `{parent}`: an infra has no parent", c.name)).fix(fix));
+    }
+}
+
+/// RFC-038 D3: what a `usecase` must and must not hold, and where it lives.
+fn usecase_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
+    let at = |code: &str, pos: Pos, msg: String| Diagnostic::error(code, file, pos.line, pos.col, msg).symbol(&c.name);
+    placement(c, file, "application", out);
     if c.description.as_deref().is_none_or(|d| d.trim().is_empty()) {
         out.push(at("E0511", c.pos, format!("usecase `{}` has no description", c.name)).fix(format!("add the description string after the name: `usecase {} \"what it does\" {{`", c.name)));
     }

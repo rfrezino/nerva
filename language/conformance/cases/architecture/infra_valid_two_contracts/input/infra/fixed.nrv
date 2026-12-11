@@ -1,0 +1,7 @@
+import usecase.ports
+
+infra Fixed satisfies TimeSource, Ids {
+  fn next() -> integer { 7 }
+
+  fn now() -> integer { 100 }
+}

@@ -1,0 +1,6 @@
+import infra.fixed_time
+import usecase.time_source
+
+infra Other satisfies TimeSource {
+  fn now() -> integer { FixedTime.now() }
+}

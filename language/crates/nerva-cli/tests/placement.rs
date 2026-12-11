@@ -177,3 +177,21 @@ fn a_moved_project_runs_the_same_in_the_interpreter_and_a_binary() {
     assert_eq!(run.stdout, built.stdout);
     assert_eq!(String::from_utf8_lossy(&run.stdout), "2\n");
 }
+
+#[test]
+fn a_misplaced_infra_moves_even_though_it_is_an_implementation() {
+    let d = tmp("infra");
+    let contract = "contract Store {\n  fn get() -> integer\n}\n";
+    let infra = "import usecase.store\n\ninfra Db satisfies Store {\n  fn get() -> integer { 1 }\n}\n";
+    let main = "import usecase.store\nimport infrastructure.db\n\nclass Main {\n  fn main() needs Console, Store { print(to_text(Store.get())) }\n}\n\napplication App {\n  bind Store to Db\n  start Main.main\n}\n";
+    put(&d, &[("usecase/store.nrv", contract), ("infrastructure/db.nrv", infra), ("composition/main.nrv", main)]);
+    let out = nerva(&["check", d.to_str().unwrap()]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(stderr(&out).contains("moved: infrastructure/db.nrv -> infra/db.nrv"), "{}", stderr(&out));
+    let t = texts(&d);
+    assert!(t["composition/main.nrv"].contains("import infra.db\n") && t.contains_key("infra/db.nrv") && !d.join("infrastructure").exists());
+    let before = tree(&d);
+    assert!(nerva(&["check", d.to_str().unwrap()]).status.success());
+    assert_eq!(before, tree(&d), "a second check writes nothing");
+    assert_eq!(String::from_utf8_lossy(&nerva(&["run", d.to_str().unwrap()]).stdout), "1\n");
+}

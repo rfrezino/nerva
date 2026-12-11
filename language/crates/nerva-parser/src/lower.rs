@@ -42,6 +42,10 @@ pub fn lower(p: &Program) -> Program {
                         }
                     }
                     match &m {
+                        // an infra helper is private plumbing: a plain function, not a contract operation (RFC-038 D4)
+                        Member::Fn(d) if c.kind == DeclKind::Infra && !c.satisfies.is_empty() && !d.visibility.is_public() => {
+                            items.push(Item::Fn(FnDecl { name: format!("{}.{}", c.name, d.name), class_pos: Some(c.pos), ..d.clone() }))
+                        }
                         Member::Fn(d) if !c.satisfies.is_empty() => fns.push(d.clone()),
                         Member::Fn(d) => items.push(Item::Fn(FnDecl { name: format!("{}.{}", c.name, d.name), class_pos: Some(c.pos), ..d.clone() })),
                         Member::Test(t) => items.push(Item::Test(t.clone())),

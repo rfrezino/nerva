@@ -59,6 +59,10 @@ impl Refs {
     /// Every site of a symbol and of the overrides that depend on it.
     pub fn family_sites(&self, key: &str) -> Vec<Site> {
         let mut all = self.sites(key);
+        // an infra with private helpers is one declaration with a `class:` and an `impl:` key (RFC-038 D4)
+        if let Some(n) = key.strip_prefix("class:").filter(|n| self.decls.contains_key(&format!("impl:{n}"))) {
+            all.extend(self.sites(&format!("impl:{n}")));
+        }
         for (child, root) in &self.overrides {
             if root == key {
                 all.extend(self.sites(child));
@@ -113,6 +117,9 @@ impl Refs {
         out.retain(has);
         out.sort();
         out.dedup();
+        // one declaration with two keys (an infra with helpers): name the class key only
+        let twin: Vec<String> = out.iter().filter_map(|k| k.strip_prefix("impl:").map(|n| format!("class:{n}"))).filter(|c| out.contains(c)).collect();
+        out.retain(|k| !k.strip_prefix("impl:").is_some_and(|n| twin.contains(&format!("class:{n}"))));
         out
     }
 

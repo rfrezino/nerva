@@ -176,9 +176,11 @@ pub fn build(p: &Program) -> Graph {
     let (mut kinds, mut descriptions) = (BTreeMap::new(), BTreeMap::new());
     for i in &items {
         let Item::Class(c) = i else { continue };
-        kinds.insert(format!("class:{}", c.name), c.kind.keyword().to_string());
+        // an infra's node is its implementation (`impl:`); a usecase's is its class
+        let node = if c.kind == DeclKind::Infra { format!("impl:{}", c.name) } else { format!("class:{}", c.name) };
+        kinds.insert(node.clone(), c.kind.keyword().to_string());
         if let Some(d) = &c.description {
-            descriptions.insert(format!("class:{}", c.name), description_text(d));
+            descriptions.insert(node, description_text(d));
         }
     }
     Graph { nodes: nodes.into_iter().collect(), edges: edges.into_iter().collect(), private: with(Visibility::Private), protected: with(Visibility::Protected), kinds, descriptions }

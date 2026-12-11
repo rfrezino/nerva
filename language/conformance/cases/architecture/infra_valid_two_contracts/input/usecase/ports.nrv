@@ -1,0 +1,7 @@
+contract TimeSource {
+  fn now() -> integer
+}
+
+contract Ids {
+  fn next() -> integer
+}

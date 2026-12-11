@@ -98,6 +98,21 @@ mod usecase_tests {
     }
 
     #[test]
+    fn infra_parses_with_kind_and_optional_description() {
+        let items = parse("infra A \"d\" satisfies C { fn f() -> unit { } }\ninfra B satisfies C { }").unwrap();
+        let crate::Item::Class(a) = &items[0] else { panic!() };
+        assert_eq!((a.kind, a.description.as_deref()), (crate::DeclKind::Infra, Some("d")));
+        let crate::Item::Class(b) = &items[1] else { panic!() };
+        assert_eq!((b.kind, b.description.as_deref()), (crate::DeclKind::Infra, None));
+    }
+
+    #[test]
+    fn infra_stays_a_legal_identifier() {
+        assert!(parse("class C { fn infra(infra: text) -> text { infra } }").is_ok());
+        assert!(parse("fn infra() -> integer { let infra = 1\n infra }").is_ok());
+    }
+
+    #[test]
     fn lowering_keeps_only_a_usecase_declaration() {
         let prog = crate::Program { files: vec![crate::SourceFile { name: "t.nrv".into(), items: parse("usecase A \"d\" { fn run() -> unit { } }\nclass B { fn f() -> unit { } }").unwrap(), external: false }] };
         let low = crate::lower(&prog);

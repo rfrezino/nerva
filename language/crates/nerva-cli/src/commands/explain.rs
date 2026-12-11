@@ -85,12 +85,14 @@ pub(super) fn run(c: Ctx) -> i32 {
         }
     } else {
         let usecase = raw.files.iter().flat_map(|f| &f.items).find_map(|i| match i {
-            Item::Class(c) if c.name == sym && c.kind == nerva_parser::DeclKind::Usecase => Some(c),
+            Item::Class(c) if c.name == sym && !c.kind.is_class() => Some(c),
             _ => None,
         });
         if let Some(c) = usecase {
             out["decl_kind"] = json!(c.kind.keyword());
-            out["description"] = json!(c.description.as_deref().map(nerva_parser::description_text).unwrap_or_default());
+            if c.description.is_some() || c.kind == nerva_parser::DeclKind::Usecase {
+                out["description"] = json!(c.description.as_deref().map(nerva_parser::description_text).unwrap_or_default());
+            }
         }
         out["functions"] = json!(own
             .iter()
@@ -189,8 +191,10 @@ fn print_text(v: &Value) {
         format!("({}){ret}{}", ps.join(", "), if needs.is_empty() { String::new() } else { format!(" needs {}", needs.join(", ")) })
     };
     println!("{} ({}) {}:{}:{}  {}module {}", v["symbol"].as_str().unwrap(), v["kind"].as_str().unwrap(), v["file"].as_str().unwrap(), v["line"], v["col"], v["layer"].as_str().map(|l| format!("layer {l}, ")).unwrap_or_default(), v["module"].as_str().unwrap());
-    if let Some(d) = v["description"].as_str() {
-        println!("  {}: {}", v["decl_kind"].as_str().unwrap_or("usecase"), d.replace('\n', "\n    "));
+    match (v["decl_kind"].as_str(), v["description"].as_str()) {
+        (Some(k), Some(d)) => println!("  {k}: {}", d.replace('\n', "\n    ")),
+        (Some(k), None) => println!("  {k}"),
+        _ => {}
     }
     if v["kind"] == "function" {
         println!("  signature: {}{}", private(&v["signature"]), sig(&v["signature"]));

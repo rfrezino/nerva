@@ -3,7 +3,7 @@ pub fn module_of(file: &str) -> String {
     file.trim_end_matches(".nrv").replace('/', ".")
 }
 
-pub const LAYERS: &[&str] = &["domain", "application", "usecase", "infrastructure", "delivery"];
+pub const LAYERS: &[&str] = &["domain", "application", "usecase", "infra", "infrastructure", "delivery"];
 pub const COMPOSITION: &str = "composition";
 /// Test files live under `tests/`, mirroring the path of the file they test (ADR 0005). It is outside every layer and may import all of them.
 pub const TESTS: &str = "tests";
@@ -18,7 +18,11 @@ pub fn layer_of(module: &str) -> Option<&str> {
 pub(crate) fn rank(layer: &str) -> usize {
     // composition is outside the layers; tests are outside composition, so nothing but tests may import a test file
     // `usecase` ranks with `application` (RFC-038 D2)
-    let layer = if layer == "usecase" { "application" } else { layer };
+    let layer = match layer {
+        "usecase" => "application",
+        "infra" => "infrastructure",
+        l => l,
+    };
     LAYERS.iter().position(|l| *l == layer).unwrap_or(LAYERS.len() + if layer == TESTS { 2 } else { 1 })
 }
 
@@ -26,6 +30,7 @@ pub(crate) fn rank(layer: &str) -> usize {
 pub fn folder_of(kind: nerva_parser::DeclKind) -> Option<&'static str> {
     match kind {
         nerva_parser::DeclKind::Usecase => Some("usecase"),
+        nerva_parser::DeclKind::Infra => Some("infra"),
         nerva_parser::DeclKind::Class => None,
     }
 }
@@ -51,6 +56,7 @@ mod tests {
         assert_eq!(placement_target("application/a/b.nrv", "usecase").as_deref(), Some("usecase/a/b.nrv"));
         assert_eq!(placement_target("loose.nrv", "usecase").as_deref(), Some("usecase/loose.nrv"));
         assert_eq!(placement_target("misc/x.nrv", "usecase").as_deref(), Some("usecase/misc/x.nrv"));
+        assert_eq!(placement_target("infrastructure/db.nrv", "infra").as_deref(), Some("infra/db.nrv"));
         assert_eq!(placement_target("composition/main.nrv", "usecase"), None);
         assert_eq!(placement_target("tests/domain/x.nrv", "usecase"), None);
     }
