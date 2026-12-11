@@ -53,10 +53,10 @@ Refusals are diagnostics with a `fix:` and `also:` lines for the other locations
 | E1101 | not found, or the name matches several declarations (a local bound twice) | qualify it as `Class.fn`, or follow the close match |
 | E1102 | the new name is not valid, or is already declared there | choose another name, or rename the other one first |
 | E1103 | a package, prelude or foreign (`unsafe extern`) symbol | rename only your own symbols |
-| E1104 | the project already fails check, an `http_serve` handler cannot be edited, or the result would fail check | fix the errors, make the handler a plain `"Class.fn"` literal, or rename by hand |
+| E1104 | the project already fails check, a server handler that is neither `Class.fn` nor a `"Class.fn"` literal cannot be edited, or the result would fail check | fix the errors, write the handler as `Class.fn`, or rename by hand |
 | E1105 | the function overrides another | rename the root function it names |
 
-Not renamed: modules and files, test names, comments (counted in `not_edited`), import aliases and locals inside tests. `http_serve(port, "Class.fn", limit)` handler strings are edited, since the compiler records them.
+Not renamed: modules and files, test names, comments (counted in `not_edited`), import aliases and locals inside tests. `http_serve`/`tcp_serve` handlers (`Class.fn`, or the old `"Class.fn"` text) are edited, since the compiler records them.
 
 ## Versions
 

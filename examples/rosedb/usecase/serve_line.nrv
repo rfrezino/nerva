@@ -1,0 +1,8 @@
+import usecase.command
+import usecase.keydir
+import usecase.log_path
+import usecase.wal
+
+usecase ServeLine "Answers one GET, SET or DEL line against the log named by the configuration" {
+  fn run(line: text) -> text needs Keydir, Wal, Clock, LogPath { Command.run(LogPath.path(), line) }
+}

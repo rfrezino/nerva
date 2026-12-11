@@ -62,7 +62,7 @@ test for Registry {
 
 ## Serving HTTP
 
-`http_serve(port, "Class.fn", 0)` (capability `Http`) serves on `127.0.0.1` until stopped, one request at a time; `0` means no request limit. The handler is named by a string, so the compiler does not check it: it must exist, be public, and take 3, 4 or 5 `text` parameters, in this order: `method`, `path`, `body`, then optionally `auth` (the `Authorization` header, `""` when absent) and `query` (the raw query string without `?`, still percent-encoded, `""` when absent). `path` never contains the query. Declare 5 parameters to read filters such as `?done=true`. It returns `HttpResponse(status, body)`, which needs `import std.http`; the body is sent as `application/json`, except 204 and 304, which carry no `Content-Type`. Read the port with `env_or("PORT", "8080")` and `to_integer`. Parse JSON bodies with `json_get`, and build replies with `+`.
+`http_serve(port, Class.fn, 0)` (capability `Http`) serves on `127.0.0.1` until stopped, one request at a time; `0` means no request limit. The handler is a function reference (no parentheses, no quotes): the compiler checks that it exists, is visible, and takes 3, 4 or 5 `text` parameters returning `HttpResponse`, in this order: `method`, `path`, `body`, then optionally `auth` (the `Authorization` header, `""` when absent) and `query` (the raw query string without `?`, still percent-encoded, `""` when absent). `path` never contains the query. Declare 5 parameters to read filters such as `?done=true`. It returns `HttpResponse(status, body)`, which needs `import std.http`; the body is sent as `application/json`, except 204 and 304, which carry no `Content-Type`. Read the port with `env_or("PORT", "8080")` and `to_integer`. Parse JSON bodies with `json_get`, and build replies with `+`.
 
 ```nrv api.nrv
 import std.http
@@ -79,8 +79,10 @@ class Api {
 ```
 
 ```nrv server.nrv
+import api
+
 class Server {
-  fn serve(port: integer) needs Http { http_serve(port, "Api.handle", 0) }
+  fn serve(port: integer) needs Http { http_serve(port, Api.handle, 0) }
 }
 ```
 
@@ -99,7 +101,7 @@ test for Server {
 
 ## Serving TCP lines
 
-`tcp_serve(port, "Class.fn", limit)` (capability `Net`) serves on `127.0.0.1` (or `NET_BIND`), one connection at a time. Each line a client sends (without `\n` or `\r\n`) goes to the handler, which is `fn(line: text) -> text`; the returned text plus `\n` is written back. `limit` is the number of connections served, `0` means forever. A handler failure closes that connection.
+`tcp_serve(port, Class.fn, limit)` (capability `Net`) serves on `127.0.0.1` (or `NET_BIND`), one connection at a time. Each line a client sends (without `\n` or `\r\n`) goes to the handler, which is `fn(line: text) -> text`; the returned text plus `\n` is written back. `limit` is the number of connections served, `0` means forever. A handler failure closes that connection. A reference draws the call edge and its `needs` are charged to the caller; in a host the handler must be a usecase's `run` (E0515). The old text form (`"Class.fn"`) still runs but is W0714.
 
 ```nrv line.nrv
 class Echo {
@@ -108,8 +110,10 @@ class Echo {
 ```
 
 ```nrv line_main.nrv
+import line
+
 class LineMain {
-  fn serve(port: integer) needs Net { tcp_serve(port, "Echo.reply", 0) }
+  fn serve(port: integer) needs Net { tcp_serve(port, Echo.reply, 0) }
 }
 ```
 

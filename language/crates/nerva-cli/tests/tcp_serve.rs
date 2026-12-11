@@ -10,8 +10,9 @@ impl Drop for Server {
     }
 }
 
-fn source(port: u16) -> String {
-    format!("class Main {{\n  fn main() needs Net {{ tcp_serve({port}, \"Echo.reply\", 0) }}\n}}\n\nclass Echo {{\n  fn reply(line: text) -> text {{ \"got \" + line }}\n}}\n")
+/// `handler` is the source text of the handler argument: `Echo.reply` (a reference) or `"Echo.reply"` (text, W0714).
+fn source(port: u16, handler: &str) -> String {
+    format!("class Main {{\n  fn main() needs Net {{ tcp_serve({port}, {handler}, 0) }}\n}}\n\nclass Echo {{\n  fn reply(line: text) -> text {{ \"got \" + line }}\n}}\n")
 }
 
 fn wait(port: u16) {
@@ -35,24 +36,32 @@ fn check(port: u16) {
     }
 }
 
-fn project(name: &str, port: u16) -> std::path::PathBuf {
+fn project(name: &str, port: u16, handler: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("nerva-tcp-{name}-{}-{port}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("main.nrv"), source(port)).unwrap();
+    std::fs::write(dir.join("main.nrv"), source(port, handler)).unwrap();
     dir
 }
 
 #[test]
 fn run_serves_lines() {
-    let dir = project("run", 18781);
+    let dir = project("run", 18781, "Echo.reply");
     let _s = Server(Command::new(env!("CARGO_BIN_EXE_nerva")).args(["run", dir.to_str().unwrap()]).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap());
     wait(18781);
     check(18781);
 }
 
 #[test]
+fn text_handler_still_serves_lines() {
+    let dir = project("text", 18783, "\"Echo.reply\"");
+    let _s = Server(Command::new(env!("CARGO_BIN_EXE_nerva")).args(["run", dir.to_str().unwrap()]).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap());
+    wait(18783);
+    check(18783);
+}
+
+#[test]
 fn built_binary_serves_lines() {
-    let dir = project("build", 18782);
+    let dir = project("build", 18782, "Echo.reply");
     let bin = dir.join("server");
     let st = Command::new(env!("CARGO_BIN_EXE_nerva")).arg("build").arg(&dir).arg(format!("--out={}", bin.display())).output().unwrap();
     assert!(st.status.success(), "{}", String::from_utf8_lossy(&st.stderr));

@@ -222,4 +222,11 @@ mod tests {
         assert_eq!(sites(&r, "fn:A.f", "a.nrv"), [(2, 6, 1, "declaration"), (3, 50, 1, "fn_ref")]);
         assert_eq!(sites(&r, "class:A", "a.nrv").last(), Some(&(3, 48, 1, "fn_ref")));
     }
+
+    #[test]
+    fn a_server_handler_reference_is_an_fn_ref_site() {
+        let src = "class A {\n  fn f(line: text) -> text { line }\n  fn g() needs Net { tcp_serve(7000, A.f, 0) }\n}\n";
+        let r = table(&[("a.nrv", src, false)]);
+        assert_eq!(sites(&r, "fn:A.f", "a.nrv"), [(2, 6, 1, "declaration"), (3, 40, 1, "fn_ref")]);
+    }
 }

@@ -61,7 +61,7 @@ impl<'a> Interp<'a> {
 
     /// Argument values of a call. For `map|filter|all|any|fold` the function-name argument is passed as text unevaluated.
     fn eval_call_args(&mut self, callee: &str, args: &[Expr]) -> Result<Vec<Value>, Ctl> {
-        let fn_arg = if self.fns.contains_key(callee) { None } else { fn_arg_index(callee) };
+        let fn_arg = if self.fns.contains_key(callee) { None } else { fn_arg_index(callee).or_else(|| handler_arg_index(callee, args.len())) };
         args.iter()
             .enumerate()
             .map(|(i, a)| match (&a.kind, fn_arg == Some(i)) {

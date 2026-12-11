@@ -65,7 +65,7 @@ infra FixedTime "A clock that never moves" satisfies TimeSource {
 
 ## Host
 
-A `host` is an entry point, in `host/`: `host Name ["what it does"] { fn run() ... }`. It has the rank of `delivery`. `run` is its only public function; other functions are `private` helpers. It reads input and calls a usecase's `run`; it declares the capabilities it needs (`needs Console`, and `Env`/`Args` for its own configuration, the only layer besides composition that may read them), holds no logic of its own, and is started by `start Name` in the composition, which runs `Name.run`. A composition has one `start` (a second is E0611).
+A `host` is an entry point, in `host/`: `host Name ["what it does"] { fn run() ... }`. It has the rank of `delivery`. `run` is its only public function; other functions are `private` helpers. It reads input and calls a usecase's `run` (a server handler is named the same way: `tcp_serve(port, Usecase.run, 0)`); it declares the capabilities it needs (`needs Console`, and `Env`/`Args` for its own configuration, the only layer besides composition that may read them), holds no logic of its own, and is started by `start Name` in the composition, which runs `Name.run`. A composition has one `start` (a second is E0611).
 
 | Rule | Code |
 |---|---|

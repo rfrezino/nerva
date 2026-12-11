@@ -1,0 +1,9 @@
+import api
+
+class Main {
+  fn main() needs Net, Http {
+    tcp_serve(7000, Api.two, 0)
+    tcp_serve(7001, Api.num, 0)
+    http_serve(8080, Api.bad_ret, 0)
+  }
+}

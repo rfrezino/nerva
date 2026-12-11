@@ -1,6 +1,8 @@
 import usecase.verify_log
 import composition.app
-import composition.server
+import usecase.serve_line
+import infra.app_log_path
+import usecase.log_path
 import infra.file_wal
 import infra.state_keydir
 import usecase.keydir
@@ -16,6 +18,8 @@ test for App {
     bind Clock to FixedClock(100)
     bind Console to MemConsole
     bind Net to MemNet
+    bind Config to MemConfig
+    bind LogPath to AppLogPath
     assert App.main() == Ok(())
     assert Wal.read("/mem/missing") == Ok("")
   }
@@ -29,6 +33,8 @@ test for App {
     bind Clock to FixedClock(100)
     bind Console to MemConsole
     bind Net to MemNet
+    bind Config to MemConfig
+    bind LogPath to AppLogPath
     assert App.main() == Ok(())
     assert App.main() == Ok(())
     let log = match Wal.read("/mem/demo.log") {
@@ -47,6 +53,8 @@ test for App {
     bind Clock to FixedClock(100)
     bind Console to MemConsole
     bind Net to MemNet
+    bind Config to MemConfig
+    bind LogPath to AppLogPath
     assert Wal.append("/mem/demo.log", "802008580 0 0 0 1 1\na1\n") == Ok(())
     assert App.main() == Ok(())
     let log = match Wal.read("/mem/demo.log") {
@@ -65,9 +73,11 @@ test for App {
     bind Clock to FixedClock(100)
     bind Console to MemConsole
     bind Net to MemNet
+    bind Config to MemConfig
+    bind LogPath to AppLogPath
     assert Wal.append("/mem/demo.log", "802008580 0 0 0 1 1\na1\n") == Ok(())
     assert App.main() == Ok(())
-    assert Server.handle("GET a") == "OK 1"
+    assert ServeLine.run("GET a") == "OK 1"
     let log = match Wal.read("/mem/demo.log") {
       Ok(t) => t,
       Err(e) => e,

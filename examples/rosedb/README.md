@@ -44,8 +44,8 @@ Keywords are the layer (RFC-038): `usecase` in `usecase/`, `infra` in `infra/`, 
 | `application/record_kind.nrv`, `keydir_text.nrv` | plain classes left over: record kind codes, text helpers for the keydir (GAPS.md 29) |
 | `infra/state_keydir.nrv` | `Keydir` over the `State` capability (`state_delete`, `state_keys`) |
 | `infra/file_wal.nrv` | `Wal` over `Filesystem` |
-| `host/demo.nrv`, `host/tcp_server.nrv` | `Demo.run()` reads `ROSEDB_LOG` and `ROSEDB_KEEP` and calls `RunDemo`; `TcpServer.run()` reads `ROSEDB_LOG` and `ROSEDB_PORT`, recovers and calls `tcp_serve` (a host may need `Env`) |
-| `composition/server.nrv` | `Server`: log path from `Env`, the `tcp_serve` handler (it needs `Env`, so it cannot be in a host, GAPS.md 26) |
+| `host/demo.nrv`, `host/tcp_server.nrv` | `Demo.run()` reads `ROSEDB_LOG` and `ROSEDB_KEEP` and calls `RunDemo`; `TcpServer.run()` reads `ROSEDB_PORT`, loads `ROSEDB_LOG` into the config, recovers and calls `tcp_serve(port, ServeLine.run, 0)` |
+| `usecase/serve_line.nrv`, `usecase/log_path.nrv`, `infra/app_log_path.nrv` | `ServeLine.run` is the `tcp_serve` handler; the log path comes from the `LogPath` contract (`AppLogPath` reads `ROSEDB_LOG` from `Config`) |
 | `composition/app.nrv` | `App.main` picks the host from `ROSEDB_PORT` (one composition, one `start`, GAPS.md 24), and the `composition` block |
 | `tests/` | one file per usecase, infra, host and class, same paths |
 

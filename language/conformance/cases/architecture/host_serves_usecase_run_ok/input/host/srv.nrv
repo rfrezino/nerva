@@ -1,0 +1,9 @@
+import usecase.echo
+import usecase.web
+
+host Srv "Serves lines and http" {
+  fn run() needs Net, Http {
+    tcp_serve(7000, EchoLine.run, 0)
+    http_serve(8080, Web.run, 0)
+  }
+}

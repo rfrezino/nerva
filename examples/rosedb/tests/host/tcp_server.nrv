@@ -1,4 +1,6 @@
 import host.tcp_server
+import infra.app_log_path
+import usecase.log_path
 import infra.file_wal
 import infra.state_keydir
 import usecase.keydir
@@ -14,6 +16,8 @@ test for TcpServer {
     bind Console to MemConsole
     bind Env to FixedEnv("ROSEDB_LOG=/mem/s.log ROSEDB_PORT=1234")
     bind Net to MemNet
+    bind Config to MemConfig
+    bind LogPath to AppLogPath
     assert TcpServer.run() == Ok(())
   }
 
@@ -26,6 +30,23 @@ test for TcpServer {
     bind Console to MemConsole
     bind Env to FixedEnv("ROSEDB_LOG=/mem/s.log")
     bind Net to MemNet
+    bind Config to MemConfig
+    bind LogPath to AppLogPath
     assert TcpServer.run() == Err("ROSEDB_PORT must be an integer")
+  }
+
+  test "The log path defaults to a temp path" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    bind Console to MemConsole
+    bind Env to FixedEnv("ROSEDB_PORT=1234")
+    bind Net to MemNet
+    bind Config to MemConfig
+    bind LogPath to AppLogPath
+    assert TcpServer.run() == Ok(())
+    assert ends_with(LogPath.path(), "rosedb.log")
   }
 }

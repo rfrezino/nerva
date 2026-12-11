@@ -72,6 +72,7 @@ Code ranges: E00xx lexing and parsing, E01xx names and declarations, E02xx types
 | W0706 | Unused import |
 | W0707 | More than one class in a file |
 | W0709 | Test file holds more than one `test for` block, or other declarations |
+| W0714 | Server handler named by text (`"Class.fn"`) instead of a function reference |
 | W0710 | Direct dependency (`[dependencies]`) that no application file imports |
 | R0701 | Recommendation (advisory) |
 

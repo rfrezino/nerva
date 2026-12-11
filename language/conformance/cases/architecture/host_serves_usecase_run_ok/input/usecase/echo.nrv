@@ -1,0 +1,3 @@
+usecase EchoLine "Echoes a line" {
+  fn run(line: text) -> text { line }
+}

@@ -1,3 +1,4 @@
+import application.api
 import usecase.registry_store
 import usecase.postgres_client
 import usecase.pg_config
@@ -11,7 +12,7 @@ import infrastructure.postgres_registry_store
 class Main {
   fn main() -> Result<unit, text> needs RegistryStore, HttpConfig, Http, Env, Filesystem, Config {
     AppConfig.load()?
-    http_serve(HttpConfig.port(), "Api.handle", 0)
+    http_serve(HttpConfig.port(), Api.handle, 0)
     Ok(())
   }
 }

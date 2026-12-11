@@ -1,0 +1,5 @@
+import std.http
+
+usecase Web "Answers a request" {
+  fn run(method: text, path: text, body: text) -> HttpResponse { HttpResponse(204, "") }
+}

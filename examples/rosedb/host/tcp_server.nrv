@@ -1,18 +1,21 @@
 import usecase.report_recovery
+import usecase.serve_line
 import usecase.keydir
+import usecase.log_path
 import usecase.wal
 
 host TcpServer "Recovers the log named by ROSEDB_LOG, then serves GET, SET and DEL over TCP on ROSEDB_PORT one connection at a time" {
-  fn run() -> Result<unit, text> needs Keydir, Wal, Clock, Console, Env, Filesystem, Net {
+  fn run() -> Result<unit, text> needs Keydir, Wal, Clock, LogPath, Console, Env, Filesystem, Config, Net {
     match to_integer(env_or("ROSEDB_PORT", "")) {
       Some(port) => TcpServer.serve(port),
       None => Err("ROSEDB_PORT must be an integer"),
     }
   }
 
-  private fn serve(port: integer) -> Result<unit, text> needs Keydir, Wal, Clock, Console, Env, Filesystem, Net {
-    ReportRecovery.run(env_or("ROSEDB_LOG", temp_path("rosedb.log")))?
-    tcp_serve(port, "Server.handle", 0)
+  private fn serve(port: integer) -> Result<unit, text> needs Keydir, Wal, Clock, LogPath, Console, Env, Filesystem, Config, Net {
+    config_load(env_list(), split_lines("ROSEDB_LOG:text=" + temp_path("rosedb.log")))?
+    ReportRecovery.run(config_text("ROSEDB_LOG"))?
+    tcp_serve(port, ServeLine.run, 0)
     Ok(())
   }
 }

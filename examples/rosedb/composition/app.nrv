@@ -1,12 +1,14 @@
 import host.demo
 import host.tcp_server
+import infra.app_log_path
 import infra.file_wal
 import infra.state_keydir
 import usecase.keydir
+import usecase.log_path
 import usecase.wal
 
 class App {
-  fn main() -> Result<unit, text> needs Keydir, Wal, Clock, Console, Env, Filesystem, Net {
+  fn main() -> Result<unit, text> needs Keydir, Wal, Clock, LogPath, Console, Env, Filesystem, Config, Net {
     match to_integer(env_or("ROSEDB_PORT", "")) {
       Some(_) => TcpServer.run(),
       None => Demo.run(),
@@ -17,5 +19,6 @@ class App {
 composition Rosedb {
   bind Keydir to StateKeydir
   bind Wal to FileWal
+  bind LogPath to AppLogPath
   start App.main
 }

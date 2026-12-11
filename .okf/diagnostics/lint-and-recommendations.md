@@ -29,3 +29,4 @@ Limits in `lint.rs`: nesting 3 (W0701), statements per function 40, parameters 5
 [^lint]: lint.rs
 [^decls]: decls.rs
 [^errors]: Agent docs: errors
+- **W0714** (a `tcp_serve` or `http_serve` handler named by a text literal) is raised in the checker next to the handler check; write `Class.fn` without quotes. A host naming anything but a usecase's `run` as handler is E0515.

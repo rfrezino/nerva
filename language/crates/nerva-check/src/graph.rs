@@ -42,6 +42,9 @@ impl Visit for Calls<'_> {
             if let (true, Some(Expr { kind: ExprKind::Var { name }, .. })) = (FN_ARG_BUILTINS.contains(&callee.as_str()), fn_arg_index(callee).and_then(|i| args.get(i))) {
                 self.0.push(name.clone());
             }
+            if let Some(Expr { kind: ExprKind::Var { name }, .. }) = handler_arg_index(callee, args.len()).and_then(|i| args.get(i)) {
+                self.0.push(name.clone());
+            }
         }
     }
 }

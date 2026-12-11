@@ -32,7 +32,7 @@ Keywords are the layer (RFC-038): `usecase` in `usecase/`, `infra` in `infra/`, 
 | `nerva.toml` | uses `packages/mysql` |
 | `usecase/item_store.nrv` | `ItemId` and the `ItemStore` contract |
 | `usecase/create_item.nrv`, `list_items.nrv`, `get_item.nrv`, `update_item.nrv`, `delete_item.nrv`, `migrate_items.nrv` | one usecase per item action; each `run` calls `ItemStore` |
-| `usecase/route_item_request.nrv` | `RouteItemRequest.run`: routing and status codes; calls the item usecases (GAPS.md 2) |
+| `usecase/route_item_request.nrv` | `RouteItemRequest.run`: routing and status codes; calls the item usecases |
 | `host/api.nrv` | `Api.run`: load the config (private `load`, `schema`), migrate, then `http_serve` with `RouteItemRequest.run` as the handler (GAPS.md 1) |
 | `infra/mysql_item_store.nrv` | `ItemStore` over MySQL; one connection per call |
 | `infrastructure/mysql_connection.nrv` | plain class: connect from env, run a statement, read one value (satisfies no contract, GAPS.md 4) |
@@ -49,6 +49,5 @@ JSON is parsed and produced by MySQL (`JSON_EXTRACT`, `JSON_OBJECT`, `JSON_ARRAY
 
 - Requests are handled one at a time; no keep-alive, TLS or query strings. The only header passed on is `Authorization`, as an optional 4th `auth` handler parameter (empty text when absent; 3-parameter handlers such as `RouteItemRequest.run` here are unchanged). Reason phrases cover 200, 201, 204, 400, 401, 403, 404, 405, 409 and 422.
 - A new MySQL connection per request (classes have no fields, so no pool).
-- `http_serve` takes the handler as text (`"RouteItemRequest.run"`), so the compiler draws no edge from `Api` to `RouteItemRequest`; renaming the handler is not caught until a request arrives.
 - No real-database test is committed; the CRUD flow was run by hand against MySQL 9.4 with `curl`.
 - `sql_text` is correct for utf8/utf8mb4 connections only.

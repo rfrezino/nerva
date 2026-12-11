@@ -99,6 +99,14 @@ pub fn fn_arg_index(name: &str) -> Option<usize> {
     }
 }
 
+/// Built-ins whose handler argument is a function reference (`tcp_serve(port, Echo.reply, 0)`).
+pub const SERVE_BUILTINS: [&str; 2] = ["tcp_serve", "http_serve"];
+
+/// Position of the handler argument of `tcp_serve|http_serve(port, handler, limit)`: 1, only for a 3-argument call.
+pub fn handler_arg_index(name: &str, argc: usize) -> Option<usize> {
+    (SERVE_BUILTINS.contains(&name) && argc == 3).then_some(1)
+}
+
 /// Number of arguments such a call takes (the callback is last).
 pub fn fn_arg_arity(name: &str) -> usize {
     fn_arg_index(name).map_or(0, |i| i + 1)
@@ -113,6 +121,9 @@ mod tests {
         assert_eq!((fn_arg_index("map"), fn_arg_arity("map")), (Some(1), 2));
         assert_eq!((fn_arg_index("fold"), fn_arg_arity("fold")), (Some(2), 3));
         assert_eq!(fn_arg_index("count"), None);
+        assert_eq!(handler_arg_index("tcp_serve", 3), Some(1));
+        assert_eq!(handler_arg_index("http_serve", 2), None);
+        assert_eq!(handler_arg_index("map", 3), None);
     }
 
     struct Log(Vec<String>);

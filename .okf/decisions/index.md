@@ -11,3 +11,4 @@
 * [RFC-038 phase 5: `domain` merged into `usecase/`](domain-merged-into-usecase.md) - draft RFC, phase 5 built
 * [RFC-032: standard capabilities as contracts](standard-capabilities-as-contracts.md) - draft, needs a decision
 * [nerva review (RFC-037 D6)](review-command.md) - changed set by declaration text comparison
+* [RFC-039: server handlers are function references](server-handler-references.md) - `tcp_serve(port, Class.fn, 0)`, text form is W0714

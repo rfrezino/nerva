@@ -1,0 +1,3 @@
+contract LogPath {
+  fn path() -> text
+}

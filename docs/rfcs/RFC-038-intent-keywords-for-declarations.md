@@ -344,6 +344,7 @@ Source: `examples/billing/GAPS.md` (rows 1 to 4), `examples/items_api/GAPS.md` (
 - **Problem.** `http_serve` and `tcp_serve` take the handler as text (`"Server.handle"`), so routing lives in a usecase or in `composition/`, the checker draws no edge from the host, and the import is W0706 (items_api 2; rosedb 26).
 - **Option A.** Accept a function value, `tcp_serve(port, Server.handle, 0)`, so the compiler sees the edge and the handler can stay a host function. **Option B.** Let a host have a second public function that is registered as a handler (an exception to E0517).
 - **Recommendation: A.** B loosens D3 ("`run` is the only public function") for one use, and the handler would still be named by text. A needs a function-value type or a constrained form checked at the call, so it is an RFC of its own.
+- **Result (applied by RFC-039).** Option A, narrow form: `Class.fn` without parentheses as the handler argument of `tcp_serve` and `http_serve` only; the text form still works with warning W0714. See `RFC-039-server-handler-function-references.md`.
 - **Affected.** Few by count (2 of 11) but it is every server written in Nerva.
 
 ### F7. Load configuration before the host starts, with one `start`

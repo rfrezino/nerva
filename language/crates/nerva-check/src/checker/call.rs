@@ -18,7 +18,16 @@ impl Ck {
         // the callback of map/filter/all/any/fold is a function name, not a value: it is resolved in `fn_arg`
         let hof = FN_ARG_BUILTINS.contains(&name) && args.len() == fn_arg_arity(name) && !self.fns.contains_key(name);
         let cb = fn_arg_index(name);
-        let ats: Vec<Ty> = args.iter().enumerate().map(|(i, a)| if hof && Some(i) == cb { Ty::Any } else { self.expr(a) }).collect();
+        // the handler of tcp_serve/http_serve may be `Class.fn` (RFC-039): a name, not a field path
+        let serve = handler_arg_index(name, args.len()).filter(|_| !self.fns.contains_key(name));
+        let ats: Vec<Ty> = args
+            .iter()
+            .enumerate()
+            .map(|(i, a)| {
+                let is_ref = matches!(&a.kind, ExprKind::Var { name: n } if n.contains('.') && self.lookup(n.split('.').next().unwrap_or(n)).is_none());
+                if (hof && Some(i) == cb) || (Some(i) == serve && is_ref) { Ty::Any } else { self.expr(a) }
+            })
+            .collect();
         if hof {
             return self.fn_arg(name, args, &ats);
         }
@@ -151,7 +160,7 @@ impl Ck {
             }
         }
         if matches!(name, "http_serve" | "tcp_serve") && !self.external {
-            self.http_handler(args);
+            self.serve_handler(name, args);
         }
         self.visible(name, &sig.module, pos);
         if self.diags.len() == before {

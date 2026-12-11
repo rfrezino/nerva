@@ -1,0 +1,48 @@
+import usecase.recovery
+import usecase.serve_line
+import infra.app_log_path
+import infra.file_wal
+import infra.state_keydir
+import usecase.keydir
+import usecase.log_path
+import usecase.wal
+
+test for ServeLine {
+  test "The handler reads the log path from the configuration" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    bind Config to FixedConfig("ROSEDB_LOG=/mem/s.log")
+    bind LogPath to AppLogPath
+    assert ServeLine.run("GET a") == "NOT_FOUND"
+    assert ServeLine.run("SET a 1") == "OK"
+    assert ServeLine.run("GET a") == "OK 1"
+    assert ServeLine.run("DEL a") == "OK"
+    assert ServeLine.run("GET a") == "NOT_FOUND"
+    assert LogPath.path() == "/mem/s.log"
+  }
+
+  test "A restart recovers the keys from the log" {
+    bind State to MemState
+    bind Keydir to StateKeydir
+    bind Filesystem to MemFs
+    bind Wal to FileWal
+    bind Clock to FixedClock(100)
+    bind Config to FixedConfig("ROSEDB_LOG=/mem/s.log")
+    bind LogPath to AppLogPath
+    assert ServeLine.run("SET a 1") == "OK"
+    assert ServeLine.run("SET b 2") == "OK"
+    assert ServeLine.run("DEL b") == "OK"
+    bind State to MemState
+    assert ServeLine.run("GET a") == "NOT_FOUND"
+    let torn = match Recovery.run("/mem/s.log") {
+      Ok(t) => t.torn,
+      Err(_) => true,
+    }
+    assert torn == false
+    assert ServeLine.run("GET a") == "OK 1"
+    assert ServeLine.run("GET b") == "NOT_FOUND"
+  }
+}

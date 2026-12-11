@@ -108,8 +108,10 @@ fn explain_without_refs_is_unchanged_and_refs_only_appends() {
     let dir = project("plain");
     let d = dir.to_str().unwrap();
     for sym in ["Orders", "Orders.place"] {
-        let plain = text(&nerva(&["explain", d, sym]));
-        let with = text(&nerva(&["explain", d, sym, "--refs"]));
+        // stdout only: the fixture's text handler adds a W0714 warning on stderr
+        let out = |a: &[&str]| String::from_utf8_lossy(&nerva(a).stdout).to_string();
+        let plain = out(&["explain", d, sym]);
+        let with = out(&["explain", d, sym, "--refs"]);
         assert!(!plain.contains("composition/app.nrv:7:"), "{plain}");
         assert!(with.starts_with(plain.trim_end()), "refs must only append\n{with}");
         assert!(with.contains("tests/application/orders.nrv:") && with.contains("declaration"), "{with}");
@@ -615,3 +617,26 @@ test for Shop {
 }
 "#),
 ];
+
+#[test]
+fn a_server_handler_reference_is_renamed_and_drawn_in_the_graph() {
+    let dir = tmp("serve");
+    let files = [
+        ("echo.nrv", "class Echo {\n  fn reply(line: text) -> text { line }\n}\n"),
+        ("main.nrv", "import echo\n\nclass Main {\n  fn main() needs Net { tcp_serve(7000, Echo.reply, 0) }\n}\n"),
+    ];
+    for (p, c) in files {
+        std::fs::write(dir.join(p), c).unwrap();
+    }
+    let d = dir.to_str().unwrap();
+    let (_, v) = json(&["graph", d]);
+    assert!(v["result"]["edges"].as_array().unwrap().iter().any(|e| e["from"] == "fn:Main.main" && e["kind"] == "calls" && e["to"] == "fn:Echo.reply"), "{v}");
+    let (code, v) = json(&["rename", d, "Echo.reply", "answer"]);
+    assert_eq!(code, 0, "{v}");
+    assert!(std::fs::read_to_string(dir.join("main.nrv")).unwrap().contains("tcp_serve(7000, Echo.answer, 0)"));
+    let (code, v) = json(&["rename", d, "Echo", "Reply"]);
+    assert_eq!(code, 0, "{v}");
+    assert!(std::fs::read_to_string(dir.join("main.nrv")).unwrap().contains("Reply.answer"));
+    let check = nerva(&["check", "--read-only", d]);
+    assert!(check.status.success(), "{}", text(&check));
+}

@@ -66,4 +66,58 @@ impl Ck {
             _ => Ty::Bool,
         }
     }
+
+    /// The handler of `tcp_serve|http_serve(port, handler, limit)` (RFC-039): `Class.fn` is a checked function reference
+    /// (existence, visibility, layer rules, `needs`, signature); a text literal still works but is W0714.
+    pub(super) fn serve_handler(&mut self, name: &str, args: &[Expr]) {
+        let Some(h) = args.get(1) else { return };
+        let at = h.pos;
+        match &h.kind {
+            ExprKind::Str { value } => {
+                if self.fns.contains_key(value) {
+                    self.use_fn(value, Pos { line: at.line, col: at.col + 1 }, "handler_string");
+                }
+                let msg = "server handler `Class.fn` is named by text: a rename and `nerva review` cannot see it";
+                self.push(Diagnostic::warning("W0714", &self.file, at.line, at.col, msg).fix("write `Class.fn` without quotes"));
+            }
+            ExprKind::Var { name: f } if f.contains('.') && self.lookup(f.split('.').next().unwrap_or(f)).is_none() => {
+                let hint = format!("pass a function name, e.g. `{name}(port, Server.handle, 0)`");
+                let Some(sig) = self.fns.get(f.as_str()).cloned() else {
+                    self.push(self.d("E0101", at, format!("unknown function `{f}`")).symbol(f).fix(hint));
+                    return;
+                };
+                let before = self.diags.len();
+                self.use_fn(f, at, "fn_ref");
+                self.visible(f, &sig.module, at);
+                if self.diags.len() == before {
+                    self.private_check(f, &sig, at);
+                }
+                for cap in &sig.needs {
+                    self.need(cap, f, at);
+                }
+                if self.diags.len() == before {
+                    if let Ctx::Fn { class, .. } = self.ctx.clone() {
+                        if self.kinds.get(&class) == Some(&DeclKind::Host) && !(self.kinds.get(&sig.class) == Some(&DeclKind::Usecase) && f.ends_with(".run")) {
+                            let msg = format!("host `{class}` names `{f}` as a server handler; a host may reference only a usecase's `run`");
+                            self.push(self.d("E0515", at, msg).symbol(f).fix("go through a usecase's `run` and name it as the handler"));
+                        }
+                    }
+                }
+                let (n, ret) = if name == "tcp_serve" { (1..=1, Ty::Text) } else { (3..=5, Ty::Named("HttpResponse".into())) };
+                if !n.contains(&sig.params.len()) {
+                    let want = if name == "tcp_serve" { "1 parameter (line: text)" } else { "3 to 5 parameters (method, path, body, auth, query: text)" };
+                    self.push(self.d("E0202", at, format!("`{f}` takes {} parameter(s), a `{name}` handler takes {want}", sig.params.len())).symbol(f).fix(format!("the function must take {want}")));
+                    return;
+                }
+                for p in &sig.params {
+                    self.want(p, &Ty::Text, at);
+                }
+                self.want(&sig.ret, &ret, at);
+            }
+            _ => {
+                let s = self.site(at, 1, "unresolved_handler");
+                self.refs.unresolved_handlers.push(s);
+            }
+        }
+    }
 }

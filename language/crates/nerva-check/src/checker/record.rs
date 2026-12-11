@@ -108,22 +108,6 @@ impl Ck {
         let s = Site { in_fn: String::new(), ..self.site(pos, chars(name), "declaration") };
         self.refs.declare(key, kind, s, self.external, foreign);
     }
-
-    /// The handler of `http_serve` / `tcp_serve(port, "Class.fn", limit)` is a function named by a string (see `serve.rs`).
-    pub(super) fn http_handler(&mut self, args: &[Expr]) {
-        match args.get(1) {
-            Some(Expr { kind: ExprKind::Str { value }, pos }) => {
-                if self.fns.contains_key(value) {
-                    self.use_fn(value, Pos { line: pos.line, col: pos.col + 1 }, "handler_string");
-                }
-            }
-            Some(e) => {
-                let s = self.site(e.pos, 1, "unresolved_handler");
-                self.refs.unresolved_handlers.push(s);
-            }
-            None => {}
-        }
-    }
 }
 
 trait Pipe: Sized {
