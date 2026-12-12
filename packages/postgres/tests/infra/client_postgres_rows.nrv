@@ -1,29 +1,35 @@
 import usecase.rows
+import infra.client_postgres_rows
 import usecase.postgres_client
 import infra.fixed_postgres_client
 
-test for PostgresRows {
+test for ClientPostgresRows {
   test "Check returns the cell of a tuples result" {
     bind PostgresClient to FixedPostgresClient
+    bind PostgresRows to ClientPostgresRows
     assert PostgresRows.check(PostgresClient.PQexec(1, "select 1")) == Ok("{\"ok\":true}")
   }
 
   test "Check maps an nr state to status and message" {
     bind PostgresClient to FixedPostgresClient
+    bind PostgresRows to ClientPostgresRows
     assert PostgresRows.check(PostgresClient.PQexec(1, "deny")) == Err("403:no access to this account")
   }
 
   test "Check hides other failures" {
     bind PostgresClient to FixedPostgresClient
+    bind PostgresRows to ClientPostgresRows
     assert PostgresRows.check(PostgresClient.PQexec(1, "boom")) == Err("500:internal error")
   }
 
   test "First value of an empty result is empty" {
     bind PostgresClient to FixedPostgresClient
+    bind PostgresRows to ClientPostgresRows
     assert PostgresRows.first_value(2) == ""
   }
 
   test "Literal is an escape string" {
+    bind PostgresRows to ClientPostgresRows
     assert PostgresRows.literal("it's") == "E'it\\'s'"
   }
 }

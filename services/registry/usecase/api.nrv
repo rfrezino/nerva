@@ -2,7 +2,7 @@ import std.http
 import usecase.registry_store
 
 // Routing and status mapping only. Data rules (validation, roles, hashing) live in the database functions;
-// every path segment still reaches SQL only as an escaped literal (see infra/pg_connection.nrv).
+// every path segment still reaches SQL only as an escaped literal (see infra/lib_pg_connection.nrv).
 usecase Api "Routes a registry HTTP request to the store and maps its status" {
   fn run(method: text, path: text, body: text, auth: text) -> HttpResponse needs RegistryStore {
     if path == "/healthz" {

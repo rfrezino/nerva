@@ -9,4 +9,4 @@ Use it from a project's `nerva.toml`:
 mysql = "../../packages/mysql"
 ```
 
-`MysqlRows.select` and `MysqlRows.next` give typed access to result rows; `FixedMysqlClient` is an in-memory fake for tests.
+`MysqlRows` is a contract (`select`, `next`) for typed access to result rows; `ClientMysqlRows` implements it, so consumers `bind MysqlRows to ClientMysqlRows`. `FixedMysqlClient` is an in-memory fake for tests.

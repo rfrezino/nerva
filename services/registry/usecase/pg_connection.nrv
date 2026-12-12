@@ -1,0 +1,5 @@
+contract PgConnection {
+  fn call(function: text, args: text) -> Result<text, text>
+  fn json_arg(value: text) -> text
+  fn text_arg(value: text) -> text
+}

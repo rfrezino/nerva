@@ -1,16 +1,19 @@
 import usecase.rows
 import usecase.mysql_client
 import infra.fixed_mysql_client
+import infra.client_mysql_rows
 
-test for MysqlRows {
+test for ClientMysqlRows {
   test "Select returns the result handle" {
     bind MysqlClient to FixedMysqlClient
+    bind MysqlRows to ClientMysqlRows
     assert MysqlRows.select(1, "SELECT 1") == Ok(0)
   }
 
   test "Next on an exhausted result is empty" {
     bind Native to RealNative
     bind MysqlClient to FixedMysqlClient
+    bind MysqlRows to ClientMysqlRows
     assert count(MysqlRows.next(0)) == 0
   }
 }

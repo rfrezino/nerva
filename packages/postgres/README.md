@@ -1,6 +1,6 @@
 # postgres
 
-A Nerva package over libpq (`PostgresClient` contract, `LibPq` class through the C FFI, `FixedPostgresClient` double for pure tests, `PostgresRows` helpers). It mirrors `packages/mysql`.
+A Nerva package over libpq (`PostgresClient` contract, `LibPq` class through the C FFI, `FixedPostgresClient` double for pure tests, `PostgresRows` contract with the `ClientPostgresRows` implementation; consumers `bind PostgresRows to ClientPostgresRows`). It mirrors `packages/mysql`.
 
 ## Use
 

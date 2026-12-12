@@ -7,9 +7,15 @@ import infra.app_http_config
 import usecase.mysql_client
 import infra.libmysqlclient
 import infra.mysql_item_store
+import usecase.mysql_connection
+import infra.lib_mysql_connection
+import usecase.rows
+import infra.client_mysql_rows
 
 composition ItemsApi {
   bind MysqlClient to LibMysqlClient
+  bind MysqlConnection to LibMysqlConnection
+  bind MysqlRows to ClientMysqlRows
   bind ItemStore to MysqlItemStore
   bind DbConfig to AppDbConfig
   bind HttpConfig to AppHttpConfig

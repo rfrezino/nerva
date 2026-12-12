@@ -1,10 +1,9 @@
 import usecase.item_store
-import usecase.db_config
 import usecase.mysql_client
-import infra.mysql_connection
+import usecase.mysql_connection
 
 infra MysqlItemStore satisfies ItemStore {
-  fn create(body: text) -> Result<text, text> needs MysqlClient, DbConfig, Native {
+  fn create(body: text) -> Result<text, text> needs MysqlClient, MysqlConnection {
     let db = MysqlConnection.open()?
     let inserted = MysqlConnection.exec(db, "INSERT INTO items (name) VALUES (JSON_UNQUOTE(JSON_EXTRACT(" + sql_text(body) + ", '$.name')))")
     let created = match inserted {
@@ -21,7 +20,7 @@ infra MysqlItemStore satisfies ItemStore {
     }
   }
 
-  fn delete(id: ItemId) -> Result<bool, text> needs MysqlClient, DbConfig {
+  fn delete(id: ItemId) -> Result<bool, text> needs MysqlClient, MysqlConnection {
     let db = MysqlConnection.open()?
     let removed = MysqlConnection.exec(db, "DELETE FROM items WHERE id = " + to_text(raw(id)))
     MysqlClient.mysql_close(db)
@@ -31,14 +30,14 @@ infra MysqlItemStore satisfies ItemStore {
     }
   }
 
-  fn get(id: ItemId) -> Result<Option<text>, text> needs MysqlClient, DbConfig, Native {
+  fn get(id: ItemId) -> Result<Option<text>, text> needs MysqlClient, MysqlConnection {
     let db = MysqlConnection.open()?
     let found = MysqlConnection.scalar(db, "SELECT JSON_OBJECT('id', id, 'name', name) FROM items WHERE id = " + to_text(raw(id)))
     MysqlClient.mysql_close(db)
     found
   }
 
-  fn list() -> Result<text, text> needs MysqlClient, DbConfig, Native {
+  fn list() -> Result<text, text> needs MysqlClient, MysqlConnection {
     let db = MysqlConnection.open()?
     let listed = MysqlConnection.scalar(db, "SELECT COALESCE(JSON_ARRAYAGG(JSON_OBJECT('id', id, 'name', name)), JSON_ARRAY()) FROM (SELECT id, name FROM items ORDER BY id) AS ordered")
     MysqlClient.mysql_close(db)
@@ -51,7 +50,7 @@ infra MysqlItemStore satisfies ItemStore {
     }
   }
 
-  fn migrate() -> Result<unit, text> needs MysqlClient, DbConfig {
+  fn migrate() -> Result<unit, text> needs MysqlClient, MysqlConnection {
     let db = MysqlConnection.open()?
     let done = MysqlConnection.exec(db, "CREATE TABLE IF NOT EXISTS items (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL)")
     MysqlClient.mysql_close(db)
@@ -61,7 +60,7 @@ infra MysqlItemStore satisfies ItemStore {
     }
   }
 
-  fn update(id: ItemId, body: text) -> Result<Option<text>, text> needs MysqlClient, DbConfig, Native {
+  fn update(id: ItemId, body: text) -> Result<Option<text>, text> needs MysqlClient, MysqlConnection {
     let db = MysqlConnection.open()?
     let changed = MysqlConnection.exec(db, "UPDATE items SET name = JSON_UNQUOTE(JSON_EXTRACT(" + sql_text(body) + ", '$.name')) WHERE id = " + to_text(raw(id)))
     let found = match changed {

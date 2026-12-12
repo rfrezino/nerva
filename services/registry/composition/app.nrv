@@ -8,6 +8,10 @@ import infra.app_pg_config
 import infra.app_http_config
 import infra.libpq
 import infra.postgres_registry_store
+import usecase.pg_connection
+import infra.lib_pg_connection
+import usecase.rows
+import infra.client_postgres_rows
 
 class Main {
   fn main() -> Result<unit, text> needs RegistryStore, HttpConfig, Http, Env, Filesystem, Config {
@@ -19,6 +23,8 @@ class Main {
 
 composition Registry {
   bind PostgresClient to LibPq
+  bind PgConnection to LibPgConnection
+  bind PostgresRows to ClientPostgresRows
   bind RegistryStore to PostgresRegistryStore
   bind PgConfig to AppPgConfig
   bind HttpConfig to AppHttpConfig

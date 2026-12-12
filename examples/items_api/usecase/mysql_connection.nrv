@@ -1,0 +1,5 @@
+contract MysqlConnection {
+  fn exec(handle: integer, sql: text) -> Result<integer, text>
+  fn open() -> Result<integer, text>
+  fn scalar(handle: integer, sql: text) -> Result<Option<text>, text>
+}
