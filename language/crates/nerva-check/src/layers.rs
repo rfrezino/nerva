@@ -1,6 +1,16 @@
 /// `usecase/invoice.nrv` -> `usecase.invoice`
 pub fn module_of(file: &str) -> String {
-    file.trim_end_matches(".nrv").replace('/', ".")
+    strip_ext(file).replace('/', ".")
+}
+
+/// `usecase/invoice.nrv` -> `usecase/invoice`; a test file's `.nrvt` goes the same way (ADR 0010).
+pub fn strip_ext(file: &str) -> &str {
+    file.strip_suffix(".nrvt").or_else(|| file.strip_suffix(".nrv")).unwrap_or(file)
+}
+
+/// The mirror path of a tested file: `usecase/shop.nrv` -> `tests/usecase/shop.nrvt`.
+pub fn test_path_of(def: &str) -> String {
+    format!("{TESTS}/{}.nrvt", strip_ext(def))
 }
 
 pub const LAYERS: &[&str] = &["usecase", "infra", "host"];
@@ -69,7 +79,14 @@ mod tests {
         assert_eq!(placement_target("loose.nrv", "usecase").as_deref(), Some("usecase/loose.nrv"));
         assert_eq!(placement_target("misc/x.nrv", "usecase").as_deref(), Some("usecase/misc/x.nrv"));
         assert_eq!(placement_target("composition/main.nrv", "usecase"), None);
-        assert_eq!(placement_target("tests/usecase/x.nrv", "usecase"), None);
+        assert_eq!(placement_target("tests/usecase/x.nrvt", "usecase"), None);
+    }
+
+    #[test]
+    fn test_files_use_the_nrvt_suffix() {
+        assert_eq!(module_of("tests/usecase/shop.nrvt"), "tests.usecase.shop");
+        assert_eq!(test_path_of("usecase/shop.nrv"), "tests/usecase/shop.nrvt");
+        assert_eq!(layer_of("tests.usecase.shop"), Some("tests"));
     }
 
     #[test]
@@ -84,7 +101,7 @@ mod tests {
         assert_eq!(old_folder("application/x/b.nrv"), Some("usecase"));
         assert_eq!(old_folder("infrastructure/c.nrv"), Some("infra"));
         assert_eq!(old_folder("delivery/d.nrv"), Some("host"));
-        assert_eq!(old_folder("tests/application/b.nrv"), None);
+        assert_eq!(old_folder("tests/application/b.nrvt"), None);
         assert_eq!(old_folder("usecase/a.nrv"), None);
         assert_eq!(old_folder("application.nrv"), None);
     }

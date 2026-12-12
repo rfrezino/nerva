@@ -25,7 +25,7 @@ A test that reaches no function with `needs`. It needs no doubles, runs fast, an
 _Avoid_: Unit test, fast test
 
 **Test file**:
-A file under `tests/`, at the path of the source file it tests, with one `test for` block holding the tests of one class or application, so tests and the code they check are never edited in the same file.
+A `.nrvt` file under `tests/`, at the path of the source file it tests (`tests/usecase/a.nrvt` for `usecase/a.nrv`), with one `test for` block holding the tests of one class or application, so tests and the code they check are never edited in the same file.
 _Avoid_: Test class, spec
 
 **Class**:

@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Adds one to base plus n [row 1]",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Adds one to base plus n [row 1]",
   "line": 8,
   "name": "Adds one to base plus n [row 1]",
   "scope": "unit",
@@ -10,8 +10,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Adds one to base plus n [row 2]",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Adds one to base plus n [row 2]",
   "line": 8,
   "name": "Adds one to base plus n [row 2]",
   "scope": "unit",
@@ -22,7 +22,7 @@
   "failure": {
    "assertion": "Main.inc(base + n) == want",
    "col": 5,
-   "file": "tests/main.nrv",
+   "file": "tests/main.nrvt",
    "function": "inc",
    "kind": "assertion",
    "left": {
@@ -46,18 +46,18 @@
    ],
    "source": "    assert Main.inc(base + n) == want"
   },
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Adds one to base plus n [row 3]",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Adds one to base plus n [row 3]",
   "line": 8,
-  "message": "assertion failed: tests/main.nrv:13:5\n  13 |     assert Main.inc(base + n) == want\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.inc(base + n) = 8\n    right: want = 99\n  row 3: n = -3, want = 99\n  test fn inc \"Adds one to base plus n [row 3]\"",
+  "message": "assertion failed: tests/main.nrvt:13:5\n  13 |     assert Main.inc(base + n) == want\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.inc(base + n) = 8\n    right: want = 99\n  row 3: n = -3, want = 99\n  test fn inc \"Adds one to base plus n [row 3]\"",
   "name": "Adds one to base plus n [row 3]",
   "scope": "unit",
   "status": "fail"
  },
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Setup values are visible without rows",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Setup values are visible without rows",
   "line": 16,
   "name": "Setup values are visible without rows",
   "scope": "unit",

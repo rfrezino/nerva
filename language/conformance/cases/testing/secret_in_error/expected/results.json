@@ -5,7 +5,7 @@
    "assertion": "",
    "col": 5,
    "error": "integer overflow",
-   "file": "tests/main.nrv",
+   "file": "tests/main.nrvt",
    "kind": "overflow",
    "line": 6,
    "source": "    assert Main.boom(config_secret(\"TOKEN\"), 9223372036854775807) == 0",
@@ -13,10 +13,10 @@
     "Main.boom"
    ]
   },
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::An error after reading a secret",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::An error after reading a secret",
   "line": 4,
-  "message": "test stopped on error[overflow]: integer overflow\n  at tests/main.nrv:6:5\n  6 |     assert Main.boom(config_secret(\"TOKEN\"), 9223372036854775807) == 0\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  raised in Main.boom\n  test \"An error after reading a secret\"",
+  "message": "test stopped on error[overflow]: integer overflow\n  at tests/main.nrvt:6:5\n  6 |     assert Main.boom(config_secret(\"TOKEN\"), 9223372036854775807) == 0\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  raised in Main.boom\n  test \"An error after reading a secret\"",
   "name": "An error after reading a secret",
   "scope": "unit",
   "status": "fail"

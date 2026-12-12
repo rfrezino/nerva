@@ -25,7 +25,7 @@ fn json_kind_reports_each_type() {
     let dir = std::env::temp_dir().join(format!("nerva-json-kind-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("tests")).unwrap();
     std::fs::write(dir.join("main.nrv"), MAIN).unwrap();
-    std::fs::write(dir.join("tests/main.nrv"), TESTS).unwrap();
+    std::fs::write(dir.join("tests/main.nrvt"), TESTS).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_nerva")).arg("test").arg(&dir).output().unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     let text = String::from_utf8_lossy(&out.stdout);

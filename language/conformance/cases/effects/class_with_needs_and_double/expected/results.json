@@ -1,8 +1,8 @@
 [
  {
   "category": "unpure",
-  "file": "tests/stamp.nrv",
-  "id": "tests/stamp.nrv::a test double still binds under a class with fields",
+  "file": "tests/stamp.nrvt",
+  "id": "tests/stamp.nrvt::a test double still binds under a class with fields",
   "line": 4,
   "name": "a test double still binds under a class with fields",
   "scope": "unit",

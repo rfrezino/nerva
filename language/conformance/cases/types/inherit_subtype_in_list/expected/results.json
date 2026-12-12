@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/doubler.nrv",
-  "id": "tests/doubler.nrv::a child fits where the parent is expected",
+  "file": "tests/doubler.nrvt",
+  "id": "tests/doubler.nrvt::a child fits where the parent is expected",
   "line": 6,
   "name": "a child fits where the parent is expected",
   "scope": "integration",

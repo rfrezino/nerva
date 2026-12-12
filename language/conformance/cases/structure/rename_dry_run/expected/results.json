@@ -35,7 +35,7 @@
   },
   {
    "edits": 2,
-   "file": "tests/main.nrv",
+   "file": "tests/main.nrvt",
    "sites": [
     {
      "after": "bump",

@@ -4,7 +4,7 @@
   "failure": {
    "assertion": "Main.inc(1) == 3",
    "col": 5,
-   "file": "tests/main.nrv",
+   "file": "tests/main.nrvt",
    "kind": "assertion",
    "left": {
     "source": "Main.inc(1)",
@@ -18,10 +18,10 @@
    },
    "source": "    assert Main.inc(1) == 3 \"inc adds exactly one\""
   },
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Fails with a reason",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Fails with a reason",
   "line": 4,
-  "message": "assertion failed: tests/main.nrv:5:5: inc adds exactly one\n  5 |     assert Main.inc(1) == 3 \"inc adds exactly one\"\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.inc(1) = 2\n    right: 3\n  test \"Fails with a reason\"",
+  "message": "assertion failed: tests/main.nrvt:5:5: inc adds exactly one\n  5 |     assert Main.inc(1) == 3 \"inc adds exactly one\"\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.inc(1) = 2\n    right: 3\n  test \"Fails with a reason\"",
   "name": "Fails with a reason",
   "scope": "unit",
   "status": "fail"

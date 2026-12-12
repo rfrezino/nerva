@@ -15,7 +15,7 @@ fn stamp(path: &Path) -> (usize, SystemTime) {
                 if !name.starts_with('.') {
                     walk(&path, acc);
                 }
-            } else if name.ends_with(".nrv") || name == "nerva.toml" {
+            } else if name.ends_with(".nrv") || name.ends_with(".nrvt") || name == "nerva.toml" {
                 acc.0 += 1;
                 acc.1 = acc.1.max(e.metadata().and_then(|m| m.modified()).unwrap_or(SystemTime::UNIX_EPOCH));
             }

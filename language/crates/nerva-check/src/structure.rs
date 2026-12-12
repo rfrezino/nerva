@@ -61,6 +61,12 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                     .fix(format!("move the file to `{to}` and import it as `import {}`", module_of(&to))),
             );
         }
+        if f.name.starts_with("tests/") && f.name.ends_with(".nrv") && !f.external {
+            out.push(
+                Diagnostic::error("E0713", &f.name, 1, 1, "test files under `tests/` use the `.nrvt` suffix")
+                    .fix(format!("rename it to `{}t`", f.name)),
+            );
+        }
         for item in &f.items {
             match item {
                 Item::Test(t) => out.push(
@@ -73,7 +79,7 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                         out.push(Diagnostic::error("E0101", &f.name, t.target_pos.line, t.target_pos.col, format!("`{}` is not a class or application", t.target)).symbol(&t.target));
                     }
                     if let Some(def) = defined_in.get(t.target.as_str()) {
-                        let want = format!("{TESTS}/{def}");
+                        let want = test_path_of(def);
                         // the prelude's own classes (std/...) are not ours to mirror
                         if f.name != want && !def.starts_with("std/") {
                             out.push(

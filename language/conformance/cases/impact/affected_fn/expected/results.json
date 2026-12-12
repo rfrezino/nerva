@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Uses add",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Uses add",
   "line": 9,
   "name": "Uses add",
   "scope": "unit",

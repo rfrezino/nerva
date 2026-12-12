@@ -14,7 +14,7 @@
         "after": "usecase.misc.greet",
         "before": "misc.greet",
         "col": 8,
-        "file": "tests/usecase/misc/greet.nrv",
+        "file": "tests/usecase/misc/greet.nrvt",
         "kind": "import",
         "line": 1
       }
@@ -28,9 +28,9 @@
         "to": "usecase/misc/greet.nrv"
       },
       {
-        "from": "tests/misc/greet.nrv",
+        "from": "tests/misc/greet.nrvt",
         "symbols": [],
-        "to": "tests/usecase/misc/greet.nrv"
+        "to": "tests/usecase/misc/greet.nrvt"
       }
     ],
     "refused": []

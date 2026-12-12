@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::One Err lists every problem and hides secrets",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::One Err lists every problem and hides secrets",
   "line": 4,
   "name": "One Err lists every problem and hides secrets",
   "scope": "unit",
@@ -10,8 +10,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::A valid load succeeds once",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::A valid load succeeds once",
   "line": 13,
   "name": "A valid load succeeds once",
   "scope": "unit",

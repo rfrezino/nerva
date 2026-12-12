@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/doubler.nrv",
-  "id": "tests/doubler.nrv::child may call a protected parent function",
+  "file": "tests/doubler.nrvt",
+  "id": "tests/doubler.nrvt::child may call a protected parent function",
   "line": 5,
   "name": "child may call a protected parent function",
   "scope": "integration",

@@ -51,7 +51,7 @@ const TEST: &str = "import misc.greet\n\ntest for Greet {\n  test \"adds one\" {
 
 fn project(name: &str) -> PathBuf {
     let d = tmp(name);
-    put(&d, &[("misc/greet.nrv", GREET), ("composition/main.nrv", MAIN), ("tests/misc/greet.nrv", TEST)]);
+    put(&d, &[("misc/greet.nrv", GREET), ("composition/main.nrv", MAIN), ("tests/misc/greet.nrvt", TEST)]);
     d
 }
 
@@ -66,8 +66,8 @@ fn a_misplaced_usecase_moves_with_its_importers_and_its_mirrored_test() {
     assert!(out.status.success(), "{}", stderr(&out));
     assert!(stderr(&out).contains("moved: misc/greet.nrv -> usecase/misc/greet.nrv"), "{}", stderr(&out));
     let t = texts(&d);
-    assert_eq!(t.keys().map(String::as_str).collect::<Vec<_>>(), ["composition/main.nrv", "tests/usecase/misc/greet.nrv", "usecase/misc/greet.nrv"]);
-    assert!(t["composition/main.nrv"].starts_with("import usecase.misc.greet\n") && t["tests/usecase/misc/greet.nrv"].starts_with("import usecase.misc.greet\n"));
+    assert_eq!(t.keys().map(String::as_str).collect::<Vec<_>>(), ["composition/main.nrv", "tests/usecase/misc/greet.nrvt", "usecase/misc/greet.nrv"]);
+    assert!(t["composition/main.nrv"].starts_with("import usecase.misc.greet\n") && t["tests/usecase/misc/greet.nrvt"].starts_with("import usecase.misc.greet\n"));
     assert!(!d.join("misc").exists() && !d.join("tests/misc").exists(), "emptied folders are removed");
     let test = nerva(&["test", d.to_str().unwrap()]);
     assert!(test.status.success(), "{}", stderr(&test));
@@ -152,7 +152,7 @@ fn dry_run_reports_exactly_the_edits_an_applied_run_makes() {
     let p = &report["result"]["placement"];
     assert_eq!(p["dry_run"], true);
     let moves: Vec<(&str, &str)> = p["moves"].as_array().unwrap().iter().map(|m| (m["from"].as_str().unwrap(), m["to"].as_str().unwrap())).collect();
-    assert_eq!(moves, [("misc/greet.nrv", "usecase/misc/greet.nrv"), ("tests/misc/greet.nrv", "tests/usecase/misc/greet.nrv")]);
+    assert_eq!(moves, [("misc/greet.nrv", "usecase/misc/greet.nrv"), ("tests/misc/greet.nrvt", "tests/usecase/misc/greet.nrvt")]);
     // apply to a copy and compare each edit with the text that actually changed
     let applied = project("dry-applied");
     assert!(nerva(&["check", applied.to_str().unwrap()]).status.success());
@@ -202,7 +202,7 @@ fn a_misplaced_host_moves_with_its_importer_and_test() {
     let host = "host Http \"Serves\" {\n  fn run() needs Console { print(\"up\") }\n}\n";
     let main = "import web.http\n\ncomposition App {\n  start Http\n}\n";
     let test = "import web.http\n\ntest for Http {\n  test \"runs\" {\n    bind Console to MemConsole\n    Http.run()\n    assert 1 == 1\n  }\n}\n";
-    put(&d, &[("web/http.nrv", host), ("composition/main.nrv", main), ("tests/web/http.nrv", test)]);
+    put(&d, &[("web/http.nrv", host), ("composition/main.nrv", main), ("tests/web/http.nrvt", test)]);
     let read = nerva(&["check", "--read-only", d.to_str().unwrap()]);
     assert!(stderr(&read).contains("E0510"), "{}", stderr(&read));
     assert!(d.join("web/http.nrv").exists(), "--read-only writes nothing");
@@ -210,7 +210,7 @@ fn a_misplaced_host_moves_with_its_importer_and_test() {
     assert!(out.status.success(), "{}", stderr(&out));
     assert!(stderr(&out).contains("moved: web/http.nrv -> host/web/http.nrv"), "{}", stderr(&out));
     let t = texts(&d);
-    assert!(t["composition/main.nrv"].contains("import host.web.http\n") && t["tests/host/web/http.nrv"].contains("import host.web.http\n") && !d.join("web").exists());
+    assert!(t["composition/main.nrv"].contains("import host.web.http\n") && t["tests/host/web/http.nrvt"].contains("import host.web.http\n") && !d.join("web").exists());
     let before = tree(&d);
     assert!(nerva(&["check", d.to_str().unwrap()]).status.success());
     assert_eq!(before, tree(&d), "a second check writes nothing");

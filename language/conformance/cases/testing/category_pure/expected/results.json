@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/calc.nrv",
-  "id": "tests/calc.nrv::Adds",
+  "file": "tests/calc.nrvt",
+  "id": "tests/calc.nrvt::Adds",
   "line": 4,
   "name": "Adds",
   "scope": "unit",

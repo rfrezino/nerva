@@ -37,7 +37,7 @@ class Prices {
 }
 ```
 
-```nrv tests/price.nrv
+```nrv tests/price.nrvt
 import price
 
 test for Prices {
@@ -76,7 +76,7 @@ class EmptyLists {
 }
 ```
 
-```nrv tests/empty_lists.nrv
+```nrv tests/empty_lists.nrvt
 import empty_lists
 
 test for EmptyLists {
@@ -132,7 +132,7 @@ class Picks {
 }
 ```
 
-```nrv tests/picks.nrv
+```nrv tests/picks.nrvt
 import picks
 
 test for Picks {

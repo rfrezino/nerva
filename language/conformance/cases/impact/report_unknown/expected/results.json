@@ -9,7 +9,7 @@
   "transitive": 2
  },
  "tests": [
-  "tests/main.nrv::Uses add",
-  "tests/main.nrv::Uses stamp"
+  "tests/main.nrvt::Uses add",
+  "tests/main.nrvt::Uses stamp"
  ]
 }

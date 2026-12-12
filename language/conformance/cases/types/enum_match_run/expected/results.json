@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/kind.nrv",
-  "id": "tests/kind.nrv::exhaustive match and wildcard",
+  "file": "tests/kind.nrvt",
+  "id": "tests/kind.nrvt::exhaustive match and wildcard",
   "line": 5,
   "name": "exhaustive match and wildcard",
   "scope": "integration",
@@ -10,8 +10,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/kind.nrv",
-  "id": "tests/kind.nrv::equality and error records",
+  "file": "tests/kind.nrvt",
+  "id": "tests/kind.nrvt::equality and error records",
   "line": 12,
   "name": "equality and error records",
   "scope": "unit",

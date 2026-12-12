@@ -26,27 +26,27 @@
  "tests": {
   "covering": [
    {
-    "file": "tests/main.nrv",
-    "id": "tests/main.nrv::Adds one",
+    "file": "tests/main.nrvt",
+    "id": "tests/main.nrvt::Adds one",
     "line": 4
    }
   ],
   "declared": [
    {
-    "file": "tests/main.nrv",
-    "id": "tests/main.nrv::Adds one",
+    "file": "tests/main.nrvt",
+    "id": "tests/main.nrvt::Adds one",
     "line": 4
    }
   ],
   "reaching": [
    {
-    "file": "tests/main.nrv",
-    "id": "tests/main.nrv::Adds one",
+    "file": "tests/main.nrvt",
+    "id": "tests/main.nrvt::Adds one",
     "line": 4
    },
    {
-    "file": "tests/main.nrv",
-    "id": "tests/main.nrv::Adds two",
+    "file": "tests/main.nrvt",
+    "id": "tests/main.nrvt::Adds two",
     "line": 8
    }
   ]

@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/maker.nrv",
-  "id": "tests/maker.nrv::instances live in lists, options and results",
+  "file": "tests/maker.nrvt",
+  "id": "tests/maker.nrvt::instances live in lists, options and results",
   "line": 4,
   "name": "instances live in lists, options and results",
   "scope": "unit",

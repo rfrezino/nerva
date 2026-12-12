@@ -86,7 +86,7 @@ pub(super) fn plan(inputs: &[Input], raw: &Program, folder_of: &dyn Fn(DeclKind)
                 refused.push(refuse(format!("`{target}` already exists")));
                 continue;
             }
-            let (test, test_target) = (format!("tests/{}", f.name), format!("tests/{target}"));
+            let (test, test_target) = (nerva_check::test_path_of(&f.name), nerva_check::test_path_of(&target));
             let mirror = inputs.iter().any(|i| i.0 == test && !i.2);
             if mirror && taken.contains(&test_target) {
                 refused.push(refuse(format!("`{test_target}` already exists")));
@@ -263,10 +263,10 @@ mod tests {
     #[test]
     fn a_mirrored_test_moves_with_its_file_and_both_names_are_taken() {
         let test = "import infra.a\n\ntest for Greet {\n  test \"t\" {\n    assert 1 == 1\n  }\n}\n";
-        let (m, _) = planned(&[("infra/a.nrv", UC), ("tests/infra/a.nrv", test)], &uc);
-        assert_eq!(m, [("infra/a.nrv".to_string(), "usecase/a.nrv".to_string()), ("tests/infra/a.nrv".to_string(), "tests/usecase/a.nrv".to_string())]);
-        let (m, r) = planned(&[("infra/a.nrv", UC), ("tests/infra/a.nrv", test), ("tests/usecase/a.nrv", test)], &uc);
-        assert!(m.is_empty() && r[0].1.contains("tests/usecase/a.nrv"), "{r:?}");
+        let (m, _) = planned(&[("infra/a.nrv", UC), ("tests/infra/a.nrvt", test)], &uc);
+        assert_eq!(m, [("infra/a.nrv".to_string(), "usecase/a.nrv".to_string()), ("tests/infra/a.nrvt".to_string(), "tests/usecase/a.nrvt".to_string())]);
+        let (m, r) = planned(&[("infra/a.nrv", UC), ("tests/infra/a.nrvt", test), ("tests/usecase/a.nrvt", test)], &uc);
+        assert!(m.is_empty() && r[0].1.contains("tests/usecase/a.nrvt"), "{r:?}");
     }
 
     #[test]

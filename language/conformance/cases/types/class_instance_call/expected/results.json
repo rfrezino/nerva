@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/box.nrv",
-  "id": "tests/box.nrv::obj.f(x) is Box.f(obj, x)",
+  "file": "tests/box.nrvt",
+  "id": "tests/box.nrvt::obj.f(x) is Box.f(obj, x)",
   "line": 4,
   "name": "obj.f(x) is Box.f(obj, x)",
   "scope": "unit",

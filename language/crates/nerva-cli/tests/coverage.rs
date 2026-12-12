@@ -60,7 +60,7 @@ fn project() -> PathBuf {
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(d.join("tests")).unwrap();
     std::fs::write(d.join("shape.nrv"), SHAPE).unwrap();
-    std::fs::write(d.join("tests/shape.nrv"), TESTS).unwrap();
+    std::fs::write(d.join("tests/shape.nrvt"), TESTS).unwrap();
     d
 }
 
@@ -111,7 +111,7 @@ fn json_wraps_tests_and_coverage() {
 
 #[test]
 fn a_test_subset_covers_less() {
-    let o = run(&["--coverage", "--test=tests/shape.nrv::Plus"]);
+    let o = run(&["--coverage", "--test=tests/shape.nrvt::Plus"]);
     assert!(out(&o).contains("functions 1/5"), "{}", out(&o));
 }
 

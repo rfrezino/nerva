@@ -40,7 +40,7 @@ class Main {
 }
 ```
 
-```nrv tests/main.nrv
+```nrv tests/main.nrvt
 import main
 
 test for Main {
@@ -66,7 +66,7 @@ test for Main {
 
 ## Several files
 
-A project is every `.nrv` in the folder. A file lists `import <module>` at the top for every other module whose names it uses (classes, types, aliases, records); imports are not transitive, and a test file needs its own. `import std.http` is needed to name or build `HttpResponse` (likewise `std.money`, `std.config`). An import none of whose names is used is warning W0706 (exit code still 0): delete it. A missing one is E0101 with the fix `add import <module>`, reported once per use: add it once, then re-check.
+A project is every `.nrv` and `.nrvt` (test file) in the folder. A file lists `import <module>` at the top for every other module whose names it uses (classes, types, aliases, records); imports are not transitive, and a test file needs its own. `import std.http` is needed to name or build `HttpResponse` (likewise `std.money`, `std.config`). An import none of whose names is used is warning W0706 (exit code still 0): delete it. A missing one is E0101 with the fix `add import <module>`, reported once per use: add it once, then re-check.
 
 ```nrv notes.nrv
 type NoteId = integer
@@ -85,7 +85,7 @@ class Reply {
 }
 ```
 
-```nrv tests/reply.nrv
+```nrv tests/reply.nrvt
 import reply
 import notes
 import std.http
@@ -100,7 +100,7 @@ test for Reply {
 ```text
 reply.nrv:4:15: error[E0101]: `NoteId` is defined in module `notes`, which is not imported
   fix: add `import notes`
-tests/reply.nrv:3:8: warning[W0706]: import `std.http` is never used
+tests/reply.nrvt:3:8: warning[W0706]: import `std.http` is never used
   fix: remove the import
 ```
 
@@ -165,7 +165,7 @@ test for Main {
 }
 ```
 
-`test fn inc "..."` names the function a test covers (E0405 when it does not exist). Run one test with `nerva test <path> --test='tests/main.nrv::Greets by name'`; ids are `<file>::<name>`. A failure prints the failing expression, both sides and its kind. More: `nerva docs tests`.
+`test fn inc "..."` names the function a test covers (E0405 when it does not exist). Run one test with `nerva test <path> --test='tests/main.nrvt::Greets by name'`; ids are `<file>::<name>`. A failure prints the failing expression, both sides and its kind. More: `nerva docs tests`.
 
 ## Errors an agent hits
 
@@ -179,7 +179,8 @@ test for Main {
 | E0301 | call needs a capability the fn does not declare | add `needs X` to the fn |
 | E0401 | test calls something needing an unbound capability | add `bind X to <double>` in the test |
 | E0701 | fn outside a class | move it into a class |
-| E0703 | test file in the wrong place | move it to `tests/<source path>` |
+| E0703 | test file in the wrong place | move it to `tests/<source path>.nrvt` |
+| E0713 | `.nrv` file under `tests/` | rename it to `.nrvt` |
 
 All codes: `nerva docs errors`. Read one failing test with `nerva test <path>`; add `--format=json` for fields (`id`, `file`, `line`, `failure.kind`, `failure.message`).
 

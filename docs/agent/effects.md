@@ -46,7 +46,7 @@ class Registry {
 }
 ```
 
-```nrv tests/registry.nrv
+```nrv tests/registry.nrvt
 import registry
 
 test for Registry {
@@ -86,7 +86,7 @@ class Server {
 }
 ```
 
-```nrv tests/server.nrv
+```nrv tests/server.nrvt
 import api
 import server
 
@@ -117,7 +117,7 @@ class LineMain {
 }
 ```
 
-```nrv tests/line_main.nrv
+```nrv tests/line_main.nrvt
 import line
 import line_main
 
@@ -142,7 +142,7 @@ class Stamp {
 }
 ```
 
-```nrv tests/main.nrv
+```nrv tests/main.nrvt
 import main
 
 test for Stamp {

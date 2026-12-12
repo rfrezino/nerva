@@ -1,1 +1,1 @@
-[{"code": "R0701", "file": "counter.nrv", "line": 3, "col": 9}, {"code": "W0706", "file": "tests/doubler.nrv", "line": 1, "col": 8}, {"code": "W0706", "file": "tests/doubler.nrv", "line": 2, "col": 8}]
+[{"code": "R0701", "file": "counter.nrv", "line": 3, "col": 9}, {"code": "W0706", "file": "tests/doubler.nrvt", "line": 1, "col": 8}, {"code": "W0706", "file": "tests/doubler.nrvt", "line": 2, "col": 8}]

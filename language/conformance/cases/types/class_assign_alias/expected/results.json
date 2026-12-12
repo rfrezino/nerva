@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/box.nrv",
-  "id": "tests/box.nrv::an alias sees an assignment",
+  "file": "tests/box.nrvt",
+  "id": "tests/box.nrvt::an alias sees an assignment",
   "line": 4,
   "name": "an alias sees an assignment",
   "scope": "unit",
@@ -10,8 +10,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/box.nrv",
-  "id": "tests/box.nrv::a callee's assignment is visible to the caller",
+  "file": "tests/box.nrvt",
+  "id": "tests/box.nrvt::a callee's assignment is visible to the caller",
   "line": 13,
   "name": "a callee's assignment is visible to the caller",
   "scope": "unit",
@@ -19,8 +19,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/box.nrv",
-  "id": "tests/box.nrv::instances are distinct objects",
+  "file": "tests/box.nrvt",
+  "id": "tests/box.nrvt::instances are distinct objects",
   "line": 19,
   "name": "instances are distinct objects",
   "scope": "unit",

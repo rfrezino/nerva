@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::crc32 matches the standard vector",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::crc32 matches the standard vector",
   "line": 4,
   "name": "crc32 matches the standard vector",
   "scope": "unit",
@@ -10,8 +10,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::bit builtins",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::bit builtins",
   "line": 10,
   "name": "bit builtins",
   "scope": "unit",

@@ -35,7 +35,7 @@
    "to": "fn:Total.add"
   },
   {
-   "from": "test:tests/usecase/total.nrv::Adds twice the first and the second",
+   "from": "test:tests/usecase/total.nrvt::Adds twice the first and the second",
    "kind": "calls",
    "to": "fn:Total.run"
   }
@@ -52,7 +52,7 @@
   "fn:Total.add",
   "fn:Total.run",
   "fn:Total.twice",
-  "test:tests/usecase/total.nrv::Adds twice the first and the second"
+  "test:tests/usecase/total.nrvt::Adds twice the first and the second"
  ],
  "private": [
   "fn:Total.twice"

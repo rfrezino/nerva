@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/box.nrv",
-  "id": "tests/box.nrv::a field with an initialiser is not a constructor argument",
+  "file": "tests/box.nrvt",
+  "id": "tests/box.nrvt::a field with an initialiser is not a constructor argument",
   "line": 4,
   "name": "a field with an initialiser is not a constructor argument",
   "scope": "unit",

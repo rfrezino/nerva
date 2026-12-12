@@ -191,8 +191,8 @@ mod tests {
 
     #[test]
     fn lowered_test_clones_are_recorded_once_and_test_fn_and_target_are_sites() {
-        let r = table(&[("usecase/shop.nrv", SRC, false), ("tests/usecase/shop.nrv", TESTS, false)]);
-        let f = "tests/usecase/shop.nrv";
+        let r = table(&[("usecase/shop.nrv", SRC, false), ("tests/usecase/shop.nrvt", TESTS, false)]);
+        let f = "tests/usecase/shop.nrvt";
         assert_eq!(sites(&r, "class:Shop", f), [(3, 10, 4, "test_target"), (5, 12, 4, "call")]);
         // `setup` is copied into both tests: its call is one site, not two
         assert_eq!(sites(&r, "fn:Shop.name", f), [(5, 17, 4, "call"), (8, 11, 4, "test_fn")]);
@@ -209,8 +209,8 @@ mod tests {
 
     #[test]
     fn an_import_of_an_own_module_is_a_module_site_of_kind_import() {
-        let r = table(&[("usecase/shop.nrv", SRC, false), ("tests/usecase/shop.nrv", TESTS, false)]);
-        assert_eq!(sites(&r, "module:usecase.shop", "tests/usecase/shop.nrv"), [(1, 8, 12, "import")]);
+        let r = table(&[("usecase/shop.nrv", SRC, false), ("tests/usecase/shop.nrvt", TESTS, false)]);
+        assert_eq!(sites(&r, "module:usecase.shop", "tests/usecase/shop.nrvt"), [(1, 8, 12, "import")]);
         let r = table(&[("usecase/lib.nrv", "class Lib {\n  fn f() -> integer { 1 }\n}\n", true), ("a.nrv", "import usecase.lib\nclass A {\n  fn f() -> integer { 1 }\n}\n", false)]);
         assert!(!r.uses.contains_key("module:usecase.lib"));
     }

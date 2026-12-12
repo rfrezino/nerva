@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Uses bound store",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Uses bound store",
   "line": 4,
   "name": "Uses bound store",
   "scope": "unit",

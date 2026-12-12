@@ -34,11 +34,11 @@ fn trail_does_not_change_values_and_a_rewrap_starts_a_new_trail() {
     let src = "class Main {\n  fn leaf() -> Result<integer, text> { Err(\"bad\") }\n\n  fn wrap() -> Result<integer, text> {\n    match Main.leaf() {\n      Ok(v) => Ok(v),\n      Err(e) => Err(e),\n    }\n  }\n}\n";
     let tests = "import main\n\ntest for Main {\n  test fn wrap \"Equality ignores the trail\" {\n    assert Main.wrap() == Err(\"bad\")\n    assert Main.leaf() == Main.wrap()\n  }\n\n  test fn wrap \"A rewrap starts a new trail\" {\n    assert Main.wrap() == Ok(1)\n  }\n}\n";
     std::fs::write(dir.join("main.nrv"), src).unwrap();
-    std::fs::write(dir.join("tests/main.nrv"), tests).unwrap();
+    std::fs::write(dir.join("tests/main.nrvt"), tests).unwrap();
     let out = Command::new(NERVA).arg("test").arg(&dir).output().unwrap();
     let text = String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
-    assert!(text.contains("PASS tests/main.nrv::Equality ignores the trail"), "{text}");
-    assert!(text.contains("FAIL tests/main.nrv::A rewrap starts a new trail"), "{text}");
+    assert!(text.contains("PASS tests/main.nrvt::Equality ignores the trail"), "{text}");
+    assert!(text.contains("FAIL tests/main.nrvt::A rewrap starts a new trail"), "{text}");
     assert!(text.contains("left : Main.wrap() = Err(\"bad\")"), "{text}");
     assert_eq!(text.matches("created at main.nrv:7:").count(), 1, "{text}");
     assert_eq!(text.matches("propagated by ?").count(), 0, "{text}");
@@ -49,7 +49,7 @@ fn test_output(name: &str, src: &str, tests: &str) -> String {
     let dir = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("tests")).unwrap();
     std::fs::write(dir.join("main.nrv"), src).unwrap();
-    std::fs::write(dir.join("tests/main.nrv"), tests).unwrap();
+    std::fs::write(dir.join("tests/main.nrvt"), tests).unwrap();
     let out = Command::new(NERVA).arg("test").arg(&dir).output().unwrap();
     String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr)
 }
@@ -64,7 +64,7 @@ const TWO_ERRORS: &str = "class Main {\n  fn first() -> Result<integer, text> { 
 fn equal_payloads_from_different_functions_report_the_later_origin() {
     let tests = "import main\n\ntest for Main {\n  test \"Equal payloads share one trail\" {\n    let a = Main.first()\n    let b = Main.second()\n    assert a == Ok(1)\n  }\n}\n";
     let text = test_output("nerva-origin-equal", TWO_ERRORS, tests);
-    assert!(text.contains("FAIL tests/main.nrv::Equal payloads share one trail"), "{text}");
+    assert!(text.contains("FAIL tests/main.nrvt::Equal payloads share one trail"), "{text}");
     assert_eq!(text.matches("created at main.nrv:4:").count(), 1, "the later origin (second) is reported: {text}");
     assert_eq!(text.matches("created at main.nrv:2:").count(), 0, "the real origin (first) is not: {text}");
 }
@@ -74,6 +74,6 @@ fn equal_payloads_from_different_functions_report_the_later_origin() {
 fn a_different_payload_after_the_error_gets_no_trail() {
     let tests = "import main\n\ntest for Main {\n  test \"Different payloads lose the trail\" {\n    let a = Main.first()\n    let b = Main.other()\n    assert a == Ok(1)\n  }\n}\n";
     let text = test_output("nerva-origin-different", TWO_ERRORS, tests);
-    assert!(text.contains("FAIL tests/main.nrv::Different payloads lose the trail"), "{text}");
+    assert!(text.contains("FAIL tests/main.nrvt::Different payloads lose the trail"), "{text}");
     assert_eq!(text.matches("created at").count(), 0, "{text}");
 }

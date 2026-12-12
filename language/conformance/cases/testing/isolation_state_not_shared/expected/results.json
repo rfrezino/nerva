@@ -1,8 +1,8 @@
 [
  {
   "category": "unpure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Writes file",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Writes file",
   "line": 4,
   "name": "Writes file",
   "scope": "unit",
@@ -10,8 +10,8 @@
  },
  {
   "category": "unpure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Does not see it",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Does not see it",
   "line": 10,
   "name": "Does not see it",
   "scope": "unit",

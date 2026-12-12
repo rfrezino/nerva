@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Rows reach another class [row 1]",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Rows reach another class [row 1]",
   "line": 5,
   "name": "Rows reach another class [row 1]",
   "scope": "integration",
@@ -10,8 +10,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Rows reach another class [row 2]",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Rows reach another class [row 2]",
   "line": 5,
   "name": "Rows reach another class [row 2]",
   "scope": "integration",

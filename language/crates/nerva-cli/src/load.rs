@@ -17,7 +17,7 @@ fn collect(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
             if !p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.')) {
                 collect(&p, out);
             }
-        } else if p.extension().is_some_and(|x| x == "nrv") {
+        } else if p.extension().is_some_and(|x| x == "nrv" || x == "nrvt") {
             out.push(p);
         }
     }
@@ -68,7 +68,8 @@ pub(crate) fn autoformat(path: &Path) -> (Vec<String>, Vec<Diagnostic>) {
             continue;
         }
         let disk = if path.is_dir() { path.join(name) } else { path.to_path_buf() };
-        let tmp = disk.with_extension(format!("nrv.tmp-{}", std::process::id()));
+        let ext = disk.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
+        let tmp = disk.with_extension(format!("{ext}.tmp-{}", std::process::id()));
         // temp file beside the target, same permissions, then an atomic rename
         let res = std::fs::write(&tmp, &canon)
             .and_then(|_| std::fs::set_permissions(&tmp, std::fs::metadata(&disk)?.permissions()))
@@ -136,7 +137,7 @@ type Alias = (String, String, String, String);
 /// table (registry dependencies) a file only sees the instances of its scope: the app's roots, or for a package
 /// file the dependencies its lock entry lists; `import <m> from <owner.name> version "<req>" as <alias>` picks one.
 fn resolve_imports(files: &mut [SourceFile], diags: &mut Vec<Diagnostic>, table: Option<&Table>) -> Vec<Alias> {
-    let module = |name: &str| name.trim_end_matches(".nrv").replace('/', ".");
+    let module = |name: &str| nerva_check::strip_ext(name).replace('/', ".");
     let is_layer = |m: &str| m.split('.').next().is_some_and(|h| nerva_check::LAYERS.contains(&h) || h == nerva_check::COMPOSITION);
     let known: std::collections::HashSet<String> = files.iter().map(|f| module(&f.name)).collect();
     // unqualified module -> the qualified package modules that provide it
@@ -287,7 +288,7 @@ fn declared(f: &SourceFile) -> Vec<String> {
 /// rewritten lines can drift, and a local or parameter named like a top-level fn of the same instance is renamed
 /// by use but not by `name:`; upgrade with an AST walker.
 fn mangle(files: &mut [SourceFile], table: &Table, aliases: &[Alias], texts: &HashMap<String, String>, diags: &mut Vec<Diagnostic>) {
-    let module = |name: &str| name.trim_end_matches(".nrv").replace('/', ".");
+    let module = |name: &str| nerva_check::strip_ext(name).replace('/', ".");
     let inst_of = |m: &str| -> Option<&Inst> { m.split('.').nth(1).and_then(|seg| table.by_seg(seg)) };
     let by_mod: HashMap<String, Vec<String>> = files.iter().map(|f| (module(&f.name), declared(f))).collect();
     let mut by_inst: HashMap<String, Vec<String>> = HashMap::new();

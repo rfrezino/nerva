@@ -114,7 +114,7 @@ fn explain_without_refs_is_unchanged_and_refs_only_appends() {
         let with = out(&["explain", d, sym, "--refs"]);
         assert!(!plain.contains("composition/app.nrv:7:"), "{plain}");
         assert!(with.starts_with(plain.trim_end()), "refs must only append\n{with}");
-        assert!(with.contains("tests/usecase/orders.nrv:") && with.contains("declaration"), "{with}");
+        assert!(with.contains("tests/usecase/orders.nrvt:") && with.contains("declaration"), "{with}");
     }
     // records and contracts are explained now
     let out = nerva(&["explain", d, "Order"]);
@@ -216,7 +216,7 @@ fn text_output_lists_each_site_then_the_next_command() {
     let out = nerva(&["rename", d, "Orders.count", "tally"]);
     assert!(out.status.success(), "{}", text(&out));
     let t = text(&out);
-    assert!(t.contains("usecase/orders.nrv:") && t.contains("count -> tally (declaration)") && t.contains("tests/composition/app.nrv:"), "{t}");
+    assert!(t.contains("usecase/orders.nrv:") && t.contains("count -> tally (declaration)") && t.contains("tests/composition/app.nrvt:"), "{t}");
     assert!(t.trim_end().ends_with("run: nerva check <path>"), "{t}");
 }
 
@@ -583,7 +583,7 @@ class OtherStore satisfies Store {
   fn save(order: Order) -> Result<integer, text> { Ok(0) }
 }
 "#),
-    ("tests/usecase/orders.nrv", r#"import usecase.orders
+    ("tests/usecase/orders.nrvt", r#"import usecase.orders
 import usecase.shapes
 import infra.mem_store
 
@@ -599,7 +599,7 @@ test for Orders {
   }
 }
 "#),
-    ("tests/composition/app.nrv", r#"import usecase.orders
+    ("tests/composition/app.nrvt", r#"import usecase.orders
 import usecase.shapes
 import infra.other_store
 

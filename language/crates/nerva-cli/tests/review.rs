@@ -41,7 +41,7 @@ const TEST: &str = "import usecase.greet\nimport usecase.store\nimport infra.db\
 /// A project committed as base; `edit` then changes the working tree.
 fn project(name: &str) -> PathBuf {
     let d = tmp(name);
-    put(&d, &[("usecase/store.nrv", STORE), ("usecase/greet.nrv", GREET), ("infra/db.nrv", DB), ("composition/app.nrv", APP), ("tests/usecase/greet.nrv", TEST)]);
+    put(&d, &[("usecase/store.nrv", STORE), ("usecase/greet.nrv", GREET), ("infra/db.nrv", DB), ("composition/app.nrv", APP), ("tests/usecase/greet.nrvt", TEST)]);
     git(&d, &["init", "-q", "."]);
     commit(&d);
     d
@@ -70,7 +70,7 @@ fn a_usecase_body_change_is_shown_in_full_with_its_tests() {
     assert_eq!(code, 0, "{err}");
     let b = section(&out, "BUSINESS");
     assert!(b.contains("function Greet.run  body changed") && b.contains("Store.get(n) + 1") && b.contains("Store.get(n) + 2"), "{out}");
-    assert!(b.contains("tests: tests/usecase/greet.nrv::adds"), "{out}");
+    assert!(b.contains("tests: tests/usecase/greet.nrvt::adds"), "{out}");
     assert!(section(&out, "NEEDS A HUMAN").contains("none"), "{out}");
     assert!(out.contains("confidence: complete  business: 1  plumbing: 0  needs a human: 0  tests changed: 0"), "{out}");
 }
@@ -93,7 +93,7 @@ fn a_contract_signature_change_is_flagged() {
         ("usecase/store.nrv", "contract Store {\n  fn get(n: integer, m: integer) -> integer\n  fn put(n: integer) -> integer\n}\n"),
         ("usecase/greet.nrv", &GREET.replace("Store.get(n)", "Store.get(n, 1)")),
         ("infra/db.nrv", &DB.replace("fn get(n: integer)", "fn get(n: integer, m: integer)").replace("private fn", "fn put(n: integer) -> integer { n }\n\n  private fn")),
-        ("tests/usecase/greet.nrv", &TEST.replace("== 4", "== 3")),
+        ("tests/usecase/greet.nrvt", &TEST.replace("== 4", "== 3")),
     ]);
     let (out, err, code) = review(&d, &[]);
     assert_eq!(code, 0, "{out}{err}");
@@ -204,7 +204,7 @@ fn review_never_writes() {
 #[test]
 fn review_json_keys_are_stable() {
     let d = project("json");
-    put(&d, &[("usecase/greet.nrv", &GREET.replace("+ 1", "+ 2")), ("infra/db.nrv", &DB.replace("n * 2", "n * 3")), ("tests/usecase/greet.nrv", &TEST.replace("adds", "adds one"))]);
+    put(&d, &[("usecase/greet.nrv", &GREET.replace("+ 1", "+ 2")), ("infra/db.nrv", &DB.replace("n * 2", "n * 3")), ("tests/usecase/greet.nrvt", &TEST.replace("adds", "adds one"))]);
     let (out, err, code) = review(&d, &["--format=json"]);
     assert_eq!(code, 0, "{err}");
     let v: serde_json::Value = serde_json::from_str(&out).unwrap();

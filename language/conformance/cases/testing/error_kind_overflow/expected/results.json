@@ -5,7 +5,7 @@
    "assertion": "",
    "col": 5,
    "error": "integer overflow",
-   "file": "tests/main.nrv",
+   "file": "tests/main.nrvt",
    "kind": "overflow",
    "line": 5,
    "source": "    assert Main.inc(9223372036854775807) == 0",
@@ -13,10 +13,10 @@
     "Main.inc"
    ]
   },
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Overflows",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Overflows",
   "line": 4,
-  "message": "test stopped on error[overflow]: integer overflow\n  at tests/main.nrv:5:5\n  5 |     assert Main.inc(9223372036854775807) == 0\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  raised in Main.inc\n  test \"Overflows\"",
+  "message": "test stopped on error[overflow]: integer overflow\n  at tests/main.nrvt:5:5\n  5 |     assert Main.inc(9223372036854775807) == 0\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  raised in Main.inc\n  test \"Overflows\"",
   "name": "Overflows",
   "scope": "unit",
   "status": "fail"

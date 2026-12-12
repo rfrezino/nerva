@@ -1,8 +1,8 @@
 [
  {
   "category": "unpure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Typed reads come from FixedConfig",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Typed reads come from FixedConfig",
   "line": 4,
   "name": "Typed reads come from FixedConfig",
   "scope": "unit",

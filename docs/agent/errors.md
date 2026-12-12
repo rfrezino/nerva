@@ -39,7 +39,7 @@ class Codec {
 }
 ```
 
-```nrv tests/codec.nrv
+```nrv tests/codec.nrvt
 import codec
 
 test for Codec {
@@ -121,7 +121,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0614 | a file in `domain/`, `application/`, `infrastructure/` or `delivery/`: not layer folders | move it to `usecase/`, `usecase/`, `infra/` or `host/` and fix its imports |
 | E0701 | function outside a class | move it into a class |
 | E0702 | test outside a `test for` block | wrap it |
-| E0703 | test file not at `tests/<source path>` | move it |
+| E0703 | test file not at `tests/<source path>.nrvt` | move it |
 | E0707 | bad field: in a satisfying class, forbidden type, name clash, or initialiser uses `self`/another field or has the wrong type | fix the field |
 | E0708 | constructor arguments do not match the fields without an initialiser | pass one value per such field, in order |
 | E0704 | `extends`: unknown parent, cycle, parent is not a class, a second parent, a parent that satisfies a contract | remove or fix `extends` |
@@ -131,6 +131,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0710 | assignment to a `readonly` field | remove `readonly` or build a new instance |
 | E0711 | assignment target is not a field of a class instance | use `let`, or assign a field of an instance |
 | E0712 | instance with a mutable field in a `spawn` argument or task result | make fields `readonly` or use `State` |
+| E0713 | `.nrv` file under `tests/` (test files use `.nrvt`) | rename it to `.nrvt` |
 | E0801 | `spawn` outside a `scope` | wrap it in `scope { }` |
 | E0802 | `write_file` inside a `with read` block | use `with write` |
 | E0901 | file not canonically formatted (`--read-only`) | `nerva check <path>` (rewrites) |

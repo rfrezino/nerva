@@ -9,6 +9,6 @@
   "transitive": 0
  },
  "tests": [
-  "tests/main.nrv::Uses add"
+  "tests/main.nrvt::Uses add"
  ]
 }

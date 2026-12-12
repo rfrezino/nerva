@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/calc.nrv",
-  "id": "tests/calc.nrv::Else if chain",
+  "file": "tests/calc.nrvt",
+  "id": "tests/calc.nrvt::Else if chain",
   "line": 4,
   "name": "Else if chain",
   "scope": "unit",
@@ -10,8 +10,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/calc.nrv",
-  "id": "tests/calc.nrv::Logical operators",
+  "file": "tests/calc.nrvt",
+  "id": "tests/calc.nrvt::Logical operators",
   "line": 10,
   "name": "Logical operators",
   "scope": "unit",
@@ -19,8 +19,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/calc.nrv",
-  "id": "tests/calc.nrv::The right side is skipped when the left decides",
+  "file": "tests/calc.nrvt",
+  "id": "tests/calc.nrvt::The right side is skipped when the left decides",
   "line": 17,
   "name": "The right side is skipped when the left decides",
   "scope": "unit",
@@ -28,8 +28,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/calc.nrv",
-  "id": "tests/calc.nrv::Field of a call",
+  "file": "tests/calc.nrvt",
+  "id": "tests/calc.nrvt::Field of a call",
   "line": 22,
   "name": "Field of a call",
   "scope": "unit",
@@ -37,8 +37,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/calc.nrv",
-  "id": "tests/calc.nrv::Nested patterns",
+  "file": "tests/calc.nrvt",
+  "id": "tests/calc.nrvt::Nested patterns",
   "line": 26,
   "name": "Nested patterns",
   "scope": "unit",

@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> The path part is superseded by ADR 0010: test files use the `.nrvt` suffix.
+
 # Tests live under `tests/`, mirror the source path, and are categorized by purity
 
 A `test for X` file lives at `tests/<path of the file that defines X>`: tests for `usecase/create_invoice.nrv` are in `tests/usecase/create_invoice.nrv`. A test file anywhere else is a hard error (E0703). `tests/` sits outside every layer and outside the composition root: it may import any layer, and nothing but another test file may import it (E0501).

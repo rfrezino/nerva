@@ -10,7 +10,7 @@ fn state_roundtrips_and_starts_empty_in_each_test() {
     let dir = std::env::temp_dir().join(format!("nerva-state-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("tests")).unwrap();
     std::fs::write(dir.join("main.nrv"), "class Main {\n  fn bump() -> text needs State {\n    state_set(\"k\", state_get(\"k\", \"a\") + \"b\")\n    state_get(\"k\", \"\")\n  }\n}\n").unwrap();
-    std::fs::write(dir.join("tests/main.nrv"), "import main\n\ntest for Main {\n  test \"first\" {\n    bind State to MemState()\n    assert Main.bump() == \"ab\"\n    assert Main.bump() == \"abb\"\n  }\n\n  test \"second starts empty\" {\n    bind State to MemState()\n    assert Main.bump() == \"ab\"\n  }\n}\n").unwrap();
+    std::fs::write(dir.join("tests/main.nrvt"), "import main\n\ntest for Main {\n  test \"first\" {\n    bind State to MemState()\n    assert Main.bump() == \"ab\"\n    assert Main.bump() == \"abb\"\n  }\n\n  test \"second starts empty\" {\n    bind State to MemState()\n    assert Main.bump() == \"ab\"\n  }\n}\n").unwrap();
     let out = nerva(&["test", dir.to_str().unwrap()]);
     let _ = std::fs::remove_dir_all(&dir);
     let text = String::from_utf8_lossy(&out.stdout);

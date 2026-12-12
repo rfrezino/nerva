@@ -1,8 +1,8 @@
 [
  {
   "category": "unpure",
-  "file": "tests/stamper.nrv",
-  "id": "tests/stamper.nrv::Stamps",
+  "file": "tests/stamper.nrvt",
+  "id": "tests/stamper.nrvt::Stamps",
   "line": 4,
   "name": "Stamps",
   "scope": "unit",

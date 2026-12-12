@@ -1,8 +1,8 @@
 [
  {
   "category": "unpure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::append needs an existing directory and not a directory path",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::append needs an existing directory and not a directory path",
   "line": 4,
   "name": "append needs an existing directory and not a directory path",
   "scope": "unit",

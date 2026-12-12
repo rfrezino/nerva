@@ -40,8 +40,8 @@ Keywords are the layer (RFC-038): `usecase` in `usecase/`, `infra` in `infra/`, 
 | `usecase/db_config.nrv`, `usecase/http_config.nrv` | the config contracts |
 | `infra/app_db_config.nrv`, `infra/app_http_config.nrv` | config contracts over the loaded config |
 | `composition/app.nrv` | binds the contracts and `start Api` |
-| `tests/usecase/route_item_request.nrv` | 8 pure tests of every route and status |
-| `tests/infra/app_db_config.nrv`, `tests/host/api.nrv` | config contract reads, precedence, defaults, all-problems report |
+| `tests/usecase/route_item_request.nrvt` | 8 pure tests of every route and status |
+| `tests/infra/app_db_config.nrvt`, `tests/host/api.nrvt` | config contract reads, precedence, defaults, all-problems report |
 
 JSON is parsed and produced by MySQL (`JSON_EXTRACT`, `JSON_OBJECT`, `JSON_ARRAYAGG`); the body reaches SQL only through `sql_text`, which quotes and escapes it.
 

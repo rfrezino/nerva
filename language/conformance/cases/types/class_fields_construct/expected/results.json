@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/box.nrv",
-  "id": "tests/box.nrv::constructor takes the fields without an initialiser",
+  "file": "tests/box.nrvt",
+  "id": "tests/box.nrvt::constructor takes the fields without an initialiser",
   "line": 4,
   "name": "constructor takes the fields without an initialiser",
   "scope": "unit",
@@ -10,8 +10,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/box.nrv",
-  "id": "tests/box.nrv::a test may read a private field",
+  "file": "tests/box.nrvt",
+  "id": "tests/box.nrvt::a test may read a private field",
   "line": 11,
   "name": "a test may read a private field",
   "scope": "unit",

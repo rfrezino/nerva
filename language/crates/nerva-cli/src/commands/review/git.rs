@@ -30,7 +30,7 @@ pub(super) fn resolve(dir: &str, base: &str) -> Result<String, String> {
 pub(super) fn files_at(dir: &str, commit: &str) -> Result<Vec<(String, String)>, String> {
     let list = git(dir, &["ls-tree", "-r", "-z", "--name-only", commit, "--", "."])?;
     let mut out = vec![];
-    for name in String::from_utf8_lossy(&list).split('\0').filter(|n| n.ends_with(".nrv") && !n.split('/').any(|s| s.starts_with('.'))) {
+    for name in String::from_utf8_lossy(&list).split('\0').filter(|n| (n.ends_with(".nrv") || n.ends_with(".nrvt")) && !n.split('/').any(|s| s.starts_with('.'))) {
         let text = git(dir, &["show", &format!("{commit}:./{name}")])?;
         out.push((name.to_string(), String::from_utf8_lossy(&text).into_owned()));
     }

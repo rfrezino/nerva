@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Adds one",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Adds one",
   "line": 4,
   "name": "Adds one",
   "scope": "unit",
@@ -10,8 +10,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::A test with no function named",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::A test with no function named",
   "line": 8,
   "name": "A test with no function named",
   "scope": "unit",
@@ -19,8 +19,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::A multiline description\\nthat explains why the\\ncase matters",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::A multiline description\\nthat explains why the\\ncase matters",
   "line": 12,
   "name": "A multiline description\nthat explains why the\ncase matters",
   "scope": "unit",

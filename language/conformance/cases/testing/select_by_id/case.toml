@@ -1,2 +1,2 @@
 command = "test"
-args = ["--test=tests/main.nrv::Rows [row 2]"]
+args = ["--test=tests/main.nrvt::Rows [row 2]"]

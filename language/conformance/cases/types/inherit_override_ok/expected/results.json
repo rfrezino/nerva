@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/doubler.nrv",
-  "id": "tests/doubler.nrv::override dispatches on the runtime class",
+  "file": "tests/doubler.nrvt",
+  "id": "tests/doubler.nrvt::override dispatches on the runtime class",
   "line": 6,
   "name": "override dispatches on the runtime class",
   "scope": "integration",

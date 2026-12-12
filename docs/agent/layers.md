@@ -181,7 +181,7 @@ class Main {
 }
 ```
 
-```nrv tests/usecase/create_invoice.nrv
+```nrv tests/usecase/create_invoice.nrvt
 import usecase.create_invoice
 import usecase.invoice
 import infra.fixed_repository

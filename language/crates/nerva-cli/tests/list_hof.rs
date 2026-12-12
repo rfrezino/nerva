@@ -65,7 +65,7 @@ fn project(tag: &str) -> std::path::PathBuf {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("tests")).unwrap();
     std::fs::write(dir.join("main.nrv"), MAIN).unwrap();
-    std::fs::write(dir.join("tests/main.nrv"), TESTS).unwrap();
+    std::fs::write(dir.join("tests/main.nrvt"), TESTS).unwrap();
     dir
 }
 

@@ -12,7 +12,7 @@ Testing libraries differ per project, and the compiler cannot relate tests to co
 - **Parameterized tests:** `test fn name "Why" each (a, b) { 1, 2; 3, 4; } { ... }` expands at lowering into one independent test per row, named `Why [row N]`, with the row's values `let`-bound to the names. A row with too few values is a parse error (E0001). Each row passes or fails alone and the rows share one body, so the impact graph is unchanged. Names only, no types: they are inferred from the row values.
 - One assertion form: `assert expr`. A failed assertion reports its location.
 - **Placement:** a test is written in `test for Class|Application { test "Name" { ... } }`, one block per file (ADR 0004). A test anywhere else is E0702; an unknown target is E0101.
-- **Location and categories:** test files live at `tests/<source path>` (E0703), and each test is `pure` or `unpure` from the `needs` it reaches; `nerva test --category=pure` runs the fast group alone (ADR 0005).
+- **Location and categories:** test files live at `tests/<source path>` (E0703; the suffix is `.nrvt`, ADR 0010), and each test is `pure` or `unpure` from the `needs` it reaches; `nerva test --category=pure` runs the fast group alone (ADR 0005).
 - **Scope:** each test is also `unit`, `integration` or `acceptance`, derived from its `test for` target and the classes it calls; `nerva test --scope=...` runs one group (ADR 0007).
 - **Isolation:** a test sees only the capabilities it binds; calling a capability that is not bound is an error (E0401). No state is shared between tests.
 - **Test doubles:** the standard environment ships in-memory or fixed implementations of the standard capabilities (FixedClock, MemFs, MemConsole in the prototype). Applications' own doubles are ordinary implementations.

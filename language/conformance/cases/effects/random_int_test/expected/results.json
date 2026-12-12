@@ -1,8 +1,8 @@
 [
  {
   "category": "unpure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::A fixed random gives its values in order and then repeats the last",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::A fixed random gives its values in order and then repeats the last",
   "line": 4,
   "name": "A fixed random gives its values in order and then repeats the last",
   "scope": "unit",
@@ -10,8 +10,8 @@
  },
  {
   "category": "unpure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::A value outside the range is folded into it",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::A value outside the range is folded into it",
   "line": 11,
   "name": "A value outside the range is folded into it",
   "scope": "unit",

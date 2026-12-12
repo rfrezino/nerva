@@ -1,8 +1,8 @@
 [
  {
   "category": "unpure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::A secret is only readable through reveal",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::A secret is only readable through reveal",
   "line": 4,
   "name": "A secret is only readable through reveal",
   "scope": "unit",
@@ -13,7 +13,7 @@
   "failure": {
    "assertion": "Vault.describe() == \"no token\"",
    "col": 5,
-   "file": "tests/main.nrv",
+   "file": "tests/main.nrvt",
    "kind": "assertion",
    "left": {
     "source": "Vault.describe()",
@@ -26,10 +26,10 @@
    },
    "source": "    assert Vault.describe() == \"no token\""
   },
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::A failing assertion about a secret shows no secret",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::A failing assertion about a secret shows no secret",
   "line": 10,
-  "message": "assertion failed: tests/main.nrv:12:5\n  12 |     assert Vault.describe() == \"no token\"\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Vault.describe() = \"token is set\"\n    right: \"no token\"\n  test \"A failing assertion about a secret shows no secret\"",
+  "message": "assertion failed: tests/main.nrvt:12:5\n  12 |     assert Vault.describe() == \"no token\"\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Vault.describe() = \"token is set\"\n    right: \"no token\"\n  test \"A failing assertion about a secret shows no secret\"",
   "name": "A failing assertion about a secret shows no secret",
   "scope": "unit",
   "status": "fail"

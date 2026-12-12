@@ -4,7 +4,7 @@
   "failure": {
    "assertion": "Main.mid() == Ok(2)",
    "col": 5,
-   "file": "tests/main.nrv",
+   "file": "tests/main.nrvt",
    "kind": "assertion",
    "left": {
     "source": "Main.mid()",
@@ -31,10 +31,10 @@
    },
    "source": "    assert Main.mid() == Ok(2)"
   },
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Error trail of a secret",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Error trail of a secret",
   "line": 4,
-  "message": "assertion failed: tests/main.nrv:6:5\n  6 |     assert Main.mid() == Ok(2)\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  created at main.nrv:2:55 in Main.leaf\n  propagated by ? in Main.mid (main.nrv:5:13)\n    left : Main.mid() = Err(<secret>)\n    right: Ok(2)\n  test \"Error trail of a secret\"",
+  "message": "assertion failed: tests/main.nrvt:6:5\n  6 |     assert Main.mid() == Ok(2)\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  created at main.nrv:2:55 in Main.leaf\n  propagated by ? in Main.mid (main.nrv:5:13)\n    left : Main.mid() = Err(<secret>)\n    right: Ok(2)\n  test \"Error trail of a secret\"",
   "name": "Error trail of a secret",
   "scope": "unit",
   "status": "fail"

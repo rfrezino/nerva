@@ -72,22 +72,22 @@
  "tests": {
   "covering": [
    {
-    "file": "tests/usecase/total.nrv",
-    "id": "tests/usecase/total.nrv::Adds twice the first and the second",
+    "file": "tests/usecase/total.nrvt",
+    "id": "tests/usecase/total.nrvt::Adds twice the first and the second",
     "line": 4
    }
   ],
   "declared": [
    {
-    "file": "tests/usecase/total.nrv",
-    "id": "tests/usecase/total.nrv::Adds twice the first and the second",
+    "file": "tests/usecase/total.nrvt",
+    "id": "tests/usecase/total.nrvt::Adds twice the first and the second",
     "line": 4
    }
   ],
   "reaching": [
    {
-    "file": "tests/usecase/total.nrv",
-    "id": "tests/usecase/total.nrv::Adds twice the first and the second",
+    "file": "tests/usecase/total.nrvt",
+    "id": "tests/usecase/total.nrvt::Adds twice the first and the second",
     "line": 4
    }
   ]

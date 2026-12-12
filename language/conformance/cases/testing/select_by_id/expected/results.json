@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Rows [row 2]",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Rows [row 2]",
   "line": 8,
   "name": "Rows [row 2]",
   "scope": "unit",

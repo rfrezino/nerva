@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Both contracts are served by one class",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Both contracts are served by one class",
   "line": 4,
   "name": "Both contracts are served by one class",
   "scope": "unit",

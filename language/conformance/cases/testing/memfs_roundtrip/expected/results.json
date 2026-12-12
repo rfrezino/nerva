@@ -1,8 +1,8 @@
 [
  {
   "category": "unpure",
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Round trip",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Round trip",
   "line": 4,
   "name": "Round trip",
   "scope": "unit",
@@ -13,7 +13,7 @@
   "failure": {
    "assertion": "Main.load(\"/mem/none\") == Ok(split_words(\"\"))",
    "col": 5,
-   "file": "tests/main.nrv",
+   "file": "tests/main.nrvt",
    "kind": "assertion",
    "left": {
     "source": "Main.load(\"/mem/none\")",
@@ -40,10 +40,10 @@
    },
    "source": "    assert Main.load(\"/mem/none\") == Ok(split_words(\"\"))"
   },
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::Missing file",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::Missing file",
   "line": 11,
-  "message": "assertion failed: tests/main.nrv:13:5\n  13 |     assert Main.load(\"/mem/none\") == Ok(split_words(\"\"))\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  created at main.nrv:3:19 in Main.load\n  propagated by ? in Main.load (main.nrv:3:19)\n    left : Main.load(\"/mem/none\") = Err(\"/mem/none: not found\")\n    right: Ok(split_words(\"\")) = Ok([])\n  test \"Missing file\"",
+  "message": "assertion failed: tests/main.nrvt:13:5\n  13 |     assert Main.load(\"/mem/none\") == Ok(split_words(\"\"))\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  created at main.nrv:3:19 in Main.load\n  propagated by ? in Main.load (main.nrv:3:19)\n    left : Main.load(\"/mem/none\") = Err(\"/mem/none: not found\")\n    right: Ok(split_words(\"\")) = Ok([])\n  test \"Missing file\"",
   "name": "Missing file",
   "scope": "unit",
   "status": "fail"

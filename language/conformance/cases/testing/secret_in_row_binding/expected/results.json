@@ -4,7 +4,7 @@
   "failure": {
    "assertion": "Main.size(s) == want",
    "col": 5,
-   "file": "tests/main.nrv",
+   "file": "tests/main.nrvt",
    "kind": "assertion",
    "left": {
     "source": "Main.size(s)",
@@ -27,10 +27,10 @@
    ],
    "source": "    assert Main.size(s) == want"
   },
-  "file": "tests/main.nrv",
-  "id": "tests/main.nrv::A row binds a secret [row 1]",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::A row binds a secret [row 1]",
   "line": 8,
-  "message": "assertion failed: tests/main.nrv:11:5\n  11 |     assert Main.size(s) == want\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.size(s) = 1\n    right: want = 2\n  row 1: s = <secret>, want = 2\n  test \"A row binds a secret [row 1]\"",
+  "message": "assertion failed: tests/main.nrvt:11:5\n  11 |     assert Main.size(s) == want\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.size(s) = 1\n    right: want = 2\n  row 1: s = <secret>, want = 2\n  test \"A row binds a secret [row 1]\"",
   "name": "A row binds a secret [row 1]",
   "scope": "unit",
   "status": "fail"

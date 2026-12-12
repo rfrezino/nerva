@@ -45,7 +45,7 @@ class Tally {
 }
 ```
 
-```nrv tests/tally.nrv
+```nrv tests/tally.nrvt
 import tally
 
 test for Tally {
@@ -152,7 +152,7 @@ class Words {
 }
 ```
 
-```nrv tests/main.nrv
+```nrv tests/main.nrvt
 import main
 
 test for Words {
