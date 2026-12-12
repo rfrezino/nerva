@@ -334,6 +334,8 @@ impl Ck {
         let d = if reserved.contains(&name) {
             self.rejected.insert(name.to_string());
             self.d("E0103", pos, format!("`{name}` is a built-in name and cannot be redefined")).fix(format!("rename it, for example `{name}Item`"))
+        } else if CAPS.contains(&name) {
+            self.d("E0103", pos, format!("`{name}` is a capability name (`needs {name}`) and cannot name a class, infra or host that satisfies a contract")).fix(format!("rename it, for example `{name}Item`"))
         } else {
             self.d("E0103", pos, format!("`{name}` is already defined"))
         };

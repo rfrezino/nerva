@@ -1,0 +1,7 @@
+contract Greeter {
+  fn greet() -> text
+}
+
+class Http satisfies Greeter {
+  fn greet() -> text { "hi" }
+}

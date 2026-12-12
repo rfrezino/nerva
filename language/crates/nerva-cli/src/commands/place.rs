@@ -231,7 +231,9 @@ mod tests {
     const UC: &str = "usecase Greet \"Greets\" {\n  fn run() -> integer { 1 }\n}\n";
     const TWO: &str = "usecase Greet \"Greets\" {\n  fn run() -> integer { 1 }\n}\n\nclass Plain {\n  fn f() -> integer { 1 }\n}\n";
 
-    fn planned(files: &[(&str, &str)], f: &dyn Fn(DeclKind) -> Option<&'static str>) -> (Vec<(String, String)>, Vec<(String, String)>) {
+    type Files = Vec<(String, String)>;
+
+    fn planned(files: &[(&str, &str)], f: &dyn Fn(DeclKind) -> Option<&'static str>) -> (Files, Files) {
         let inputs: Vec<Input> = files.iter().map(|(n, t)| (n.to_string(), t.to_string(), false)).collect();
         let (raw, diags, _) = parse_inputs(&inputs);
         assert!(diags.is_empty(), "{diags:?}");

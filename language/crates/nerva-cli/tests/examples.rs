@@ -144,6 +144,21 @@ fn built_binary_runs_like_the_interpreter() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// RFC-038 loose end: a composition with a host prints the same bytes interpreted and built (billing needs no network or database).
+#[test]
+fn built_billing_composition_matches_the_interpreter() {
+    let dir = std::env::temp_dir().join(format!("nerva-build-billing-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let out = dir.join("billing-app");
+    let interpreted = billing(&["run"]);
+    assert!(billing(&["build", &format!("--out={}", out.display())]).status.success());
+    let built = std::process::Command::new(&out).current_dir(&dir).output().unwrap();
+    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+    assert_eq!(built.stdout, interpreted.stdout);
+    assert_eq!(built.stderr, interpreted.stderr);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 /// `nerva package` writes a reproducible archive of the sources without tests, and fails without a manifest.
 #[test]
 fn package_archive_is_reproducible_and_leaves_tests_out() {

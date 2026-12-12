@@ -126,14 +126,16 @@ class Api {
     } else if root == "me" { Api.verb(method, "GET", "me") } else { Api.root_op_more(method, root) }
   }
 
+  private fn root_op_last(method: text, root: text) -> text {
+    if root == "healthz" {
+      Api.verb(method, "GET", "healthz")
+    } else if root == "recent" { Api.verb(method, "GET", "recent") } else { "404" }
+  }
+
   private fn root_op_more(method: text, root: text) -> text {
     if root == "orgs" {
       Api.verb(method, "POST", "create_org")
-    } else if root == "tokens" {
-      if method == "GET" { "list_tokens" } else { Api.verb(method, "POST", "create_token") }
-    } else if root == "healthz" {
-      Api.verb(method, "GET", "healthz")
-    } else if root == "recent" { Api.verb(method, "GET", "recent") } else { "404" }
+    } else if root == "tokens" { Api.tokens_op(method) } else { Api.root_op_last(method, root) }
   }
 
   // Pure routing first: the path and verb give the name of one store operation (or "404" / "405"); only then is the
@@ -189,9 +191,9 @@ class Api {
       Api.reply(204, RegistryStore.revoke_token(token, column(p, 1)))
     } else if op == "search" {
       Api.reply(200, RegistryStore.search(column(p, 1)))
-    } else if op == "recent" {
-      Api.reply(200, RegistryStore.recent())
-    } else if op == "healthz" { HttpResponse(200, "{\"ok\": true}") } else { Api.not_found() }
+    } else {
+      Api.run_status(op)
+    }
   }
 
   private fn run_misc(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
@@ -218,6 +220,12 @@ class Api {
     }
   }
 
+  private fn run_status(op: text) -> HttpResponse needs RegistryStore {
+    if op == "recent" {
+      Api.reply(200, RegistryStore.recent())
+    } else if op == "healthz" { HttpResponse(200, "{\"ok\": true}") } else { Api.not_found() }
+  }
+
   private fn run_version(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
     if op == "get_version" {
       Api.reply(200, RegistryStore.get_version(kind, column(p, 1), column(p, 3), column(p, 5)))
@@ -226,6 +234,10 @@ class Api {
     } else {
       Api.run_action(op, kind, p, body, token)
     }
+  }
+
+  private fn tokens_op(method: text) -> text {
+    if method == "GET" { "list_tokens" } else { Api.verb(method, "POST", "create_token") }
   }
 
   private fn verb(method: text, want: text, name: text) -> text {

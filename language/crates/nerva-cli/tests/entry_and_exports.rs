@@ -69,3 +69,16 @@ fn a_package_that_exports_a_usecase_is_e0519_for_its_consumer() {
     let own = nerva(&["check", d.join("pay").to_str().unwrap(), "--read-only"]);
     assert!(text(&own).contains("E0519"), "{}", text(&own));
 }
+
+#[test]
+fn a_registry_package_under_nerva_deps_that_ships_a_usecase_is_e0519() {
+    let d = tmp("fetched");
+    write(&d, "nerva.toml", "[dependencies]\n");
+    write(&d, "nerva.lock", "roots = [\"acme.pay@0.1.0\"]\n\n[[package]]\nowner = \"acme\"\nname = \"pay\"\nversion = \"0.1.0\"\nsha256 = \"00\"\ndependencies = []\n");
+    write(&d, ".nerva/deps/acme.pay@0.1.0/usecase/charge.nrv", "usecase Charge \"Charges\" {\n  fn run(n: integer) -> integer { n }\n}\n");
+    write(&d, "main.nrv", MAIN);
+    for cmd in ["check", "run"] {
+        let o = nerva(&[cmd, d.to_str().unwrap(), "--read-only"]);
+        assert!(!o.status.success() && text(&o).contains("E0519"), "{cmd}: {}", text(&o));
+    }
+}

@@ -108,3 +108,14 @@ fn renaming_a_host_edits_the_start_site() {
     assert!(!t.contains("Http") && t.contains("host Web") && t.contains("start Web"), "{t}");
     assert_eq!(same_in_both_modes(&d), "up\n");
 }
+
+/// A name that is also a capability cannot name a class that satisfies a contract; the message says so instead of "already defined".
+#[test]
+fn a_capability_name_on_an_implementation_is_explained() {
+    let d = tmp("capname");
+    std::fs::write(d.join("main.nrv"), "contract Greeter {\n  fn greet() -> text\n}\n\nclass Http satisfies Greeter {\n  fn greet() -> text { \"hi\" }\n}\n").unwrap();
+    let out = nerva(&["check", d.to_str().unwrap()]);
+    let text = String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
+    assert!(text.contains("E0103") && text.contains("capability name") && text.contains("rename it, for example `HttpItem`"), "{text}");
+    assert!(!text.contains("already defined"), "{text}");
+}

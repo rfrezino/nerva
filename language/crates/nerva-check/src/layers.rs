@@ -36,7 +36,7 @@ pub fn types_only_folder(file: &str, items: &[nerva_parser::Item]) -> Option<&'s
     }
     let decl = |i: &&Item| !matches!(i, Item::Import(_) | Item::TestFor(_));
     let types = |i: &Item| matches!(i, Item::Type(_) | Item::Record(_) | Item::Contract(_));
-    (items.iter().filter(decl).next().is_some() && items.iter().filter(decl).all(|i| types(i))).then_some("usecase")
+    (items.iter().any(|i| decl(&i)) && items.iter().filter(decl).all(types)).then_some("usecase")
 }
 
 /// The first declared type or contract of a file: its name and position, for the diagnostic.

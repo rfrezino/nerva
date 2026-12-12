@@ -41,8 +41,11 @@ struct Ctx<'a> {
     placement: Option<place::Placement>,
 }
 
+/// The raw and lowered programs, diagnostics, sources and reference table of one analysis.
+type Analysed = (Program, Program, Vec<Diagnostic>, Vec<(String, String)>, nerva_check::Refs);
+
 /// Loads, lowers and checks a project: the raw and lowered programs, diagnostics, sources and reference table.
-fn analyse(path: &str, write_diags: Vec<Diagnostic>) -> (Program, Program, Vec<Diagnostic>, Vec<(String, String)>, nerva_check::Refs) {
+fn analyse(path: &str, write_diags: Vec<Diagnostic>) -> Analysed {
     let (raw, mut diags, sources) = load(Path::new(path));
     diags.extend(write_diags);
     let mut out = analyse_parsed(raw, diags, sources);
@@ -57,7 +60,7 @@ fn analyse(path: &str, write_diags: Vec<Diagnostic>) -> (Program, Program, Vec<D
 }
 
 /// The checking half of `analyse`, for a program that is already parsed (the base of `review` is built in memory).
-fn analyse_parsed(raw: Program, mut diags: Vec<Diagnostic>, sources: Vec<(String, String)>) -> (Program, Program, Vec<Diagnostic>, Vec<(String, String)>, nerva_check::Refs) {
+fn analyse_parsed(raw: Program, mut diags: Vec<Diagnostic>, sources: Vec<(String, String)>) -> Analysed {
     let prog = nerva_parser::lower(&raw);
     let mut refs = nerva_check::Refs::default();
     if diags.is_empty() {
@@ -80,7 +83,7 @@ const MISPLACED: [&str; 2] = ["E0510", "W0713"];
 
 /// `check` is the one "make it ready to ship" command: it moves misplaced files (RFC-038 D8) and reloads, or
 /// says in the surviving diagnostics why it did not.
-fn place_files(path: &str, args: &[String], analysed: &mut (Program, Program, Vec<Diagnostic>, Vec<(String, String)>, nerva_check::Refs), formatted: &mut [String]) -> Option<place::Placement> {
+fn place_files(path: &str, args: &[String], analysed: &mut Analysed, formatted: &mut [String]) -> Option<place::Placement> {
     let (raw, _, diags, sources, refs) = (&analysed.0, &analysed.1, &analysed.2, &analysed.3, &analysed.4);
     if !diags.iter().any(|d| MISPLACED.contains(&d.code.as_str())) {
         return None;

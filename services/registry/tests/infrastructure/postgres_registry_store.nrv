@@ -6,7 +6,7 @@ import infrastructure.libpq
 import infrastructure.postgres_registry_store
 
 // Tests cannot read the environment, so FixedConfig gives the default connection (the Tilt database on 127.0.0.1:5433).
-// Without that database it passes on the "database unavailable" answer, which also proves the error path.
+// Without that database both tests pass on the "database unavailable" answer, which also proves the error path; with it, the quote test needs the 401.
 test for PostgresRegistryStore {
   test "Search runs against the database or reports it unavailable" {
     bind Native to RealNative
@@ -31,7 +31,7 @@ test for PostgresRegistryStore {
     bind RegistryStore to PostgresRegistryStore
     let hostile = match RegistryStore.me("x' or 1=1 --") {
       Ok(json) => false,
-      Err(e) => e == "401:a valid token is required",
+      Err(e) => e == "401:a valid token is required" || e == "500:database unavailable",
     }
     assert hostile
   }

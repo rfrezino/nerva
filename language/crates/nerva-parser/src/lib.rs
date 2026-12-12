@@ -73,6 +73,7 @@ mod field_tests {
 
 #[cfg(test)]
 mod usecase_tests {
+    #[allow(clippy::result_large_err)]
     fn parse(src: &str) -> Result<Vec<crate::Item>, nerva_diagnostics::Diagnostic> {
         let (toks, _) = nerva_lexer::lex("t.nrv", src);
         crate::parse("t.nrv", toks)

@@ -76,7 +76,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0005 | file cannot be read | check the path |
 | E0101 | unknown name or function (a bare variant name included), or its module is not imported | qualify `Class.fn`; add `import a.b` |
 | E0102 | unknown type, or wrong number of type arguments | declare the type; `List<T>` takes one |
-| E0103 | duplicate definition (type, class, fn or test name), or an enum variant that clashes with another type or fn name, or a name reserved for a built-in (`Task`, `List`, `Option`, `Result`, `Mutex`, `RwLock`, `Secret`, `integer`, `decimal`, `text`, `bool`, `unit`, `Some`, `None`, `Ok`, `Err`) | rename one, for example `TaskItem` |
+| E0103 | duplicate definition (type, class, fn or test name), or an enum variant that clashes with another type or fn name, or a name reserved for a built-in (`Task`, `List`, `Option`, `Result`, `Mutex`, `RwLock`, `Secret`, `integer`, `decimal`, `text`, `bool`, `unit`, `Some`, `None`, `Ok`, `Err`), or a capability name (`Http`, `Console`, ...) given to a class, infra or host that satisfies a contract | rename one, for example `TaskItem` |
 | E0201 | type mismatch, or a pattern that does not match the matched type (a variant of another enum, a variant with a value) (for an `Option` or a `bool` where text is expected the diagnostic names the fix) | change the expression or the declared type; `match` an `Option`; `map`/`filter`/`all`/`any` need a function name as the second argument |
 | E0202 | wrong number of arguments | match the signature |
 | E0203 | `match` not exhaustive; for an enum the message lists the missing variants | add the missing arms or `_` |
