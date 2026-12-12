@@ -33,7 +33,7 @@ A plain `class` in `usecase/`, `infra/` or `host/` is legal only as a pure helpe
 
 `nerva check <path>` moves the file for E0510 (importers and mirrored test included, all or nothing; see `nerva docs commands`); with `--read-only` it only names the target. Unlayered files are not constrained.
 
-`nerva review` routes by kind: a `usecase` and the types, records, contracts and plain classes of `usecase/` (or an unknown folder) are read in full; an `infra`, a `host`, a composition and plain classes of `infra/`, `host/`, `composition/` collapse to one line unless their signature, `needs` or `bind` changed (see `nerva docs commands`).
+`nerva review` routes by kind: a `usecase` and the types, records, contracts and plain classes of `usecase/` (or an unknown folder) are read in full; an `infra`, a `host`, a composition and plain classes of `infra/`, `host/`, `composition/` collapse to one line unless their signature, `needs`, `bind` or a read of env, args or config changed (see `nerva docs commands`).
 
 ## Infra
 

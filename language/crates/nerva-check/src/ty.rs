@@ -242,4 +242,4 @@ pub(crate) fn ambient(head: &str) -> Option<&'static str> {
 }
 
 /// Built-ins that read the process environment or load the config store (E0606 outside the composition root).
-pub(crate) const RAW_ENV: &[&str] = &["env_or", "env_get", "env_list", "args", "config_load"];
+pub const RAW_ENV: &[&str] = &["env_or", "env_get", "env_list", "args", "config_load"];

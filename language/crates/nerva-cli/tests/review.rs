@@ -220,3 +220,78 @@ fn review_json_keys_are_stable() {
     let v: serde_json::Value = serde_json::from_str(&review(&d, &["--format=json"]).0).unwrap();
     assert_eq!(keys(&v["result"]["needs_human"][0]), "file,name,reason");
 }
+
+fn host(body: &str, needs: &str) -> String {
+    format!("host Cli \"Runs the command line\" {{\n  fn run() -> unit needs {needs} {{\n{body}\n  }}\n}}\n")
+}
+
+/// A project with a host reading `A`; `edit` rewrites the host in the working tree.
+fn host_project(name: &str, needs: &str, body: &str) -> PathBuf {
+    let d = project(name);
+    put(&d, &[("host/cli.nrv", &host(body, needs))]);
+    commit(&d);
+    d
+}
+
+const ONE_READ: &str = "    print(env_or(\"A\", \"\"))";
+
+#[test]
+fn a_second_env_read_in_a_host_is_flagged() {
+    let d = host_project("reads2", "Console, Env", ONE_READ);
+    put(&d, &[("host/cli.nrv", &host(&format!("{ONE_READ}\n    print(env_or(\"B\", \"\"))"), "Console, Env"))]);
+    let (out, err, _) = review(&d, &[]);
+    let n = section(&out, "NEEDS A HUMAN");
+    assert!(n.contains("Cli.run") && n.contains("gained reads env_or(\"B\")") && !n.contains("env_or(\"A\")"), "{out}{err}");
+    assert!(section(&out, "PLUMBING").contains("changed, see NEEDS A HUMAN"), "{out}");
+}
+
+#[test]
+fn a_config_load_in_a_host_is_flagged() {
+    let d = host_project("reads-config", "Console, Env, Config", ONE_READ);
+    put(&d, &[("host/cli.nrv", &host(&format!("{ONE_READ}\n    let c = config_load(split_lines(\"\"), split_lines(\"\"))"), "Console, Env, Config"))]);
+    let (out, err, _) = review(&d, &[]);
+    assert!(section(&out, "NEEDS A HUMAN").contains("gained reads config_load(?)"), "{out}{err}");
+}
+
+#[test]
+fn a_new_env_need_is_reported_once() {
+    let d = host_project("reads-once", "Console", "    print(\"x\")");
+    put(&d, &[("host/cli.nrv", &host(ONE_READ, "Console, Env"))]);
+    let (out, err, _) = review(&d, &[]);
+    let n = section(&out, "NEEDS A HUMAN");
+    assert!(n.contains("gained needs Env") && !n.contains("gained reads"), "{out}{err}");
+}
+
+#[test]
+fn an_unchanged_or_removed_read_is_not_flagged() {
+    let d = host_project("reads-same", "Console, Env", &format!("{ONE_READ}\n    print(env_or(\"B\", \"\"))"));
+    put(&d, &[("host/cli.nrv", &host(ONE_READ, "Console, Env"))]);
+    let (out, err, _) = review(&d, &[]);
+    assert!(section(&out, "NEEDS A HUMAN").contains("none"), "{out}{err}");
+    assert!(section(&out, "PLUMBING").contains("body changed, contract signature unchanged"), "{out}");
+}
+
+#[test]
+fn a_new_usecase_with_needs_is_not_flagged() {
+    let d = project("new-usecase");
+    put(&d, &[("usecase/other.nrv", "import usecase.store\n\nusecase Other \"Another\" {\n  fn run(n: integer) -> integer needs Store { Store.get(n) }\n}\n")]);
+    let (out, err, _) = review(&d, &[]);
+    assert!(section(&out, "NEEDS A HUMAN").contains("none"), "{out}{err}");
+    assert!(section(&out, "BUSINESS").contains("Other.run") && section(&out, "BUSINESS").contains("added"), "{out}");
+}
+
+#[test]
+fn a_new_public_usecase_fn_is_flagged_only_for_a_need_the_usecase_did_not_have() {
+    let add = |f: &str| GREET.replace("\n}\n", &format!("\n  {f}\n}}\n"));
+    let d = project("new-fn");
+    put(&d, &[("usecase/greet.nrv", &add("fn again(n: integer) -> integer needs Store { Store.get(n) }"))]);
+    let (out, err, _) = review(&d, &[]);
+    assert!(section(&out, "NEEDS A HUMAN").contains("none"), "{out}{err}");
+    put(&d, &[("usecase/greet.nrv", &add("fn again(n: integer) -> integer needs Store, Console { print(\"x\")\n Store.get(n) }"))]);
+    let (out, err, _) = review(&d, &[]);
+    let n = section(&out, "NEEDS A HUMAN");
+    assert!(n.contains("Greet.again") && n.contains("gained needs Console") && !n.contains("Store"), "{out}{err}");
+    put(&d, &[("usecase/greet.nrv", &add("private fn again(n: integer) -> integer needs Console { print(\"x\")\n n }"))]);
+    let (out, err, _) = review(&d, &[]);
+    assert!(section(&out, "NEEDS A HUMAN").contains("none"), "{out}{err}");
+}

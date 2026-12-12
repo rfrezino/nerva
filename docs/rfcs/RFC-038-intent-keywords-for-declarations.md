@@ -129,7 +129,7 @@ Unlayered files are unconstrained, as today: a `class` in a file with no layer i
 ### D5. `host Name` and how it starts
 `host` is the keyword and the name after it is free text, chosen like a class or function name (`host Http`, `host Cli`, `host NightlyJob`). There is no kind, no registry of kinds, and nothing for the toolchain to look up: the name is a symbol like any other, so `rename` edits it.
 
-**How a host starts (owner decision, 2026-12-11):** composition **starts the host by name**: `start Http` calls the host's `run`, the same single entry a `usecase` has (D3.1). A host decides for itself how it runs (serve until stopped, run once, loop), by what it does in `run`. Several ways of running one app are several hosts over the same use cases, and `start` picks one.
+**How a host starts (owner decision, 2026-12-11):** composition **starts the host by name**: `start Http` calls the host's `run`, the same single entry a `usecase` has (D3.1). A host decides for itself how it runs (serve until stopped, run once, loop), by what it does in `run`. Several ways of running one app are several hosts over the same use cases, and `start` picks one. A read of env, args or config added to a host is listed by `nerva review` under NEEDS A HUMAN.
 
 ```text
 host Http "Public invoice API" {

@@ -89,7 +89,7 @@ impl Ck {
     pub(super) fn method_on(&mut self, rt: &Ty, f: &str, args: &[Expr], ats: &[Ty], pos: Pos, f_at: Pos, kind: &'static str) -> Ty {
         let Ty::Named(class) = rt else { return Ty::Any };
         let Some(full) = self.lookup_fn_in_chain(class, f) else {
-            self.push(self.d("E0101", pos, format!("`{class}` has no function `{f}`")).symbol(&format!("{class}.{f}")));
+            self.push(self.d("E0101", pos, format!("`{class}` has no function `{f}`")).symbol(format!("{class}.{f}")));
             return Ty::Any;
         };
         let sig = self.fns[&full].clone();
@@ -163,7 +163,7 @@ impl Ck {
             return;
         }
         if f.readonly {
-            self.push(self.d("E0710", target.pos, format!("field `{class}.{field}` is readonly")).symbol(&format!("{class}.{field}")).fix(format!("remove `readonly` from the field, or build a new {class}")));
+            self.push(self.d("E0710", target.pos, format!("field `{class}.{field}` is readonly")).symbol(format!("{class}.{field}")).fix(format!("remove `readonly` from the field, or build a new {class}")));
             return;
         }
         self.want(&vt, &f.ty, value.pos);

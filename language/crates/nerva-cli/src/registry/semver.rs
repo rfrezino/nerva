@@ -80,7 +80,7 @@ fn parse_parts(s: &str) -> Result<(Version, usize), String> {
             .map(|id| match id {
                 "" => Err(bad()),
                 _ if !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') => Err(bad()),
-                _ if id.bytes().all(|b| b.is_ascii_digit()) => (id.len() == 1 || !id.starts_with('0')).then(|| id.parse().map(Ident::Num).map_err(|_| format!("`{s}` is out of range"))).unwrap_or_else(|| Err(bad())),
+                _ if id.bytes().all(|b| b.is_ascii_digit()) => if id.len() == 1 || !id.starts_with('0') { id.parse().map(Ident::Num).map_err(|_| format!("`{s}` is out of range")) } else { Err(bad()) },
                 _ => Ok(Ident::Alpha(id.to_string())),
             })
             .collect::<Result<_, _>>()?,

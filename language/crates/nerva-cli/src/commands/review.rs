@@ -19,6 +19,30 @@ fn all_units(raw: &nerva_parser::Program, text_of: impl Fn(&str) -> Option<Strin
     raw.files.iter().filter(|f| !f.external).flat_map(|f| units(f, &text_of(&f.name).unwrap_or_default())).collect()
 }
 
+/// The needs a function had before, to compare with its needs now; `None` when a gain is a normal addition: a new
+/// usecase, or a new private function in one. A new public function is compared with its usecase's existing needs.
+fn needs_before(d: &Diff, base_units: &[Unit]) -> Option<BTreeSet<String>> {
+    if let Some(b) = d.base {
+        return Some(b.needs.clone());
+    }
+    let h = d.head?;
+    if h.owner != "usecase" {
+        return Some(BTreeSet::new());
+    }
+    let prefix = format!("{}.", h.name.split('.').next().unwrap_or(""));
+    let siblings: Vec<&Unit> = base_units.iter().filter(|u| u.name.starts_with(&prefix)).collect();
+    (!siblings.is_empty() && h.sig.starts_with("public")).then(|| siblings.iter().flat_map(|u| u.needs.iter().cloned()).collect())
+}
+
+/// The need a read key (`env_or("A")`) already implies; `config_load` has none.
+fn read_need(key: &str) -> Option<&'static str> {
+    match key.split('(').next() {
+        Some("env_or" | "env_get" | "env_list") => Some("Env"),
+        Some("args") => Some("Args"),
+        _ => None,
+    }
+}
+
 pub(super) fn run(c: Ctx) -> i32 {
     let Ctx { args, path, json, raw, prog, diags, sources, failed, .. } = c;
     let Some(base_arg) = args.iter().skip(1).filter(|a| !a.starts_with("--")).nth(1) else {
@@ -110,10 +134,22 @@ pub(super) fn run(c: Ctx) -> i32 {
             }
         }
         if let Some(h) = d.head {
-            let before = d.base.map(|b| &b.needs).cloned().unwrap_or_default();
-            let gained: Vec<&String> = h.needs.difference(&before).collect();
+            let gained: Vec<String> = needs_before(d, &base_units).map(|before| h.needs.difference(&before).cloned().collect()).unwrap_or_default();
             if !gained.is_empty() {
                 raise(h, format!("gained needs {}", gained.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")));
+            }
+            if !h.business {
+                // what the program reads at start shows in no signature (RFC-038 D5); a read whose need is new is already reported above
+                let reads: Vec<&str> = h
+                    .reads
+                    .iter()
+                    .filter(|(k, n)| **n > d.base.and_then(|b| b.reads.get(*k)).copied().unwrap_or(0))
+                    .filter(|(k, _)| !read_need(k).is_some_and(|n| gained.iter().any(|g| g == n)))
+                    .map(|(k, _)| k.as_str())
+                    .collect();
+                if !reads.is_empty() {
+                    raise(h, format!("gained reads {}", reads.join(", ")));
+                }
             }
         }
         if u.kind == "composition" {

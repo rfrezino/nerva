@@ -2,7 +2,7 @@
 //! the comment lines right above it) to the line before the next sibling, so two versions of a project compare
 //! unit by unit, whatever file a unit sits in.
 use crate::ir::ty;
-use nerva_parser::{description_text, DeclKind, FnDecl, Item, Member, Param, SourceFile};
+use nerva_parser::{description_text, walk_fn, DeclKind, Expr, ExprKind, FnDecl, Item, Member, Param, SourceFile, Visit};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Default, Clone)]
@@ -28,10 +28,35 @@ pub(super) struct Unit {
     pub ops: BTreeMap<String, String>,
     pub binds: BTreeMap<String, String>,
     pub start: Option<String>,
+    /// Reads of env, args or config (`env_or("PORT")`, `config_load(?)`) to how often the function makes them.
+    pub reads: BTreeMap<String, usize>,
 }
 
 fn params(ps: &[Param]) -> String {
     ps.iter().map(|p| format!("{}: {}", p.name, ty(&p.ty))).collect::<Vec<_>>().join(", ")
+}
+
+struct Reads(BTreeMap<String, usize>);
+
+impl Visit for Reads {
+    fn expr(&mut self, e: &Expr) {
+        if let ExprKind::Call { callee, args } = &e.kind {
+            if nerva_check::RAW_ENV.contains(&callee.as_str()) {
+                // shortcut: a user function shadowing a builtin name counts as a read, fine until shadowing is allowed
+                let key = match args.first().map(|a| &a.kind) {
+                    Some(ExprKind::Str { value }) => format!("{callee}({value:?})"),
+                    _ => format!("{callee}(?)"),
+                };
+                *self.0.entry(key).or_default() += 1;
+            }
+        }
+    }
+}
+
+fn reads_of(d: &FnDecl) -> BTreeMap<String, usize> {
+    let mut r = Reads(BTreeMap::new());
+    walk_fn(&mut r, d);
+    r.0
 }
 
 fn fn_sig(d: &FnDecl) -> String {
@@ -123,6 +148,7 @@ pub(super) fn units(file: &SourceFile, text: &str) -> Vec<Unit> {
             Item::Fn(d) => {
                 let mut u = base(&d.name, "function", by_folder, start);
                 (u.sig, u.needs, u.impact) = (fn_sig(d), d.needs.iter().map(|n| n.name.clone()).collect(), Some(d.name.clone()));
+                u.reads = reads_of(d);
                 out.push(u);
             }
             Item::Class(c) => {
@@ -155,6 +181,7 @@ pub(super) fn units(file: &SourceFile, text: &str) -> Vec<Unit> {
                             let mut f = Unit { name: format!("{}.{}", c.name, d.name), kind: "function", text, ..u.clone() };
                             f.description = None;
                             f.sig = fn_sig(d);
+                            f.reads = reads_of(d);
                             f.needs = d.needs.iter().map(|n| n.name.clone()).collect();
                             f.owner = kind;
                             f.pure = c.kind == DeclKind::Usecase && f.needs.is_empty();
@@ -259,6 +286,14 @@ mod tests {
         let u = of("usecase/a.nrv", "usecase A \"d\" {\n  fn run() -> integer { 1 }\n  // helper\n  fn other() -> integer { 2 }\n}\n");
         assert_eq!(u.iter().find(|u| u.name == "A.run").unwrap().text, "  fn run() -> integer { 1 }");
         assert!(u.iter().find(|u| u.name == "A.other").unwrap().text.starts_with("  // helper"));
+    }
+
+    #[test]
+    fn reads_are_counted_by_builtin_and_literal_key() {
+        let u = of("host/h.nrv", "host H \"d\" {\n  fn run() -> unit needs Env {\n    let a = env_or(\"A\", \"\")\n    let b = env_or(\"A\", \"\")\n    let c = env_or(a, \"\")\n  }\n}\n");
+        let r = &u.iter().find(|u| u.name == "H.run").unwrap().reads;
+        assert_eq!(r.get("env_or(\"A\")"), Some(&2));
+        assert_eq!(r.get("env_or(?)"), Some(&1));
     }
 
     #[test]

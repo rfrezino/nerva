@@ -86,7 +86,7 @@ impl Ck {
             for item in &f.items {
                 let Item::Record(r) = item else { continue };
                 if reserved.contains(&r.name.as_str()) || self.types.contains_key(&r.name) || self.enums.contains_key(&r.name) || self.variants.contains_key(&r.name) || self.records.contains_key(&r.name) {
-                    self.redefined(r.pos, &r.name, &reserved);
+                    self.redefined(r.pos, &r.name, reserved);
                 } else {
                     self.records.insert(r.name.clone(), vec![]);
                     self.type_module.insert(r.name.clone(), self.module.clone());
@@ -131,7 +131,7 @@ impl Ck {
             for item in &f.items {
                 let Item::Contract(c) = item else { continue };
                 if self.taken(&c.name, reserved) {
-                    self.redefined(c.pos, &c.name, &reserved);
+                    self.redefined(c.pos, &c.name, reserved);
                     continue;
                 }
                 if let Some(l) = layer_of(&self.module).filter(|l| *l != "usecase") {
@@ -158,7 +158,7 @@ impl Ck {
             for item in &f.items {
                 let Item::Implementation(i) = item else { continue };
                 if self.taken(&i.name, reserved) {
-                    self.redefined(i.pos, &i.name, &reserved);
+                    self.redefined(i.pos, &i.name, reserved);
                     continue;
                 }
                 let infra = matches!(self.kinds.get(&i.name), Some(DeclKind::Infra | DeclKind::Host)); // E0510 names a misplaced infra; E0513 a host that satisfies
@@ -309,7 +309,7 @@ impl Ck {
             self.push(self.d("E0206", t.pos, format!("enum `{}` needs at least two variants", t.name)).fix("write `type Name = First | Second` with two or more distinct uppercase variant names"));
         }
         if reserved.contains(&t.name.as_str()) || self.types.contains_key(&t.name) || self.enums.contains_key(&t.name) {
-            self.redefined(t.pos, &t.name, reserved);
+            self.redefined(t.pos, &t.name, &reserved);
             return;
         }
         self.enums.insert(t.name.clone(), vec![]);

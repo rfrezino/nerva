@@ -119,7 +119,7 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                             }
                         }
                         if let nerva_parser::Member::Field(fd) = m {
-                            let e = |msg: String, fix: &str| Diagnostic::error("E0707", &f.name, fd.pos.line, fd.pos.col, msg).symbol(&format!("{}.{}", c.name, fd.name)).fix(fix);
+                            let e = |msg: String, fix: &str| Diagnostic::error("E0707", &f.name, fd.pos.line, fd.pos.col, msg).symbol(format!("{}.{}", c.name, fd.name)).fix(fix);
                             if !c.satisfies.is_empty() && !infra {
                                 out.push(e(format!("field `{}` in a class that satisfies a contract: an implementation has no fields", fd.name), "move the state to a plain class with fields, or keep it in `State`"));
                             }

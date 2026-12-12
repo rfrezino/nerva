@@ -1,5 +1,8 @@
 use super::*;
 
+/// A function's name, position, parameters, result type and needs.
+type FnHeader = (String, Pos, Vec<Param>, Option<TypeRef>, Vec<Need>);
+
 impl P {
     pub(super) fn import_decl(&mut self) -> R<Item> {
         self.want_kw("import")?;
@@ -117,7 +120,7 @@ impl P {
         Variant { name, pos, payload }
     }
 
-    pub(super) fn fn_header(&mut self) -> R<(String, Pos, Vec<Param>, Option<TypeRef>, Vec<Need>)> {
+    pub(super) fn fn_header(&mut self) -> R<FnHeader> {
         self.want_kw("fn")?;
         let (name, pos) = self.name()?;
         self.want("(")?;

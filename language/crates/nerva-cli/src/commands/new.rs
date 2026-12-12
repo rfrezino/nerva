@@ -12,5 +12,5 @@ pub(super) fn run(path: &str) -> i32 {
     }
     std::fs::write(dir.join("composition/main.nrv"), "class Main {\n  fn main() -> unit needs Console { print(\"hello\") }\n}\n").unwrap();
     println!("created {path}; try: nerva run {path}");
-    return 0;
+    0
 }

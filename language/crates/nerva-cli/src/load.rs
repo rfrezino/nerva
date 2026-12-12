@@ -78,7 +78,7 @@ pub(crate) fn autoformat(path: &Path) -> (Vec<String>, Vec<Diagnostic>) {
             Ok(()) => done.push(name.clone()),
             Err(e) => {
                 let _ = std::fs::remove_file(&tmp);
-                diags.push(Diagnostic::error("E0005", name, 1, 1, &format!("cannot write `{name}`: {e}")).fix("check the permissions of the file and retry, or use `--read-only`"));
+                diags.push(Diagnostic::error("E0005", name, 1, 1, format!("cannot write `{name}`: {e}")).fix("check the permissions of the file and retry, or use `--read-only`"));
             }
         }
     }
@@ -154,7 +154,7 @@ fn resolve_imports(files: &mut [SourceFile], diags: &mut Vec<Diagnostic>, table:
         let me = module(&f.name);
         let own_pkg = (f.external && is_layer(&me)).then(|| me.split('.').nth(1).unwrap_or("").to_string());
         let visible: Option<Vec<&Inst>> = table.map(|t| t.visible(f.external.then(|| own_pkg.as_deref().and_then(|p| t.by_seg(p))).flatten()));
-        let sees = |m: &str| visible.as_ref().is_none_or(|v| m.split('.').nth(1).is_none_or(|seg| !table.is_some_and(|t| t.by_seg(seg).is_some()) || v.iter().any(|i| i.seg == seg)));
+        let sees = |m: &str| visible.as_ref().is_none_or(|v| m.split('.').nth(1).is_none_or(|seg| table.is_none_or(|t| t.by_seg(seg).is_none()) || v.iter().any(|i| i.seg == seg)));
         for item in f.items.iter_mut() {
             let nerva_parser::Item::Import(im) = item else { continue };
             if let (Some(from), Some(req), Some(alias)) = (im.from.clone(), im.version.clone(), im.alias.clone()) {
