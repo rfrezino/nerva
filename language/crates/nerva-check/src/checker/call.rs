@@ -199,11 +199,18 @@ impl Ck {
     /// RFC-038 D3: an `infra` is reached through its contract. Reports E0505 (any caller) or E0506 (another infra)
     /// for a direct call and returns true; false when the call is the infra's own or from a test (plain E0101).
     fn infra_call(&mut self, head: &str, name: &str, pos: Pos) -> bool {
-        let Ctx::Fn { class, .. } = self.ctx.clone() else { return false };
+        let fix = "bind the contract and call `Contract.op(...)`; an infra is reached through `needs` and `bind`";
+        let class = match self.ctx.clone() {
+            Ctx::Fn { class, .. } => class,
+            Ctx::Test { .. } => {
+                let msg = format!("`{name}` calls infra `{head}` directly: an infra is tested through its contract");
+                self.push(self.d("E0505", pos, msg).symbol(name).fix("in the test, `bind Contract to Infra` and call `Contract.op(...)`"));
+                return true;
+            }
+        };
         if class == head {
             return false;
         }
-        let fix = "bind the contract and call `Contract.op(...)`; an infra is reached through `needs` and `bind`";
         if self.kinds.get(&class) == Some(&DeclKind::Infra) {
             self.push(self.d("E0506", pos, format!("infra `{class}` calls infra `{head}` (`{name}`): an infra never calls another infra")).symbol(name).fix(fix));
         } else {

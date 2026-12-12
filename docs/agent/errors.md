@@ -115,10 +115,11 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0608 | contract listed twice in `satisfies` | remove the duplicate |
 | E0609 | `private` or `protected` function used outside its class | make it public or call it from its class |
 | E0610 | `private` or `protected` on a function of a class that satisfies a contract (not an `infra`) | remove the modifier |
-| E0611 | second `start` in one composition | keep one `start`; pick one or split into two compositions |
+| E0611 | second `start` in one composition | keep one `start` |
 | E0612 | no `start`, and more than one `main` function | add `start Class.main` to a `composition`, or leave one `main` |
 | E0613 | server handler given as text (`"Class.fn"`) | pass `Class.fn` without quotes |
 | E0614 | a file in `domain/`, `application/`, `infrastructure/` or `delivery/`: not layer folders | move it to `usecase/`, `usecase/`, `infra/` or `host/` and fix its imports |
+| E0615 | a second `composition` that declares `start` or `bind` | keep one composition; swap its `bind` line to change implementations |
 | E0701 | function outside a class | move it into a class |
 | E0702 | test outside a `test for` block | wrap it |
 | E0703 | test file not at `tests/<source path>.nrvt` | move it |

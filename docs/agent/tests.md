@@ -8,7 +8,7 @@ Tests are part of the language. They live beside the code in a mirrored path and
 - One `test for Class { ... }` block per file, and nothing else besides imports (W0709). Import the module under test and anything the test names directly (a `bind` provider class, a type).
 - Test names are unique program-wide (E0103). Their id is `<file>::<name>`.
 - A test body is statements plus `assert <expr>`. A failed assert stops that test only. `assert e "why"` attaches a message (plain string literal, no interpolation).
-- `bind Capability to Double` replaces an effect for that test only (`nerva docs effects`); `bind Contract to Class` replaces a contract (`nerva docs layers`).
+- `bind Capability to Double` replaces an effect for that test only (`nerva docs effects`); `bind Contract to Class` replaces a contract (`nerva docs layers`). An infra is tested through its contract after `bind`, never by `Infra.op(...)` (E0505).
 
 ## Blocks
 

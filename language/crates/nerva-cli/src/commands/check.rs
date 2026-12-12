@@ -35,7 +35,7 @@ pub(super) fn run(c: Ctx) -> i32 {
             o.insert("formatted".into(), json!(formatted));
             Some(serde_json::Value::Object(o))
         }
-        None if !formatted.is_empty() => Some(json!({ "formatted": formatted })),
+        None if json && !formatted.is_empty() => Some(json!({ "formatted": formatted })),
         r => r,
     };
     let result = match (&placement, result) {

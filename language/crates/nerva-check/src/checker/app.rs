@@ -7,6 +7,13 @@ impl Ck {
         if layer_of(&self.module).is_some_and(|l| l != COMPOSITION) {
             self.push(self.d("E0605", a.pos, "`composition` belongs in the composition root").symbol(&a.name));
         }
+        // the entry is never picked implicitly: only the first composition that starts or binds may do so
+        let declares = |c: &AppDecl| c.start.is_some() || !c.binds.is_empty();
+        let first = p.files.iter().flat_map(|f| &f.items).find_map(|i| match i { Item::Application(c) if declares(c) => Some(c), _ => None });
+        if declares(a) && first.is_some_and(|f| f.name != a.name) {
+            let msg = format!("composition `{}` declares `start` or `bind`, but `{}` already does: only one composition may", a.name, first.map_or("", |f| f.name.as_str()));
+            self.push(self.d("E0615", a.pos, msg).symbol(&a.name).fix("keep one composition; to change implementations, swap its `bind` line"));
+        }
         let mut bound: HashMap<String, String> = HashMap::new();
         for b in &a.binds {
             if CAPS.contains(&b.contract.as_str()) && !self.contracts.contains_key(&b.contract) {
@@ -50,7 +57,7 @@ impl Ck {
                 if self.kinds.get(&s.name) == Some(&DeclKind::Host) {
                     self.use_type(&s.name, s.pos, "start");
                 }
-                self.push(self.d("E0611", s.pos, msg).symbol(&s.name).fix("one start per composition; pick one or split into two compositions"));
+                self.push(self.d("E0611", s.pos, msg).symbol(&s.name).fix("one start per composition; keep one"));
             }
         }
         let at = a.start.as_ref().map_or(a.pos, |s| s.pos);
