@@ -159,7 +159,7 @@ mod tests {
     }
 
     const SRC: &str = "type Cents = integer\n\ntype Order {\n  total: Cents,\n}\n\ncontract Store {\n  fn save(o: Order) -> integer\n}\n\nclass Shop {\n  fn buy(cents: Cents) -> integer needs Store {\n    let o = Order(cents)\n    let t = \"é\" + Shop.name()\n    let u = o.total\n    Store.save(o)\n  }\n\n  fn name() -> text { \"x\" }\n}\n";
-    const TESTS: &str = "import domain.shop\n\ntest for Shop {\n  setup {\n    assert Shop.name() == \"x\"\n  }\n\n  test fn name \"A\" {\n    assert 1 == 1\n  }\n\n  test \"B\" {\n    assert 1 == 1\n  }\n}\n";
+    const TESTS: &str = "import usecase.shop\n\ntest for Shop {\n  setup {\n    assert Shop.name() == \"x\"\n  }\n\n  test fn name \"A\" {\n    assert 1 == 1\n  }\n\n  test \"B\" {\n    assert 1 == 1\n  }\n}\n";
 
     fn sites(r: &crate::Refs, key: &str, file: &str) -> Vec<(u32, u32, u32, &'static str)> {
         r.sites(key).iter().filter(|s| s.file == file).map(|s| (s.line, s.col, s.len, s.kind)).collect()
@@ -167,8 +167,8 @@ mod tests {
 
     #[test]
     fn every_resolution_site_records_symbol_position_length_and_kind() {
-        let r = table(&[("domain/shop.nrv", SRC, false)]);
-        let f = "domain/shop.nrv";
+        let r = table(&[("usecase/shop.nrv", SRC, false)]);
+        let f = "usecase/shop.nrv";
         assert_eq!(sites(&r, "type:Cents", f), [(1, 6, 5, "declaration"), (4, 10, 5, "type"), (12, 17, 5, "type")]);
         assert_eq!(sites(&r, "record:Order", f), [(3, 6, 5, "declaration"), (8, 14, 5, "type"), (13, 13, 5, "call")]);
         assert_eq!(sites(&r, "contract:Store", f), [(7, 10, 5, "declaration"), (12, 41, 5, "needs"), (16, 5, 5, "call")]);
@@ -184,15 +184,15 @@ mod tests {
     #[test]
     fn a_dotted_token_is_one_site_per_segment_and_columns_count_characters() {
         // the `é` before `Shop.name()` is two bytes: the columns are characters
-        let r = table(&[("domain/shop.nrv", SRC, false)]);
-        assert_eq!(sites(&r, "class:Shop", "domain/shop.nrv"), [(11, 7, 4, "declaration"), (14, 19, 4, "call")]);
-        assert_eq!(sites(&r, "fn:Shop.name", "domain/shop.nrv"), [(14, 24, 4, "call"), (19, 6, 4, "declaration")]);
+        let r = table(&[("usecase/shop.nrv", SRC, false)]);
+        assert_eq!(sites(&r, "class:Shop", "usecase/shop.nrv"), [(11, 7, 4, "declaration"), (14, 19, 4, "call")]);
+        assert_eq!(sites(&r, "fn:Shop.name", "usecase/shop.nrv"), [(14, 24, 4, "call"), (19, 6, 4, "declaration")]);
     }
 
     #[test]
     fn lowered_test_clones_are_recorded_once_and_test_fn_and_target_are_sites() {
-        let r = table(&[("domain/shop.nrv", SRC, false), ("tests/domain/shop.nrv", TESTS, false)]);
-        let f = "tests/domain/shop.nrv";
+        let r = table(&[("usecase/shop.nrv", SRC, false), ("tests/usecase/shop.nrv", TESTS, false)]);
+        let f = "tests/usecase/shop.nrv";
         assert_eq!(sites(&r, "class:Shop", f), [(3, 10, 4, "test_target"), (5, 12, 4, "call")]);
         // `setup` is copied into both tests: its call is one site, not two
         assert_eq!(sites(&r, "fn:Shop.name", f), [(5, 17, 4, "call"), (8, 11, 4, "test_fn")]);
@@ -200,7 +200,7 @@ mod tests {
 
     #[test]
     fn package_and_prelude_files_are_tagged_external() {
-        let r = table(&[("domain/lib.nrv", "class Lib {\n  fn f() -> integer { 1 }\n}\n", true), ("domain/shop.nrv", SRC, false)]);
+        let r = table(&[("usecase/lib.nrv", "class Lib {\n  fn f() -> integer { 1 }\n}\n", true), ("usecase/shop.nrv", SRC, false)]);
         assert!(r.decls["fn:Lib.f"].external && r.decls["class:Lib"].external);
         assert!(!r.decls["class:Shop"].external);
         // external locals are not declared: a package is never renamed, so its bindings need no table
@@ -209,10 +209,10 @@ mod tests {
 
     #[test]
     fn an_import_of_an_own_module_is_a_module_site_of_kind_import() {
-        let r = table(&[("domain/shop.nrv", SRC, false), ("tests/domain/shop.nrv", TESTS, false)]);
-        assert_eq!(sites(&r, "module:domain.shop", "tests/domain/shop.nrv"), [(1, 8, 11, "import")]);
-        let r = table(&[("domain/lib.nrv", "class Lib {\n  fn f() -> integer { 1 }\n}\n", true), ("a.nrv", "import domain.lib\nclass A {\n  fn f() -> integer { 1 }\n}\n", false)]);
-        assert!(!r.uses.contains_key("module:domain.lib"));
+        let r = table(&[("usecase/shop.nrv", SRC, false), ("tests/usecase/shop.nrv", TESTS, false)]);
+        assert_eq!(sites(&r, "module:usecase.shop", "tests/usecase/shop.nrv"), [(1, 8, 12, "import")]);
+        let r = table(&[("usecase/lib.nrv", "class Lib {\n  fn f() -> integer { 1 }\n}\n", true), ("a.nrv", "import usecase.lib\nclass A {\n  fn f() -> integer { 1 }\n}\n", false)]);
+        assert!(!r.uses.contains_key("module:usecase.lib"));
     }
 
     #[test]

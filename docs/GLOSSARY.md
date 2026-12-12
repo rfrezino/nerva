@@ -111,7 +111,7 @@ The two registries: one holds contracts only, the other holds implementations ve
 _Avoid_: Package index, single registry
 
 **Business layer** (`usecase/`):
-The innermost layer: usecases, and the types, enums and contracts they use. The old `domain/` and `application/` folders have the same rank; a file there that holds only types and contracts is moved to `usecase/` by `nerva check` (RFC-038 D2, D8).
+The innermost layer: usecases, and the types, enums and contracts they use. Its folder is `usecase/`; the old `domain/` and `application/` folders are error E0614 (RFC-038 D2).
 _Avoid_: Domain layer
 
 **Domain type**:
@@ -119,7 +119,7 @@ A nominal type for a business concept (CustomerId, Money), distinct from the pri
 _Avoid_: Value object, newtype, alias
 
 **Composition root**:
-The one place, outside the architecture layers, where implementations are bound to contracts for an application, written `composition Name { bind ... start ... }` (the old keyword `application` is W0712).
+The one place, outside the architecture layers, where implementations are bound to contracts for an application, written `composition Name { bind ... start ... }` (`application Name {` is a parse error).
 _Avoid_: Container, registry, wiring module
 
 **Test dependency graph**:

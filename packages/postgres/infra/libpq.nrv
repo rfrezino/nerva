@@ -1,0 +1,25 @@
+import usecase.postgres_client
+
+infra LibPq satisfies PostgresClient from "libpq.dylib|/opt/homebrew/lib/postgresql@14/libpq.dylib|/opt/homebrew/opt/libpq/lib/libpq.dylib|libpq.so.5|libpq.so" {
+  unsafe extern "C" fn PQclear(res: integer) -> unit needs Database, Native
+
+  unsafe extern "C" fn PQconnectdb(conninfo: text) -> integer needs Database, Native
+
+  unsafe extern "C" fn PQerrorMessage(conn: integer) -> text needs Database, Native
+
+  unsafe extern "C" fn PQexec(conn: integer, sql: text) -> integer needs Database, Native
+
+  unsafe extern "C" fn PQfinish(conn: integer) -> unit needs Database, Native
+
+  unsafe extern "C" fn PQgetvalue(res: integer, row: integer, col: integer) -> text needs Database, Native
+
+  unsafe extern "C" fn PQnfields(res: integer) -> integer needs Database, Native
+
+  unsafe extern "C" fn PQntuples(res: integer) -> integer needs Database, Native
+
+  unsafe extern "C" fn PQresultErrorField(res: integer, field: integer) -> text needs Database, Native
+
+  unsafe extern "C" fn PQresultStatus(res: integer) -> integer needs Database, Native
+
+  unsafe extern "C" fn PQstatus(conn: integer) -> integer needs Database, Native
+}

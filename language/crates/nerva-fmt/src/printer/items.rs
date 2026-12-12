@@ -100,7 +100,7 @@ impl Printer {
             Item::Class(c) => {
                 let from = c.lib.as_ref().map_or(String::new(), |l| format!(" from \"{l}\""));
                 let ext = c.extends.as_ref().map_or(String::new(), |p| format!(" extends {p}"));
-                let desc = c.description.as_ref().map_or(String::new(), |d| format!(" {}", text_literal(d)));
+                let desc = c.description.as_ref().map_or(String::new(), |d| format!(" {}", description_literal(d)));
                 let kw = c.kind.keyword();
                 if c.satisfies.is_empty() {
                     let from = if c.kind.is_class() { String::new() } else { from };
@@ -246,6 +246,18 @@ fn names(contracts: &[nerva_parser::ContractRef]) -> String {
 }
 
 /// A description or test name: `"""text"""` when it spans lines, else a quoted string.
+/// A declaration description printed by its value (RFC-038 Decision 4): one line is `"..."`, several lines are a
+/// `"""` block: lines one level under the declaration, the closing `"""` at its indentation, whatever form the source used.
+fn description_literal(raw: &str) -> String {
+    // a one-line value is printed as it is (a blank description stays blank for E0511)
+    let v = if raw.contains('\n') { nerva_parser::description_text(raw) } else { raw.to_string() };
+    if !v.contains('\n') || v.contains("\"\"\"") {
+        return crate::helpers::quote(&v);
+    }
+    let body: Vec<String> = v.lines().map(|l| if l.is_empty() { String::new() } else { format!("  {l}") }).collect();
+    format!("\"\"\"\n{}\n\"\"\"", body.join("\n"))
+}
+
 fn text_literal(t: &str) -> String {
     if t.contains('\n') && !t.contains("\"\"\"") { format!("\"\"\"{t}\"\"\"") } else { crate::helpers::quote(t) }
 }

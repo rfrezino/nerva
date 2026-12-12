@@ -21,7 +21,11 @@ pub fn shape(items: &[Item]) -> String {
     fn strip(v: &mut serde_json::Value) {
         match v {
             serde_json::Value::Object(m) => {
-                m.retain(|k, _| !matches!(k.as_str(), "pos" | "end" | "cap_pos" | "impl_pos" | "contract_pos" | "deprecated_spelling"));
+                m.retain(|k, _| !matches!(k.as_str(), "pos" | "end" | "cap_pos" | "impl_pos" | "contract_pos"));
+                // a description is compared by value: the printer re-lays a `"""` block (RFC-038 Decision 4)
+                if let Some(serde_json::Value::String(d)) = m.get_mut("description").filter(|d| d.as_str().is_some_and(|d| d.contains('\n'))) {
+                    *d = nerva_parser::description_text(d);
+                }
                 m.values_mut().for_each(strip);
             }
             serde_json::Value::Array(a) => a.iter_mut().for_each(strip),

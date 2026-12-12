@@ -1,8 +1,9 @@
 # Update Log
 
 ## 2026-12-11
+* **Update**: end state, transitional forms removed: a text server handler is E0613 (W0714 removed), `application Name {` is a parse error (W0712 removed), old layer folders are E0614 (W0713 removed, every project migrated), host purity is transitive through E0301, descriptions print by value, RFC-036 to RFC-039 Accepted (RFC-036 phase 3 dropped) - see [decision](decisions/domain-merged-into-usecase.md).
 * **Update**: W0711 (plain class with needs or fields in `usecase/`, `infra/`, `host/`), RFC-038 F1 to F4 decided - see [decision](decisions/plain-class-w0711.md).
-* **Update**: RFC-039 (server handler function references, W0714) - see [decision](decisions/server-handler-references.md).
+* **Update**: RFC-039 (server handler function references) - see [decision](decisions/server-handler-references.md).
 * **Update**: E0519 (a package exports a `usecase` or `host`) and E0612 (several `main`, no `start`; the built binary no longer picks by hash order) - see [diagnostics](diagnostics/lint-and-recommendations.md).
 * **Update**: a `host` may need `Env` and `Args` (E0606 relaxed for hosts) and a composition has one `start` (E0611) - see [decision](decisions/host-keyword.md).
 * **Update**: nerva review built (RFC-037 D6 phases 4 and 5) - see [decision](decisions/review-command.md).

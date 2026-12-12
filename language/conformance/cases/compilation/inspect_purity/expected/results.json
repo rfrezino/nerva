@@ -44,6 +44,6 @@
    }
   ],
   "layer": null,
-  "module": "infrastructure.file_repository"
+  "module": "infra.file_repository"
  }
 ]

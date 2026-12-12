@@ -6,7 +6,7 @@ pub(super) fn run(path: &str) -> i32 {
         eprintln!("{path} already exists; nerva new needs a path that does not exist yet (create files by hand in an existing folder)");
         return 2;
     }
-    let layers = ["usecase", "infra", "delivery", "composition", "tests"];
+    let layers = ["usecase", "infra", "host", "composition", "tests"];
     for l in layers {
         std::fs::create_dir_all(dir.join(l)).unwrap();
     }

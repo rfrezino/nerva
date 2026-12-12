@@ -1,18 +1,18 @@
-import application.api
+import usecase.api
 import usecase.registry_store
 import usecase.postgres_client
 import usecase.pg_config
 import usecase.http_config
 import composition.app_config
-import infrastructure.app_pg_config
-import infrastructure.app_http_config
-import infrastructure.libpq
-import infrastructure.postgres_registry_store
+import infra.app_pg_config
+import infra.app_http_config
+import infra.libpq
+import infra.postgres_registry_store
 
 class Main {
   fn main() -> Result<unit, text> needs RegistryStore, HttpConfig, Http, Env, Filesystem, Config {
     AppConfig.load()?
-    http_serve(HttpConfig.port(), Api.handle, 0)
+    http_serve(HttpConfig.port(), Api.run, 0)
     Ok(())
   }
 }

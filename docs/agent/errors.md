@@ -91,16 +91,16 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0404 | `bind` outside a test | move it into a test |
 | E0405 | `test fn` names a function the class lacks | fix the name |
 | E0501 | import points outward across layers | add a contract in the inner layer, bind in `composition/` |
-| E0502 | declaration in the wrong layer: contracts belong in `usecase`, implementations in `infra` or `delivery` | move the contract inward or the implementation outward |
+| E0502 | declaration in the wrong layer: contracts belong in `usecase`, implementations in `infra` or `host` | move the contract inward or the implementation outward |
 | E0504 | modules import each other | break the cycle with a contract |
-| E0510 | `usecase` outside `usecase/`, `infra` outside `infra/`, `host` outside `host/` (W0713 for `application/`, `infrastructure/` or `delivery/`; W0713 also for a types-only file in `domain/` or `application/`, which `check` moves to `usecase/`) | run `nerva check <path>`: it moves the file, its importers and its test; `not moved: <reason>` says what to fix |
+| E0510 | `usecase` outside `usecase/`, `infra` outside `infra/`, `host` outside `host/` | run `nerva check <path>`: it moves the file, its importers and its test; `not moved: <reason>` says what to fix |
 | E0511 | `usecase` without a description, or a blank one | write `usecase Name "what it does" {` |
 | E0512 | `usecase` without a public `run` | add `fn run(...)` |
 | E0513 | `usecase` with a field, `extends`, `satisfies`, a `protected` function, or named in `bind`; `infra` or `host` with a field, `extends` or a `protected` function; `host` with `satisfies` | compose instead; a usecase is not a contract; an infra keeps state behind a contract |
 | E0505 | an `infra` called directly (`Name.op(...)`) | bind its contract and call `Contract.op(...)` |
 | E0506 | an `infra` calls another `infra` | go through the other's contract |
 | E0514 | a usecase called from a plain class in a layer folder; a host called by anything but `start`, composition or a test | call it from another usecase, a composition function or a test; start a host from composition |
-| E0515 | composition, `start` or a host calls a usecase function other than `run`; a host calls a plain class function that needs a capability, or names anything but a usecase's `run` as a `tcp_serve`/`http_serve` handler; `start` names a non-host or a host function other than `run` | call `run`; start a host by name |
+| E0515 | composition, `start` or a host calls a usecase function other than `run`; a host calls a plain class function that needs a capability (helpers that reach one declare it too, E0301), or names anything but a usecase's `run` as a `tcp_serve`/`http_serve` handler; `start` names a non-host or a host function other than `run` | call `run`; start a host by name |
 | E0517 | `host` with no public `run`, or another public function | add `fn run()`; make the others `private` |
 | E0516 | `infra` that satisfies no contract | declare a contract in `usecase/` and add `satisfies` |
 | E0518 | usecases call each other in a cycle | move the shared logic into a third usecase function |
@@ -117,6 +117,8 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0610 | `private` or `protected` on a function of a class that satisfies a contract (not an `infra`) | remove the modifier |
 | E0611 | second `start` in one composition | keep one `start`; pick one or split into two compositions |
 | E0612 | no `start`, and more than one `main` function | add `start Class.main` to a `composition`, or leave one `main` |
+| E0613 | server handler given as text (`"Class.fn"`) | pass `Class.fn` without quotes |
+| E0614 | a file in `domain/`, `application/`, `infrastructure/` or `delivery/`: not layer folders | move it to `usecase/`, `usecase/`, `infra/` or `host/` and fix its imports |
 | E0701 | function outside a class | move it into a class |
 | E0702 | test outside a `test for` block | wrap it |
 | E0703 | test file not at `tests/<source path>` | move it |
@@ -141,7 +143,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E1104 | `rename` cannot be applied safely (project failing, handler string, result fails check) | follow the `fix:` and retry |
 | E1105 | `rename` of a function that overrides another | rename the root function it names; the whole override family follows |
 
-With any error present, text output hides recommendations (R-codes) behind one count line; fix errors first. Warnings: W0711 a plain class with needs or fields in `usecase/`, `infra/` or `host/` (use usecase, infra or host), W0701 nesting too deep, W0702 function too long, W0703 too many parameters, W0704 complexity too high, W0705 unused `let`, W0706 unused import, W0707 more than one class in a file, W0709 test file holds more than a `test for` block, W0710 unused dependency, W0712 `application` is the old spelling of `composition` (`nerva check` rewrites it), W0714 a server handler named by text (write `Class.fn`), W0713 a usecase in `application/`, an infra in `infrastructure/`, a host in `delivery/`, or a types-only file in `domain/` or `application/` (`nerva check` moves it to `usecase/`, `infra/` or `host/`).
+With any error present, text output hides recommendations (R-codes) behind one count line; fix errors first. Warnings: W0711 a plain class with needs or fields in `usecase/`, `infra/` or `host/` (use usecase, infra or host), W0701 nesting too deep, W0702 function too long, W0703 too many parameters, W0704 complexity too high, W0705 unused `let`, W0706 unused import, W0707 more than one class in a file, W0709 test file holds more than a `test for` block, W0710 unused dependency.
 
 R0701 fires on a parameter, field or `let` named `id`, `*_id` or a money word (`price`, `amount`, `total` ...) whose type is `integer`, `decimal` or `text`. Clear it with a domain type (`type CustomerId = integer`, built with `CustomerId(x)`, unwrapped with `raw(x)`) or a more specific name. Recommendations are advice, not errors; a project that gates on zero recommendations must act on them.
 

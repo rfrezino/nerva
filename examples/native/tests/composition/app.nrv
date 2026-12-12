@@ -1,5 +1,5 @@
 import usecase.libc
-import infrastructure.fixed_libc
+import infra.fixed_libc
 
 test for Native {
   test "Runs against the fixed implementation" {

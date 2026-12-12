@@ -101,7 +101,7 @@ test for Server {
 
 ## Serving TCP lines
 
-`tcp_serve(port, Class.fn, limit)` (capability `Net`) serves on `127.0.0.1` (or `NET_BIND`), one connection at a time. Each line a client sends (without `\n` or `\r\n`) goes to the handler, which is `fn(line: text) -> text`; the returned text plus `\n` is written back. `limit` is the number of connections served, `0` means forever. A handler failure closes that connection. A reference draws the call edge and its `needs` are charged to the caller; in a host the handler must be a usecase's `run` (E0515). The old text form (`"Class.fn"`) still runs but is W0714.
+`tcp_serve(port, Class.fn, limit)` (capability `Net`) serves on `127.0.0.1` (or `NET_BIND`), one connection at a time. Each line a client sends (without `\n` or `\r\n`) goes to the handler, which is `fn(line: text) -> text`; the returned text plus `\n` is written back. `limit` is the number of connections served, `0` means forever. A handler failure closes that connection. A reference draws the call edge and its `needs` are charged to the caller; in a host the handler must be a usecase's `run` (E0515). A text literal handler is E0613.
 
 ```nrv line.nrv
 class Echo {

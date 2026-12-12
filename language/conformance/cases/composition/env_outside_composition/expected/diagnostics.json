@@ -1,1 +1,1 @@
-[{"code": "E0606", "file": "application/svc.nrv", "line": 2, "col": 27}, {"code": "E0606", "file": "infrastructure/db.nrv", "line": 2, "col": 27}, {"code": "E0606", "file": "infrastructure/db.nrv", "line": 2, "col": 33}]
+[{"code": "W0711", "file": "infra/db.nrv", "line": 1, "col": 7}, {"code": "E0606", "file": "infra/db.nrv", "line": 2, "col": 27}, {"code": "E0606", "file": "infra/db.nrv", "line": 2, "col": 33}, {"code": "W0711", "file": "usecase/svc.nrv", "line": 1, "col": 7}, {"code": "E0606", "file": "usecase/svc.nrv", "line": 2, "col": 27}]

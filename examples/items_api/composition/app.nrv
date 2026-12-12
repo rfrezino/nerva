@@ -5,7 +5,7 @@ import host.api
 import infra.app_db_config
 import infra.app_http_config
 import usecase.mysql_client
-import infrastructure.libmysqlclient
+import infra.libmysqlclient
 import infra.mysql_item_store
 
 composition ItemsApi {

@@ -53,13 +53,12 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
         let mut classes = 0;
         let blocks = f.items.iter().filter(|i| matches!(i, Item::TestFor(_))).count();
         let others = f.items.iter().any(|i| !matches!(i, Item::TestFor(_) | Item::Import(_)));
-        if let (Some(folder), Some((name, pos))) = (types_only_folder(&f.name, &f.items), first_declared(&f.items)) {
-            let old = f.name.split('/').next().unwrap_or("domain");
-            let target = placement_target(&f.name, folder).unwrap_or_default();
+        if let Some(new) = old_folder(&f.name).filter(|_| !f.external) {
+            let (old, rest) = f.name.split_once('/').unwrap_or_default();
+            let to = format!("{new}/{rest}");
             out.push(
-                Diagnostic::warning("W0713", &f.name, pos.line, pos.col, format!("`{old}/` holds only types and contracts; they live in `{folder}/`"))
-                    .symbol(name)
-                    .fix(format!("folder `{old}/` is now `{folder}/`: run `nerva check` to move it to `{target}`")),
+                Diagnostic::error("E0614", &f.name, 1, 1, format!("`{old}/` is not a layer folder: files live in `usecase/`, `infra/`, `host/` or `composition/`"))
+                    .fix(format!("move the file to `{to}` and import it as `import {}`", module_of(&to))),
             );
         }
         for item in &f.items {
@@ -145,11 +144,6 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                         out.push(Diagnostic::error("E0103", &f.name, c.pos.line, c.pos.col, format!("class `{}` is already defined", c.name)).symbol(&c.name));
                     }
                 }
-                Item::Application(a) if a.deprecated_spelling => out.push(
-                    Diagnostic::warning("W0712", &f.name, a.pos.line, a.pos.col, "`application` is the old spelling of the composition root")
-                        .symbol(&a.name)
-                        .fix(format!("write `composition {} {{ ... }}`; `nerva check` rewrites it", a.name)),
-                ),
                 _ => {}
             }
         }
@@ -175,17 +169,13 @@ fn plain_class_rule(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
     }
 }
 
-/// E0510 when the declaration sits outside its kind's folder, W0713 in the folder the kind replaced (RFC-038 D2).
-fn placement(c: &ClassDecl, file: &str, old: &str, out: &mut Vec<Diagnostic>) {
+/// E0510 when the declaration sits outside its kind's folder (RFC-038 D2); a file in a removed folder has E0614 instead.
+fn placement(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
     let (kw, folder) = (c.kind.keyword(), folder_of(c.kind).unwrap_or("usecase"));
     let target = placement_target(file, folder);
     match layer_of(&module_of(file)) {
         Some(l) if l == folder => {}
-        Some(l) if l == old => out.push(
-            Diagnostic::warning("W0713", file, c.pos.line, c.pos.col, format!("{kw} `{}` is in `{old}/`; {kw}s live in `{folder}/`", c.name))
-                .symbol(&c.name)
-                .fix(format!("folder `{old}/` is now `{folder}/`: run `nerva check` to move it to `{}`", target.unwrap_or_default())),
-        ),
+        _ if old_folder(file).is_some() => {}
         _ => {
             let fix = match target {
                 Some(t) => format!("`{kw} {}` belongs in `{folder}/`: run `nerva check` to move it to `{t}`", c.name),
@@ -199,7 +189,7 @@ fn placement(c: &ClassDecl, file: &str, old: &str, out: &mut Vec<Diagnostic>) {
 /// RFC-038 D4: an `infra` implements a contract, holds no state and has no parent; helpers are private.
 fn infra_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
     let at = |code: &str, pos: Pos, msg: String| Diagnostic::error(code, file, pos.line, pos.col, msg).symbol(&c.name);
-    placement(c, file, "infrastructure", out);
+    placement(c, file, out);
     if c.satisfies.is_empty() {
         out.push(at("E0516", c.pos, format!("infra `{}` satisfies no contract", c.name)).fix("declare a contract in `usecase/` and add `satisfies <Contract>`; an infra implements one"));
     }
@@ -221,7 +211,7 @@ fn infra_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
 /// RFC-038 D3: a `host` is an entry point: `run` is its only public function; it holds no state, has no parent and implements nothing.
 fn host_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
     let at = |code: &str, pos: Pos, msg: String| Diagnostic::error(code, file, pos.line, pos.col, msg).symbol(&c.name);
-    placement(c, file, "delivery", out);
+    placement(c, file, out);
     if !c.members.iter().any(|m| matches!(m, Member::Fn(d) if d.name == "run" && d.visibility.is_public())) {
         out.push(at("E0517", c.pos, format!("host `{}` has no public `run`", c.name)).fix("add `fn run() -> ...`; a host starts through its `run`"));
     }
@@ -249,7 +239,7 @@ fn host_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
 /// RFC-038 D3: what a `usecase` must and must not hold, and where it lives.
 fn usecase_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
     let at = |code: &str, pos: Pos, msg: String| Diagnostic::error(code, file, pos.line, pos.col, msg).symbol(&c.name);
-    placement(c, file, "application", out);
+    placement(c, file, out);
     if c.description.as_deref().is_none_or(|d| d.trim().is_empty()) {
         out.push(at("E0511", c.pos, format!("usecase `{}` has no description", c.name)).fix(format!("add the description string after the name: `usecase {} \"what it does\" {{`", c.name)));
     }

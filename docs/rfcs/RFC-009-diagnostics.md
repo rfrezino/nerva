@@ -38,19 +38,21 @@ Code ranges: E00xx lexing and parsing, E01xx names and declarations, E02xx types
 | E0404 | `bind` outside a test |
 | E0405 | `test fn` names a function the `test for` target does not have |
 | E0501 | Import crosses layers in a forbidden direction |
-| E0502 | Declaration in the wrong layer (contracts: domain or application; implementations: infrastructure or delivery) |
+| E0502 | Declaration in the wrong layer (contracts: usecase; implementations: infra or host) |
 | E0504 | Module dependency cycle |
 | E0601 | Contract is needed but has no binding |
 | E0602 | Contract is bound twice |
 | E0603 | Implementation or binding does not match its contract (unknown op, signature mismatch, missing op, bad target); with `satisfies A, B` the message names the contract it concerns |
 | E0604 | Binding cycle |
-| E0605 | `application` outside the composition root |
-| E0606 | Raw environment access (`env_or`, `env_get`, `env_list`, `args`, `config_load`, `needs Env` or `needs Args`) inside a domain, application, usecase, infra or infrastructure file; a `host` and the composition root may (RFC-038 D5) |
-| E0607 | An `application` binds a capability (`bind Console to X`); capabilities come from the host, so the bind is removed or a contract of the program's own is bound instead (E0102 was reported before) |
+| E0605 | `composition` outside the composition root |
+| E0606 | Raw environment access (`env_or`, `env_get`, `env_list`, `args`, `config_load`, `needs Env` or `needs Args`) inside a usecase or infra file; a `host` and the composition root may (RFC-038 D5) |
+| E0607 | A `composition` binds a capability (`bind Console to X`); capabilities come from the host, so the bind is removed or a contract of the program's own is bound instead (E0102 was reported before) |
 | E0608 | A contract is listed twice in one `satisfies` list |
 | E0609 | A `private` function is used outside its class or the tests of that class (RFC-028) |
 | E0610 | `private` on a function of a class that satisfies a contract: contract operations are public (RFC-028) |
 | E0611 | A composition has more than one `start` line; the first is kept (RFC-038 D5) |
+| E0613 | A `tcp_serve` or `http_serve` handler is a text literal instead of a function reference `Class.fn` (RFC-039) |
+| E0614 | A file in `domain/`, `application/`, `infrastructure/` or `delivery/`: these are not layer folders; the fix names `usecase/`, `infra/` or `host/` (RFC-038) |
 | E0701 | Function outside a class |
 | E0702 | Test outside a `test for` block (top level or inside a class) |
 | E0703 | Test file is not at `tests/<source path>` |
@@ -72,7 +74,6 @@ Code ranges: E00xx lexing and parsing, E01xx names and declarations, E02xx types
 | W0706 | Unused import |
 | W0707 | More than one class in a file |
 | W0709 | Test file holds more than one `test for` block, or other declarations |
-| W0714 | Server handler named by text (`"Class.fn"`) instead of a function reference |
 | W0710 | Direct dependency (`[dependencies]`) that no application file imports |
 | R0701 | Recommendation (advisory) |
 

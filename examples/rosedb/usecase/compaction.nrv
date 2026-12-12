@@ -1,7 +1,7 @@
 import usecase.build_hint
 import usecase.encode_record
 import usecase.read_key
-import application.record_kind
+import usecase.record_kind
 import usecase.recovery
 import usecase.keydir
 import usecase.log_record

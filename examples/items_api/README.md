@@ -35,7 +35,7 @@ Keywords are the layer (RFC-038): `usecase` in `usecase/`, `infra` in `infra/`, 
 | `usecase/route_item_request.nrv` | `RouteItemRequest.run`: routing and status codes; calls the item usecases |
 | `host/api.nrv` | `Api.run`: load the config (private `load`, `schema`), migrate, then `http_serve` with `RouteItemRequest.run` as the handler (GAPS.md 1) |
 | `infra/mysql_item_store.nrv` | `ItemStore` over MySQL; one connection per call |
-| `infrastructure/mysql_connection.nrv` | plain class: connect from env, run a statement, read one value (satisfies no contract, GAPS.md 4) |
+| `infra/mysql_connection.nrv` | plain class: connect from env, run a statement, read one value (satisfies no contract, GAPS.md 4) |
 | `infra/fixed_item_store.nrv` | canned store for the pure tests |
 | `usecase/db_config.nrv`, `usecase/http_config.nrv` | the config contracts |
 | `infra/app_db_config.nrv`, `infra/app_http_config.nrv` | config contracts over the loaded config |

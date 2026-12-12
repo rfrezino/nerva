@@ -61,25 +61,13 @@ impl Placement {
 pub(super) fn plan(inputs: &[Input], raw: &Program, folder_of: &dyn Fn(DeclKind) -> Option<&'static str>) -> (Vec<Move>, Vec<Refusal>) {
     let mut taken: BTreeSet<String> = inputs.iter().map(|i| i.0.clone()).collect();
     let (mut moves, mut refused) = (vec![], vec![]);
-    for f in raw.files.iter().filter(|f| !f.external && !f.name.starts_with("std/")) {
+    for f in raw.files.iter().filter(|f| !f.external && !f.name.starts_with("std/") && nerva_check::old_folder(&f.name).is_none()) {
         let mut by_folder: BTreeMap<&str, Vec<String>> = BTreeMap::new();
         for item in &f.items {
             if let Item::Class(c) = item {
                 if let Some(folder) = folder_of(c.kind) {
                     by_folder.entry(folder).or_default().push(c.name.clone());
                 }
-            }
-        }
-        if by_folder.is_empty() {
-            // a types-only `domain/` or `application/` file moves to `usecase/` (RFC-038 D8)
-            if let Some(folder) = nerva_check::types_only_folder(&f.name, &f.items) {
-                let names = f.items.iter().filter_map(|i| match i {
-                    Item::Type(d) => Some(d.name.clone()),
-                    Item::Record(d) => Some(d.name.clone()),
-                    Item::Contract(d) => Some(d.name.clone()),
-                    _ => None,
-                });
-                by_folder.insert(folder, names.collect());
             }
         }
         let refuse = |reason: String| Refusal { file: f.name.clone(), reason };
@@ -247,48 +235,50 @@ mod tests {
 
     #[test]
     fn targets_replace_a_layer_folder_and_prefix_anything_else() {
-        for (from, to) in [("infrastructure/greet.nrv", "usecase/greet.nrv"), ("application/a/b.nrv", "usecase/a/b.nrv"), ("loose.nrv", "usecase/loose.nrv"), ("misc/x.nrv", "usecase/misc/x.nrv")] {
+        for (from, to) in [("infra/greet.nrv", "usecase/greet.nrv"), ("host/a/b.nrv", "usecase/a/b.nrv"), ("loose.nrv", "usecase/loose.nrv"), ("misc/x.nrv", "usecase/misc/x.nrv")] {
             assert_eq!(planned(&[(from, UC)], &uc).0, [(from.to_string(), to.to_string())]);
         }
         assert!(planned(&[("usecase/ok.nrv", UC)], &uc).0.is_empty());
-        assert!(planned(&[("application/plain.nrv", "class Plain {\n  fn f() -> integer { 1 }\n}\n")], &uc).0.is_empty());
+        assert!(planned(&[("misc/plain.nrv", "class Plain {\n  fn f() -> integer { 1 }\n}\n")], &uc).0.is_empty());
+        // a file in a removed folder is E0614's, never moved
+        assert!(planned(&[("application/a.nrv", UC)], &uc).0.is_empty());
     }
 
     #[test]
     fn composition_and_tests_files_and_existing_targets_are_refused() {
         let (m, r) = planned(&[("composition/main.nrv", UC)], &uc);
         assert!(m.is_empty() && r[0].1.contains("not moved"), "{r:?}");
-        let (m, r) = planned(&[("application/a.nrv", UC), ("usecase/a.nrv", "class Other {\n  fn f() -> integer { 1 }\n}\n")], &uc);
-        assert!(m.is_empty() && r[0].1.contains("`usecase/a.nrv` already exists"), "{r:?}");
+        let (m, r) = planned(&[("misc/a.nrv", UC), ("usecase/misc/a.nrv", "class Other {\n  fn f() -> integer { 1 }\n}\n")], &uc);
+        assert!(m.is_empty() && r[0].1.contains("`usecase/misc/a.nrv` already exists"), "{r:?}");
     }
 
     #[test]
     fn a_file_for_two_folders_is_refused_with_a_synthetic_table() {
-        // one keyword exists today, so the second folder is a test double: a plain class goes to `infrastructure/`
-        let table = |k: DeclKind| if k == DeclKind::Usecase { Some("usecase") } else { Some("infrastructure") };
-        let (m, r) = planned(&[("application/both.nrv", TWO)], &table);
+        // a plain class lives anywhere, so the second folder is a test double: a plain class goes to `infra/`
+        let table = |k: DeclKind| if k == DeclKind::Usecase { Some("usecase") } else { Some("infra") };
+        let (m, r) = planned(&[("misc/both.nrv", TWO)], &table);
         assert!(m.is_empty() && r[0].1.contains("split the file"), "{r:?}");
     }
 
     #[test]
     fn a_mirrored_test_moves_with_its_file_and_both_names_are_taken() {
-        let test = "import application.a\n\ntest for Greet {\n  test \"t\" {\n    assert 1 == 1\n  }\n}\n";
-        let (m, _) = planned(&[("application/a.nrv", UC), ("tests/application/a.nrv", test)], &uc);
-        assert_eq!(m, [("application/a.nrv".to_string(), "usecase/a.nrv".to_string()), ("tests/application/a.nrv".to_string(), "tests/usecase/a.nrv".to_string())]);
-        let (m, r) = planned(&[("application/a.nrv", UC), ("tests/application/a.nrv", test), ("tests/usecase/a.nrv", test)], &uc);
+        let test = "import infra.a\n\ntest for Greet {\n  test \"t\" {\n    assert 1 == 1\n  }\n}\n";
+        let (m, _) = planned(&[("infra/a.nrv", UC), ("tests/infra/a.nrv", test)], &uc);
+        assert_eq!(m, [("infra/a.nrv".to_string(), "usecase/a.nrv".to_string()), ("tests/infra/a.nrv".to_string(), "tests/usecase/a.nrv".to_string())]);
+        let (m, r) = planned(&[("infra/a.nrv", UC), ("tests/infra/a.nrv", test), ("tests/usecase/a.nrv", test)], &uc);
         assert!(m.is_empty() && r[0].1.contains("tests/usecase/a.nrv"), "{r:?}");
     }
 
     #[test]
     fn imports_are_edited_where_the_table_says_even_when_the_path_gets_longer() {
-        let importer = "import application.a\n\nclass Main {\n  fn main() -> integer { Greet.run() }\n}\n";
-        let inputs: Vec<Input> = [("application/a.nrv", UC), ("main.nrv", importer)].iter().map(|(n, t)| (n.to_string(), t.to_string(), false)).collect();
+        let importer = "import misc.a\n\nclass Main {\n  fn main() -> integer { Greet.run() }\n}\n";
+        let inputs: Vec<Input> = [("misc/a.nrv", UC), ("main.nrv", importer)].iter().map(|(n, t)| (n.to_string(), t.to_string(), false)).collect();
         let (raw, _, _) = parse_inputs(&inputs);
         let (_, refs) = nerva_check::check_refs(&nerva_parser::lower(&raw));
-        let moves = vec![Move { from: "application/a.nrv".into(), to: "usecase/long/a.nrv".into(), symbols: vec![] }];
+        let moves = vec![Move { from: "misc/a.nrv".into(), to: "usecase/long/a.nrv".into(), symbols: vec![] }];
         let b = build(&inputs, &refs, &moves).unwrap();
         assert!(b.inputs.iter().any(|i| i.0 == "usecase/long/a.nrv") && b.inputs.iter().any(|i| i.1.starts_with("import usecase.long.a\n")));
-        assert_eq!((b.edits.len(), b.edits[0].before.as_str(), b.edits[0].after.as_str()), (1, "application.a", "usecase.long.a"));
+        assert_eq!((b.edits.len(), b.edits[0].before.as_str(), b.edits[0].after.as_str()), (1, "misc.a", "usecase.long.a"));
         assert!(recheck(&b.inputs).is_empty());
     }
 }

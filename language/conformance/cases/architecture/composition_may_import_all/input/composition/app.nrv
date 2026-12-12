@@ -1,5 +1,5 @@
 import usecase.invoice
-import infrastructure.postgres
+import infra.postgres
 
 class App {
   fn main() -> integer { Invoice.total() + Postgres.connect() }

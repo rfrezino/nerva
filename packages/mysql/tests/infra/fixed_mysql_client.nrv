@@ -1,0 +1,12 @@
+import usecase.mysql_client
+import infra.fixed_mysql_client
+
+test for FixedMysqlClient {
+  test "Connects and runs a statement" {
+    bind MysqlClient to FixedMysqlClient
+    let handle = MysqlClient.mysql_init(0)
+    assert MysqlClient.mysql_real_connect(handle, "localhost", "app", "secret", "billing", 3306, 0, 0) == handle
+    assert MysqlClient.mysql_query(handle, "INSERT INTO invoices VALUES (1)") == 0
+    assert MysqlClient.mysql_affected_rows(handle) == 1
+  }
+}

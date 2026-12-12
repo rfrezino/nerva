@@ -1,5 +1,0 @@
-import usecase.time_source
-
-infra FixedTime satisfies TimeSource {
-  fn now() -> integer { 100 }
-}

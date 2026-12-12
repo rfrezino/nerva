@@ -79,7 +79,7 @@ fn analyse_parsed(raw: Program, mut diags: Vec<Diagnostic>, sources: Vec<(String
     (raw, prog, diags, sources, refs)
 }
 
-const MISPLACED: [&str; 2] = ["E0510", "W0713"];
+const MISPLACED: [&str; 1] = ["E0510"];
 
 /// `check` is the one "make it ready to ship" command: it moves misplaced files (RFC-038 D8) and reloads, or
 /// says in the surviving diagnostics why it did not.
@@ -98,7 +98,7 @@ fn place_files(path: &str, args: &[String], analysed: &mut Analysed, formatted: 
     };
     let ext: std::collections::HashSet<&str> = raw.files.iter().filter(|f| f.external).map(|f| f.name.as_str()).collect();
     let moved = !dry && !p.moves.is_empty();
-    // what is left of E0510 and W0713 says why the file stayed
+    // what is left of E0510 says why the file stayed
     let note = |d: &Diagnostic, p: &place::Placement| -> Option<String> {
         if !MISPLACED.contains(&d.code.as_str()) || (dry && p.moved(&d.file).is_some()) {
             return None;

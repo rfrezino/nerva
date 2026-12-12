@@ -1,0 +1,34 @@
+import usecase.postgres_client
+import usecase.pg_config
+import usecase.rows
+
+class PgConnection {
+  // `select registry.<function>(<args>)::text`, every argument already a SQL literal.
+  fn call(function: text, args: text) -> Result<text, text> needs PostgresClient, PgConfig, Native {
+    PgConnection.query("select registry." + function + "(" + args + ")::text")
+  }
+
+  fn json_arg(value: text) -> text { PostgresRows.literal(value) + "::jsonb" }
+
+  fn text_arg(value: text) -> text { PostgresRows.literal(value) }
+
+  // Connection settings come from the PgConfig contract (PG_HOST, PG_PORT, PG_USER, PG_PASSWORD, PG_DBNAME).
+  private fn conninfo() -> text needs PgConfig {
+    "host=" + PgConfig.host() + " port=" + to_text(PgConfig.port()) + " user=" + PgConfig.user() + " password=" + reveal(PgConfig.password()) + " dbname=" + PgConfig.dbname() + " connect_timeout=5"
+  }
+
+  // One connection per call (classes have no fields, so no pool). The connection and the result are released on every path.
+  private fn query(sql: text) -> Result<text, text> needs PostgresClient, PgConfig, Native {
+    let conn = PostgresClient.PQconnectdb(PgConnection.conninfo())
+    if PostgresClient.PQstatus(conn) != 0 {
+      PostgresClient.PQfinish(conn)
+      Err("500:database unavailable")
+    } else {
+      let res = PostgresClient.PQexec(conn, sql)
+      let out = PostgresRows.check(res)
+      PostgresClient.PQclear(res)
+      PostgresClient.PQfinish(conn)
+      out
+    }
+  }
+}

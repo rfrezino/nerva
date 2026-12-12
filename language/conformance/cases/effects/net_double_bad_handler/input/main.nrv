@@ -1,5 +1,7 @@
+import api
+
 class Main {
   fn main() needs Net {
-    tcp_serve(7000, "Echo.reply", 0)
+    tcp_serve(7000, Echo.reply, 0)
   }
 }

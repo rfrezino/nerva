@@ -46,12 +46,12 @@ fn texts(dir: &Path) -> BTreeMap<String, String> {
 }
 
 const GREET: &str = "usecase Greet \"Greets\" {\n  fn run(n: integer) -> integer { n + 1 }\n}\n";
-const MAIN: &str = "import application.greet\n\nclass Main {\n  fn main() needs Console { print(to_text(Greet.run(1))) }\n}\n";
-const TEST: &str = "import application.greet\n\ntest for Greet {\n  test \"adds one\" {\n    assert Greet.run(1) == 2\n  }\n}\n";
+const MAIN: &str = "import misc.greet\n\nclass Main {\n  fn main() needs Console { print(to_text(Greet.run(1))) }\n}\n";
+const TEST: &str = "import misc.greet\n\ntest for Greet {\n  test \"adds one\" {\n    assert Greet.run(1) == 2\n  }\n}\n";
 
 fn project(name: &str) -> PathBuf {
     let d = tmp(name);
-    put(&d, &[("application/greet.nrv", GREET), ("composition/main.nrv", MAIN), ("tests/application/greet.nrv", TEST)]);
+    put(&d, &[("misc/greet.nrv", GREET), ("composition/main.nrv", MAIN), ("tests/misc/greet.nrv", TEST)]);
     d
 }
 
@@ -64,11 +64,11 @@ fn a_misplaced_usecase_moves_with_its_importers_and_its_mirrored_test() {
     let d = project("move");
     let out = nerva(&["check", d.to_str().unwrap()]);
     assert!(out.status.success(), "{}", stderr(&out));
-    assert!(stderr(&out).contains("moved: application/greet.nrv -> usecase/greet.nrv"), "{}", stderr(&out));
+    assert!(stderr(&out).contains("moved: misc/greet.nrv -> usecase/misc/greet.nrv"), "{}", stderr(&out));
     let t = texts(&d);
-    assert_eq!(t.keys().map(String::as_str).collect::<Vec<_>>(), ["composition/main.nrv", "tests/usecase/greet.nrv", "usecase/greet.nrv"]);
-    assert!(t["composition/main.nrv"].starts_with("import usecase.greet\n") && t["tests/usecase/greet.nrv"].starts_with("import usecase.greet\n"));
-    assert!(!d.join("application").exists() && !d.join("tests/application").exists(), "emptied folders are removed");
+    assert_eq!(t.keys().map(String::as_str).collect::<Vec<_>>(), ["composition/main.nrv", "tests/usecase/misc/greet.nrv", "usecase/misc/greet.nrv"]);
+    assert!(t["composition/main.nrv"].starts_with("import usecase.misc.greet\n") && t["tests/usecase/misc/greet.nrv"].starts_with("import usecase.misc.greet\n"));
+    assert!(!d.join("misc").exists() && !d.join("tests/misc").exists(), "emptied folders are removed");
     let test = nerva(&["test", d.to_str().unwrap()]);
     assert!(test.status.success(), "{}", stderr(&test));
     assert_eq!(String::from_utf8_lossy(&nerva(&["run", d.to_str().unwrap()]).stdout), "2\n");
@@ -88,10 +88,10 @@ fn a_second_check_writes_nothing() {
 fn a_refusal_writes_nothing_and_the_diagnostic_says_why() {
     // the target exists
     let d = project("exists");
-    put(&d, &[("usecase/greet.nrv", "class Other {\n  fn f() -> integer { 1 }\n}\n")]);
+    put(&d, &[("usecase/misc/greet.nrv", "class Other {\n  fn f() -> integer { 1 }\n}\n")]);
     let before = tree(&d);
     let out = nerva(&["check", d.to_str().unwrap()]);
-    assert!(stderr(&out).contains("not moved: `usecase/greet.nrv` already exists"), "{}", stderr(&out));
+    assert!(stderr(&out).contains("not moved: `usecase/misc/greet.nrv` already exists"), "{}", stderr(&out));
     assert_eq!(tree(&d), before);
     // a composition file
     let d = tmp("composition");
@@ -100,7 +100,7 @@ fn a_refusal_writes_nothing_and_the_diagnostic_says_why() {
     assert!(stderr(&out).contains("not moved: a declaration in `composition/`"), "{}", stderr(&out));
     // another error in the project
     let d = project("other");
-    put(&d, &[("application/bad.nrv", "class Bad {\n  fn f() -> integer { \"x\" }\n}\n")]);
+    put(&d, &[("misc/bad.nrv", "class Bad {\n  fn f() -> integer { \"x\" }\n}\n")]);
     let before = tree(&d);
     let out = nerva(&["check", d.to_str().unwrap()]);
     assert!(stderr(&out).contains("not moved: the project has other errors"), "{}", stderr(&out));
@@ -112,9 +112,9 @@ fn a_move_that_would_break_the_project_is_not_made() {
     // after the move the usecase layer would import an outer layer (E0501)
     let d = tmp("breaks");
     put(&d, &[
-        ("infrastructure/store.nrv", "class Store {\n  fn get() -> integer { 1 }\n}\n"),
-        ("infrastructure/greet.nrv", "import infrastructure.store\n\nusecase Greet \"Greets\" {\n  fn run() -> integer { Store.get() }\n}\n"),
-        ("composition/main.nrv", "import infrastructure.greet\n\nclass Main {\n  fn main() needs Console { print(to_text(Greet.run())) }\n}\n"),
+        ("infra/store.nrv", "class Store {\n  fn get() -> integer { 1 }\n}\n"),
+        ("infra/greet.nrv", "import infra.store\n\nusecase Greet \"Greets\" {\n  fn run() -> integer { Store.get() }\n}\n"),
+        ("composition/main.nrv", "import infra.greet\n\nclass Main {\n  fn main() needs Console { print(to_text(Greet.run())) }\n}\n"),
     ]);
     let before = tree(&d);
     let out = nerva(&["check", d.to_str().unwrap()]);
@@ -128,7 +128,7 @@ fn read_only_moves_nothing_and_names_the_target() {
     let d = project("readonly");
     let before = tree(&d);
     let out = nerva(&["check", d.to_str().unwrap(), "--read-only"]);
-    assert!(stderr(&out).contains("run `nerva check` to move it to `usecase/greet.nrv`"), "{}", stderr(&out));
+    assert!(stderr(&out).contains("run `nerva check` to move it to `usecase/misc/greet.nrv`"), "{}", stderr(&out));
     assert_eq!(tree(&d), before);
 }
 
@@ -152,7 +152,7 @@ fn dry_run_reports_exactly_the_edits_an_applied_run_makes() {
     let p = &report["result"]["placement"];
     assert_eq!(p["dry_run"], true);
     let moves: Vec<(&str, &str)> = p["moves"].as_array().unwrap().iter().map(|m| (m["from"].as_str().unwrap(), m["to"].as_str().unwrap())).collect();
-    assert_eq!(moves, [("application/greet.nrv", "usecase/greet.nrv"), ("tests/application/greet.nrv", "tests/usecase/greet.nrv")]);
+    assert_eq!(moves, [("misc/greet.nrv", "usecase/misc/greet.nrv"), ("tests/misc/greet.nrv", "tests/usecase/misc/greet.nrv")]);
     // apply to a copy and compare each edit with the text that actually changed
     let applied = project("dry-applied");
     assert!(nerva(&["check", applied.to_str().unwrap()]).status.success());
@@ -183,13 +183,13 @@ fn a_misplaced_infra_moves_even_though_it_is_an_implementation() {
     let d = tmp("infra");
     let contract = "contract Store {\n  fn get() -> integer\n}\n";
     let infra = "import usecase.store\n\ninfra Db satisfies Store {\n  fn get() -> integer { 1 }\n}\n";
-    let main = "import usecase.store\nimport infrastructure.db\n\nclass Main {\n  fn main() needs Console, Store { print(to_text(Store.get())) }\n}\n\napplication App {\n  bind Store to Db\n  start Main.main\n}\n";
-    put(&d, &[("usecase/store.nrv", contract), ("infrastructure/db.nrv", infra), ("composition/main.nrv", main)]);
+    let main = "import usecase.store\nimport misc.db\n\nclass Main {\n  fn main() needs Console, Store { print(to_text(Store.get())) }\n}\n\ncomposition App {\n  bind Store to Db\n  start Main.main\n}\n";
+    put(&d, &[("usecase/store.nrv", contract), ("misc/db.nrv", infra), ("composition/main.nrv", main)]);
     let out = nerva(&["check", d.to_str().unwrap()]);
     assert!(out.status.success(), "{}", stderr(&out));
-    assert!(stderr(&out).contains("moved: infrastructure/db.nrv -> infra/db.nrv"), "{}", stderr(&out));
+    assert!(stderr(&out).contains("moved: misc/db.nrv -> infra/misc/db.nrv"), "{}", stderr(&out));
     let t = texts(&d);
-    assert!(t["composition/main.nrv"].contains("import infra.db\n") && t.contains_key("infra/db.nrv") && !d.join("infrastructure").exists());
+    assert!(t["composition/main.nrv"].contains("import infra.misc.db\n") && t.contains_key("infra/misc/db.nrv") && !d.join("misc").exists());
     let before = tree(&d);
     assert!(nerva(&["check", d.to_str().unwrap()]).status.success());
     assert_eq!(before, tree(&d), "a second check writes nothing");
@@ -197,20 +197,20 @@ fn a_misplaced_infra_moves_even_though_it_is_an_implementation() {
 }
 
 #[test]
-fn a_host_in_the_old_delivery_folder_moves_with_its_importer_and_test() {
+fn a_misplaced_host_moves_with_its_importer_and_test() {
     let d = tmp("host");
     let host = "host Http \"Serves\" {\n  fn run() needs Console { print(\"up\") }\n}\n";
-    let main = "import delivery.http\n\ncomposition App {\n  start Http\n}\n";
-    let test = "import delivery.http\n\ntest for Http {\n  test \"runs\" {\n    bind Console to MemConsole\n    Http.run()\n    assert 1 == 1\n  }\n}\n";
-    put(&d, &[("delivery/http.nrv", host), ("composition/main.nrv", main), ("tests/delivery/http.nrv", test)]);
+    let main = "import web.http\n\ncomposition App {\n  start Http\n}\n";
+    let test = "import web.http\n\ntest for Http {\n  test \"runs\" {\n    bind Console to MemConsole\n    Http.run()\n    assert 1 == 1\n  }\n}\n";
+    put(&d, &[("web/http.nrv", host), ("composition/main.nrv", main), ("tests/web/http.nrv", test)]);
     let read = nerva(&["check", "--read-only", d.to_str().unwrap()]);
-    assert!(stderr(&read).contains("W0713"), "{}", stderr(&read));
-    assert!(d.join("delivery/http.nrv").exists(), "--read-only writes nothing");
+    assert!(stderr(&read).contains("E0510"), "{}", stderr(&read));
+    assert!(d.join("web/http.nrv").exists(), "--read-only writes nothing");
     let out = nerva(&["check", d.to_str().unwrap()]);
     assert!(out.status.success(), "{}", stderr(&out));
-    assert!(stderr(&out).contains("moved: delivery/http.nrv -> host/http.nrv"), "{}", stderr(&out));
+    assert!(stderr(&out).contains("moved: web/http.nrv -> host/web/http.nrv"), "{}", stderr(&out));
     let t = texts(&d);
-    assert!(t["composition/main.nrv"].contains("import host.http\n") && t["tests/host/http.nrv"].contains("import host.http\n") && !d.join("delivery").exists());
+    assert!(t["composition/main.nrv"].contains("import host.web.http\n") && t["tests/host/web/http.nrv"].contains("import host.web.http\n") && !d.join("web").exists());
     let before = tree(&d);
     assert!(nerva(&["check", d.to_str().unwrap()]).status.success());
     assert_eq!(before, tree(&d), "a second check writes nothing");

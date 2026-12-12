@@ -1,8 +1,1 @@
-[
-  {
-    "code": "W0713",
-    "file": "application/greet.nrv",
-    "line": 1,
-    "col": 9
-  }
-]
+[{"code": "E0510", "file": "misc/greet.nrv", "line": 1, "col": 9}]

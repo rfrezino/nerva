@@ -1,0 +1,7 @@
+import usecase.db_config
+
+infra AppDbConfig satisfies DbConfig {
+  fn host() -> text needs Config { config_text("DB_HOST") }
+
+  fn password() -> Secret needs Config { config_secret("DB_PASSWORD") }
+}

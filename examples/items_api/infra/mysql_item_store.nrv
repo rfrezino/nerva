@@ -1,7 +1,7 @@
 import usecase.item_store
 import usecase.db_config
 import usecase.mysql_client
-import infrastructure.mysql_connection
+import infra.mysql_connection
 
 infra MysqlItemStore satisfies ItemStore {
   fn create(body: text) -> Result<text, text> needs MysqlClient, DbConfig, Native {

@@ -3,34 +3,34 @@
     "dry_run": true,
     "edits": [
       {
-        "after": "usecase.greet",
-        "before": "application.greet",
+        "after": "usecase.misc.greet",
+        "before": "misc.greet",
         "col": 8,
         "file": "composition/main.nrv",
         "kind": "import",
         "line": 1
       },
       {
-        "after": "usecase.greet",
-        "before": "application.greet",
+        "after": "usecase.misc.greet",
+        "before": "misc.greet",
         "col": 8,
-        "file": "tests/usecase/greet.nrv",
+        "file": "tests/usecase/misc/greet.nrv",
         "kind": "import",
         "line": 1
       }
     ],
     "moves": [
       {
-        "from": "application/greet.nrv",
+        "from": "misc/greet.nrv",
         "symbols": [
           "Greet"
         ],
-        "to": "usecase/greet.nrv"
+        "to": "usecase/misc/greet.nrv"
       },
       {
-        "from": "tests/application/greet.nrv",
+        "from": "tests/misc/greet.nrv",
         "symbols": [],
-        "to": "tests/usecase/greet.nrv"
+        "to": "tests/usecase/misc/greet.nrv"
       }
     ],
     "refused": []

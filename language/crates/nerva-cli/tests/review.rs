@@ -127,15 +127,17 @@ fn a_new_bind_and_a_description_change_are_flagged() {
 #[test]
 fn a_file_moved_by_check_is_moved_not_removed_and_added() {
     let d = tmp("moved");
-    put(&d, &[("application/greet.nrv", "usecase Greet \"Greets\" {\n  fn run(n: integer) -> integer { n + 1 }\n}\n"), ("composition/main.nrv", "import application.greet\n\nclass Main {\n  fn main() needs Console { print(to_text(Greet.run(1))) }\n}\n")]);
+    put(&d, &[("misc/greet.nrv", "usecase Greet \"Greets\" {\n  fn run(n: integer) -> integer { n + 1 }\n}\n"), ("composition/main.nrv", "import misc.greet\n\nclass Main {\n  fn main() needs Console { print(to_text(Greet.run(1))) }\n}\n")]);
     git(&d, &["init", "-q", "."]);
     commit(&d);
     assert!(nerva(&["check", d.to_str().unwrap()]).status.success());
     let (out, err, code) = review(&d, &[]);
-    assert_eq!(code, 0, "{err}");
+    // the base holds a misplaced usecase (E0510), so it does not check: exit 1, and the move is still a move
+    assert_eq!(code, 1, "{err}");
+    assert!(out.contains("base does not check"), "{out}");
     let b = section(&out, "BUSINESS");
     assert!(b.contains("Greet  moved") && !b.contains("added") && !b.contains("removed"), "{out}");
-    assert!(b.contains("from: application/greet.nrv"), "{out}");
+    assert!(b.contains("from: misc/greet.nrv"), "{out}");
 }
 
 #[test]

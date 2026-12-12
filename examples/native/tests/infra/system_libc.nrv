@@ -1,0 +1,12 @@
+import usecase.libc
+import infra.system_libc
+
+test for SystemLibc {
+  test "Calls the c library" {
+    bind Native to RealNative
+    bind Libc to SystemLibc
+    assert Libc.strlen("hello") == 5
+    assert Libc.strlen("") == 0
+    assert Libc.labs(-42) == 42
+  }
+}

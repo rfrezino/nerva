@@ -1,6 +1,6 @@
 # RFC-006: Dependency injection and composition
 
-> Renamed by RFC-038 D6: the keyword was `application`, now `composition` (the old spelling still parses and is W0712).
+> Renamed by RFC-038 D6: the keyword was `application`, now `composition` (`application Name {` is now a parse error).
 
 ## Summary
 There is no separate DI system. A function declares what it `needs`; a `composition` declaration in the composition root binds an implementation to each contract. The compiler checks the whole assembly. Resolution is compile-time by default.

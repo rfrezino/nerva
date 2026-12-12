@@ -13,7 +13,7 @@ Before this, every function of a class was callable from any importing module, s
 - **Tests.** A test in `test for C` may call the private functions of `C` only. Tests of an `application` get no access.
 - **`start Class.fn`.** An application starting a private function is E0609.
 - **Satisfying classes.** Every function of a class that satisfies a contract is a contract operation (E0603), and operations are public, so `private` there is E0610. Contract bodies take no modifier.
-- **Strings.** `http_serve(port, "Api.handle", ...)` handler names are not checked by the compiler: never mark a string-referenced function private.
+- **Handlers.** `http_serve(port, Api.handle, ...)` names its handler by function reference, so the E0609 check covers it (earlier text form removed, RFC-039).
 - **Diagnostics** (RFC-009): E0609 private function used outside its class or its tests; E0610 `private` in a class that satisfies a contract.
 - **JSON.** AST version 10 adds `private` to a function only when true. `explain`, `inspect` and the IR always emit `"visibility": "public" | "private"` per function (additive, so `IR_VERSION` stays 1). `nerva graph` lists private function nodes under an optional `private` array, omitted when empty.
 - **Both modes.** Nothing changes at run time; verify with `nerva run` and a binary from `nerva build`.

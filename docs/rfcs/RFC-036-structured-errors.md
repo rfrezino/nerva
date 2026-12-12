@@ -1,7 +1,7 @@
 # RFC-036: Structured errors: fieldless enum types as error kinds
 
 ## Status
-Draft. Phase 1 (fieldless enums) and phase 2 (rosedb `CodecError`) are built; phase 3 (`map_err`) is not. Not Accepted: the owner decides. Code is illustrative until a phase is built. Evidence: `examples/rosedb/GAPS.md` rows 12 and 20.
+Accepted (owner, 2026-12-11), without phase 3. Phase 1 (fieldless enums) and phase 2 (rosedb `CodecError`) are built; phase 3 (`map_err`) is dropped (see Dropped). Evidence: `examples/rosedb/GAPS.md` rows 12 and 20.
 
 ## Summary
 Add one language feature: a **fieldless enum**, `type CorruptKind = Truncated | BadHeader | BadTerminator | ChecksumMismatch`. An error is then a record that carries an enum kind, `type CodecError { kind: CorruptKind, at: integer }`, returned as `Result<T, CodecError>`. Code matches on the kind (`match e.kind { Truncated => ... }`) and the checker proves the match exhaustive. `?`, `Result<T, E>` and `==` need no change: `E` is already any type. This realises the "sum types" and "named, documented error type" that RFC-004 and RFC-010 already promise.
@@ -56,7 +56,7 @@ The human message is built where it is printed (`"corrupt record at " + to_text(
 ### D4. `?` and `Result<T, E>`
 No change to `?`: it already requires `compat(err, enclosing_err)`, and `Ty::Named` compares by name or subclass. Consequences, stated so nobody is surprised:
 - `?` does not convert. A function returning `Result<_, CodecError>` cannot `?` a `Result<_, text>` (every builtin that fails: `read_file`, `div`, `read_stdin`, `crc32`'s callers) nor a `Result<_, StoreError>`. E0205 fires as today. The message gains a hint (see Diagnostics).
-- Phase 3 adds the smallest conversion that matches the language's style: `map_err(r, Class.fn)`, a function-name callback like `map`, `filter` and `fold` (RFC-033, RFC-034), returning `Result<T, E2>`. `?` itself stays conversion-free (RFC-010's "declared From-like conversion" stays unbuilt).
+- A conversion is written with `match` and a constructor: `match r { Ok(v) => Ok(v), Err(t) => Err(CodecError(Truncated, 0)) }`. `?` itself stays conversion-free (RFC-010's "declared From-like conversion" stays unbuilt).
 - Builtin errors remain `text` (RFC-024). They are wrapped at the boundary into a kind such as `Io`, with the OS text as a record field.
 
 ### D5. Runtime shape
@@ -85,7 +85,7 @@ A caller that needs only "is it torn" may use `_`; one that must treat every cas
 2. **A built-in structured error type** (`Failure(kind: text, message: text)`): fixed shape, still text kinds, no exhaustiveness, and every package argues over which kinds exist. Rejected.
 3. **Payload variants and record patterns** (`type E = Truncated(integer) | BadHeader(integer)`, `Err(Truncated(at))`): the usual full sum type. Larger: constructor call syntax for variants, multi-field payloads, nested record patterns in parser, checker, evaluator and `missing_patterns`. Deferred, not rejected; D1 does not block it (a fieldless variant is a payload variant with zero fields).
 4. **Qualified variants** (`CorruptKind.Truncated`): matches "calls are always qualified" but needs dotted patterns and a type-name head in expressions. Unqualified follows `None`/`Some` and costs less. Open (see Unresolved).
-5. **Implicit `?` conversion (`From`)**: hides control flow the agent must reason about, and RFC-010 left it unresolved. Replaced by explicit `map_err` in phase 3.
+5. **Implicit `?` conversion (`From`)**: hides control flow the agent must reason about, and RFC-010 left it unresolved. Replaced by an explicit `match` plus a constructor.
 6. **Error codes as integers on `Result`** (a second channel): two ways to fail, against RFC-010 and RFC-022.
 
 ## Agent impact
@@ -99,7 +99,7 @@ No new code range is needed for the core; four existing codes are extended and o
 | E0101 | unknown variant (`unknown name`); fix names the enum's variants when the enum is known from context |
 | E0201 | a variant pattern or value of a different enum, or `Truncated` where text is expected |
 | E0203 | exhaustiveness for enums: `missing: BadHeader, BadTerminator` |
-| E0205 | when the enclosing fn and operand have different named error types, or the operand is `text`, the message adds `fix: match the Err and wrap it, or use map_err (phase 3)` |
+| E0205 | when the enclosing fn and operand have different named error types, or the operand is `text`, the message adds `fix: match the Err and wrap it in the enclosing function's error type` |
 | E0206 (new, types range) | malformed enum: fewer than two variants, a lowercase or duplicate variant, or a payload; one fix line |
 No warning or recommendation is added. `docs/agent/errors.md` table gets the E0206 row and the extended meanings.
 
@@ -123,8 +123,7 @@ No new authority and no new effect; enums are plain values. The security gain is
 Each phase ships alone, passes `nerva run` and a built binary, and updates `docs/agent` and `.okf` in the same change (RFC-017).
 1. **Phase 1, enum declaration and match.** D1, D2, D5; diagnostics E0206 and the E0101/E0103/E0201/E0203 extensions; AST_VERSION 14; `fmt`, `render`, `visit`, graph, refs, `rename`. Conformance cases under `language/conformance/cases/types/enum_*` (valid, E0203 missing variant, E0201 wrong enum, E0206 malformed, E0103 clash, `==`, record field of enum type, `Result<T, Record>` with `?`), a `nerva-cli/tests/enum_types.rs` that compares `nerva run` with a built binary, a `docs.rs` example pair in `errors.md`. Done when `cargo test` is green and `nerva check --read-only` passes on every example.
 2. **Phase 2, migrate rosedb.** `CodecError` and `LogTail.is_torn` as in D3, tests updated, GAPS rows 12 and 20 closed, README torn-tail paragraph updated. Done when `nerva test --coverage=90` stays green on rosedb under both modes and no `contains_text` on error text remains.
-3. **Phase 3, `map_err(r, Class.fn)`** (optional, separate acceptance): function-name callback exactly like RFC-033/034 (`fn_arg_index`, arity E0202, effects charged to the caller, `rename`, graph edge). Built only after phase 2 shows how often the text-to-kind wrap is written by hand.
-4. **Later, not planned here**: payload variants and record patterns (Alternative 3); qualified variants; a readable print for `main` returning a record.
+3. **Later, not planned here**: payload variants and record patterns (Alternative 3); qualified variants; a readable print for `main` returning a record.
 
 ## Acceptance criteria
 - Conformance cases above, each producing the same result under `nerva run` and a built binary.
@@ -132,9 +131,12 @@ Each phase ships alone, passes `nerva run` and a built binary, and updates `docs
 - In rosedb, changing the wording of a message cannot change `is_torn`; adding a variant to `CorruptKind` makes `nerva check` report E0203 at every exhaustive `match`.
 - No existing example, package or conformance case changes behaviour.
 
+## Dropped
+Phase 3, `map_err(r, Class.fn)` (owner, 2026-12-11). The one conversion it offers is already expressible with `match` plus a constructor; it would add a second function-name callback builtin that `rename` and `review` must track; and widening `?` stays open in RFC-010.
+
 ## Unresolved
 - Qualified (`CorruptKind.Truncated`) versus bare variants; bare is proposed, with a program-wide unique namespace that may be tight in large programs.
 - Whether a single-variant enum should be allowed (proposed: no).
 - A text rendering of a record error when `main` returns it (debug form today).
-- Whether phase 3 `map_err` is enough, or `?` should widen through a declared conversion (RFC-010 open item).
+- Whether `?` should widen through a declared conversion (RFC-010 open item).
 - Whether to also accept payload variants in phase 1 if the owner wants `Truncated(at)`; this RFC chose the record to keep the AST change to one declaration form.

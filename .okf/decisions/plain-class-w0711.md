@@ -15,6 +15,6 @@ sources:
 ---
 
 # Overview
-Owner decisions of 2026-12-11 on RFC-038 F1 to F4: `run` stays mandatory (F1), no inference of `needs` (F3), usecase description stays mandatory (F4), and shared pure code is a plain `class` with no fields and no function with `needs` (F2). W0711[^structure] enforces it: in `usecase/`, `infra/` and `host/` a plain class with a field or a function with `needs` warns; anything else is silent. The old folder names are transitional (W0712/W0713) and are not covered; their plain classes are recorded as leftovers in the RFC.
+Owner decisions of 2026-12-11 on RFC-038 F1 to F4: `run` stays mandatory (F1), no inference of `needs` (F3), usecase description stays mandatory (F4), and shared pure code is a plain `class` with no fields and no function with `needs` (F2). W0711[^structure] enforces it: in `usecase/`, `infra/` and `host/` a plain class with a field or a function with `needs` warns; anything else is silent. The old folder names are E0614; after the migration W0711 reports the remaining helpers with `needs` (listed in the RFC).
 
 [^structure]: structure.rs

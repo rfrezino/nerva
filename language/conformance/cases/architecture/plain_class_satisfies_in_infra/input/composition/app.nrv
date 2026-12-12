@@ -1,0 +1,5 @@
+import infra.fixed_time
+
+class App {
+  fn go() -> integer { FixedTime.now() }
+}

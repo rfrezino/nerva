@@ -41,7 +41,7 @@ One shape for a test; a missing binding names the capability and gives the `bind
 A test cannot reach host resources it did not bind, so a test run cannot touch the real filesystem or network by accident. Isolation allows parallel execution.
 
 ## Acceptance criteria
-Already in the conformance suite: `testing/fixed_clock`, `testing/unbound_capability`. Also in the suite: `structure/test_for_class`, `structure/test_for_application`, `structure/test_outside_block`, `structure/test_in_class`, `structure/test_for_unknown_target`, `structure/test_file_shape`, `testing/isolation_binding_not_shared`, `testing/isolation_state_not_shared`, `testing/bind_unknown_provider`, `testing/bind_wrong_contract`, `testing/bind_outside_test`.
+Already in the conformance suite: `testing/fixed_clock`, `testing/unbound_capability`. Also in the suite: `structure/test_for_class`, `structure/test_for_composition`, `structure/test_outside_block`, `structure/test_in_class`, `structure/test_for_unknown_target`, `structure/test_file_shape`, `testing/isolation_binding_not_shared`, `testing/isolation_state_not_shared`, `testing/bind_unknown_provider`, `testing/bind_wrong_contract`, `testing/bind_outside_test`.
 
 ## Unresolved
 - One test binary per module or per application.

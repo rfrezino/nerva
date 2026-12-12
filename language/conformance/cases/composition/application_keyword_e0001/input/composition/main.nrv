@@ -1,0 +1,7 @@
+class Main {
+  fn main() { print("hi") }
+}
+
+application App {
+  start Main.main
+}

@@ -21,4 +21,4 @@ target/debug/nerva run examples/hello
 ```
 
 Rust code builds from one Cargo workspace at the root. Nerva code is independent of it: a project is a
-folder of `.nrv` files named by layer (`usecase/`, `infra/`, `delivery/`, `composition/`, `tests/`; the old `domain/`, `application/` and `infrastructure/` still work).
+folder of `.nrv` files named by layer (`usecase/`, `infra/`, `host/`, `composition/`, `tests/`).

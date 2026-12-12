@@ -68,17 +68,14 @@ impl Ck {
     }
 
     /// The handler of `tcp_serve|http_serve(port, handler, limit)` (RFC-039): `Class.fn` is a checked function reference
-    /// (existence, visibility, layer rules, `needs`, signature); a text literal still works but is W0714.
+    /// (existence, visibility, layer rules, `needs`, signature); a text literal is E0613.
     pub(super) fn serve_handler(&mut self, name: &str, args: &[Expr]) {
         let Some(h) = args.get(1) else { return };
         let at = h.pos;
         match &h.kind {
-            ExprKind::Str { value } => {
-                if self.fns.contains_key(value) {
-                    self.use_fn(value, Pos { line: at.line, col: at.col + 1 }, "handler_string");
-                }
-                let msg = "server handler `Class.fn` is named by text: a rename and `nerva review` cannot see it";
-                self.push(Diagnostic::warning("W0714", &self.file, at.line, at.col, msg).fix("write `Class.fn` without quotes"));
+            ExprKind::Str { .. } => {
+                let msg = format!("server handler is a text literal: `{name}` takes a function reference");
+                self.push(self.d("E0613", at, msg).fix(format!("use `Class.fn` without quotes, e.g. `{name}(port, Server.handle, 0)`")));
             }
             ExprKind::Var { name: f } if f.contains('.') && self.lookup(f.split('.').next().unwrap_or(f)).is_none() => {
                 let hint = format!("pass a function name, e.g. `{name}(port, Server.handle, 0)`");

@@ -271,7 +271,7 @@ pub(super) fn run(c: Ctx) -> i32 {
     }
     if matches!(decl.kind, "function" | "class") && !refs.unresolved_handlers.is_empty() {
         let h = &refs.unresolved_handlers[0];
-        let d = diag("E1104", Some(h), NOWHERE, format!("cannot rename `{sym}`: `http_serve` names functions at a place that cannot be edited safely; nothing was written"), "make the handler a plain \"Class.fn\" string literal, then retry", &sources);
+        let d = diag("E1104", Some(h), NOWHERE, format!("cannot rename `{sym}`: `http_serve` names functions at a place that cannot be edited safely; nothing was written"), "pass the handler as a function reference `Class.fn`, then retry", &sources);
         return refuse(d);
     }
 
@@ -291,12 +291,8 @@ pub(super) fn run(c: Ctx) -> i32 {
         match apply(&before, fsites, &decl.bare, &new) {
             Ok(after) => edited.push((name.to_string(), before, after)),
             Err(bad) => {
-                let (code, msg, fix) = if bad.kind == "handler_string" {
-                    ("E1104", format!("cannot rename `{sym}`: `http_serve` names it at a place that cannot be edited safely; nothing was written"), "make the handler a plain \"Class.fn\" string literal, then retry")
-                } else {
-                    ("E1104", format!("cannot rename `{sym}`: the text at this position is not `{}`; nothing was written", decl.bare), "rename by hand")
-                };
-                return refuse(diag(code, Some(&bad), path, msg, fix, &sources));
+                let msg = format!("cannot rename `{sym}`: the text at this position is not `{}`; nothing was written", decl.bare);
+                return refuse(diag("E1104", Some(&bad), path, msg, "rename by hand", &sources));
             }
         }
     }
@@ -425,11 +421,11 @@ mod tests {
     #[test]
     fn a_move_creates_the_target_and_its_folder_and_deletes_the_source() {
         let dir = scratch("move");
-        std::fs::create_dir_all(dir.join("application")).unwrap();
-        std::fs::write(dir.join("application/a.nrv"), "old").unwrap();
-        write_changes(&dir, &mv("application/a.nrv", "usecase/a.nrv", "new"), &[], "move").unwrap();
+        std::fs::create_dir_all(dir.join("infra")).unwrap();
+        std::fs::write(dir.join("infra/a.nrv"), "old").unwrap();
+        write_changes(&dir, &mv("infra/a.nrv", "usecase/a.nrv", "new"), &[], "move").unwrap();
         assert_eq!(std::fs::read_to_string(dir.join("usecase/a.nrv")).unwrap(), "new");
-        assert!(!dir.join("application/a.nrv").exists());
+        assert!(!dir.join("infra/a.nrv").exists());
     }
 
     #[test]
@@ -447,13 +443,13 @@ mod tests {
     #[test]
     fn a_created_path_that_appeared_after_analysis_stops_the_write() {
         let dir = scratch("exists");
-        std::fs::create_dir_all(dir.join("application")).unwrap();
+        std::fs::create_dir_all(dir.join("infra")).unwrap();
         std::fs::create_dir_all(dir.join("usecase")).unwrap();
-        std::fs::write(dir.join("application/a.nrv"), "old").unwrap();
+        std::fs::write(dir.join("infra/a.nrv"), "old").unwrap();
         std::fs::write(dir.join("usecase/a.nrv"), "mine").unwrap();
-        let d = write_changes(&dir, &mv("application/a.nrv", "usecase/a.nrv", "new"), &[], "move").unwrap_err();
+        let d = write_changes(&dir, &mv("infra/a.nrv", "usecase/a.nrv", "new"), &[], "move").unwrap_err();
         assert_eq!(d.code, "E1104");
         assert_eq!(std::fs::read_to_string(dir.join("usecase/a.nrv")).unwrap(), "mine");
-        assert_eq!(std::fs::read_to_string(dir.join("application/a.nrv")).unwrap(), "old");
+        assert_eq!(std::fs::read_to_string(dir.join("infra/a.nrv")).unwrap(), "old");
     }
 }

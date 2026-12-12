@@ -10,7 +10,7 @@ nerva test .                    # run all tests; --test='<id>' for one
 nerva run .                     # run the composition's start function, or the one `main`
 ```
 
-Placement: `check` on a project folder moves a file that holds a layered keyword (`usecase`, `infra`, `host`) into its folder (`application/greet.nrv` becomes `usecase/greet.nrv`, `infrastructure/db.nrv` becomes `infra/db.nrv`, `delivery/http.nrv` becomes `host/http.nrv`; a root or unknown folder is prefixed). A file in `domain/` or `application/` that holds only types, enums and contracts (no class at all) moves to `usecase/` too; one with a plain `class` stays, rewrites every `import` of it and moves its mirrored `tests/` file, then reports `moved: <from> -> <to>`. It writes only if the whole moved project checks clean, so a refused move changes nothing: the remaining E0510 or W0713 says `not moved: <reason>` (target exists, the file is in `composition/` or `tests/`, the project has other errors, the move breaks another check, a single file). `--format=json` has `result.placement`: `dry_run`, `moves` (`from`, `to`, `symbols`), `edits` (`file`, `line`, `col`, `before`, `after`) and `refused` (`file`, `reason`). A second `check` writes nothing.
+Placement: `check` on a project folder moves a file that holds a layered keyword (`usecase`, `infra`, `host`) into its folder (`infra/greet.nrv` holding a usecase becomes `usecase/greet.nrv`; a root or unknown folder is prefixed: `misc/x.nrv` becomes `usecase/misc/x.nrv`), rewrites every `import` of it and moves its mirrored `tests/` file, then reports `moved: <from> -> <to>`. It writes only if the whole moved project checks clean, so a refused move changes nothing: the remaining E0510 says `not moved: <reason>` (target exists, the file is in `composition/` or `tests/`, the project has other errors, the move breaks another check, a single file). `--format=json` has `result.placement`: `dry_run`, `moves` (`from`, `to`, `symbols`), `edits` (`file`, `line`, `col`, `before`, `after`) and `refused` (`file`, `reason`). A second `check` writes nothing.
 
 `nerva check . --watch` stays running and re-checks on every change (`--format=json` prints one JSON line per run). It is the fastest way to iterate; `--watch` never writes (it implies `--read-only`); `--watch` on any other command exits 2.
 
@@ -38,7 +38,7 @@ Placement: `check` on a project folder moves a file that holds a layered keyword
 
 ## Review a diff
 
-`nerva review <path> <base-commit> [--format=json]` compares the working tree of a project inside a git repository with a commit and prints four sections: BUSINESS (changed usecases, and types, records, contracts and plain classes of `usecase/`, `domain/`, `application/` or an unknown folder, with before and after source and the tests `impact` selects), PLUMBING (`infra`, `host`, composition and their folders, one line each: `body changed, contract signature unchanged`, `added`, `removed`, `moved`), NEEDS A HUMAN (a contract signature or operation changed, a new `needs`, a `bind` or `start` changed, a usecase description or `run` signature changed, a layer-rule diagnostic) and a counts line with the `impact` confidence. A file moved by `check` is `moved`, not removed plus added. Exit 0 when head and base check, 1 when either does not (a base that does not check still prints; every plumbing change then needs a human), 2 for usage (no base, unknown revision, not a git repository, a single file). It never writes. The base text is compared as written, not formatted.
+`nerva review <path> <base-commit> [--format=json]` compares the working tree of a project inside a git repository with a commit and prints four sections: BUSINESS (changed usecases, and types, records, contracts and plain classes of `usecase/` or an unknown folder, with before and after source and the tests `impact` selects), PLUMBING (`infra`, `host`, composition and their folders, one line each: `body changed, contract signature unchanged`, `added`, `removed`, `moved`), NEEDS A HUMAN (a contract signature or operation changed, a new `needs`, a `bind` or `start` changed, a usecase description or `run` signature changed, a layer-rule diagnostic) and a counts line with the `impact` confidence. A file moved by `check` is `moved`, not removed plus added. Exit 0 when head and base check, 1 when either does not (a base that does not check still prints; every plumbing change then needs a human), 2 for usage (no base, unknown revision, not a git repository, a single file). It never writes. The base text is compared as written, not formatted.
 
 ## Renaming
 
@@ -53,10 +53,10 @@ Refusals are diagnostics with a `fix:` and `also:` lines for the other locations
 | E1101 | not found, or the name matches several declarations (a local bound twice) | qualify it as `Class.fn`, or follow the close match |
 | E1102 | the new name is not valid, or is already declared there | choose another name, or rename the other one first |
 | E1103 | a package, prelude or foreign (`unsafe extern`) symbol | rename only your own symbols |
-| E1104 | the project already fails check, a server handler that is neither `Class.fn` nor a `"Class.fn"` literal cannot be edited, or the result would fail check | fix the errors, write the handler as `Class.fn`, or rename by hand |
+| E1104 | the project already fails check, a server handler that is not `Class.fn` cannot be edited, or the result would fail check | fix the errors, write the handler as `Class.fn`, or rename by hand |
 | E1105 | the function overrides another | rename the root function it names |
 
-Not renamed: modules and files, test names, comments (counted in `not_edited`), import aliases and locals inside tests. `http_serve`/`tcp_serve` handlers (`Class.fn`, or the old `"Class.fn"` text) are edited, since the compiler records them.
+Not renamed: modules and files, test names, comments (counted in `not_edited`), import aliases and locals inside tests. `http_serve`/`tcp_serve` handlers (`Class.fn`) are edited, since the compiler records them.
 
 ## Versions
 

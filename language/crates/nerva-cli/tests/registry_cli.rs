@@ -19,7 +19,7 @@ struct V {
 }
 
 fn v(pkg: &'static str, version: &'static str) -> V {
-    V { pkg, version, yanked: false, deps: vec![], files: vec![("domain/x.nrv".into(), format!("// {pkg} {version}\n")), ("nerva.toml".into(), "x".into())], archive_files: None, raw_path: None }
+    V { pkg, version, yanked: false, deps: vec![], files: vec![("usecase/x.nrv".into(), format!("// {pkg} {version}\n")), ("nerva.toml".into(), "x".into())], archive_files: None, raw_path: None }
 }
 
 fn checksum(files: &[(String, String)]) -> String {
@@ -117,7 +117,7 @@ fn a_range_picks_the_highest_version_that_is_not_yanked() {
     let (ok, err) = fetch(&dir, &url, &[]);
     assert!(ok, "{err}");
     assert!(lock(&dir).contains("version = \"1.2.0\""), "{}", lock(&dir));
-    assert_eq!(std::fs::read_to_string(dir.join(".nerva/deps/o.mysql@1.2.0/domain/x.nrv")).unwrap(), "// mysql 1.2.0\n");
+    assert_eq!(std::fs::read_to_string(dir.join(".nerva/deps/o.mysql@1.2.0/usecase/x.nrv")).unwrap(), "// mysql 1.2.0\n");
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -175,7 +175,7 @@ fn an_unsatisfiable_range_names_the_package() {
 #[test]
 fn an_archive_whose_files_differ_from_the_registry_checksum_is_refused() {
     let mut bad = v("mysql", "1.0.0");
-    bad.archive_files = Some(vec![("domain/x.nrv".into(), "// evil\n".into()), ("nerva.toml".into(), "x".into())]);
+    bad.archive_files = Some(vec![("usecase/x.nrv".into(), "// evil\n".into()), ("nerva.toml".into(), "x".into())]);
     let (url, _) = server(vec![bad]);
     let dir = project("tamper", "m = \"o.mysql@1\"");
     let (ok, err) = fetch(&dir, &url, &[]);
@@ -209,7 +209,7 @@ fn a_path_that_escapes_the_package_folder_is_refused() {
 #[test]
 fn a_package_that_needs_a_newer_nerva_than_the_pin_is_refused() {
     let mut m = v("mysql", "1.0.0");
-    m.files = vec![("domain/x.nrv".into(), "// m\n".into()), ("nerva.toml".into(), "[package]\nname = \"mysql\"\nversion = \"1.0.0\"\nnerva = \">=9\"\n".into())];
+    m.files = vec![("usecase/x.nrv".into(), "// m\n".into()), ("nerva.toml".into(), "[package]\nname = \"mysql\"\nversion = \"1.0.0\"\nnerva = \">=9\"\n".into())];
     let (url, _) = server(vec![m]);
     let dir = project("minnerva", "m = \"o.mysql@1\"");
     std::fs::write(dir.join("nerva.toml"), "[project]\nnerva = \"0.1.0\"\n\n[dependencies]\nm = \"o.mysql@1\"\n").unwrap();

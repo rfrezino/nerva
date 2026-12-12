@@ -41,7 +41,7 @@ Keywords are the layer (RFC-038): `usecase` in `usecase/`, `infra` in `infra/`, 
 | `usecase/compaction.nrv`, `build_hint.nrv`, `verify_hint.nrv` | `Compaction`: rewrite live records and the `<log>.hint` file; `BuildHint` and `VerifyHint` |
 | `usecase/command.nrv` | `Command`: one protocol line in, one reply line out |
 | `usecase/run_demo.nrv` | `RunDemo`: the fixed demo script |
-| `application/record_kind.nrv`, `keydir_text.nrv` | plain classes left over: record kind codes, text helpers for the keydir (GAPS.md 29) |
+| `usecase/record_kind.nrv`, `keydir_text.nrv` | pure plain classes: record kind codes, text helpers for the keydir (GAPS.md 29) |
 | `infra/state_keydir.nrv` | `Keydir` over the `State` capability (`state_delete`, `state_keys`) |
 | `infra/file_wal.nrv` | `Wal` over `Filesystem` |
 | `host/demo.nrv`, `host/tcp_server.nrv` | `Demo.run()` reads `ROSEDB_LOG` and `ROSEDB_KEEP` and calls `RunDemo`; `TcpServer.run()` reads `ROSEDB_PORT`, loads `ROSEDB_LOG` into the config, recovers and calls `tcp_serve(port, ServeLine.run, 0)` |

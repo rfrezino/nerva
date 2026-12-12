@@ -1,0 +1,38 @@
+import usecase.registry_store
+import usecase.postgres_client
+import usecase.pg_config
+import infra.app_pg_config
+import infra.libpq
+import infra.postgres_registry_store
+
+// Tests cannot read the environment, so FixedConfig gives the default connection (the Tilt database on 127.0.0.1:5433).
+// Without that database both tests pass on the "database unavailable" answer, which also proves the error path; with it, the quote test needs the 401.
+test for PostgresRegistryStore {
+  test "Search runs against the database or reports it unavailable" {
+    bind Native to RealNative
+    bind Database to RealDatabase
+    bind Config to FixedConfig("PG_HOST=127.0.0.1\nPG_PORT=5433\nPG_USER=postgres\nPG_PASSWORD=registry\nPG_DBNAME=registry")
+    bind PgConfig to AppPgConfig
+    bind PostgresClient to LibPq
+    bind RegistryStore to PostgresRegistryStore
+    let answered = match RegistryStore.search("zz-no-such-thing") {
+      Ok(json) => json == "{\"packages\": [], \"contracts\": []}",
+      Err(e) => e == "500:database unavailable",
+    }
+    assert answered
+  }
+
+  test "Quotes in values do not escape the literal" {
+    bind Native to RealNative
+    bind Database to RealDatabase
+    bind Config to FixedConfig("PG_HOST=127.0.0.1\nPG_PORT=5433\nPG_USER=postgres\nPG_PASSWORD=registry\nPG_DBNAME=registry")
+    bind PgConfig to AppPgConfig
+    bind PostgresClient to LibPq
+    bind RegistryStore to PostgresRegistryStore
+    let hostile = match RegistryStore.me("x' or 1=1 --") {
+      Ok(json) => false,
+      Err(e) => e == "401:a valid token is required" || e == "500:database unavailable",
+    }
+    assert hostile
+  }
+}

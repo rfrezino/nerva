@@ -1,4 +1,4 @@
-import application.keydir_text
+import usecase.keydir_text
 import usecase.entry
 import usecase.keydir
 

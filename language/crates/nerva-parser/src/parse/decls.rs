@@ -335,8 +335,7 @@ impl P {
     }
 
     pub(super) fn app_decl(&mut self) -> R<Item> {
-        let deprecated_spelling = self.kw("application");
-        self.want_kw(if deprecated_spelling { "application" } else { "composition" })?;
+        self.want_kw("composition")?;
         let (name, pos) = self.name()?;
         self.want("{")?;
         let (mut binds, mut start, mut extra_starts) = (vec![], None, vec![]);
@@ -366,7 +365,7 @@ impl P {
                 return self.fail("`bind`, `start` or `}`");
             }
         }
-        Ok(Item::Application(AppDecl { name, pos, binds, start, extra_starts, deprecated_spelling }))
+        Ok(Item::Application(AppDecl { name, pos, binds, start, extra_starts }))
     }
 
     pub(super) fn test_for_decl(&mut self) -> R<Item> {

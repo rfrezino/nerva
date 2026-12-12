@@ -1,5 +1,5 @@
 import usecase.pg_config
-import infrastructure.app_pg_config
+import infra.app_pg_config
 import composition.app_config
 
 test for AppConfig {

@@ -6,58 +6,6 @@
    "classes": [
     {
      "external": [
-      "InvoiceRepository"
-     ],
-     "name": "InvoiceService",
-     "pure": false,
-     "satisfies": []
-    }
-   ],
-   "declarations": [
-    {
-     "kind": "fn",
-     "name": "InvoiceService.create_invoice",
-     "needs": [
-      "InvoiceRepository"
-     ],
-     "params": [
-      {
-       "name": "customer",
-       "type": "CustomerId"
-      },
-      {
-       "name": "cents",
-       "type": "integer"
-      }
-     ],
-     "pure": false,
-     "returns": "Result<integer, text>",
-     "unsafe": false,
-     "visibility": "public"
-    },
-    {
-     "kind": "fn",
-     "name": "InvoiceService.stored_invoices",
-     "needs": [
-      "InvoiceRepository"
-     ],
-     "params": [],
-     "pure": false,
-     "returns": "integer",
-     "unsafe": false,
-     "visibility": "public"
-    }
-   ],
-   "imports": [
-    "usecase.invoice"
-   ],
-   "layer": null,
-   "module": "application.invoice_service"
-  },
-  {
-   "classes": [
-    {
-     "external": [
       "Console",
       "InvoiceRepository"
      ],
@@ -93,9 +41,9 @@
     }
    ],
    "imports": [
-    "application.invoice_service",
+    "usecase.invoice_service",
     "usecase.invoice",
-    "infrastructure.file_repository"
+    "infra.file_repository"
    ],
    "layer": null,
    "module": "composition.app"
@@ -159,7 +107,7 @@
     "usecase.invoice"
    ],
    "layer": null,
-   "module": "infrastructure.file_repository"
+   "module": "infra.file_repository"
   },
   {
    "classes": [
@@ -214,7 +162,7 @@
     "usecase.invoice"
    ],
    "layer": null,
-   "module": "infrastructure.fixed_repository"
+   "module": "infra.fixed_repository"
   },
   {
    "classes": [],
@@ -225,9 +173,9 @@
     }
    ],
    "imports": [
-    "application.invoice_service",
+    "usecase.invoice_service",
     "usecase.invoice",
-    "infrastructure.fixed_repository"
+    "infra.fixed_repository"
    ],
    "layer": null,
    "module": "tests.composition.app"
@@ -269,6 +217,58 @@
    "imports": [],
    "layer": null,
    "module": "usecase.invoice"
+  },
+  {
+   "classes": [
+    {
+     "external": [
+      "InvoiceRepository"
+     ],
+     "name": "InvoiceService",
+     "pure": false,
+     "satisfies": []
+    }
+   ],
+   "declarations": [
+    {
+     "kind": "fn",
+     "name": "InvoiceService.create_invoice",
+     "needs": [
+      "InvoiceRepository"
+     ],
+     "params": [
+      {
+       "name": "customer",
+       "type": "CustomerId"
+      },
+      {
+       "name": "cents",
+       "type": "integer"
+      }
+     ],
+     "pure": false,
+     "returns": "Result<integer, text>",
+     "unsafe": false,
+     "visibility": "public"
+    },
+    {
+     "kind": "fn",
+     "name": "InvoiceService.stored_invoices",
+     "needs": [
+      "InvoiceRepository"
+     ],
+     "params": [],
+     "pure": false,
+     "returns": "integer",
+     "unsafe": false,
+     "visibility": "public"
+    }
+   ],
+   "imports": [
+    "usecase.invoice"
+   ],
+   "layer": null,
+   "module": "usecase.invoice_service"
   }
  ]
 }

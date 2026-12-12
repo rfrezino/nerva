@@ -10,7 +10,7 @@ impl Drop for Server {
     }
 }
 
-/// `handler` is the source text of the handler argument: `Echo.reply` (a reference) or `"Echo.reply"` (text, W0714).
+/// `handler` is the source text of the handler argument: `Echo.reply` (a reference) or `"Echo.reply"` (text, E0613).
 fn source(port: u16, handler: &str) -> String {
     format!("class Main {{\n  fn main() needs Net {{ tcp_serve({port}, {handler}, 0) }}\n}}\n\nclass Echo {{\n  fn reply(line: text) -> text {{ \"got \" + line }}\n}}\n")
 }
@@ -52,11 +52,12 @@ fn run_serves_lines() {
 }
 
 #[test]
-fn text_handler_still_serves_lines() {
+fn text_handler_is_e0613() {
     let dir = project("text", 18783, "\"Echo.reply\"");
-    let _s = Server(Command::new(env!("CARGO_BIN_EXE_nerva")).args(["run", dir.to_str().unwrap()]).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap());
-    wait(18783);
-    check(18783);
+    let o = Command::new(env!("CARGO_BIN_EXE_nerva")).args(["check", "--read-only", dir.to_str().unwrap()]).output().unwrap();
+    let t = String::from_utf8_lossy(&o.stdout).to_string() + &String::from_utf8_lossy(&o.stderr);
+    assert_eq!(o.status.code(), Some(1), "{t}");
+    assert!(t.contains("E0613") && t.contains("Class.fn"), "{t}");
 }
 
 #[test]
@@ -74,7 +75,7 @@ fn built_binary_serves_lines() {
 fn tcp_serve_without_net_is_rejected() {
     let dir = std::env::temp_dir().join(format!("nerva-tcp-needs-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("main.nrv"), "class Main {\n  fn main() { tcp_serve(1, \"Echo.reply\", 0) }\n}\n\nclass Echo {\n  fn reply(line: text) -> text { line }\n}\n").unwrap();
+    std::fs::write(dir.join("main.nrv"), "class Main {\n  fn main() { tcp_serve(1, Echo.reply, 0) }\n}\n\nclass Echo {\n  fn reply(line: text) -> text { line }\n}\n").unwrap();
     let o = Command::new(env!("CARGO_BIN_EXE_nerva")).args(["check", dir.to_str().unwrap()]).output().unwrap();
     let t = String::from_utf8_lossy(&o.stdout).to_string() + &String::from_utf8_lossy(&o.stderr);
     assert!(t.contains("E0301"), "{t}");

@@ -1,0 +1,5 @@
+import infra.postgres
+
+class Invoice {
+  fn total() -> integer { Postgres.connect() }
+}

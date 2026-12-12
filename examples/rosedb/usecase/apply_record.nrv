@@ -1,4 +1,4 @@
-import application.record_kind
+import usecase.record_kind
 import usecase.entry
 import usecase.keydir
 import usecase.log_record

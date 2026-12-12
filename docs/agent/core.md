@@ -147,7 +147,7 @@ composition Billing { bind Repo to FileRepo  start App.main }
 
 ## Layers
 
-With the folders `usecase`, `infra`, `delivery`, `composition`, a file's layer is its top folder (the old `domain`, `application` and `infrastructure` still work; `nerva check` moves a types-only file to `usecase/`). Imports point inward only (E0501): `usecase` imports nothing outward, `infra` may import `usecase`. Contracts live in `usecase` (E0502 otherwise), their implementations in `infra` or `delivery`, the `composition` block only in `composition` (E0605). A small program with files at the project root has no layers and needs none. `nerva new <path>` makes the folders, so for a small project skip it and put `main.nrv` at the root. Details: `nerva docs layers`.
+With the folders `usecase`, `infra`, `host`, `composition`, a file's layer is its top folder (`domain/`, `application/`, `infrastructure/` and `delivery/` are E0614). Imports point inward only (E0501): `usecase` imports nothing outward, `infra` may import `usecase`. Contracts live in `usecase` (E0502 otherwise), their implementations in `infra` (or `host`), the `composition` block only in `composition` (E0605). A small program with files at the project root has no layers and needs none. `nerva new <path>` makes the folders, so for a small project skip it and put `main.nrv` at the root. Details: `nerva docs layers`.
 
 ## Tests
 

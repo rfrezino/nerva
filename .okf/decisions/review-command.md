@@ -21,7 +21,7 @@ sources:
 - **Changed set**: declaration text compared by name between the base and head programs, extents from AST positions. The reference table holds name tokens only, so mapping diff hunks through it was dropped.[^rfc]
 - **Base**: `git ls-tree` plus `git show`, with the head's packages and instance table (`.nerva/deps` is untracked). Not formatted.
 - **Plumbing sentences are fixed**: `body changed, contract signature unchanged`, `added`, `removed`, `moved: a -> b`; a changed signature, `needs` or contract membership reads `changed, see NEEDS A HUMAN`. A base that does not check turns every plumbing change into a needs-a-human item.
-- **NEEDS A HUMAN**: contract operation signature or membership, a new `needs`, a `bind`, `start`, usecase description or `run` signature change, and layer-rule diagnostics (E0501, E0502, E0505, E0506, E0510 to E0518, W0712, W0713) present in the head.
+- **NEEDS A HUMAN**: contract operation signature or membership, a new `needs`, a `bind`, `start`, usecase description or `run` signature change, and layer-rule diagnostics (E0501, E0502, E0505, E0506, E0510 to E0519, E0614, W0711) present in the head.
 - **Not done**: rename detection, a line diff inside a unit.
 
 [^rfc]: RFC-037

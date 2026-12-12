@@ -48,8 +48,8 @@ fn classes_with_tests_and_comments() {
 
 #[test]
 fn versioned_import_round_trips() {
-    let src = "import application.rows from acme.mysql version \"0.2\" as mysql02\n";
-    assert_eq!(fmt("import   application.rows  from acme.mysql version \"0.2\"  as mysql02"), src);
+    let src = "import usecase.rows from acme.mysql version \"0.2\" as mysql02\n";
+    assert_eq!(fmt("import   usecase.rows  from acme.mysql version \"0.2\"  as mysql02"), src);
     assert_eq!(fmt(src), src);
 }
 
@@ -167,11 +167,22 @@ fn usecase_prints_canonically_with_run_first() {
 }
 
 #[test]
-fn usecase_descriptions_keep_their_form() {
-    let multi = "usecase U \"\"\"\n  Line one\n  Line two\n  \"\"\" {\n  fn run() -> unit {}\n}\n";
-    assert_eq!(fmt(multi), multi);
+fn usecase_descriptions_print_canonically() {
     let one = "usecase U \"one line\" {\n  fn run() -> unit {}\n}\n";
+    // by value, not by source form: a one-line `"""` description prints as a quoted string
+    assert_eq!(fmt("usecase U \"\"\"one line\"\"\" {\n  fn run() -> unit {}\n}\n"), one);
     assert_eq!(fmt(one), one);
+    let multi = "usecase U \"\"\"\n  Line one\n  Line two\n\"\"\" {\n  fn run() -> unit {}\n}\n";
+    assert_eq!(fmt(multi), multi);
+    // a value with a newline escape prints as the block
+    let escaped = fmt("usecase U \"a\\nb\" {\n  fn run() -> unit {}\n}\n");
+    assert_eq!(escaped, "usecase U \"\"\"\n  a\n  b\n\"\"\" {\n  fn run() -> unit {}\n}\n");
+    // a block is re-indented one level under the declaration, keeping relative indentation
+    let deep = "usecase U \"\"\"\n      deep\n        more\n      \"\"\" {\n  fn run() -> unit {}\n}\n";
+    assert_eq!(fmt(deep), "usecase U \"\"\"\n  deep\n    more\n\"\"\" {\n  fn run() -> unit {}\n}\n");
+    for src in [one, multi, escaped.as_str()] {
+        assert_eq!(fmt(&fmt(src)), fmt(src), "idempotent: {src}");
+    }
 }
 
 #[test]

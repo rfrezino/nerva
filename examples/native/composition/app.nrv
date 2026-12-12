@@ -1,5 +1,5 @@
 import usecase.libc
-import infrastructure.system_libc
+import infra.system_libc
 
 class Main {
   fn main() -> unit needs Libc, Native, Console {

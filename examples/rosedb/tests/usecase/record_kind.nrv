@@ -1,0 +1,9 @@
+import usecase.record_kind
+
+test for RecordKind {
+  test "Kinds mirror rosedb" {
+    assert RecordKind.normal() == 0
+    assert RecordKind.deleted() == 1
+    assert RecordKind.batch_finished() == 2
+  }
+}

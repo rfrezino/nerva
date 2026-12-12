@@ -1,6 +1,6 @@
 usecase Greet """
   Greets a customer.
   Second line of the description.
-  """ {
+""" {
   fn run() -> integer { 1 }
 }

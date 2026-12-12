@@ -1,4 +1,4 @@
-import delivery.http
+import host.http
 
 composition App {
   start Http

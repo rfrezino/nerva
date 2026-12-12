@@ -1,6 +1,6 @@
 import usecase.batch
 import usecase.read_key
-import application.record_kind
+import usecase.record_kind
 import usecase.write_key
 import infra.state_keydir
 import usecase.keydir

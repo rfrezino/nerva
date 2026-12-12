@@ -11,6 +11,6 @@ mod ty;
 
 pub use checker::{check, check_refs};
 pub use refs::{Decl, Refs, Site};
-pub use layers::{first_declared, folder_of, types_only_folder, layer_of, module_of, placement_target, COMPOSITION, LAYERS, TESTS};
+pub use layers::{folder_of, layer_of, module_of, old_folder, placement_target, COMPOSITION, LAYERS, TESTS};
 pub use structure::{package_exports, structure};
 pub use ty::{has_double, provider, Sig, Ty, CAPS};

@@ -108,13 +108,13 @@ fn explain_without_refs_is_unchanged_and_refs_only_appends() {
     let dir = project("plain");
     let d = dir.to_str().unwrap();
     for sym in ["Orders", "Orders.place"] {
-        // stdout only: the fixture's text handler adds a W0714 warning on stderr
+        // stdout only: diagnostics go to stderr
         let out = |a: &[&str]| String::from_utf8_lossy(&nerva(a).stdout).to_string();
         let plain = out(&["explain", d, sym]);
         let with = out(&["explain", d, sym, "--refs"]);
         assert!(!plain.contains("composition/app.nrv:7:"), "{plain}");
         assert!(with.starts_with(plain.trim_end()), "refs must only append\n{with}");
-        assert!(with.contains("tests/application/orders.nrv:") && with.contains("declaration"), "{with}");
+        assert!(with.contains("tests/usecase/orders.nrv:") && with.contains("declaration"), "{with}");
     }
     // records and contracts are explained now
     let out = nerva(&["explain", d, "Order"]);
@@ -144,7 +144,7 @@ fn explain_refs_covers_every_kind_of_use() {
     };
     has("Orders", &["declaration", "call", "spawn", "test_target"]);
     has("Orders.sum_all", &["declaration", "spawn", "test_fn", "call"]);
-    has("Orders.handle", &["declaration", "handler_string"]);
+    has("Orders.handle", &["declaration", "fn_ref"]);
     has("Store", &["declaration", "needs", "satisfies", "bind", "call"]);
     has("Store.save", &["declaration", "call"]);
     has("MemStore", &["declaration", "bind"]);
@@ -201,7 +201,7 @@ fn a_longer_name_that_changes_how_blocks_fit_leaves_files_formatted() {
     let long = "a_function_with_a_name_long_enough_to_push_one_line_blocks_over_the_width_limit";
     let (code, v) = json(&["rename", d, "Orders.count", long]);
     assert_eq!(code, 0, "{v}");
-    assert!(v["result"]["reformatted"].as_array().unwrap().iter().any(|f| f == "application/orders.nrv"), "{v}");
+    assert!(v["result"]["reformatted"].as_array().unwrap().iter().any(|f| f == "usecase/orders.nrv"), "{v}");
     let check = nerva(&["check", "--read-only", d]);
     assert!(check.status.success() && !text(&check).contains("E0901"), "{}", text(&check));
     let (code, _) = json(&["rename", d, &format!("Orders.{long}"), "count"]);
@@ -216,7 +216,7 @@ fn text_output_lists_each_site_then_the_next_command() {
     let out = nerva(&["rename", d, "Orders.count", "tally"]);
     assert!(out.status.success(), "{}", text(&out));
     let t = text(&out);
-    assert!(t.contains("application/orders.nrv:") && t.contains("count -> tally (declaration)") && t.contains("tests/composition/app.nrv:"), "{t}");
+    assert!(t.contains("usecase/orders.nrv:") && t.contains("count -> tally (declaration)") && t.contains("tests/composition/app.nrv:"), "{t}");
     assert!(t.trim_end().ends_with("run: nerva check <path>"), "{t}");
 }
 
@@ -233,7 +233,7 @@ fn the_path_last_form_works_like_the_positional_one() {
 #[test]
 fn comments_are_counted_not_edited() {
     let dir = project("comments");
-    let f = dir.join("application/orders.nrv");
+    let f = dir.join("usecase/orders.nrv");
     let src = std::fs::read_to_string(&f).unwrap();
     std::fs::write(&f, src.replace("  fn count()", "  // count of the stored orders\n  fn count()")).unwrap();
     let (code, v) = json(&["rename", dir.to_str().unwrap(), "Orders.count", "tally"]);
@@ -275,23 +275,23 @@ fn refusals_name_the_code_the_place_and_the_fix() {
     let diag = refusal(&dir, &["orders", "Ledger"], "E1101", None);
     assert!(diag["suggested_fix"].as_str().unwrap().contains("nerva explain"), "{diag}");
     // a name bound twice in one function: ambiguous, the other binding in `related`
-    let (l, c) = at(&dir, "application/orders.nrv", "let t = 1");
-    let diag = refusal(&dir, &["Orders.pair#t", "u"], "E1101", Some(("application/orders.nrv", (l, c + 4))));
+    let (l, c) = at(&dir, "usecase/orders.nrv", "let t = 1");
+    let diag = refusal(&dir, &["Orders.pair#t", "u"], "E1101", Some(("usecase/orders.nrv", (l, c + 4))));
     assert_eq!(diag["related"].as_array().unwrap().len(), 1, "{diag}");
     assert!(diag["related"][0]["line"].as_u64().unwrap() > l);
     // invalid new names
     for bad in ["let", "a.b", "1x", "", "Orders"] {
-        let at_decl = at(&dir, "application/orders.nrv", "class Orders");
-        refusal(&dir, &["Orders", bad], "E1102", Some(("application/orders.nrv", (at_decl.0, at_decl.1 + 6))));
+        let at_decl = at(&dir, "usecase/orders.nrv", "class Orders");
+        refusal(&dir, &["Orders", bad], "E1102", Some(("usecase/orders.nrv", (at_decl.0, at_decl.1 + 6))));
     }
     refusal(&dir, &["Orders.place#cents", "Upper"], "E1102", None);
     // taken: points at the existing declaration, `related` is the symbol
-    let (l, c) = at(&dir, "application/orders.nrv", "fn sum_all");
-    let diag = refusal(&dir, &["Orders.place", "sum_all"], "E1102", Some(("application/orders.nrv", (l, c + 3))));
+    let (l, c) = at(&dir, "usecase/orders.nrv", "fn sum_all");
+    let diag = refusal(&dir, &["Orders.place", "sum_all"], "E1102", Some(("usecase/orders.nrv", (l, c + 3))));
     assert_eq!(diag["related"].as_array().unwrap().len(), 1, "{diag}");
     assert!(diag["suggested_fix"].as_str().unwrap().contains("rename `sum_all` first"));
-    let (l, c) = at(&dir, "application/orders.nrv", "xs: List");
-    refusal(&dir, &["Orders.sum_all#acc", "xs"], "E1102", Some(("application/orders.nrv", (l, c))));
+    let (l, c) = at(&dir, "usecase/orders.nrv", "xs: List");
+    refusal(&dir, &["Orders.sum_all#acc", "xs"], "E1102", Some(("usecase/orders.nrv", (l, c))));
     refusal(&dir, &["Order", "Store"], "E1102", None);
     refusal(&dir, &["Order.total", "customer"], "E1102", None);
     refusal(&dir, &["Store.save", "count"], "E1102", None);
@@ -325,15 +325,7 @@ fn an_http_handler_that_is_not_a_literal_blocks_function_renames() {
     assert!(nerva(&["check", dir.to_str().unwrap()]).status.success());
     let (l, c) = at(&dir, "composition/web.nrv", "h, 1");
     let diag = refusal(&dir, &["Orders.handle", "serve_it"], "E1104", Some(("composition/web.nrv", (l, c))));
-    assert!(diag["suggested_fix"].as_str().unwrap().contains("plain \"Class.fn\" string literal"));
-    // a literal written with an escape cannot be edited safely either
-    std::fs::write(&f, "class Web {\n  fn serve() -> unit needs Http { http_serve(8080, \"Orders\\x2ehandle\", 1) }\n}\n").unwrap();
-    assert!(nerva(&["check", dir.to_str().unwrap()]).status.success());
-    let out = nerva(&["check", dir.to_str().unwrap()]);
-    assert!(out.status.success(), "{}", text(&out));
-    // `\x` decodes to the letter x, so that literal names no function: nothing to refuse, nothing to edit
-    let (code, v) = json(&["rename", dir.to_str().unwrap(), "Orders.handle", "serve_it"]);
-    assert_eq!(code, 0, "{v}");
+    assert!(diag["suggested_fix"].as_str().unwrap().contains("function reference `Class.fn`"));
 }
 
 #[cfg(unix)]
@@ -341,7 +333,7 @@ fn an_http_handler_that_is_not_a_literal_blocks_function_renames() {
 fn an_unwritable_file_in_the_set_leaves_every_file_unchanged() {
     use std::os::unix::fs::PermissionsExt;
     let dir = project("atomic");
-    let locked = dir.join("infrastructure");
+    let locked = dir.join("infra");
     std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o555)).unwrap();
     if std::fs::write(locked.join("probe"), "x").is_ok() {
         std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -492,7 +484,7 @@ fn rename_and_back_is_byte_identical_for_the_registry_service() {
 }
 // The fixture project: one of everything `rename` has to reach (RFC-029).
 const FILES: &[(&str, &str)] = &[
-    ("application/orders.nrv", r#"import usecase.shapes
+    ("usecase/orders.nrv", r#"import usecase.shapes
 import std.http
 
 class Orders {
@@ -537,9 +529,9 @@ class Orders {
   }
 }
 "#),
-    ("composition/app.nrv", r#"import application.orders
+    ("composition/app.nrv", r#"import usecase.orders
 import usecase.shapes
-import infrastructure.mem_store
+import infra.mem_store
 
 class App {
   fn main() -> Result<unit, text> needs Store, Console {
@@ -554,8 +546,10 @@ composition Shop {
   start App.main
 }
 "#),
-    ("composition/web.nrv", r#"class Web {
-  fn serve() -> unit needs Http { http_serve(8080, "Orders.handle", 1) }
+    ("composition/web.nrv", r#"import usecase.orders
+
+class Web {
+  fn serve() -> unit needs Http { http_serve(8080, Orders.handle, 1) }
 }
 "#),
     ("usecase/shapes.nrv", r#"type CustomerId = integer
@@ -573,7 +567,7 @@ contract Audit {
   fn count() -> integer
 }
 "#),
-    ("infrastructure/mem_store.nrv", r#"import usecase.shapes
+    ("infra/mem_store.nrv", r#"import usecase.shapes
 
 class MemStore satisfies Store, Audit {
   fn count() -> integer { 1 }
@@ -581,7 +575,7 @@ class MemStore satisfies Store, Audit {
   fn save(order: Order) -> Result<integer, text> { Ok(raw(order.total)) }
 }
 "#),
-    ("infrastructure/other_store.nrv", r#"import usecase.shapes
+    ("infra/other_store.nrv", r#"import usecase.shapes
 
 class OtherStore satisfies Store {
   fn count() -> integer { 2 }
@@ -589,9 +583,9 @@ class OtherStore satisfies Store {
   fn save(order: Order) -> Result<integer, text> { Ok(0) }
 }
 "#),
-    ("tests/application/orders.nrv", r#"import application.orders
+    ("tests/usecase/orders.nrv", r#"import usecase.orders
 import usecase.shapes
-import infrastructure.mem_store
+import infra.mem_store
 
 test for Orders {
   test fn place "Places an order" {
@@ -605,9 +599,9 @@ test for Orders {
   }
 }
 "#),
-    ("tests/composition/app.nrv", r#"import application.orders
+    ("tests/composition/app.nrv", r#"import usecase.orders
 import usecase.shapes
-import infrastructure.other_store
+import infra.other_store
 
 test for Shop {
   test "Counts with the other store" {

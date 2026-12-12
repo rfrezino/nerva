@@ -1,6 +1,6 @@
-import application.invoice_service
+import usecase.invoice_service
 import usecase.invoice
-import infrastructure.fixed_repository
+import infra.fixed_repository
 
 test for Billing {
   test "Creates invoice with the fixed repository" {

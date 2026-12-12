@@ -1,5 +1,5 @@
 import usecase.time_source
-import infrastructure.fixed_time
+import infra.fixed_time
 
 class Main {
   fn main() needs Console, TimeSource { print(to_text(TimeSource.now())) }

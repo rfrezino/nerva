@@ -1,7 +1,0 @@
-import application.greet
-
-test for Greet {
-  test "adds one" {
-    assert Greet.run(1) == 2
-  }
-}

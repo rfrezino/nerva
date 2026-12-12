@@ -15,7 +15,7 @@ fn start(handler_params: &str, body: &str, port: u16) -> Server {
     serve(handler_params, body, port, "Api.handle", false)
 }
 
-/// `handler` is the source text of the handler argument: `Api.handle` (a reference) or `\"Api.handle\"` (text, W0714).
+/// `handler` is the source text of the handler argument, a function reference such as `Api.handle`.
 fn serve(handler_params: &str, body: &str, port: u16, handler: &str, built: bool) -> Server {
     let dir = std::env::temp_dir().join(format!("nerva-http-query-{}-{port}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -63,10 +63,8 @@ fn no_query_means_empty_and_four_parameters_still_work() {
 }
 
 #[test]
-fn reference_handler_serves_in_a_built_binary_and_the_text_form_still_works() {
+fn reference_handler_serves_in_a_built_binary() {
     let params = "method: text, path: text, body: text, auth: text, query: text";
     let _a = serve(params, "path + \"|\" + query", 18774, "Api.handle", true);
     assert_eq!(get(18774, "/tasks?a=1"), "/tasks|a=1");
-    let _b = serve(params, "path + \"|\" + query", 18775, "\"Api.handle\"", false);
-    assert_eq!(get(18775, "/tasks?a=1"), "/tasks|a=1");
 }

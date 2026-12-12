@@ -1,6 +1,6 @@
 import usecase.batch
 import usecase.encode_record
-import application.record_kind
+import usecase.record_kind
 import usecase.keydir
 import usecase.log_record
 import usecase.pending

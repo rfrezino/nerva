@@ -1,6 +1,6 @@
 import usecase.apply_record
 import usecase.encode_record
-import application.record_kind
+import usecase.record_kind
 import usecase.write_key
 import usecase.keydir
 import usecase.log_record

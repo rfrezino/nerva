@@ -42,7 +42,7 @@ fn fn_sig(d: &FnDecl) -> String {
 /// Business logic is read in full: usecases, and types, records, contracts and plain classes in the business
 /// folders or in no known folder (that widens what a human reads, never narrows it).
 fn business_folder(file: &str) -> bool {
-    !matches!(nerva_check::layer_of(&nerva_check::module_of(file)), Some("infra" | "infrastructure" | "host" | "delivery" | "composition"))
+    !matches!(nerva_check::layer_of(&nerva_check::module_of(file)), Some("infra" | "host" | "composition"))
 }
 
 /// First line of an item, moved up over the `//` comment lines right above it.
@@ -263,7 +263,7 @@ mod tests {
 
     #[test]
     fn equal_text_in_another_file_is_moved() {
-        let a = of("application/a.nrv", "usecase A \"d\" {\n  fn run() -> integer { 1 }\n}\n");
+        let a = of("misc/a.nrv", "usecase A \"d\" {\n  fn run() -> integer { 1 }\n}\n");
         let b = of("usecase/a.nrv", "usecase A \"d\" {\n  fn run() -> integer { 1 }\n}\n");
         assert!(diff(&a, &b).iter().all(|d| d.change == Change::Moved));
         assert_eq!(diff(&a, &b).len(), 2);

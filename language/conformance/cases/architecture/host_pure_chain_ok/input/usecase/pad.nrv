@@ -1,0 +1,3 @@
+class Pad {
+  fn left(t: text) -> text { " " + t }
+}

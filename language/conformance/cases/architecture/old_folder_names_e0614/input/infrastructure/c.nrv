@@ -1,0 +1,3 @@
+class C {
+  fn f() -> integer { 2 }
+}

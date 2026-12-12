@@ -9,7 +9,7 @@ mod expr;
 mod pat;
 
 pub const KEYWORDS: &[&str] =
-    &["fn", "type", "test", "let", "bind", "assert", "match", "if", "else", "needs", "to", "true", "false", "for", "in", "import", "contract", "class", "satisfies", "application", "start", "spawn", "scope", "with", "unsafe", "extern"];
+    &["fn", "type", "test", "let", "bind", "assert", "match", "if", "else", "needs", "to", "true", "false", "for", "in", "import", "contract", "class", "satisfies", "start", "spawn", "scope", "with", "unsafe", "extern"];
 
 type R<T> = Result<T, Diagnostic>;
 
@@ -41,7 +41,7 @@ pub fn parse(file: &str, toks: Vec<Token>) -> R<Vec<Item>> {
             p.contract_decl()?
         } else if p.kw("class") || p.kw("usecase") || p.kw("infra") || p.kw("host") {
             p.class_decl()?
-        } else if p.kw("composition") || p.kw("application") {
+        } else if p.kw("composition") {
             p.app_decl()?
         } else if p.kw("type") {
             p.type_decl()?

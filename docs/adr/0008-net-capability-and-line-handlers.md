@@ -4,7 +4,7 @@ status: accepted
 
 # A `Net` capability serves TCP through a line handler
 
-`tcp_serve(port, "Class.fn", limit)` needs the `Net` capability. The handler is `fn(line: text) -> text`: each received line (trailing `\n` or `\r\n` stripped) is passed to it and the returned text plus `\n` is written back. Connections are served one at a time; `limit` is the number of connections, `0` means forever. Tests bind `MemNet`, which only checks the handler's arity, like `MemHttp`.
+`tcp_serve(port, Class.fn, limit)` needs the `Net` capability. The handler is `fn(line: text) -> text`: each received line (trailing `\n` or `\r\n` stripped) is passed to it and the returned text plus `\n` is written back. Connections are served one at a time; `limit` is the number of connections, `0` means forever. Tests bind `MemNet`, which only checks the handler's arity, like `MemHttp`.
 
 ## Considered Options
 

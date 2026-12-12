@@ -134,7 +134,7 @@ impl Ck {
                     self.redefined(c.pos, &c.name, &reserved);
                     continue;
                 }
-                if let Some(l) = layer_of(&self.module).filter(|l| !["domain", "application", "usecase"].contains(l)) {
+                if let Some(l) = layer_of(&self.module).filter(|l| *l != "usecase") {
                     self.push(self.d("E0502", c.pos, format!("contracts belong in usecase, not {l}")).symbol(&c.name));
                 }
                 let mut ops = HashMap::new();
@@ -162,8 +162,8 @@ impl Ck {
                     continue;
                 }
                 let infra = matches!(self.kinds.get(&i.name), Some(DeclKind::Infra | DeclKind::Host)); // E0510 names a misplaced infra; E0513 a host that satisfies
-                if let Some(l) = layer_of(&self.module).filter(|l| !infra && !["infrastructure", "infra", "delivery"].contains(l)) {
-                    self.push(self.d("E0502", i.pos, format!("implementations belong in infrastructure or delivery, not {l}")).symbol(&i.name));
+                if let Some(l) = layer_of(&self.module).filter(|l| !infra && !["infra", "host"].contains(l)) {
+                    self.push(self.d("E0502", i.pos, format!("implementations belong in infra or host, not {l}")).symbol(&i.name));
                 }
                 self.in_fn = i.name.clone();
                 self.decl(format!("impl:{}", i.name), "implementation", i.pos, &i.name, false);

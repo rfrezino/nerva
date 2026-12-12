@@ -1,6 +1,6 @@
-import application.invoice_service
+import usecase.invoice_service
 import usecase.invoice
-import infrastructure.file_repository
+import infra.file_repository
 
 class App {
   fn main() -> Result<unit, text> needs InvoiceRepository, Console {

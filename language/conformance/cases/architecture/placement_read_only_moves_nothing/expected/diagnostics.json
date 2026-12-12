@@ -1,7 +1,7 @@
 [
   {
     "code": "E0510",
-    "file": "infrastructure/greet.nrv",
+    "file": "infra/greet.nrv",
     "line": 1,
     "col": 9
   }

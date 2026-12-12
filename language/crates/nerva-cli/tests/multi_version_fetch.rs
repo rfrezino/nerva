@@ -19,7 +19,7 @@ struct V {
 }
 
 fn v(pkg: &'static str, version: &'static str) -> V {
-    V { pkg, version, yanked: false, deps: vec![], files: vec![("domain/x.nrv".into(), format!("// {pkg} {version}\n")), ("nerva.toml".into(), "x".into())], archive_files: None, raw_path: None }
+    V { pkg, version, yanked: false, deps: vec![], files: vec![("usecase/x.nrv".into(), format!("// {pkg} {version}\n")), ("nerva.toml".into(), "x".into())], archive_files: None, raw_path: None }
 }
 
 fn checksum(files: &[(String, String)]) -> String {

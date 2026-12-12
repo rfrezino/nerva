@@ -1,5 +1,5 @@
 import usecase.decode_record
-import application.record_kind
+import usecase.record_kind
 import usecase.decoded
 import usecase.tail
 

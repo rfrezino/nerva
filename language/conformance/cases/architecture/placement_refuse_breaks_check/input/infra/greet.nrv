@@ -1,0 +1,5 @@
+import infra.store
+
+usecase Greet "Greets" {
+  fn run() -> integer { Store.get() }
+}

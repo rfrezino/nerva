@@ -1,0 +1,5 @@
+import usecase.pad
+
+class Fmt {
+  fn line() -> text { Pad.left("x") }
+}

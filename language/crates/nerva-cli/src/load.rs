@@ -131,8 +131,8 @@ pub(crate) fn parse_inputs(inputs: &[Input]) -> (Program, Vec<Diagnostic>, Vec<(
 type Alias = (String, String, String, String);
 
 /// Package files live under `<layer>/<package>/<rest>` (see `read_packages`), so an import written for the package
-/// alone (`application.rows`) is rewritten here, on the parsed program, to the one module that provides it
-/// (`application.mysql.rows`). User files on disk stay as written. With an instance
+/// alone (`usecase.rows`) is rewritten here, on the parsed program, to the one module that provides it
+/// (`usecase.mysql.rows`). User files on disk stay as written. With an instance
 /// table (registry dependencies) a file only sees the instances of its scope: the app's roots, or for a package
 /// file the dependencies its lock entry lists; `import <m> from <owner.name> version "<req>" as <alias>` picks one.
 fn resolve_imports(files: &mut [SourceFile], diags: &mut Vec<Diagnostic>, table: Option<&Table>) -> Vec<Alias> {
@@ -388,8 +388,8 @@ pub(crate) fn load(path: &Path) -> (Program, Vec<Diagnostic>, Vec<(String, Strin
 
 /// `nerva.toml` in a project root: `[packages]` name = "relative/dir". A package's source files (not its
 /// tests) join the program as external files, so its contracts and classes can be bound and called.
-/// A file in a layer directory is loaded as `<layer>/<package>/<rest>` (`application/rows.nrv` of package `mysql`
-/// becomes module `application.mysql.rows`), so two packages may both have `domain/x.nrv`; `parse_inputs` points
+/// A file in a layer directory is loaded as `<layer>/<package>/<rest>` (`usecase/rows.nrv` of package `mysql`
+/// becomes module `usecase.mysql.rows`), so two packages may both have `usecase/x.nrv`; `parse_inputs` points
 /// imports at the right one. Files outside a layer directory keep their path, and a clash there is an error.
 /// Registry dependencies are instances (`.nerva/deps/<owner>.<name>@<version>/`, scopes from `nerva.lock`); the
 /// segment is `<owner>_<name>`, or `<owner>_<name>_v<version>` when the project has several versions of it.
