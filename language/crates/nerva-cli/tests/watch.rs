@@ -16,7 +16,7 @@ impl Drop for Guard {
 
 #[test]
 fn watch_streams_one_report_per_change() {
-    let dir = std::env::temp_dir().join(format!("nerva-watch-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-watch"));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("main.nrv");
     std::fs::write(&file, "class Main {\n  fn inc(n: integer) -> integer { n + 1 }\n}\n").unwrap();
@@ -41,7 +41,7 @@ fn watch_is_only_for_check() {
 
 #[test]
 fn watch_is_read_only() {
-    let dir = std::env::temp_dir().join(format!("nerva-watch-ro-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-watch-ro"));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("main.nrv");
     let messy = "class Main{fn   inc(n:integer)->integer{n+1}}";
@@ -52,3 +52,5 @@ fn watch_is_read_only() {
     assert!(first.contains("E0901"), "{first}");
     assert_eq!(std::fs::read_to_string(&file).unwrap(), messy);
 }
+
+mod common;

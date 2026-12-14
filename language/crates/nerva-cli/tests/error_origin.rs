@@ -5,7 +5,7 @@ const NERVA: &str = env!("CARGO_BIN_EXE_nerva");
 /// `nerva run` and a built binary print the same origin trail for an `Err` that `main` returns.
 #[test]
 fn main_error_prints_its_origin_trail_when_run_and_when_built() {
-    let dir = std::env::temp_dir().join(format!("nerva-error-origin-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-error-origin"));
     std::fs::create_dir_all(&dir).unwrap();
     let src = "class Main {\n  fn leaf(n: integer) -> Result<integer, text> { Err(\"bad input\") }\n\n  fn mid(n: integer) -> Result<integer, text> {\n    let v = Main.leaf(n)?\n    Ok(v + 1)\n  }\n\n  fn main() -> Result<integer, text> {\n    let v = Main.mid(1)?\n    Ok(v)\n  }\n}\n";
     std::fs::write(dir.join("main.nrv"), src).unwrap();
@@ -29,7 +29,7 @@ fn main_error_prints_its_origin_trail_when_run_and_when_built() {
 /// The trail is out of band: `==` and `show` on an `Err` are unchanged, and `Err(e) => Err(e)` starts a new trail.
 #[test]
 fn trail_does_not_change_values_and_a_rewrap_starts_a_new_trail() {
-    let dir = std::env::temp_dir().join(format!("nerva-error-origin-edge-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-error-origin-edge"));
     std::fs::create_dir_all(dir.join("tests")).unwrap();
     let src = "class Main {\n  fn leaf() -> Result<integer, text> { Err(\"bad\") }\n\n  fn wrap() -> Result<integer, text> {\n    match Main.leaf() {\n      Ok(v) => Ok(v),\n      Err(e) => Err(e),\n    }\n  }\n}\n";
     let tests = "import main\n\ntest for Main {\n  test fn wrap \"Equality ignores the trail\" {\n    assert Main.wrap() == Err(\"bad\")\n    assert Main.leaf() == Main.wrap()\n  }\n\n  test fn wrap \"A rewrap starts a new trail\" {\n    assert Main.wrap() == Ok(1)\n  }\n}\n";
@@ -46,7 +46,7 @@ fn trail_does_not_change_values_and_a_rewrap_starts_a_new_trail() {
 
 /// Runs `nerva test` on a scratch project and returns its stdout and stderr together.
 fn test_output(name: &str, src: &str, tests: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("{name}"));
     std::fs::create_dir_all(dir.join("tests")).unwrap();
     std::fs::write(dir.join("main.nrv"), src).unwrap();
     std::fs::write(dir.join("tests/main.nrvt"), tests).unwrap();
@@ -77,3 +77,5 @@ fn a_different_payload_after_the_error_gets_no_trail() {
     assert!(text.contains("FAIL tests/main.nrvt::Different payloads lose the trail"), "{text}");
     assert_eq!(text.matches("created at").count(), 0, "{text}");
 }
+
+mod common;

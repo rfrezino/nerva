@@ -8,7 +8,7 @@ fn nerva(args: &[&str]) -> std::process::Output {
 }
 
 fn tmp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("nerva-plain-class-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-plain-class-{name}"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(d.join("usecase")).unwrap();
     d
@@ -44,3 +44,5 @@ fn a_pure_helper_is_silent_and_runs_the_same_in_both_modes() {
     assert_eq!(run.stdout, built.stdout);
     assert_eq!(run.status.code(), built.status.code());
 }
+
+mod common;

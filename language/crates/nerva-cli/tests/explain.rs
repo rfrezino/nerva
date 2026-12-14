@@ -48,3 +48,5 @@ fn covering_is_the_intersection_of_declared_and_reaching() {
     let text = String::from_utf8_lossy(&explain(&["Cat.run"]).stdout).into_owned();
     assert!(text.contains(&format!("tests covering ({}):", covering.len())), "{text}");
 }
+
+mod common;

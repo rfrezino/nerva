@@ -34,7 +34,7 @@ fn text_output_has_one_line_per_test_and_a_summary() {
 
 #[test]
 fn an_id_containing_a_comma_is_selected_whole_and_json_items_works() {
-    let dir = std::env::temp_dir().join(format!("nerva-comma-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-comma"));
     std::fs::create_dir_all(dir.join("tests")).unwrap();
     std::fs::write(dir.join("main.nrv"), "class Main {\n  fn n(doc: text) -> integer { count(json_items(doc)) }\n}\n").unwrap();
     std::fs::write(dir.join("tests/main.nrvt"), "import main\n\ntest for Main {\n  test \"Counts, then more\" {\n    assert Main.n(\"[1,{\\\"k\\\":2}]\") == 2\n    assert json_valid(\"[]\")\n  }\n}\n").unwrap();
@@ -42,3 +42,5 @@ fn an_id_containing_a_comma_is_selected_whole_and_json_items_works() {
     let _ = std::fs::remove_dir_all(&dir);
     assert!(text(&out.stdout).ends_with("1 passed, 0 failed\n"), "{} {}", text(&out.stdout), text(&out.stderr));
 }
+
+mod common;

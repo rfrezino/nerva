@@ -8,7 +8,7 @@ use std::process::Command;
 fn rebuild_replaces_the_file_instead_of_rewriting_it() {
     let nerva = env!("CARGO_BIN_EXE_nerva");
     let hello = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/hello");
-    let dir = std::env::temp_dir().join(format!("nerva-build-replace-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-build-replace"));
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join("hello-bin");
     let build = || assert!(Command::new(nerva).args(["build", hello, &format!("--out={}", out.display())]).status().unwrap().success());
@@ -21,3 +21,5 @@ fn rebuild_replaces_the_file_instead_of_rewriting_it() {
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "temp file left behind");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+mod common;

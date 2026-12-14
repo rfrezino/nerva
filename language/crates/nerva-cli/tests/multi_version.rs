@@ -43,7 +43,7 @@ dependencies = ["acme.x@0.2.0"]
 /// Hand-installed `acme.x` 0.1.0 and 0.2.0 (a type, a class, a contract and an implementation each) and
 /// `acme.y` 1.0.0, which imports `usecase.rows` plainly and has `acme.x@0.2.0` as its private scope.
 fn project(name: &str, lock: &str, imports: &str, body: &str, extra: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("nerva-mv-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-mv-{name}"));
     let _ = std::fs::remove_dir_all(&dir);
     write(&dir, "nerva.toml", "[dependencies]\n");
     write(&dir, "nerva.lock", lock);
@@ -164,3 +164,5 @@ fn check_warns_about_a_direct_dependency_that_is_never_imported() {
     assert!(out.contains("W0710") && out.contains("acme.y@1.0.0"), "{out}");
     assert!(!out.contains("acme.x@0.1.0` is never"), "{out}");
 }
+
+mod common;

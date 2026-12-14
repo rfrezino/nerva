@@ -395,8 +395,7 @@ mod tests {
 
     #[test]
     fn a_file_that_changed_on_disk_after_analysis_stops_the_write() {
-        let dir = std::env::temp_dir().join(format!("nerva-rename-unit-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        let dir = scratch("unit");
         std::fs::write(dir.join("a.nrv"), "changed").unwrap();
         let files = vec![("a.nrv".to_string(), "analysed".to_string(), "renamed".to_string())];
         let d = write_all(&dir, &files, &[]).unwrap_err();
@@ -404,11 +403,27 @@ mod tests {
         assert_eq!(std::fs::read_to_string(dir.join("a.nrv")).unwrap(), "changed");
     }
 
-    fn scratch(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("nerva-writechanges-{tag}-{}", std::process::id()));
+    /// A scratch folder that removes itself when the test ends, even on a failed assert.
+    struct Scratch(PathBuf);
+
+    impl std::ops::Deref for Scratch {
+        type Target = PathBuf;
+        fn deref(&self) -> &PathBuf {
+            &self.0
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn scratch(tag: &str) -> Scratch {
+        let dir = std::env::temp_dir().join(format!("nerva-writechanges-{tag}"));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        dir
+        Scratch(dir)
     }
 
     fn mv(from: &str, to: &str, text: &str) -> Vec<Change> {

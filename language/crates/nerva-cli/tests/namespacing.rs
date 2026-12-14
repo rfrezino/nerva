@@ -15,7 +15,7 @@ fn nerva(args: &[&str], path: &Path) -> Output {
 /// A project whose packages `pa` and `pb` each have `usecase/x.nrv` (distinct classes) and, in `pa`,
 /// `usecase/use_x.nrv` that imports its own `usecase.x`. `app_imports` and `body` are the app's.
 fn project(name: &str, packages: &[&str], app_imports: &str, body: &str) -> PathBuf {
-    let base = std::env::temp_dir().join(format!("nerva-ns-{name}-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("nerva-ns-{name}"));
     let _ = std::fs::remove_dir_all(&base);
     let dir = base.join("app");
     let list: Vec<String> = packages.iter().map(|p| format!("{p} = \"../{p}\"")).collect();
@@ -75,3 +75,5 @@ fn a_built_binary_runs_from_another_directory() {
     assert_eq!(stdout(&run).trim(), "ab", "{}", both(&run));
     std::fs::remove_dir_all(dir.parent().unwrap()).ok();
 }
+
+mod common;

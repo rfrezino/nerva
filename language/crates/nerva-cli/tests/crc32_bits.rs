@@ -4,7 +4,7 @@ use std::process::Command;
 const BIN: &str = env!("CARGO_BIN_EXE_nerva");
 
 fn project(name: &str, body: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("nerva-crc-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-crc-{name}"));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("main.nrv"), format!("class Main {{\n  fn main() needs Console {{\n{body}\n  }}\n}}\n")).unwrap();
     dir
@@ -38,3 +38,5 @@ fn bad_shifts_fail_identically() {
         assert_eq!(ran.stderr, built.stderr);
     }
 }
+
+mod common;

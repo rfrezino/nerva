@@ -38,7 +38,7 @@ fn nerva(args: &[&str]) -> Output {
 }
 
 fn sample(tag: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("nerva-inherit-{tag}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-inherit-{tag}"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     std::fs::write(d.join("counter.nrv"), COUNTER).unwrap();
@@ -74,3 +74,5 @@ fn rename_follows_the_family_and_refuses_an_override() {
     let run = nerva(&["run", p]);
     assert_eq!(String::from_utf8_lossy(&run.stdout), "6\n3\n0\n");
 }
+
+mod common;

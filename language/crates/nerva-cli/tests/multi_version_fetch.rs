@@ -88,7 +88,7 @@ fn server(vs: Vec<V>) -> (String, Arc<Mutex<Vec<String>>>) {
 }
 
 fn project(name: &str, deps: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("nerva-fetch-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-fetch-{name}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("nerva.toml"), format!("[dependencies]\n{deps}\n")).unwrap();
@@ -193,3 +193,5 @@ fn an_unsatisfiable_entry_still_errors() {
     assert!(!ok && err.contains("no version of o.x satisfies `0.9`") && err.contains("asked by nerva.toml"), "{err}");
     std::fs::remove_dir_all(&dir).ok();
 }
+
+mod common;

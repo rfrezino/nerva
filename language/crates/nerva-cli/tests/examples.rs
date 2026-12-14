@@ -61,7 +61,7 @@ fn shared_log_app_tests_pass() {
 /// Runs eight tasks that each hold a lock for 150 ms, once with a Mutex and once with a RwLock read lock,
 /// and returns how long each run took.
 fn timed(kind: &str, ty: &str, make: &str, with: &str) -> std::time::Duration {
-    let dir = std::env::temp_dir().join(format!("nerva-lock-{kind}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-lock-{kind}"));
     std::fs::create_dir_all(&dir).unwrap();
     let slow = format!("class Slow {{\n  fn hold(lock: {ty}, ms: integer) -> unit needs Clock {{\n    {with} lock {{ pause(ms) }}\n  }}\n}}\n");
     let main = format!("import slow\n\nclass Main {{\n  fn main() -> unit needs Clock {{\n    let lock = {make}()\n    scope {{\n      for n in range(8) {{\n        spawn Slow.hold(lock, 150)\n      }}\n    }}\n  }}\n}}\n");
@@ -130,7 +130,7 @@ fn tests_report_unit_integration_and_acceptance_scopes() {
 /// `nerva build` writes one executable that runs the same program without the CLI or the source tree.
 #[test]
 fn built_binary_runs_like_the_interpreter() {
-    let dir = std::env::temp_dir().join(format!("nerva-build-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-build"));
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join("native-app");
     let nerva = env!("CARGO_BIN_EXE_nerva");
@@ -147,7 +147,7 @@ fn built_binary_runs_like_the_interpreter() {
 /// RFC-038 loose end: a composition with a host prints the same bytes interpreted and built (billing needs no network or database).
 #[test]
 fn built_billing_composition_matches_the_interpreter() {
-    let dir = std::env::temp_dir().join(format!("nerva-build-billing-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-build-billing"));
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join("billing-app");
     let interpreted = billing(&["run"]);
@@ -162,7 +162,7 @@ fn built_billing_composition_matches_the_interpreter() {
 /// `nerva package` writes a reproducible archive of the sources without tests, and fails without a manifest.
 #[test]
 fn package_archive_is_reproducible_and_leaves_tests_out() {
-    let dir = std::env::temp_dir().join(format!("nerva-pkg-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-pkg"));
     std::fs::create_dir_all(&dir).unwrap();
     let nerva = env!("CARGO_BIN_EXE_nerva");
     let pkg = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../packages/mysql");
@@ -184,3 +184,5 @@ fn package_archive_is_reproducible_and_leaves_tests_out() {
     assert!(!std::process::Command::new(nerva).arg("package").arg(hello).status().unwrap().success());
     std::fs::remove_dir_all(&dir).ok();
 }
+
+mod common;

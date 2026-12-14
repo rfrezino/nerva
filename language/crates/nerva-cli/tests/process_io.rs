@@ -25,7 +25,7 @@ mod tempdir {
     pub struct Dir(pub std::path::PathBuf);
     impl Dir {
         pub fn new() -> Self {
-            let p = std::env::temp_dir().join(format!("nerva-pio-{}-{:?}", std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
+            let p = std::env::temp_dir().join(format!("nerva-pio-{}-{:?}", "tmp", std::thread::current().id()).replace(['(', ')'], ""));
             std::fs::create_dir_all(&p).unwrap();
             Dir(p)
         }
@@ -85,3 +85,5 @@ fn non_tail_recursion_is_deep_enough_for_a_loop_over_a_file_but_still_capped() {
     let deep = run(30000);
     assert!(String::from_utf8_lossy(&deep.stderr).contains("stack overflow"));
 }
+
+mod common;

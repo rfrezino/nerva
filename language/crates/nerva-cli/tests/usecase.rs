@@ -8,7 +8,7 @@ fn nerva(args: &[&str]) -> std::process::Output {
 }
 
 fn tmp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("nerva-usecase-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-usecase-{name}"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -87,3 +87,5 @@ fn the_ast_dump_names_a_usecase_and_leaves_a_class_alone() {
     let dump = String::from_utf8_lossy(&nerva(&["check", "--dump=ast", "--read-only", d.to_str().unwrap()]).stdout).into_owned();
     assert!(dump.contains("\"kind\": \"class\"") && !dump.contains("description") && !dump.contains("\"kind\": \"usecase\""), "{dump}");
 }
+
+mod common;

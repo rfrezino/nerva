@@ -56,7 +56,7 @@ test for Shape {
 
 fn project() -> PathBuf {
     static N: AtomicUsize = AtomicUsize::new(0); // tests run in parallel: one directory each
-    let d = std::env::temp_dir().join(format!("nerva-coverage-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+    let d = std::env::temp_dir().join(format!("nerva-coverage-{}-{}", "tmp", N.fetch_add(1, Ordering::Relaxed)));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(d.join("tests")).unwrap();
     std::fs::write(d.join("shape.nrv"), SHAPE).unwrap();
@@ -123,3 +123,5 @@ fn uncovered_fn_needing_a_capability_without_a_double_is_labelled() {
     assert!(s.contains("wire.nrv:2 fn Wire.net (needs Process, no test double)"), "{s}");
     assert!(s.contains("wire.nrv:3 fn Wire.say,") || s.contains("wire.nrv:3 fn Wire.say\n") || s.ends_with("wire.nrv:3 fn Wire.say\n"), "{s}");
 }
+
+mod common;

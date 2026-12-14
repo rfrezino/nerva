@@ -129,7 +129,16 @@ mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
 
-    fn fixture(name: &str, compiler_json: &str, expected_diag: Option<&str>) -> (PathBuf, PathBuf) {
+    /// Removes the fixture folder when the test ends, even on a failed assert.
+    struct Root(PathBuf);
+
+    impl Drop for Root {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn fixture(name: &str, compiler_json: &str, expected_diag: Option<&str>) -> (PathBuf, PathBuf, Root) {
         let root = std::env::temp_dir().join(format!("nerva-conf-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let case = root.join("cases/a/case1");
@@ -142,13 +151,13 @@ mod tests {
         let bin = root.join("fake");
         std::fs::write(&bin, format!("#!/bin/sh\necho '{compiler_json}'\n")).unwrap();
         std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
-        (bin, root.join("cases"))
+        (bin, root.join("cases"), Root(root))
     }
 
     #[test]
     fn a_case_with_expected_files_compares_the_tree_the_command_leaves() {
         // the fake compiler writes `out.txt` into the directory it is given (its last argument)
-        let (bin, cases) = fixture("files", r#"{"diagnostics":[]}"#, None);
+        let (bin, cases, _root) = fixture("files", r#"{"diagnostics":[]}"#, None);
         let root = cases.parent().unwrap();
         std::fs::write(&bin, "#!/bin/sh\nfor a; do d=\"$a\"; done\necho hi > \"$d/out.txt\"\necho '{\"diagnostics\":[]}'\n").unwrap();
         let case = cases.join("a/case1");
@@ -170,17 +179,18 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let s = run_suite(Path::new("/bin/true"), &dir);
         assert_eq!((s.total, s.failed.len()), (0, 0));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn matching_case_passes() {
-        let (bin, cases) = fixture("ok", r#"{"diagnostics":[]}"#, None);
+        let (bin, cases, _root) = fixture("ok", r#"{"diagnostics":[]}"#, None);
         assert!(run_suite(&bin, &cases).failed.is_empty());
     }
 
     #[test]
     fn deliberately_wrong_case_fails() {
-        let (bin, cases) = fixture("bad", r#"{"diagnostics":[]}"#, Some(r#"[{"code":"E0001","file":"a.nrv","line":1,"col":1}]"#));
+        let (bin, cases, _root) = fixture("bad", r#"{"diagnostics":[]}"#, Some(r#"[{"code":"E0001","file":"a.nrv","line":1,"col":1}]"#));
         let s = run_suite(&bin, &cases);
         assert_eq!(s.failed.len(), 1);
     }

@@ -7,7 +7,7 @@ fn nerva(args: &[&str]) -> String {
 }
 
 fn tmp(name: &str, files: &[(&str, &str)]) -> String {
-    let d = std::env::temp_dir().join(format!("nerva-infra-test-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-infra-test-{name}"));
     let _ = std::fs::remove_dir_all(&d);
     for (n, t) in files {
         let p = d.join(n);
@@ -43,3 +43,5 @@ fn second_composition_is_e0615() {
     let t = nerva(&["check", &p]);
     assert!(t.contains("E0615"), "{t}");
 }
+
+mod common;

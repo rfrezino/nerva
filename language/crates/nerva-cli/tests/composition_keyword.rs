@@ -7,7 +7,7 @@ fn nerva(args: &[&str]) -> std::process::Output {
 }
 
 fn tmp(name: &str, files: &[(&str, &str)]) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("nerva-composition-kw-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-composition-kw-{name}"));
     let _ = std::fs::remove_dir_all(&d);
     for (n, t) in files {
         let p = d.join(n);
@@ -78,7 +78,7 @@ fn layer_rules_name_the_new_folders() {
 
 #[test]
 fn nerva_new_creates_the_new_folders() {
-    let d = std::env::temp_dir().join(format!("nerva-new-folders-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-new-folders"));
     let _ = std::fs::remove_dir_all(&d);
     assert!(nerva(&["new", d.to_str().unwrap()]).status.success());
     for f in ["usecase", "infra", "host", "composition", "tests"] {
@@ -86,3 +86,5 @@ fn nerva_new_creates_the_new_folders() {
     }
     assert!(!d.join("domain").exists() && !d.join("application").exists() && !d.join("delivery").exists());
 }
+
+mod common;

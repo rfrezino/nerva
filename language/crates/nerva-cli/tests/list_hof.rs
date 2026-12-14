@@ -61,7 +61,7 @@ test for Words {
 "#;
 
 fn project(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("nerva-list-hof-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-list-hof-{tag}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("tests")).unwrap();
     std::fs::write(dir.join("main.nrv"), MAIN).unwrap();
@@ -125,7 +125,7 @@ class Main {
 
 #[test]
 fn fold_is_a_left_fold_and_the_binary_agrees() {
-    let dir = std::env::temp_dir().join(format!("nerva-fold-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-fold"));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("main.nrv"), FOLD).unwrap();
     let run = out(Command::new(BIN).arg("run").arg(&dir));
@@ -135,3 +135,5 @@ fn fold_is_a_left_fold_and_the_binary_agrees() {
     assert_eq!(out(&mut Command::new(Path::new(&bin))), run);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+mod common;

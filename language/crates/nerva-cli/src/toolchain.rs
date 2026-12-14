@@ -268,10 +268,12 @@ mod tests {
     use super::*;
 
     fn pin(toml: &str) -> Result<Option<String>, String> {
-        let d = std::env::temp_dir().join(format!("nerva-pin-{}-{}", std::process::id(), toml.len()));
+        let d = std::env::temp_dir().join(format!("nerva-pin-{}", toml.len()));
         std::fs::create_dir_all(&d).unwrap();
         std::fs::write(d.join("nerva.toml"), toml).unwrap();
-        read_pin(&d)
+        let pin = read_pin(&d);
+        let _ = std::fs::remove_dir_all(&d);
+        pin
     }
 
     #[test]
@@ -297,7 +299,7 @@ mod tests {
 
     #[test]
     fn lock_round_trip() {
-        let p = std::env::temp_dir().join(format!("nerva-lock-{}", std::process::id()));
+        let p = std::env::temp_dir().join("nerva-lock-unit");
         std::fs::write(&p, "# h\n\n[[package]]\nowner = \"a\"\nname = \"b\"\nversion = \"1.0.0\"\nsha256 = \"x\"\n").unwrap();
         set_lock_toolchain(&p, "0.4.2", "t", "aa").unwrap();
         set_lock_toolchain(&p, "0.4.10", "t", "bb").unwrap();
@@ -307,5 +309,6 @@ mod tests {
         assert_eq!(lock_toolchains(&p), vec![("0.4.2".into(), "t".into(), "cc".into()), ("0.4.10".into(), "t".into(), "bb".into())]);
         assert!(toolchain_tail(&text).starts_with("[[toolchain]]"));
         assert!(triple().is_ok());
+        let _ = std::fs::remove_file(&p);
     }
 }

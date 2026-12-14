@@ -62,7 +62,7 @@ class Main {
 
 #[test]
 fn fields_behave_the_same_interpreted_and_built() {
-    let d = std::env::temp_dir().join(format!("nerva-fields-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-fields"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     std::fs::write(d.join("account.nrv"), ACCOUNT).unwrap();
@@ -81,7 +81,7 @@ fn fields_behave_the_same_interpreted_and_built() {
 
 #[test]
 fn rename_covers_fields_reads_assignments_and_methods() {
-    let d = std::env::temp_dir().join(format!("nerva-fields-rename-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-fields-rename"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     std::fs::write(d.join("account.nrv"), ACCOUNT).unwrap();
@@ -100,3 +100,5 @@ fn rename_covers_fields_reads_assignments_and_methods() {
     let after = (std::fs::read_to_string(d.join("account.nrv")).unwrap(), std::fs::read_to_string(d.join("main.nrv")).unwrap());
     assert_eq!(before, after, "renaming and renaming back is byte-identical from canonical files");
 }
+
+mod common;

@@ -8,7 +8,7 @@ fn nerva(args: &[&str]) -> std::process::Output {
 }
 
 fn tmp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("nerva-entry-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-entry-{name}"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -82,3 +82,5 @@ fn a_registry_package_under_nerva_deps_that_ships_a_usecase_is_e0519() {
         assert!(!o.status.success() && text(&o).contains("E0519"), "{cmd}: {}", text(&o));
     }
 }
+
+mod common;

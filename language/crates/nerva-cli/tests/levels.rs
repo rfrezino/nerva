@@ -16,3 +16,5 @@ fn errors_fail_a_build() {
     assert!(!check("structure/import_cycle"));
     assert!(!check("composition/missing_binding"));
 }
+
+mod common;

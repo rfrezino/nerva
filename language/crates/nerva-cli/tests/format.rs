@@ -7,7 +7,7 @@ fn nerva(args: &[&str]) -> std::process::Output {
 
 #[test]
 fn check_makes_a_file_canonical() {
-    let dir = std::env::temp_dir().join(format!("nerva-fmt-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-fmt"));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("main.nrv");
     std::fs::write(&file, "class Calc{fn   add(a:integer,b:integer)->integer{a+b}}").unwrap();
@@ -22,7 +22,7 @@ const MESSY: &str = "class Calc{fn   add(a:integer,b:integer)->integer{a+b}}";
 const CANON: &str = "class Calc {\n  fn add(a: integer, b: integer) -> integer { a + b }\n}\n";
 
 fn tmp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("nerva-autofmt-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-autofmt-{name}"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -114,3 +114,5 @@ fn built_binary_matches_after_autoformat() {
     assert_eq!(ran.stdout, built.stdout);
     assert_eq!(ran.status.code(), built.status.code());
 }
+
+mod common;

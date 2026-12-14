@@ -7,7 +7,7 @@ fn nerva(args: &[&str]) -> std::process::Output {
 
 #[test]
 fn state_roundtrips_and_starts_empty_in_each_test() {
-    let dir = std::env::temp_dir().join(format!("nerva-state-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-state"));
     std::fs::create_dir_all(dir.join("tests")).unwrap();
     std::fs::write(dir.join("main.nrv"), "class Main {\n  fn bump() -> text needs State {\n    state_set(\"k\", state_get(\"k\", \"a\") + \"b\")\n    state_get(\"k\", \"\")\n  }\n}\n").unwrap();
     std::fs::write(dir.join("tests/main.nrvt"), "import main\n\ntest for Main {\n  test \"first\" {\n    bind State to MemState()\n    assert Main.bump() == \"ab\"\n    assert Main.bump() == \"abb\"\n  }\n\n  test \"second starts empty\" {\n    bind State to MemState()\n    assert Main.bump() == \"ab\"\n  }\n}\n").unwrap();
@@ -19,7 +19,7 @@ fn state_roundtrips_and_starts_empty_in_each_test() {
 
 #[test]
 fn build_formats_unless_read_only() {
-    let dir = std::env::temp_dir().join(format!("nerva-buildfmt-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-buildfmt"));
     std::fs::create_dir_all(&dir).unwrap();
     let messy = "class Main {\nfn main() needs Console { print(\"hi\") }\n}\n";
     let (src, bin) = (dir.join("main.nrv"), dir.join("app"));
@@ -34,7 +34,7 @@ fn build_formats_unless_read_only() {
 
 #[test]
 fn state_delete_and_sorted_keys_match_between_run_and_build() {
-    let dir = std::env::temp_dir().join(format!("nerva-state-keys-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-state-keys"));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(
         dir.join("main.nrv"),
@@ -49,3 +49,5 @@ fn state_delete_and_sorted_keys_match_between_run_and_build() {
     assert_eq!(String::from_utf8_lossy(&ran.stdout), "a,c gone\n", "{}", String::from_utf8_lossy(&ran.stderr));
     assert_eq!(ran.stdout, built.stdout);
 }
+
+mod common;

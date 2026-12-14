@@ -9,7 +9,7 @@ fn nerva(args: &[&str]) -> std::process::Output {
 }
 
 fn tmp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("nerva-placement-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-placement-{name}"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -216,3 +216,5 @@ fn a_misplaced_host_moves_with_its_importer_and_test() {
     assert_eq!(before, tree(&d), "a second check writes nothing");
     assert_eq!(String::from_utf8_lossy(&nerva(&["run", d.to_str().unwrap()]).stdout), "up\n");
 }
+
+mod common;

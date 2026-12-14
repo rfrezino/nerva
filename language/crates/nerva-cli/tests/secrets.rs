@@ -25,7 +25,7 @@ fn test_failures_redact_secrets() {
 /// `main` returning an error that holds a secret prints `<secret>` in `nerva run` and in a built binary; explain and check stay clean.
 #[test]
 fn main_error_explain_and_check_never_show_the_secret() {
-    let dir = std::env::temp_dir().join(format!("nerva-secrets-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-secrets"));
     std::fs::create_dir_all(&dir).unwrap();
     let load = format!("config_load(split_lines(\"TOKEN={SENTINEL}\"), split_lines(\"TOKEN:secret\"))");
     let src = format!("type Holder {{ token: Secret }}\n\nclass Main {{\n  fn main() -> Result<unit, Holder> needs Config {{\n    match {load} {{\n      Ok(u) => Err(Holder(config_secret(\"TOKEN\"))),\n      Err(m) => Err(Holder(config_secret(\"TOKEN\"))),\n    }}\n  }}\n}}\n");
@@ -46,3 +46,5 @@ fn main_error_explain_and_check_never_show_the_secret() {
         assert!(out.status.success(), "{args:?}: {all}");
     }
 }
+
+mod common;

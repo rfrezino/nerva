@@ -8,7 +8,7 @@ fn nerva(args: &[&str]) -> std::process::Output {
 }
 
 fn tmp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("nerva-infra-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-infra-{name}"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -103,3 +103,5 @@ fn renaming_an_infra_with_a_helper_edits_every_site() {
     assert!(!t.contains("Db") && t.contains("infra Sql") && t.contains("Sql.one()") && t.contains("bind Store to Sql"), "{t}");
     assert_eq!(same_in_both_modes(&d), "1\n");
 }
+
+mod common;

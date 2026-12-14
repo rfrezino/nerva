@@ -20,7 +20,7 @@ fn stdout(args: &[&str]) -> String {
 }
 
 fn tmp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("nerva-docs-{}-{name}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-docs-{name}"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -232,3 +232,5 @@ fn launcher_selects_version() {
     assert_eq!(missing.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&missing.stderr).contains("9.9.8"));
 }
+
+mod common;

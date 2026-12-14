@@ -22,7 +22,7 @@ test for Main {
 
 #[test]
 fn json_kind_reports_each_type() {
-    let dir = std::env::temp_dir().join(format!("nerva-json-kind-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-json-kind"));
     std::fs::create_dir_all(dir.join("tests")).unwrap();
     std::fs::write(dir.join("main.nrv"), MAIN).unwrap();
     std::fs::write(dir.join("tests/main.nrvt"), TESTS).unwrap();
@@ -31,3 +31,5 @@ fn json_kind_reports_each_type() {
     let text = String::from_utf8_lossy(&out.stdout);
     assert!(text.ends_with("1 passed, 0 failed\n"), "{text} {}", String::from_utf8_lossy(&out.stderr));
 }
+
+mod common;

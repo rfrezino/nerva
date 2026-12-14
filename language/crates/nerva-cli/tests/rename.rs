@@ -10,7 +10,7 @@ const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../..");
 
 fn tmp(tag: &str) -> PathBuf {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let d = std::env::temp_dir().join(format!("nerva-rename-{}-{tag}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    let d = std::env::temp_dir().join(format!("nerva-rename-{}-{tag}-{}", "tmp", N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -634,3 +634,5 @@ fn a_server_handler_reference_is_renamed_and_drawn_in_the_graph() {
     let check = nerva(&["check", "--read-only", d]);
     assert!(check.status.success(), "{}", text(&check));
 }
+
+mod common;

@@ -88,7 +88,7 @@ fn server(vs: Vec<V>) -> (String, Arc<Mutex<Vec<String>>>) {
 }
 
 fn project(name: &str, deps: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("nerva-fetch-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-fetch-{name}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("nerva.toml"), format!("[dependencies]\n{deps}\n")).unwrap();
@@ -217,3 +217,5 @@ fn a_package_that_needs_a_newer_nerva_than_the_pin_is_refused() {
     assert!(!ok && err.contains("requires nerva >=9") && err.contains("pins nerva 0.1.0"), "{err}");
     std::fs::remove_dir_all(&dir).ok();
 }
+
+mod common;

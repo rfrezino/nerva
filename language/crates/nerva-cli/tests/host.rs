@@ -8,7 +8,7 @@ fn nerva(args: &[&str]) -> std::process::Output {
 }
 
 fn tmp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("nerva-host-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-host-{name}"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -119,3 +119,5 @@ fn a_capability_name_on_an_implementation_is_explained() {
     assert!(text.contains("E0103") && text.contains("capability name") && text.contains("rename it, for example `HttpItem`"), "{text}");
     assert!(!text.contains("already defined"), "{text}");
 }
+
+mod common;

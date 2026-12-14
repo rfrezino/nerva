@@ -8,7 +8,7 @@ fn nerva(args: &[&str]) -> std::process::Output {
 }
 
 fn tmp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("nerva-order-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-order-{name}"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -74,3 +74,5 @@ fn protected_runs_the_same_in_the_interpreter_and_a_binary() {
     assert_eq!(String::from_utf8_lossy(&run.stdout), "3\n", "{}", String::from_utf8_lossy(&run.stderr));
     assert_eq!(run.stdout, built.stdout);
 }
+
+mod common;

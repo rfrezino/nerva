@@ -37,7 +37,7 @@ fn check(port: u16) {
 }
 
 fn project(name: &str, port: u16, handler: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("nerva-tcp-{name}-{}-{port}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-tcp-{name}-{}-{port}", "tmp"));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("main.nrv"), source(port, handler)).unwrap();
     dir
@@ -73,10 +73,12 @@ fn built_binary_serves_lines() {
 
 #[test]
 fn tcp_serve_without_net_is_rejected() {
-    let dir = std::env::temp_dir().join(format!("nerva-tcp-needs-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-tcp-needs"));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("main.nrv"), "class Main {\n  fn main() { tcp_serve(1, Echo.reply, 0) }\n}\n\nclass Echo {\n  fn reply(line: text) -> text { line }\n}\n").unwrap();
     let o = Command::new(env!("CARGO_BIN_EXE_nerva")).args(["check", dir.to_str().unwrap()]).output().unwrap();
     let t = String::from_utf8_lossy(&o.stdout).to_string() + &String::from_utf8_lossy(&o.stderr);
     assert!(t.contains("E0301"), "{t}");
 }
+
+mod common;

@@ -17,7 +17,7 @@ fn start(handler_params: &str, body: &str, port: u16) -> Server {
 
 /// `handler` is the source text of the handler argument, a function reference such as `Api.handle`.
 fn serve(handler_params: &str, body: &str, port: u16, handler: &str, built: bool) -> Server {
-    let dir = std::env::temp_dir().join(format!("nerva-http-query-{}-{port}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-http-query-{}-{port}", "tmp"));
     std::fs::create_dir_all(&dir).unwrap();
     let src = format!(
         "import std.http\n\nclass Main {{\n  fn main() needs Http {{ http_serve({port}, {handler}, 0) }}\n}}\n\nclass Api {{\n  fn handle({handler_params}) -> HttpResponse {{ HttpResponse(200, {body}) }}\n}}\n"
@@ -68,3 +68,5 @@ fn reference_handler_serves_in_a_built_binary() {
     let _a = serve(params, "path + \"|\" + query", 18774, "Api.handle", true);
     assert_eq!(get(18774, "/tasks?a=1"), "/tasks|a=1");
 }
+
+mod common;

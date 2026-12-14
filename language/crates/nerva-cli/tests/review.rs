@@ -4,11 +4,12 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn nerva(args: &[&str]) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_nerva")).args(args).output().unwrap()
+    // scratch dirs sit under target/, inside this repo: stop git looking above them
+    Command::new(env!("CARGO_BIN_EXE_nerva")).env("GIT_CEILING_DIRECTORIES", std::env::temp_dir()).args(args).output().unwrap()
 }
 
 fn tmp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("nerva-review-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("nerva-review-{name}"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -295,3 +296,5 @@ fn a_new_public_usecase_fn_is_flagged_only_for_a_need_the_usecase_did_not_have()
     let (out, err, _) = review(&d, &[]);
     assert!(section(&out, "NEEDS A HUMAN").contains("none"), "{out}{err}");
 }
+
+mod common;

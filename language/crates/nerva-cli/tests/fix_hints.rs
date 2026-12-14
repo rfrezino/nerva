@@ -2,7 +2,7 @@
 use std::process::Command;
 
 fn fix_of(tag: &str, body: &str, code: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("nerva-fix-hints-{}-{}", std::process::id(), tag));
+    let dir = std::env::temp_dir().join(format!("nerva-fix-hints-{}-{}", "tmp", tag));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("main.nrv"), format!("class Main {{\n  {body}\n}}\n")).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_nerva"))
@@ -33,3 +33,5 @@ fn bracket_names_get() {
     let t = fix_of("idx", "fn f(xs: List<text>) -> text { xs[0] }", "E0003");
     assert!(t.contains("get(xs, i)"), "{t}");
 }
+
+mod common;

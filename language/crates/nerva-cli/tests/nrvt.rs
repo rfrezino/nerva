@@ -6,7 +6,7 @@ const MAIN: &str = "class Main {\n  fn one() -> integer { 1 }\n}\n";
 const TEST: &str = "import main\n\ntest for Main {\n  test \"one\" {\n    assert Main.one() == 1\n  }\n}\n";
 
 fn project(name: &str, test_file: &str, test_src: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("nerva-nrvt-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-nrvt-{name}"));
     std::fs::create_dir_all(dir.join("tests")).unwrap();
     std::fs::write(dir.join("main.nrv"), MAIN).unwrap();
     std::fs::write(dir.join(test_file), test_src).unwrap();
@@ -56,3 +56,5 @@ fn check_formats_an_nrvt_file() {
     assert_eq!(after, TEST);
     assert_eq!(left.len(), 1, "temp file left behind");
 }
+
+mod common;

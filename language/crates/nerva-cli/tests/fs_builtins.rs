@@ -3,7 +3,7 @@ use std::process::Command;
 /// The same built-ins against the real disk (`run` is host mode; tests only see `MemFs`).
 #[test]
 fn run_uses_the_real_filesystem() {
-    let root = std::env::temp_dir().join(format!("nerva-fs-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("nerva-fs"));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("proj")).unwrap();
     let work = root.join("work");
@@ -39,3 +39,5 @@ fn run_uses_the_real_filesystem() {
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     assert_eq!(String::from_utf8_lossy(&o.stdout), "b,c,tdirnone");
 }
+
+mod common;

@@ -7,3 +7,5 @@ fn conformance_suite_passes() {
     assert!(s.total > 0, "no conformance cases found");
     assert!(s.failed.is_empty(), "{:#?}", s.failed);
 }
+
+mod common;

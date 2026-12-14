@@ -31,7 +31,7 @@ fn checks_and_tests_pass_without_warnings() {
 fn binary() -> &'static Path {
     static BIN: OnceLock<PathBuf> = OnceLock::new();
     BIN.get_or_init(|| {
-        let out = std::env::temp_dir().join(format!("nerva-coreutils-bin-{}", std::process::id()));
+        let out = std::env::temp_dir().join(format!("nerva-coreutils-bin"));
         let b = Command::new(NERVA).arg("build").arg(project()).arg(format!("--out={}", out.display())).output().unwrap();
         assert!(b.status.success(), "{}", String::from_utf8_lossy(&b.stderr));
         out
@@ -152,7 +152,7 @@ fn a_filesystem_session_gives_the_same_result_in_both_modes() {
     ];
     let mut transcripts = vec![];
     for via_binary in [false, true] {
-        let dir = std::env::temp_dir().join(format!("nerva-cu-session-{}-{via_binary}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nerva-cu-session-{}-{via_binary}", "tmp"));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let t: Vec<(String, String, i32)> = script.iter().map(|a| exec(via_binary, a, "", &dir)).collect();
@@ -179,7 +179,7 @@ fn loops_over_a_large_input_do_not_overflow_the_stack() {
 
 #[test]
 fn comm_reads_two_files() {
-    let dir = std::env::temp_dir().join(format!("nerva-cu-comm-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nerva-cu-comm"));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("a"), "a\nb\nc\n").unwrap();
     std::fs::write(dir.join("b"), "b\nc\nd\n").unwrap();
@@ -197,7 +197,7 @@ fn comm_reads_two_files() {
 fn file_tools_behave_the_same_in_both_modes() {
     let outputs: Vec<_> = [false, true]
         .map(|via_binary| {
-            let dir = std::env::temp_dir().join(format!("nerva-cu-tools-{}-{via_binary}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("nerva-cu-tools-{}-{via_binary}", "tmp"));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             std::fs::write(dir.join("a"), "1 a\n2 b\n3 c\n").unwrap();
@@ -261,3 +261,5 @@ fn readme_coverage_table_matches_the_registry() {
     let line = format!("**{} done, {} missing, {} out of scope**", counts("done"), counts("missing"), counts("out of scope"));
     assert!(readme.contains(&line), "README counts line should say {line}");
 }
+
+mod common;
