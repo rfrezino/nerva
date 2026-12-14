@@ -15,8 +15,8 @@ import infra.lib_pg_connection
 import usecase.rows
 import infra.client_postgres_rows
 
-class Main {
-  fn main() -> Result<unit, text> needs RegistryStore, HttpConfig, Http, Env, Filesystem, Config, ConfigSources, HttpReply {
+class Main needs RegistryStore, HttpConfig, ConfigSources, HttpReply {
+  fn main() -> Result<unit, text> needs Http, Env, Filesystem, Config {
     AppConfig.load()?
     http_serve(HttpConfig.port(), Api.run, 0)
     Ok(())

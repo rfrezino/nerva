@@ -22,6 +22,9 @@ class Main {
   private fn helper() -> integer { 1 }    // only this class and its tests
 }
 
+usecase Total "Sums" needs InvoiceRepository { ... }   // class-level needs: contracts every function of it uses (never a capability)
+contract Reader { fn read(path: text) -> text needs Filesystem }   // an operation's capabilities: a ceiling for implementations
+
 contract Repo { fn save(id: integer) -> Result<integer, text> }
 class FileRepo satisfies Repo { ... }     // satisfies A, B for several contracts
 composition App { bind Repo to FileRepo  start Main.main }   // composition/ only; `start Host` runs `Host.run`

@@ -15,3 +15,4 @@ A function declares everything it uses with `needs X`, whether X is a standard c
 
 - The effect system carries every application dependency, so its interaction with generics (RFC-001, RFC-004) matters more.
 - Capability granularity (RFC-001) is contract granularity: decided per contract, not by a separate list.
+- RFC-040 keeps the one mechanism and adds a class-level `needs` for contracts only (capabilities stay per function, so purity stays per function) and an optional `needs` on a contract operation, which caps what its implementations may use (enforced for `std` contracts) without obliging callers to declare it.

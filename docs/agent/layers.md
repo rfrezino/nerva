@@ -113,6 +113,7 @@ class FileRepo satisfies InvoiceRepository { fn save(...) -> Result<integer, tex
 ```
 
 - The class implements every operation with the same name and signature (E0603 for an unknown, missing or mismatched operation). `satisfies A, B` takes several contracts; a contract twice is E0608.
+- A bare `integer`, `decimal` or `text` parameter or result of an operation (or of a public usecase or host function) is warning W0712: declare a domain type (`type Age = integer`) and use it. Aliases are distinct types, so `Age` and `PersonId` cannot be mixed up.
 - An operation may declare the capabilities it can use: `fn read(path: text) -> text needs Filesystem`. That is a ceiling for implementations, not an obligation for callers: a caller declares only `needs Reader`, and whether a test is `pure` follows what it binds (an implementation that needs a capability makes it `unpure`). Only capabilities may be named (E0619). The implementation of a `std` contract may use fewer capabilities than the operation declares, never more (E0618); other contracts are not checked yet.
 - A user of the contract declares `needs InvoiceRepository` and calls `InvoiceRepository.save(...)`. A contract needed but never bound is E0601; bound twice is E0602; bindings that need each other are E0604.
 - An implementation's functions are all public: `private` or `protected` on a class that satisfies a contract is E0610 (an `infra` may have private helpers).
@@ -197,5 +198,17 @@ test for CreateInvoice {
     bind InvoiceRepository to FixedRepository
     assert CreateInvoice.run(CustomerId(1), 500) == Ok(500)
   }
+}
+```
+
+A class-level `needs` shares a contract between the functions of a class:
+
+```nrv usecase/count_invoices.nrv
+import usecase.invoice
+
+usecase CountInvoices "Counts stored invoices through the repository" needs InvoiceRepository {
+  fn run(customer: CustomerId) -> Result<integer, text> { InvoiceRepository.save(customer, 0) }
+
+  fn again(customer: CustomerId) -> Result<integer, text> { InvoiceRepository.save(customer, 1) }
 }
 ```

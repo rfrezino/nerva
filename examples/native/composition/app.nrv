@@ -1,8 +1,8 @@
 import usecase.libc
 import infra.system_libc
 
-class Main {
-  fn main() -> unit needs Libc, Native, Console {
+class Main needs Libc {
+  fn main() -> unit needs Native, Console {
     print("length of hello: " + to_text(Libc.strlen("hello")))
     print("magnitude of -42: " + to_text(Libc.labs(-42)))
   }

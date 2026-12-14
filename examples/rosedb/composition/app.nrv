@@ -7,8 +7,8 @@ import usecase.keydir
 import usecase.log_path
 import usecase.wal
 
-class App {
-  fn main() -> Result<unit, text> needs Keydir, Wal, Clock, LogPath, Console, Env, Filesystem, Config, Net {
+class App needs Keydir, Wal, LogPath {
+  fn main() -> Result<unit, text> needs Clock, Console, Env, Filesystem, Config, Net {
     match to_integer(env_or("ROSEDB_PORT", "")) {
       Some(_) => TcpServer.run(),
       None => Demo.run(),

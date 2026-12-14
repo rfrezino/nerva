@@ -1,78 +1,76 @@
 import usecase.registry_store
 import usecase.pg_connection
 
-infra PostgresRegistryStore satisfies RegistryStore {
-  fn archive(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> needs PgConnection {
+infra PostgresRegistryStore satisfies RegistryStore needs PgConnection {
+  fn archive(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> {
     PgConnection.call("archive", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.text_arg(version))
   }
 
-  fn create_org(token: text, body: text) -> Result<text, text> needs PgConnection {
+  fn create_org(token: text, body: text) -> Result<text, text> {
     PgConnection.call("create_org", PgConnection.text_arg(token) + ", " + PgConnection.json_arg(body))
   }
 
-  fn create_token(token: text, body: text) -> Result<text, text> needs PgConnection {
+  fn create_token(token: text, body: text) -> Result<text, text> {
     PgConnection.call("create_token", PgConnection.text_arg(token) + ", " + PgConnection.json_arg(body))
   }
 
-  fn get_account(token: text, handle: text) -> Result<text, text> needs PgConnection {
+  fn get_account(token: text, handle: text) -> Result<text, text> {
     PgConnection.call("get_account", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(handle))
   }
 
-  fn get_item(kind: text, handle: text, name: text) -> Result<text, text> needs PgConnection {
+  fn get_item(kind: text, handle: text, name: text) -> Result<text, text> {
     PgConnection.call("get_item", PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name))
   }
 
-  fn get_version(kind: text, handle: text, name: text, version: text) -> Result<text, text> needs PgConnection {
+  fn get_version(kind: text, handle: text, name: text, version: text) -> Result<text, text> {
     PgConnection.call("get_version", PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.text_arg(version))
   }
 
-  fn list_items(kind: text, handle: text) -> Result<text, text> needs PgConnection {
+  fn list_items(kind: text, handle: text) -> Result<text, text> {
     PgConnection.call("list_items", PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle))
   }
 
-  fn list_tokens(token: text) -> Result<text, text> needs PgConnection {
+  fn list_tokens(token: text) -> Result<text, text> {
     PgConnection.call("list_tokens", PgConnection.text_arg(token))
   }
 
-  fn login(body: text) -> Result<text, text> needs PgConnection {
+  fn login(body: text) -> Result<text, text> {
     PgConnection.call("login", PgConnection.json_arg(body))
   }
 
-  fn me(token: text) -> Result<text, text> needs PgConnection {
-    PgConnection.call("me", PgConnection.text_arg(token))
-  }
+  fn me(token: text) -> Result<text, text> { PgConnection.call("me", PgConnection.text_arg(token)) }
 
-  fn publish(token: text, kind: text, handle: text, name: text, body: text) -> Result<text, text> needs PgConnection {
+  fn publish(token: text, kind: text, handle: text, name: text, body: text) -> Result<text, text> {
     PgConnection.call("publish", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.json_arg(body))
   }
 
-  fn put_member(token: text, handle: text, body: text) -> Result<text, text> needs PgConnection {
+  fn put_member(token: text, handle: text, body: text) -> Result<text, text> {
     PgConnection.call("put_member", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.json_arg(body))
   }
 
-  fn recent() -> Result<text, text> needs PgConnection { PgConnection.call("recent", "") }
+  fn recent() -> Result<text, text> { PgConnection.call("recent", "") }
 
-  fn remove_member(token: text, handle: text, email: text) -> Result<text, text> needs PgConnection {
+  fn remove_member(token: text, handle: text, email: text) -> Result<text, text> {
     PgConnection.call("remove_member", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(email))
   }
 
-  fn revoke_token(token: text, token_id: text) -> Result<text, text> needs PgConnection {
+  fn revoke_token(token: text, token_id: text) -> Result<text, text> {
     PgConnection.call("revoke_token", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(token_id))
   }
 
-  fn search(term: text) -> Result<text, text> needs PgConnection {
+  fn search(term: text) -> Result<text, text> {
     PgConnection.call("search", PgConnection.text_arg(term))
   }
 
-  fn signup(body: text) -> Result<text, text> needs PgConnection {
+  fn signup(body: text) -> Result<text, text> {
     PgConnection.call("signup", PgConnection.json_arg(body))
   }
 
-  fn unyank(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> needs PgConnection {
+  fn unyank(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> {
     PgConnection.call("yank", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.text_arg(version) + ", false")
   }
 
-  fn yank(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> needs PgConnection {
+  fn yank(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> {
     PgConnection.call("yank", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.text_arg(version) + ", true")
   }
 }

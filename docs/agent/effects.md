@@ -16,7 +16,12 @@ fn read_config() -> Result<text, text> needs Filesystem, Console
 | E0401 | a test calls something that needs a capability it has not bound | `bind X to <double>` before the call |
 | E0402 | `bind` target is not a provider of that capability | use a double from the list below |
 | E0404 | `bind` outside a test | move it into a `test` block |
+| E0618 | an implementation of a `std` contract needs a capability its operation does not declare | declare it on the contract operation or stop using it |
+| E0619 | a contract operation `needs` something that is not a capability | name capabilities only |
+| E0620 | a class-level `needs` names a capability | declare `needs <Capability>` on the functions that use it |
 | E0606 | `env_or`, `env_get`, `env_list`, `args`, `config_load` in a layered file other than a `host` | read the environment only in a `host` or the composition root |
+
+`needs` after the class header (`usecase Total "..." needs InvoiceRepository { ... }`, also `class`, `infra`, `host`) gives every function of the class those contracts, so they are not repeated; it names contracts only, a capability stays on the function that uses it (E0620). A contract operation may declare the capabilities its implementations can use (`fn read(path: text) -> text needs Filesystem`): a ceiling, not an obligation for callers. A test is `pure` or `unpure` by what it binds, and the default implementation of a `std` contract it does not bind (`ConfigSources` needs `Env` and `Filesystem`) counts. See `nerva docs layers`.
 
 `needs` propagates: if `A.f` calls `B.g` and `B.g` needs `Clock`, then `A.f` needs `Clock` too. Put effects at the edges and keep the middle pure; pure functions are tested with no `bind`.
 

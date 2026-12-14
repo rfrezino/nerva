@@ -78,12 +78,15 @@ _Avoid_: internal, public (as a keyword)
 A versioned, immutable set of typed operations and behavioral rules, with a conformance suite and no implementation code. The only way code depends on behavior it does not define.
 _Avoid_: Interface, interface package, API, spec
 
+**Standard contract**:
+A `std` class that is a contract (`MoneyOps`, `HttpReply`, `ConfigSources`) with a default `infra` the toolchain binds unless the composition or a test binds another (RFC-040). Nothing calls the default directly (E0505).
+
 **Capability**:
 A contract from the standard environment that reaches outside the program (clock, filesystem, network, console). Not a separate mechanism from contracts.
 _Avoid_: Permission, effect handler, service
 
 **Need**:
-A contract a function declares it uses, written `needs X`. Capabilities and application contracts (such as an invoice repository) are needed the same way.
+A contract a function declares it uses, written `needs X`. Capabilities and application contracts (such as an invoice repository) are needed the same way. Written after a class header, `needs A, B` gives every function of the class those contracts (RFC-040); a capability is declared per function (E0620). On a contract operation it is a ceiling for implementations, not an obligation for callers.
 _Avoid_: Requirement, dependency (for functions), injection
 
 **Effectful function**:
