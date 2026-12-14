@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nerva: Code with intent</title>
+<meta name="description" content="Nerva is an experimental backend language where good design is the natural way to write code, built to work well with AI agents.">
+<style>
+:root{--bg:#fbfaf7;--fg:#1b1c1f;--mute:#5d6068;--line:#e4e1d8;--card:#fff;--code:#16181d;--codefg:#e6e6e6;--accent:#0b6e4f;--accent2:#e8f3ee}
+@media(prefers-color-scheme:dark){:root{--bg:#121316;--fg:#ececec;--mute:#9a9ea8;--line:#2a2c32;--card:#1a1c21;--code:#0c0d10;--codefg:#e6e6e6;--accent:#5fd0a5;--accent2:#16251f}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+nav{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
+nav .wrap{display:flex;gap:22px;align-items:center;height:56px;overflow-x:auto;white-space:nowrap}
+nav b{margin-right:auto;font-size:18px}
+nav a{color:var(--mute);text-decoration:none;font-size:15px}
+nav a:hover{color:var(--fg)}
+header.hero{padding:88px 0 56px}
+.tag{display:inline-block;background:var(--accent2);color:var(--accent);padding:3px 12px;border-radius:99px;font-size:14px;font-weight:600}
+h1{font-size:clamp(40px,7vw,68px);line-height:1.05;margin:18px 0 18px;letter-spacing:-.02em}
+.lead{font-size:clamp(19px,2.6vw,23px);color:var(--mute);max-width:680px}
+section{padding:48px 0;border-top:1px solid var(--line)}
+h2{font-size:30px;margin:0 0 14px;letter-spacing:-.01em}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:0 0 14px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.card p{color:var(--mute);margin:0;font-size:16px}
+pre{background:var(--code);color:var(--codefg);border-radius:12px;padding:18px 20px;overflow-x:auto;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+p code,li code,td code{background:var(--accent2);color:var(--accent);padding:1px 6px;border-radius:5px}
+.file{font:13px ui-monospace,Menlo,monospace;color:var(--mute);margin:18px 0 -8px}
+.err{color:#ff8a80}.ok{color:#7ee2b8}.dim{color:#8b909a}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:14px}
+ul{padding-left:20px}li{margin-bottom:6px}
+footer{padding:40px 0 64px;color:var(--mute);border-top:1px solid var(--line);font-size:15px}
+.note{background:var(--accent2);padding:18px 22px;border-radius:12px;margin:18px 0;font-size:20px}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><b>Nerva</b><a href="#problem">Problem</a><a href="#idea">Idea</a><a href="#code">In code</a><a href="#packages">Packages</a><a href="#agents">Agents</a><a href="#start">Try it</a><a href="#status">Status</a></div></nav>
+
+<header class="hero"><div class="wrap">
+  <span class="tag">Experimental · Backend</span>
+  <h1>Nerva: Code with intent</h1>
+  <p class="lead">A programming language where good design is the natural way to write code. Built for backend services, and built to work well with the AI agents that write them.</p>
+</div></header>
+
+<section id="problem"><div class="wrap">
+  <h2>The problem we have always had</h2>
+  <p>Generic, open languages leave the work of organizing code to the developer: readable, maintainable, loosely coupled. That skill is a large part of what separates a junior from a senior, and we surround it with hundreds of books, patterns, conventions and guardrails that often compete with each other.</p>
+  <p>As a group, we have not mastered it. It is hard to join a codebase and absorb every decision its maintainers made. So we either let mediocre code slide in, or raise the bar so high that only a few people can contribute.</p>
+  <h2 style="margin-top:36px">Then AI arrived</h2>
+  <p>It works well and most of the time delivers above-average code. But:</p>
+  <div class="grid">
+    <div class="card"><h3>Review fatigue</h3><p>We are swamped with pull requests, so we review quickly and approve. Over time maintainers understand their own code less.</p></div>
+    <div class="card"><h3>Unguided agents</h3><p>Without someone asking for a pattern, an architecture or tests, AI delivers what was requested, often as one big chunk.</p></div>
+    <div class="card"><h3>Prompts are not enough</h3><p>Even with docs inside the prompt, AI still hallucinates and misses from time to time.</p></div>
+    <div class="card"><h3>Messy code costs tokens</h3><p>Intertwined code with different expectations in one place grows the context of every change, for people and for AI.</p></div>
+  </div>
+  <p style="margin-top:20px">Splitting PRs, more linters, knowledge-base repos, people hired to clean up after AI, extensive documentation: they all help, and they are all patches around the problem.</p>
+</div></section>
+
+<section id="idea"><div class="wrap">
+  <h2>The idea</h2>
+  <p>Rust's guardrails around memory made a whole class of problems rare, and we see how useful and powerful that is.</p>
+  <div class="note"><b>What if a programming language did the same for code design?</b></div>
+  <p>Layering, dependency direction and contracts would not be conventions to remember, a linter to configure or a review comment to write. They would be something the language itself understands and guides you through, so a new joiner, a senior or an AI agent gets the same structure by default, and the easiest code to write is also the well-organized one.</p>
+</div></section>
+
+<section id="code"><div class="wrap">
+  <h2>What it looks like</h2>
+  <p>Code lives in folders named by role: <code>usecase/</code> for business logic, <code>infra/</code> for plumbing, <code>host/</code> for entry points, <code>composition/</code> for choosing implementations, <code>tests/</code> beside it all.</p>
+
+  <div class="file">usecase/invoice.nrv</div>
+<pre>type CustomerId = integer
+type Cents = integer
+type InvoiceId = integer
+
+contract InvoiceRepository {
+  fn save(customer: CustomerId, amount: Cents) -&gt; Result&lt;InvoiceId, text&gt;
+}</pre>
+  <div class="file">usecase/create_invoice.nrv</div>
+<pre>import usecase.invoice
+
+usecase CreateInvoice "Saves an invoice through the repository" {
+  fn run(customer: CustomerId, amount: Cents) -&gt; Result&lt;InvoiceId, text&gt; needs InvoiceRepository {
+    InvoiceRepository.save(customer, amount)
+  }
+}</pre>
+  <p>The usecase has a name and a description, and says what it <code>needs</code>. It never names a database. The implementation lives in <code>infra/</code> and one line in <code>composition/</code> chooses it:</p>
+  <div class="file">composition/app.nrv</div>
+<pre>composition Billing {
+  bind InvoiceRepository to FixedRepository
+  start App.main
+}</pre>
+  <div class="file">tests/usecase/create_invoice.nrvt</div>
+<pre>test for CreateInvoice {
+  test "Run saves through the bound repository" {
+    bind InvoiceRepository to FixedRepository
+    assert CreateInvoice.run(CustomerId(1), Cents(500)) == Ok(InvoiceId(500))
+  }
+}</pre>
+  <h3 style="margin-top:26px">The compiler points the way back</h3>
+  <p>A usecase that reaches straight into an infra gets a stable error code and a fix, at the moment it is written:</p>
+<pre><span class="err">error[E0505]</span>: `FixedRepository.save` calls infra `FixedRepository` directly: an infra is reached through its contract
+  <span class="ok">fix:</span> bind the contract and call `Contract.op(...)`; an infra is reached through `needs` and `bind`</pre>
+  <p>A newcomer and an agent get the same guidance without first learning the house rules.</p>
+</div></section>
+
+<section id="packages"><div class="wrap">
+  <h2>Publish interfaces, not only code</h2>
+  <p>Nerva has a package manager and a registry, and what can be published is different from most ecosystems: a package can be a <b>contract</b> (an interface) on its own, or an <b>implementation</b> of one.</p>
+  <div class="grid">
+    <div class="card"><h3><code>kind = "contract"</code></h3><p>The interface alone: a contract and its types. Anyone can implement it, and consumers depend on the interface, not on a vendor.</p></div>
+    <div class="card"><h3><code>kind = "package"</code></h3><p>Ready-made implementations: an <code>infra</code> that satisfies a contract, such as MySQL or Postgres, with an in-memory fake for tests.</p></div>
+  </div>
+<pre>nerva package .     <span class="dim"># check, then build the archive</span>
+nerva publish .     <span class="dim"># upload to the registry</span>
+nerva fetch .       <span class="dim"># install dependencies, verified by checksum</span></pre>
+  <ul>
+    <li>Packages ship as source with a registry-computed checksum, so what you fetch is what you can read.</li>
+    <li>Teams can agree on an interface first and implement it separately.</li>
+    <li>A project can use two versions of the same package at once.</li>
+  </ul>
+</div></section>
+
+<section id="agents"><div class="wrap">
+  <h2>Built for agents</h2>
+  <p>An agent should spend tokens on what only a model can do, and ask the toolchain for everything that has a definite answer. Before reading files to answer a question about structure, ask a command.</p>
+  <table>
+    <tr><th>The agent wants to know</th><th>It runs</th></tr>
+    <tr><td>what a function does, who calls it, which tests cover it</td><td><code>nerva explain . CreateInvoice.run</code></td></tr>
+    <tr><td>every place a symbol is used</td><td><code>nerva explain . X --refs</code></td></tr>
+    <tr><td>which tests a change can break</td><td><code>nerva impact . --changed=X</code></td></tr>
+    <tr><td>rename something everywhere, or refuse</td><td><code>nerva rename . X Y</code></td></tr>
+    <tr><td>what a branch changed, for a reviewer</td><td><code>nerva review . &lt;commit&gt;</code></td></tr>
+    <tr><td>how the language works</td><td><code>nerva docs</code></td></tr>
+  </table>
+<pre>$ nerva explain . CreateInvoice.run
+CreateInvoice.run (function) usecase/create_invoice.nrv:4:6
+  signature: (customer: CustomerId, amount: Cents) -&gt; Result&lt;InvoiceId, text&gt; needs InvoiceRepository
+  callers: App.main
+  tests declared (1):
+    tests/usecase/create_invoice.nrvt::Run saves through the bound repository
+  run: nerva test &lt;path&gt; --affected --changed=CreateInvoice.run</pre>
+  <ul>
+    <li><b>Docs inside the toolchain.</b> <code>nerva docs</code> prints a small manual versioned with the compiler.</li>
+    <li><b>Same answer every time.</b> Everything has <code>--format=json</code> and stable exit codes.</li>
+    <li><b>Review what matters.</b> <code>nerva review</code> sorts a change into business logic, plumbing and what needs a human.</li>
+    <li><b>Two ways to run.</b> <code>nerva run</code> interprets with no build step; <code>nerva build</code> makes one self-contained executable.</li>
+  </ul>
+</div></section>
+
+<section id="start"><div class="wrap">
+  <h2>Try it</h2>
+  <p>Release builds of the <code>nerva</code> CLI are published for Linux (x64, arm64) and macOS (arm64) as tarballs on the <a href="https://github.com/rfrezino/nerva/releases">releases page</a>. Or build it from source with Rust:</p>
+<pre>cargo build --release -p nerva-cli
+target/release/nerva run examples/hello</pre>
+  <p>Then the loop an agent or a person follows:</p>
+<pre>nerva new my_service         <span class="dim"># a project with the layer folders</span>
+nerva check my_service       <span class="dim"># types, effects, layers; fixes layout and formatting</span>
+nerva test my_service        <span class="dim"># run the tests</span>
+nerva run my_service         <span class="dim"># interpret it, no build step</span>
+nerva build my_service --out=app   <span class="dim"># one self-contained executable</span></pre>
+</div></section>
+
+<section id="status"><div class="wrap">
+  <h2>Where we are</h2>
+  <p>Nerva is an experimental language, built to discuss the idea and to see how far we can take it. For now it is focused on backend solutions: services, APIs and the code behind them. Frontend is out of scope for the moment.</p>
+  <p>It is not a product and it makes no promises yet. We would like your feedback: does this problem match what you see in your teams, and would a language that guides design change how you work?</p>
+</div></section>
+
+<footer><div class="wrap">Nerva: Code with intent.</div></footer>
+</body>
+</html>
