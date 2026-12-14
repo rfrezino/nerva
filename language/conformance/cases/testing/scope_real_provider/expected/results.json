@@ -1,0 +1,20 @@
+[
+ {
+  "category": "pure",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::A double keeps it a unit test",
+  "line": 4,
+  "name": "A double keeps it a unit test",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::A real provider makes it an integration test",
+  "line": 9,
+  "name": "A real provider makes it an integration test",
+  "scope": "integration",
+  "status": "pass"
+ }
+]

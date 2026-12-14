@@ -1,0 +1,3 @@
+contract Libc {
+  fn strlen(s: text) -> integer
+}

@@ -100,7 +100,7 @@ impl Ck {
         }
         while let Some(f) = stack.pop() {
             for n in &f.needs {
-                if self.contracts.contains_key(&n.name) && !bound.contains_key(&n.name) {
+                if self.contracts.get(&n.name).is_some_and(|c| !c.module.starts_with("std.")) && !bound.contains_key(&n.name) {
                     missing.insert(n.name.clone());
                 }
             }

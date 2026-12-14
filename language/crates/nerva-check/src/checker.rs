@@ -77,6 +77,7 @@ struct Ck {
     callee_at: Option<Pos>,       // the callee token of the `spawn` being checked
     kinds: HashMap<String, DeclKind>, // usecases by class name (RFC-038); plain classes are absent
     starts: HashSet<String>,      // the functions named by an application's `start`
+    external_modules: HashSet<String>, // modules of packages and the prelude
 }
 
 pub fn check(p: &Program) -> Vec<Diagnostic> {
@@ -115,6 +116,7 @@ pub fn check_refs(p: &Program) -> (Vec<Diagnostic>, Refs) {
         rejected: HashSet::new(),
         kinds: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Class(c) = i { Some((c.name.clone(), c.kind)) } else { None }).collect(),
         starts: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Application(a) = i { a.start_fn() } else { None }).collect(),
+        external_modules: p.files.iter().filter(|f| f.external).map(|f| module_of(&f.name)).collect(),
     };
     c.declare(p);
     for (name, kind) in c.kinds.clone().iter().filter(|(_, k)| !k.is_class()) {

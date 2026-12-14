@@ -163,6 +163,7 @@ impl Ck {
             self.serve_handler(name, args);
         }
         self.visible(name, &sig.module, pos);
+        self.concrete_call(name, &sig, pos);
         if self.diags.len() == before {
             self.private_check(name, &sig, pos);
         }
@@ -185,6 +186,20 @@ impl Ck {
             ("get", Some(Ty::List(e)), _) => Ty::Opt(e.clone()),
             _ => sig.ret,
         }
+    }
+
+    /// E0616: layered code reaches a plain class of a package, the prelude or an unlayered module only through a contract.
+    /// A usecase, infra or host has its own codes; a class of the caller's own module is a helper.
+    fn concrete_call(&mut self, name: &str, sig: &Sig, pos: Pos) {
+        let Ctx::Fn { class, .. } = self.ctx.clone() else { return };
+        let callee = name.split('.').next().unwrap_or(name);
+        let layered = layer_of(&self.module).is_some_and(|l| LAYERS.contains(&l));
+        let concrete = self.external_modules.contains(&sig.module) || layer_of(&sig.module).is_none();
+        if self.external || !layered || !concrete || class == callee || sig.module == self.module || sig.module.is_empty() || self.kinds.get(callee).is_some_and(|k| !k.is_class()) {
+            return;
+        }
+        let msg = format!("`{name}` calls the concrete class `{callee}` from `{}`: reach it through a contract", self.module);
+        self.push(self.d("E0616", pos, msg).symbol(name).fix(format!("declare a contract for `{callee}` in `usecase/`, implement it in an `infra`, `needs` it and `bind` it in the composition")));
     }
 
     /// E0609 when a `private` or `protected` function is used outside its class (or that class's `test for`).

@@ -142,7 +142,14 @@ impl Ck {
                 self.decl(format!("contract:{}", c.name), "contract", c.pos, &c.name, false);
                 for o in &c.ops {
                     self.decl(format!("op:{}.{}", c.name, o.name), "operation", o.pos, &o.name, false);
-                    let sig = self.op_sig(&o.params, &o.ret, vec![]);
+                    for n in &o.needs {
+                        self.check_need(n);
+                        if !CAPS.contains(&n.name.as_str()) && self.known_need(&n.name) {
+                            let msg = format!("contract operation `{}.{}` needs `{}`, which is not a capability", c.name, o.name, n.name);
+                            self.push(self.d("E0619", n.pos, msg).symbol(&n.name).fix("a contract operation declares capabilities (effects) only; the implementation's own contract dependencies stay its detail"));
+                        }
+                    }
+                    let sig = self.op_sig(&o.params, &o.ret, o.needs.iter().map(|n| n.name.clone()).collect());
                     if ops.insert(o.name.clone(), sig).is_some() {
                         self.push(self.d("E0103", o.pos, format!("operation `{}` is already defined", o.name)));
                     }
@@ -233,6 +240,12 @@ impl Ck {
             let op = &c.ops[&f.name];
             if op.params != sig.params || op.ret != sig.ret {
                 self.push(self.d("E0603", f.pos, format!("`{}` does not match the signature in `{name}`", f.name)).symbol(&f.name));
+            }
+            // effects belong to the contract: an implementation of a `std` contract may use fewer capabilities, never more
+            // shortcut: other contracts declare effects as an option and are not held to them, enforce them when contracts migrate
+            for cap in sig.needs.iter().filter(|n| c.module.starts_with("std.") && CAPS.contains(&n.as_str()) && !op.needs.contains(n)) {
+                let msg = format!("`{}` needs {cap}, but `{name}.{}` does not declare it", f.name, f.name);
+                self.push(self.d("E0618", f.pos, msg).symbol(&f.name).fix(format!("add `needs {cap}` to `{name}.{}` so callers see the effect, or stop using {cap}", f.name)));
             }
         }
     }

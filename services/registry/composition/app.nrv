@@ -1,3 +1,5 @@
+import std.config
+import std.http
 import usecase.api
 import usecase.registry_store
 import usecase.postgres_client
@@ -14,7 +16,7 @@ import usecase.rows
 import infra.client_postgres_rows
 
 class Main {
-  fn main() -> Result<unit, text> needs RegistryStore, HttpConfig, Http, Env, Filesystem, Config {
+  fn main() -> Result<unit, text> needs RegistryStore, HttpConfig, Http, Env, Filesystem, Config, ConfigSources, HttpReply {
     AppConfig.load()?
     http_serve(HttpConfig.port(), Api.run, 0)
     Ok(())

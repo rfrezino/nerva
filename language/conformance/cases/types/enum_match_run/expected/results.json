@@ -5,7 +5,7 @@
   "id": "tests/kind.nrvt::exhaustive match and wildcard",
   "line": 5,
   "name": "exhaustive match and wildcard",
-  "scope": "integration",
+  "scope": "unit",
   "status": "pass"
  },
  {

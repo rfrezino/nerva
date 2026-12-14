@@ -10,6 +10,9 @@ A file's layer is its top-level folder. Inner to outer: `usecase`, `infra`, `hos
 | Contracts are declared in `usecase`; classes that `satisfies` a contract live in `infra` or `host` (a `host` declaration satisfies none: E0513) | E0502 |
 | `composition Name { ... }` appears only under `composition/` | E0605 |
 | Two modules may not import each other (directly or through others) | E0504 |
+| A function in `usecase/`, `infra/` or `host/` never calls a plain class of a package, the prelude (`std`) or an unlayered module: reach it through a contract (`needs`, `bind`); a class of its own module or a helper in a layer folder stays callable | E0616 |
+| `class`, `usecase`, `infra` or `host` may declare `needs A, B` after its header (after `satisfies`): contracts every function of it depends on, so the functions do not repeat them; a capability there is E0620, capabilities stay per function | E0620 |
+| A contract and a class that `satisfies` it never share a file: whoever imports the contract would import the implementation's imports too (`infra/` and `usecase/` already separate them) | E0617 |
 | `env_or`, `env_get`, `env_list`, `args`, `config_load`, `needs Env`, `needs Args` are for a `host` (the process entry point) and the composition root only: usecase, infra and plain layered classes get E0606, the host passes values on as parameters | E0606 |
 
 When an inner layer needs something an outer one provides, declare a contract in the inner layer and bind the implementation in `composition/` (the `suggested_fix` says so). `nerva new <path>` creates all folders plus `composition/main.nrv`.
@@ -110,9 +113,14 @@ class FileRepo satisfies InvoiceRepository { fn save(...) -> Result<integer, tex
 ```
 
 - The class implements every operation with the same name and signature (E0603 for an unknown, missing or mismatched operation). `satisfies A, B` takes several contracts; a contract twice is E0608.
+- An operation may declare the capabilities it can use: `fn read(path: text) -> text needs Filesystem`. That is a ceiling for implementations, not an obligation for callers: a caller declares only `needs Reader`, and whether a test is `pure` follows what it binds (an implementation that needs a capability makes it `unpure`). Only capabilities may be named (E0619). The implementation of a `std` contract may use fewer capabilities than the operation declares, never more (E0618); other contracts are not checked yet.
 - A user of the contract declares `needs InvoiceRepository` and calls `InvoiceRepository.save(...)`. A contract needed but never bound is E0601; bound twice is E0602; bindings that need each other are E0604.
 - An implementation's functions are all public: `private` or `protected` on a class that satisfies a contract is E0610 (an `infra` may have private helpers).
 - Classes have no fields (E0707; E0513 for an `infra`): an implementation's state lives behind the capability it needs.
+
+## Standard library
+
+Each `std` class is a contract plus a default `infra` (`MoneyOps` and `StdMoneyOps`, `HttpReply` and `StdHttpReply`, `ConfigSources` and `StdConfigSources`, whose operations declare `needs Env` and `needs Filesystem` as their ceiling; `MoneyOps.add` and `HttpReply.bytes` declare none; the contract and its types are in `std.money`, the infra in `std.infra.money`, and so on). Import the module, declare `needs MoneyOps` and call `MoneyOps.add(...)`. The default is bound for you, in a program and in a test, so nothing needs a `bind`; `bind MoneyOps to Mine` in the composition or in a test replaces it, and the replacement is the implementation used. Calling `StdMoneyOps.add` directly is E0505. A contract the composition does not bind never gives E0601 when it is a `std` one.
 
 ## Composition
 

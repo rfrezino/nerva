@@ -7,7 +7,8 @@ const NERVA: &str = env!("CARGO_BIN_EXE_nerva");
 fn one_class_for_two_contracts_runs_the_same_in_both_modes() {
     let dir = std::env::temp_dir().join(format!("nerva-multi-satisfies-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let src = "contract A {\n  fn a() -> integer\n}\n\ncontract B {\n  fn b() -> integer\n}\n\nclass Both satisfies A, B {\n  fn a() -> integer { 1 }\n  fn b() -> integer { 2 }\n}\n\nclass Main {\n  fn show() -> integer needs A, B, Console {\n    print(to_text(A.a() + B.b()))\n    0\n  }\n}\n\ncomposition App {\n  bind A to Both\n  bind B to Both\n  start Main.show\n}\n";
+    std::fs::write(dir.join("contracts.nrv"), "contract A {\n  fn a() -> integer\n}\n\ncontract B {\n  fn b() -> integer\n}\n").unwrap();
+    let src = "import contracts\n\nclass Both satisfies A, B {\n  fn a() -> integer { 1 }\n  fn b() -> integer { 2 }\n}\n\nclass Main {\n  fn show() -> integer needs A, B, Console {\n    print(to_text(A.a() + B.b()))\n    0\n  }\n}\n\ncomposition App {\n  bind A to Both\n  bind B to Both\n  start Main.show\n}\n";
     std::fs::write(dir.join("main.nrv"), src).unwrap();
     let bin = dir.join("prog");
     let built = Command::new(NERVA).arg("build").arg(&dir).arg(format!("--out={}", bin.display())).output().unwrap();

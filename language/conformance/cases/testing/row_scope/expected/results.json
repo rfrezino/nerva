@@ -5,7 +5,7 @@
   "id": "tests/main.nrvt::Rows reach another class [row 1]",
   "line": 5,
   "name": "Rows reach another class [row 1]",
-  "scope": "integration",
+  "scope": "unit",
   "status": "pass"
  },
  {
@@ -14,7 +14,7 @@
   "id": "tests/main.nrvt::Rows reach another class [row 2]",
   "line": 5,
   "name": "Rows reach another class [row 2]",
-  "scope": "integration",
+  "scope": "unit",
   "status": "pass"
  }
 ]

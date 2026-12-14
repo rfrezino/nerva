@@ -1,0 +1,7 @@
+contract Clock2 {
+  fn tick() -> integer needs Clock
+}
+
+contract Store {
+  fn count() -> integer needs Clock2
+}

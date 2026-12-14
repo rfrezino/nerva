@@ -67,6 +67,7 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                     .fix(format!("rename it to `{}t`", f.name)),
             );
         }
+        let declared: std::collections::HashSet<&str> = f.items.iter().filter_map(|i| if let Item::Contract(c) = i { Some(c.name.as_str()) } else { None }).collect();
         for item in &f.items {
             match item {
                 Item::Test(t) => out.push(
@@ -103,6 +104,21 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                         .fix("move it into a `class` in this file"),
                 ),
                 Item::Class(c) => {
+                    // an importer of the contract would otherwise import the implementation's own imports too
+                    for r in c.satisfies.iter().filter(|r| declared.contains(r.name.as_str())) {
+                        out.push(
+                            Diagnostic::error("E0617", &f.name, r.pos.line, r.pos.col, format!("`{}` satisfies `{}`, declared in the same file", c.name, r.name))
+                                .symbol(&c.name)
+                                .fix(format!("move `{}` to its own file (an `infra` goes in `infra/`)", c.name)),
+                        );
+                    }
+                    for n in c.needs.iter().filter(|n| crate::ty::CAPS.contains(&n.name.as_str())) {
+                        out.push(
+                            Diagnostic::error("E0620", &f.name, n.pos.line, n.pos.col, format!("`{}` is a capability: a class-level `needs` names contracts", n.name))
+                                .symbol(&n.name)
+                                .fix(format!("declare `needs {}` on the functions that use it, so each function says whether it reaches outside", n.name)),
+                        );
+                    }
                     match c.kind {
                         DeclKind::Usecase => usecase_rules(c, &f.name, &mut out),
                         DeclKind::Infra => infra_rules(c, &f.name, &mut out),
@@ -177,6 +193,10 @@ fn plain_class_rule(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
 
 /// E0510 when the declaration sits outside its kind's folder (RFC-038 D2); a file in a removed folder has E0614 instead.
 fn placement(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
+    // the prelude (`std/`) ships its default infra beside its contracts
+    if file.starts_with("std/") {
+        return;
+    }
     let (kw, folder) = (c.kind.keyword(), folder_of(c.kind).unwrap_or("usecase"));
     let target = placement_target(file, folder);
     match layer_of(&module_of(file)) {

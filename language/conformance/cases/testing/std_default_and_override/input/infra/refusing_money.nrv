@@ -1,0 +1,5 @@
+import std.money
+
+infra RefusingMoney "A MoneyOps that always refuses" satisfies MoneyOps {
+  fn add(a: Money, b: Money) -> Result<Money, text> { Err("refused") }
+}

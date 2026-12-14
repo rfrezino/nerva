@@ -1,0 +1,3 @@
+class Store {
+  fn ping() -> integer { 1 }
+}

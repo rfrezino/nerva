@@ -1,7 +1,4 @@
-contract Store {
-  fn count() -> integer
-  fn save(n: integer) -> integer
-}
+import contracts
 
 class MemStore satisfies Store {
   fn count() -> integer { 3 }

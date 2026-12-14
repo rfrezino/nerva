@@ -155,7 +155,9 @@ impl<'a> Interp<'a> {
                 Item::Test(_) | Item::Import(_) | Item::Contract(_) | Item::Application(_) | Item::Class(_) | Item::TestFor(_) => {}
             }
         }
-        Interp { fns, newtypes, variants, impls, records, bindings: HashMap::new(), env: vec![HashMap::new()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![], row_names: vec![], failure: None, stmt_pos: None, trace: vec![], trail: None, frames: vec![], files: &p.files }
+        // the prelude's default implementations; a `bind` in the composition or a test replaces them
+        let bindings = p.files.iter().filter(|f| f.name.starts_with("std/")).flat_map(|f| &f.items).filter_map(|i| if let Item::Implementation(m) = i { Some(m) } else { None }).flat_map(|m| m.contracts.iter().map(|c| (c.name.clone(), m.name.clone()))).collect();
+        Interp { fns, newtypes, variants, impls, records, bindings, env: vec![HashMap::new()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![], row_names: vec![], failure: None, stmt_pos: None, trace: vec![], trail: None, frames: vec![], files: &p.files }
     }
 
     pub(crate) fn set_cov(&mut self, c: Option<Arc<Mutex<HashSet<usize>>>>) {

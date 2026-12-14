@@ -1,0 +1,3 @@
+class Util {
+  fn double(n: integer) -> integer { n * 2 }
+}

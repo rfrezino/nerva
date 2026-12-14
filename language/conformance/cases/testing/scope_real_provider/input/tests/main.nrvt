@@ -1,0 +1,13 @@
+import main
+
+test for Store {
+  test "A double keeps it a unit test" {
+    bind Clock to FixedClock(5)
+    assert Store.ping() == 1
+  }
+
+  test "A real provider makes it an integration test" {
+    bind Native to RealNative
+    assert Store.ping() == 1
+  }
+}

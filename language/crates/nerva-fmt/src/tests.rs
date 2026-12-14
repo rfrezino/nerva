@@ -219,3 +219,15 @@ fn host_prints_canonically_and_start_keeps_its_form() {
     assert_eq!(app, "composition App {\n  start Http\n}\n");
     assert_eq!(fmt(&app), app);
 }
+
+#[test]
+fn a_contract_operation_keeps_its_needs() {
+    let src = "contract Reader {\n  fn read(path: text) -> text needs Filesystem\n}\n";
+    assert_eq!(fmt(src), src);
+}
+
+#[test]
+fn a_class_level_needs_prints_back() {
+    let src = "usecase Copy \"Copies\" needs Reader, Writer {\n  fn run() -> integer { 1 }\n}\n";
+    assert_eq!(fmt(src), src);
+}

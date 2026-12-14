@@ -5,7 +5,7 @@
   "id": "tests/doubler.nrvt::override dispatches on the runtime class",
   "line": 6,
   "name": "override dispatches on the runtime class",
-  "scope": "integration",
+  "scope": "unit",
   "status": "pass"
  }
 ]

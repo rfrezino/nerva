@@ -298,9 +298,22 @@ pub fn impact(p: &Program, g: &Graph, changed: &[String]) -> Impact {
     out
 }
 
+/// The `cap:` nodes of the std contracts whose default implementation declares a capability.
+fn std_effectful_contracts(p: &Program) -> HashSet<String> {
+    p.files
+        .iter()
+        .filter(|f| f.name.starts_with("std/"))
+        .flat_map(|f| &f.items)
+        .filter_map(|i| if let Item::Implementation(m) = i { Some(m) } else { None })
+        .filter(|m| m.fns.iter().any(|f| f.needs.iter().any(|n| crate::ty::CAPS.contains(&n.name.as_str()))))
+        .flat_map(|m| m.contracts.iter().map(|c| format!("cap:{}", c.name)))
+        .collect()
+}
+
 /// `pure` when nothing the test reaches (through calls and the implementations it binds) declares `needs`;
 /// `unpure` otherwise. Pure tests need no doubles and run fast, so they can run first or on their own.
-pub fn categories(g: &Graph) -> HashMap<String, &'static str> {
+pub fn categories(p: &Program, g: &Graph) -> HashMap<String, &'static str> {
+    let effectful = std_effectful_contracts(p);
     let mut adj: HashMap<&str, Vec<&Edge>> = HashMap::new();
     for e in &g.edges {
         adj.entry(&e.from).or_default().push(e);
@@ -312,6 +325,7 @@ pub fn categories(g: &Graph) -> HashMap<String, &'static str> {
     for t in g.nodes.iter().filter_map(|n| n.strip_prefix("test:")) {
         let (mut seen, mut stack) = (HashSet::new(), vec![format!("test:{t}")]);
         let mut unpure = false;
+        let bound: HashSet<&str> = adj.get(format!("test:{t}").as_str()).into_iter().flatten().filter(|e| e.kind == "binds").map(|e| e.to.as_str()).collect();
         while let Some(n) = stack.pop() {
             if !seen.insert(n.clone()) {
                 continue;
@@ -319,6 +333,8 @@ pub fn categories(g: &Graph) -> HashMap<String, &'static str> {
             for e in adj.get(n.as_str()).into_iter().flatten() {
                 match e.kind.as_str() {
                     "needs" if !contracts.contains(e.to.as_str()) => unpure = true,
+                    // a std contract the test does not bind runs its default implementation, which may need a capability
+                    "needs" if !bound.contains(e.to.as_str()) && effectful.contains(e.to.as_str()) => unpure = true,
                     "calls" | "uses" => stack.push(e.to.clone()),
                     _ => {}
                 }
@@ -329,45 +345,30 @@ pub fn categories(g: &Graph) -> HashMap<String, &'static str> {
     out
 }
 
-/// How far a test reaches (ADR 0007): `acceptance` when its `test for` target is an application;
-/// `integration` when it calls into a class other than its target; `unit` otherwise. Bound doubles are
-/// implementations, not classes, so they never make a test an integration test.
+/// How far a test reaches (ADR 0007): `acceptance` when its `test for` target is an application; `integration` when
+/// it binds a real provider (`RealNative`, `RealDatabase`), so it crosses a real boundary; `unit` otherwise. Doubles
+/// (`Mem*`, `Fixed*`) and bound implementations never make a test an integration test: a flow that uses stubs is a unit test.
 /// Takes the lowered program: `TestDecl.target` carries the `test for` target, rows included.
 pub fn scopes(p: &Program, g: &Graph) -> HashMap<String, &'static str> {
-    let mut adj: HashMap<&str, Vec<&Edge>> = HashMap::new();
-    for e in &g.edges {
-        adj.entry(&e.from).or_default().push(e);
-    }
     let items = || p.files.iter().flat_map(|f| &f.items);
     let apps: HashSet<&str> = items().filter_map(|i| if let Item::Application(a) = i { Some(a.name.as_str()) } else { None }).collect();
     let mut out = HashMap::new();
     for t in items().filter_map(|i| if let Item::Test(t) = i { Some(t) } else { None }) {
         let id = t.id();
         // a test outside a `test for` block has no target: nothing to compare against, so it is a unit test
-        let Some(target) = &t.target else {
-            out.insert(id, "unit");
-            continue;
-        };
-        if apps.contains(target.as_str()) {
+        if t.target.as_ref().is_some_and(|target| apps.contains(target.as_str())) {
             out.insert(id, "acceptance");
             continue;
         }
-        let prefix = format!("fn:{target}.");
-        let (mut seen, mut stack) = (HashSet::new(), vec![format!("test:{id}")]);
-        let mut other = false;
-        while let Some(n) = stack.pop() {
-            if !seen.insert(n.clone()) {
-                continue;
-            }
-            other |= n.starts_with("fn:") && !n.starts_with(&prefix);
-            for e in adj.get(n.as_str()).into_iter().flatten().filter(|e| e.kind == "calls" || e.kind == "uses") {
-                stack.push(e.to.clone());
-            }
-        }
-        out.insert(id, if other { "integration" } else { "unit" });
+        let me = format!("test:{id}");
+        let real = g.edges.iter().any(|e| e.from == me && e.kind == "uses" && REAL_PROVIDERS.iter().any(|r| e.to == format!("impl:{r}")));
+        out.insert(id, if real { "integration" } else { "unit" });
     }
     out
 }
+
+/// The providers that reach outside the program (the doubles `Mem*` and `Fixed*` do not).
+const REAL_PROVIDERS: &[&str] = &["RealNative", "RealDatabase"];
 
 /// Tests that can reach a changed symbol. A changed name that is not in the graph means the
 /// analysis is incomplete, so every test is selected.

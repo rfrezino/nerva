@@ -31,6 +31,14 @@ pub fn lower(p: &Program) -> Program {
                 for m in &c.members {
                     let mut m = m.clone();
                     if let Member::Fn(d) = &mut m {
+                        // the class's `needs` are every function's (not a foreign one's: it declares capabilities)
+                        if d.foreign.is_none() {
+                            for n in &c.needs {
+                                if !d.needs.iter().any(|x| x.name == n.name) {
+                                    d.needs.push(n.clone());
+                                }
+                            }
+                        }
                         // `self` is typed as the class
                         if let Some(p) = d.params.first_mut().filter(|p| p.name == "self" && p.ty.name == "Self") {
                             p.ty.name = c.name.clone();

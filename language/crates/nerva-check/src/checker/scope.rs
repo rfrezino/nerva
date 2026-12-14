@@ -146,7 +146,8 @@ impl Ck {
                 let msg = format!("`{callee}` needs {cap}, but fn `{name}` does not declare it");
                 self.push(self.d("E0301", pos, msg).symbol(callee).fix(format!("add `needs {cap}` to fn {name}")));
             }
-            Ctx::Test { bound, .. } if !bound.iter().any(|b| b == cap) => {
+            // the prelude's contracts have a default implementation, so a test needs no `bind`
+            Ctx::Test { bound, .. } if !bound.iter().any(|b| b == cap) && !self.contracts.get(cap).is_some_and(|c| c.module.starts_with("std.")) => {
                 let msg = format!("`{callee}` needs {cap}, which is not bound in this test");
                 self.push(self.d("E0401", pos, msg).symbol(callee).fix(format!("add `bind {cap} to <provider>(...)` before this call")));
             }

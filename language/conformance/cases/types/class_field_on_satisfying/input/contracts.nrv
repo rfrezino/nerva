@@ -1,0 +1,3 @@
+contract Source {
+  fn one() -> integer
+}

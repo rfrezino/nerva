@@ -4,7 +4,7 @@ import usecase.registry_store
 // Routing and status mapping only. Data rules (validation, roles, hashing) live in the database functions;
 // every path segment still reaches SQL only as an escaped literal (see infra/lib_pg_connection.nrv).
 usecase Api "Routes a registry HTTP request to the store and maps its status" {
-  fn run(method: text, path: text, body: text, auth: text) -> HttpResponse needs RegistryStore {
+  fn run(method: text, path: text, body: text, auth: text) -> HttpResponse needs RegistryStore, HttpReply {
     if path == "/healthz" {
       HttpResponse(200, "{\"ok\": true}")
     } else if starts_with(path, "/api/v1/") {
@@ -24,7 +24,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  private fn archive_bytes(result: Result<text, text>, disposition: text) -> HttpResponse {
+  private fn archive_bytes(result: Result<text, text>, disposition: text) -> HttpResponse needs HttpReply {
     match result {
       Ok(hex) => HttpReply.bytes(200, "application/gzip", disposition, hex),
       Err(e) => Api.failure(e),
@@ -32,7 +32,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
   }
 
   // The archive as bytes; the name and version are echoed into a header, so refuse a quote or newline in them.
-  private fn archive_reply(result: Result<text, text>, name: text, version: text) -> HttpResponse {
+  private fn archive_reply(result: Result<text, text>, name: text, version: text) -> HttpResponse needs HttpReply {
     if count(split_text(name + version, "\"")) > 1 || count(split_text(name + version, "\n")) > 1 {
       Api.not_found()
     } else {
@@ -40,7 +40,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  private fn dispatch(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn dispatch(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore, HttpReply {
     if op == "404" {
       Api.not_found()
     } else if op == "405" {
@@ -140,7 +140,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
 
   // Pure routing first: the path and verb give the name of one store operation (or "404" / "405"); only then is the
   // store called, so a wrong verb never reaches it.
-  private fn route(method: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn route(method: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore, HttpReply {
     if contains(p, "") {
       HttpResponse(400, "{\"error\": \"empty path segment\"}")
     } else {
@@ -148,7 +148,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  private fn run_account(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn run_account(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore, HttpReply {
     let handle = column(p, 1)
     let kind = Api.kind(column(p, 2))
     if op == "get_account" {
@@ -162,7 +162,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  private fn run_action(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn run_action(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore, HttpReply {
     if op == "archive" {
       Api.archive_reply(RegistryStore.archive(token, kind, column(p, 1), column(p, 3), column(p, 5)), column(p, 3), column(p, 5))
     } else if op == "yank" {
@@ -174,7 +174,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  private fn run_item(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn run_item(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore, HttpReply {
     let handle = column(p, 1)
     let name = column(p, 3)
     if op == "list_items" {
@@ -226,7 +226,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     } else if op == "healthz" { HttpResponse(200, "{\"ok\": true}") } else { Api.not_found() }
   }
 
-  private fn run_version(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn run_version(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore, HttpReply {
     if op == "get_version" {
       Api.reply(200, RegistryStore.get_version(kind, column(p, 1), column(p, 3), column(p, 5)))
     } else if op == "publish" {

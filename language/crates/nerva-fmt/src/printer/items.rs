@@ -79,7 +79,7 @@ impl Printer {
                 self.out.push_str(&format!("contract {} {{\n", c.name));
                 for o in &c.ops {
                     self.flush(o.pos.line, 1);
-                    self.out.push_str(&format!("  {}\n", signature("fn", &o.name, &o.params, &o.ret, &[])));
+                    self.out.push_str(&format!("  {}\n", signature("fn", &o.name, &o.params, &o.ret, &o.needs)));
                 }
                 self.flush(u32::MAX - 1, 1);
                 self.out.push_str("}\n");
@@ -102,11 +102,12 @@ impl Printer {
                 let ext = c.extends.as_ref().map_or(String::new(), |p| format!(" extends {p}"));
                 let desc = c.description.as_ref().map_or(String::new(), |d| format!(" {}", description_literal(d)));
                 let kw = c.kind.keyword();
+                let needs = if c.needs.is_empty() { String::new() } else { format!(" needs {}", c.needs.iter().map(|n| n.name.as_str()).collect::<Vec<_>>().join(", ")) };
                 if c.satisfies.is_empty() {
                     let from = if c.kind.is_class() { String::new() } else { from };
-                    self.out.push_str(&format!("{kw} {}{desc}{ext}{from} {{\n", c.name));
+                    self.out.push_str(&format!("{kw} {}{desc}{ext}{needs}{from} {{\n", c.name));
                 } else {
-                    self.out.push_str(&format!("{kw} {}{desc}{ext} satisfies {}{from} {{\n", c.name, names(&c.satisfies)));
+                    self.out.push_str(&format!("{kw} {}{desc}{ext} satisfies {}{needs}{from} {{\n", c.name, names(&c.satisfies)));
                 }
                 self.class_members(c);
                 self.out.push_str("}\n");

@@ -1,6 +1,4 @@
-contract Logger {
-  fn log(t: text) -> unit
-}
+import contracts
 
 class Quiet satisfies Logger {
   fn log(t: text) -> unit { () }

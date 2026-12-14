@@ -1,0 +1,7 @@
+import usecase.store
+
+usecase Tally "Counts twice through the store" needs Store {
+  fn run() -> integer { Store.count() + Tally.again() }
+
+  private fn again() -> integer { Store.count() }
+}

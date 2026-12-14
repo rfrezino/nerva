@@ -1,10 +1,4 @@
-contract A {
-  fn a() -> integer
-}
-
-contract B {
-  fn b() -> integer
-}
+import contracts
 
 class IA satisfies A {
   fn a() -> integer needs B { B.b() }

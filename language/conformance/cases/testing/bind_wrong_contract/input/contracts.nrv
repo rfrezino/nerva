@@ -1,0 +1,7 @@
+contract Store {
+  fn size() -> integer
+}
+
+contract Other {
+  fn size() -> integer
+}

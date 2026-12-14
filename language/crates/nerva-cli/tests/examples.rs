@@ -124,7 +124,7 @@ fn tests_report_unit_integration_and_acceptance_scopes() {
     };
     assert_eq!(scope("billing", "Creates invoice with the fixed repository"), "acceptance");
     assert_eq!(scope("shared_log", "Appends lines in order"), "unit");
-    assert_eq!(scope("shared_log", "Concurrent writers lose no lines"), "integration");
+    assert_eq!(scope("shared_log", "Concurrent writers lose no lines"), "unit");
 }
 
 /// `nerva build` writes one executable that runs the same program without the CLI or the source tree.

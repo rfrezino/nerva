@@ -196,11 +196,11 @@ impl P {
         self.want("{")?;
         let mut ops = vec![];
         while !self.eat("}") {
-            let (name, pos, params, ret, _) = self.fn_header()?;
+            let (name, pos, params, ret, needs) = self.fn_header()?;
             if params.first().is_some_and(|p| p.name == "self") {
                 return Err(Diagnostic::error("E0001", &self.file, pos.line, pos.col, "a contract operation has no `self`").fix("remove `self`; contract operations are not instance functions"));
             }
-            ops.push(OpSig { name, pos, params, ret });
+            ops.push(OpSig { name, pos, params, ret, needs });
         }
         Ok(Item::Contract(ContractDecl { name, pos, ops }))
     }
@@ -240,6 +240,17 @@ impl P {
             loop {
                 let (name, pos) = self.ref_name()?;
                 satisfies.push(ContractRef { name, pos });
+                if !self.eat(",") {
+                    break;
+                }
+            }
+        }
+        let mut needs = vec![];
+        if self.kw("needs") {
+            self.bump();
+            loop {
+                let (name, pos) = self.ref_name()?;
+                needs.push(Need { name, pos });
                 if !self.eat(",") {
                     break;
                 }
@@ -334,7 +345,7 @@ impl P {
                 return self.fail("`fn`, `unsafe`, `test` or `}`");
             }
         };
-        Ok(Item::Class(ClassDecl { kind, name, pos, description, extends, extends_pos, satisfies, lib, members, end }))
+        Ok(Item::Class(ClassDecl { kind, name, pos, description, extends, extends_pos, satisfies, needs, lib, members, end }))
     }
 
     pub(super) fn app_decl(&mut self) -> R<Item> {

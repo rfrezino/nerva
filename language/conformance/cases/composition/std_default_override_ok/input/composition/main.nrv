@@ -1,0 +1,17 @@
+import infra.refusing_money
+import std.money
+import usecase.sum
+
+class Main {
+  fn main() needs Console, MoneyOps {
+    match Sum.run(Money(1.5, Currency("CAD")), Money(2.5, Currency("CAD"))) {
+      Ok(m) => print(decimal_to_text(m.amount)),
+      Err(e) => print(e),
+    }
+  }
+}
+
+composition App {
+  bind MoneyOps to RefusingMoney
+  start Main.main
+}

@@ -40,7 +40,8 @@ fn application_keyword_is_a_parse_error() {
 
 #[test]
 fn run_and_build_agree_on_a_composition() {
-    let d = tmp("run-new", &[("main.nrv", &OLD_ROOT.replace("application App", "composition App"))]);
+    let main = OLD_ROOT.replace("application App", "composition App").replace("contract Logger {\n  fn log(t: text) -> unit\n}\n\n", "");
+    let d = tmp("run-new", &[("contracts.nrv", "contract Logger {\n  fn log(t: text) -> unit\n}\n"), ("main.nrv", &format!("import contracts\n\n{main}"))]);
     let p = d.to_str().unwrap();
     let run = nerva(&["run", p]);
     assert!(run.status.success(), "{}", out(&run));

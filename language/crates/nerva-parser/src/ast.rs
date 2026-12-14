@@ -113,6 +113,9 @@ pub struct ClassDecl {
     pub extends_pos: Option<Pos>,
     /// `satisfies A, B`: the contracts the class implements (empty for a plain class).
     pub satisfies: Vec<ContractRef>,
+    /// `needs A, B` after the header: contracts every function of the class depends on (not capabilities, E0620).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub needs: Vec<Need>,
     /// `from "a|b"`: libraries (tried in order) for the class's foreign fns that name none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lib: Option<String>,
@@ -144,6 +147,8 @@ pub struct OpSig {
     pub pos: Pos,
     pub params: Vec<Param>,
     pub ret: Option<TypeRef>,
+    /// The capabilities the operation may use: its worst-case effects, inherited by the caller.
+    pub needs: Vec<Need>,
 }
 
 #[derive(Serialize, Clone, Debug)]

@@ -1,14 +1,4 @@
-contract A {
-  fn a() -> integer
-}
-
-contract B {
-  fn b() -> integer
-}
-
-contract C {
-  fn c() -> integer
-}
+import contracts
 
 class Both satisfies A, B {
   fn a() -> integer { 1 }

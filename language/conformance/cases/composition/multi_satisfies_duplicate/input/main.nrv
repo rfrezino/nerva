@@ -1,6 +1,4 @@
-contract A {
-  fn a() -> integer
-}
+import contracts
 
 class Twice satisfies A, A {
   fn a() -> integer { 1 }

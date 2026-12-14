@@ -1,0 +1,11 @@
+contract A {
+  fn a() -> integer
+}
+
+contract B {
+  fn b() -> integer
+}
+
+contract C {
+  fn c() -> integer
+}

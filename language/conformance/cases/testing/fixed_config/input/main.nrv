@@ -1,9 +1,4 @@
-contract Settings {
-  fn host() -> text
-  fn port() -> integer
-  fn debug() -> bool
-  fn token() -> Secret
-}
+import contracts
 
 class AppSettings satisfies Settings {
   fn host() -> text needs Config { config_text("HOST") }

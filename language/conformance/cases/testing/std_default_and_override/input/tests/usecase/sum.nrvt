@@ -1,0 +1,14 @@
+import infra.refusing_money
+import std.money
+import usecase.sum
+
+test for Sum {
+  test "The std default adds without a bind" {
+    assert Sum.run(Money(1.5, Currency("CAD")), Money(2.5, Currency("CAD"))) == Ok(Money(4.0, Currency("CAD")))
+  }
+
+  test "A bind replaces the std default" {
+    bind MoneyOps to RefusingMoney
+    assert Sum.run(Money(1.5, Currency("CAD")), Money(2.5, Currency("CAD"))) == Err("refused")
+  }
+}

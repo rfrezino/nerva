@@ -5,7 +5,7 @@
   "id": "tests/doubler.nrvt::child may call a protected parent function",
   "line": 5,
   "name": "child may call a protected parent function",
-  "scope": "integration",
+  "scope": "unit",
   "status": "pass"
  }
 ]

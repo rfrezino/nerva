@@ -1,10 +1,4 @@
-contract Store {
-  fn size() -> integer
-}
-
-contract Other {
-  fn size() -> integer
-}
+import contracts
 
 class Mem satisfies Store {
   fn size() -> integer { 1 }

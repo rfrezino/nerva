@@ -5,7 +5,7 @@
   "id": "tests/doubler.nrvt::a child fits where the parent is expected",
   "line": 6,
   "name": "a child fits where the parent is expected",
-  "scope": "integration",
+  "scope": "unit",
   "status": "pass"
  }
 ]

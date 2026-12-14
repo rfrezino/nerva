@@ -49,7 +49,7 @@ pub(super) fn run(c: Ctx) -> i32 {
             None => ids,
         });
     }
-    let cats = nerva_check::graph::categories(&g);
+    let cats = nerva_check::graph::categories(&prog, &g);
     let scopes = nerva_check::graph::scopes(&user, &g);
     for (flag_name, map, allowed) in [("--category=", &cats, &["pure", "unpure"][..]), ("--scope=", &scopes, &["unit", "integration", "acceptance"][..])] {
         let Some(want) = flag(flag_name) else { continue };

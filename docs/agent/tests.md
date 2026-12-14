@@ -41,7 +41,7 @@ test for Main {
 | `nerva test <path> --test='<id>,<id>'` | only these ids (an unknown id exits 2). An id that itself contains a comma: pass it alone, whole |
 | `nerva test <path> --affected --changed=Class.fn` | only tests whose call graph reaches that symbol |
 | `nerva test <path> --category=pure` | `pure` (no capability bound) or `unpure` |
-| `nerva test <path> --scope=unit` | `unit`, `integration` or `acceptance` |
+| `nerva test <path> --scope=unit` | `unit`, `integration` or `acceptance`: `acceptance` when the `test for` target is a composition; `integration` when the test binds a real provider (`RealNative`, `RealDatabase`), which crosses a real boundary and is what covers code that reaches outside; `unit` otherwise, doubles (`Mem*`, `Fixed*`) and stubs included. Keep integration tests thin and use stubs in every other flow |
 | `nerva test <path> --coverage[=<N>]` | after the results, `coverage:` functions, branches and statements as `hit/total (pct%)`, one line per file and an `uncovered:` list (`file:line:col branch|statement`, `file:line fn Class.fn`, first 50; a function needing a capability that has no test double reads `fn Class.fn (needs Process, no test double)`). With `=<N>` (0 to 100) it exits 1 and prints `coverage: <metric> <pct>% is under <N>%` for each metric below N; a bad N exits 2 |
 | `nerva test <path> --format=json` | `result` lists one object per test: `id`, `file`, `line`, `name`, `category`, `scope`, `status` and, on failure, `failure.kind`, `failure.message` |
 

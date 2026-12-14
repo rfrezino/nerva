@@ -3,7 +3,7 @@
   "category": "unpure",
   "file": "tests/main.nrvt",
   "id": "tests/main.nrvt::Typed reads come from FixedConfig",
-  "line": 4,
+  "line": 5,
   "name": "Typed reads come from FixedConfig",
   "scope": "unit",
   "status": "pass"

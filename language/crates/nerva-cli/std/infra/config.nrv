@@ -1,0 +1,14 @@
+import std.config
+
+// The default implementation of `ConfigSources`: the toolchain binds it unless the composition binds another.
+infra StdConfigSources satisfies ConfigSources {
+  fn from_env() -> List<text> needs Env { env_list() }
+
+  // `#` comments are skipped, a missing or unreadable file is an empty source (an optional file).
+  fn from_file(path: text) -> List<text> needs Filesystem {
+    match read_file(path) {
+      Ok(t) => reject_prefix(split_lines(t), "#"),
+      Err(_) => split_lines(""),
+    }
+  }
+}

@@ -1,6 +1,4 @@
-contract Libc {
-  fn strlen(s: text) -> integer
-}
+import contracts
 
 class SystemLibc satisfies Libc {
   unsafe extern "C" fn strlen(s: text) -> integer

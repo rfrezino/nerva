@@ -120,6 +120,11 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0613 | server handler given as text (`"Class.fn"`) | pass `Class.fn` without quotes |
 | E0614 | a file in `domain/`, `application/`, `infrastructure/` or `delivery/`: not layer folders | move it to `usecase/`, `usecase/`, `infra/` or `host/` and fix its imports |
 | E0615 | a second `composition` that declares `start` or `bind` | keep one composition; swap its `bind` line to change implementations |
+| E0616 | a function in `usecase/`, `infra/` or `host/` calls a plain class of a package, `std` or an unlayered module | declare a contract in `usecase/`, implement it in an `infra`, `needs` it and `bind` it |
+| E0617 | a contract and a class that satisfies it in one file | move the implementation to its own file (an `infra` goes in `infra/`) |
+| E0618 | an implementation of a `std` contract needs a capability its operation does not declare | declare it on the contract operation or stop using it |
+| E0619 | a contract operation `needs` something that is not a capability | name capabilities only |
+| E0620 | a class-level `needs` names a capability | declare `needs <Capability>` on the functions that use it |
 | E0701 | function outside a class | move it into a class |
 | E0702 | test outside a `test for` block | wrap it |
 | E0703 | test file not at `tests/<source path>.nrvt` | move it |

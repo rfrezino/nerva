@@ -1,0 +1,5 @@
+import util
+
+usecase Pricing "Doubles a price" {
+  fn run(cents: integer) -> integer { Util.double(cents) }
+}

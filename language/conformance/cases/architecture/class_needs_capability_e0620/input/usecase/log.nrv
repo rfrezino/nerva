@@ -1,0 +1,3 @@
+usecase Log "Logs a line" needs Console {
+  fn run() -> integer { 1 }
+}

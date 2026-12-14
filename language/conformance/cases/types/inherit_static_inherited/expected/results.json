@@ -5,7 +5,7 @@
   "id": "tests/doubler.nrvt::an inherited function is called through the child",
   "line": 5,
   "name": "an inherited function is called through the child",
-  "scope": "integration",
+  "scope": "unit",
   "status": "pass"
  }
 ]

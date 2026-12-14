@@ -5,7 +5,7 @@
   "id": "tests/main.nrvt::fold is a left fold",
   "line": 5,
   "name": "fold is a left fold",
-  "scope": "integration",
+  "scope": "unit",
   "status": "pass"
  }
 ]

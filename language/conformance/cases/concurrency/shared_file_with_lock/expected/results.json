@@ -32,7 +32,7 @@
   "id": "tests/workers.nrvt::Concurrent writers lose no lines",
   "line": 5,
   "name": "Concurrent writers lose no lines",
-  "scope": "integration",
+  "scope": "unit",
   "status": "pass"
  }
 ]

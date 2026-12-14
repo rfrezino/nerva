@@ -5,7 +5,7 @@
   "id": "tests/main.nrvt::main wires the server without opening a port",
   "line": 5,
   "name": "main wires the server without opening a port",
-  "scope": "integration",
+  "scope": "unit",
   "status": "pass"
  }
 ]

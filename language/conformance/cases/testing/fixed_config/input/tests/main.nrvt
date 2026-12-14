@@ -1,3 +1,4 @@
+import contracts
 import main
 
 test for AppSettings {

@@ -1,0 +1,6 @@
+contract Settings {
+  fn host() -> text
+  fn port() -> integer
+  fn debug() -> bool
+  fn token() -> Secret
+}

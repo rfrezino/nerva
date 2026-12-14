@@ -1,0 +1,3 @@
+contract Logger {
+  fn log(t: text) -> unit
+}
