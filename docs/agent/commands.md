@@ -20,25 +20,36 @@ A structure question has a definite answer from the toolchain: ask it instead of
 
 | You want to know | Run |
 |---|---|
-| what a function does, who calls it, which tests cover it | `nerva explain . CreateInvoice.run` |
-| every use of a symbol | `nerva explain . CreateInvoice.run --refs` |
-| a declaration's parameters, `needs` and result | `nerva inspect . CreateInvoice.run` |
+| what a function does, who calls it, which tests cover it | `nerva explain . AddTodo.run` |
+| every use of a symbol | `nerva explain . AddTodo.run --refs` |
+| what the system does, as business cases (name, description, inputs, who uses it, tests) | `nerva usecases .`; `--format=markdown` for a document to share |
+| a declaration's parameters, `needs` and result | `nerva inspect . AddTodo.run` |
 | the whole call and test graph | `nerva graph .` |
-| which tests a change can break | `nerva impact . --changed=CreateInvoice.run`, then `nerva test . --affected --changed=CreateInvoice.run` |
-| rename a symbol everywhere | `nerva rename . CreateInvoice MakeInvoice` (`--dry-run` first) |
+| which tests a change can break | `nerva impact . --changed=AddTodo.run`, then `nerva test . --affected --changed=AddTodo.run` |
+| rename a symbol everywhere | `nerva rename . AddTodo CreateTodo` (`--dry-run` first) |
 | what a branch changed, for a reviewer | `nerva review . <base-commit>` |
 
 ```text
-$ nerva explain . CreateInvoice.run
-CreateInvoice.run (function) usecase/create_invoice.nrv:4:6  module usecase.create_invoice
-  signature: (customer: CustomerId, amount: Cents) -> Result<InvoiceId, text> needs InvoiceRepository
-  callers: App.main
+$ nerva explain . AddTodo.run
+AddTodo.run (function) usecase/add_todo.nrv:4:6  module usecase.add_todo
+  signature: (title: Title) -> TodoId needs TodoStore
+  callers: App.main, PlanDay.run
   tests declared (1):
-    tests/usecase/create_invoice.nrvt::Run saves through the bound repository (tests/usecase/create_invoice.nrvt:6)
-  run: nerva test <path> --affected --changed=CreateInvoice.run
+    tests/usecase/add_todo.nrvt::A written down todo gets an id (tests/usecase/add_todo.nrvt:6)
+  run: nerva test <path> --affected --changed=AddTodo.run
 
-$ nerva impact . --changed=CreateInvoice.run
-{ "confidence": "complete", "recommended": 1, "tests": ["tests/usecase/create_invoice.nrvt::Run saves through the bound repository"] }
+$ nerva impact . --changed=AddTodo.run
+{ "confidence": "complete", "recommended": 1, "tests": ["tests/usecase/add_todo.nrvt::A written down todo gets an id"] }
+
+$ nerva usecases .
+AddTodo  (usecase/add_todo.nrv)
+  A person writes down something they need to do
+  takes   title: Title
+  gives   TodoId
+  needs   TodoStore
+  used by App (class), PlanDay (usecase)
+  tests   (1)
+    A written down todo gets an id
 ```
 
 ## Packages
@@ -77,6 +88,7 @@ mysql = "../../packages/mysql"
 | `check <path>` | parse, type, effect, layer, contract and format checks; rewrites layout into canonical form; `--read-only` writes nothing, moves nothing and fails with E0901 for unformatted files (CI); `--dry-run` writes nothing and prints the planned moves; `--dump=ast` or `--dump=ir` prints the syntax tree or lowered program |
 | `test <path>` | run tests; `--test=<id,...>`, `--affected --changed=<symbol,...>`, `--category=pure\|unpure`, `--scope=unit\|integration\|acceptance`, `--coverage[=<N>]` (see `nerva docs tests`) |
 | `run <path>` | interpret the program; arguments after `--` reach `args()` (needs `needs Args`) |
+| `usecases <path>` | every `usecase` with its description, what it takes and gives, the contracts it needs, the usecases it calls, who calls it and the tests declared for it; `--format=markdown` or `--format=json`; read-only; for a reader who is not reading code |
 | `explain <path> Class.fn` | signature, callers, callees, layer and the tests declared, reaching and covering it, plus the `run:` command; a class name lists its functions (a usecase, infra or host adds `decl_kind` and `description`); records, contracts, newtypes, fields and locals (`Class.fn#x`) are explained too |
 | `explain <path> <symbol> --refs` | the same, then every use of the symbol as `file:line:col: kind  who` (the declaration included); with `--format=json` a `references` list |
 | `rename <path> <symbol> <new> [--dry-run]` | rename a symbol at every use the compiler recorded, or refuse and write nothing; see Renaming |

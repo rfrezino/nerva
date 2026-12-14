@@ -10,8 +10,6 @@ usecase DurableCommit """
   Commits a pending batch with one append of its records and a batch-finished marker, so a
   crash cannot split it; a bad key logs and applies nothing
 """ {
-  // One append for the whole batch (ops, then a batch-finished record) so a crash cannot split it.
-
   fn run(path: text, p: Pending) -> Result<unit, text> needs Keydir, Wal, Clock {
     Batch.validate(p)?
     let batch = Keydir.next_batch_id()?

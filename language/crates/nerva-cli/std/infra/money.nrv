@@ -1,7 +1,8 @@
 import std.money
 
-// The default implementation of `MoneyOps`: the toolchain binds it unless the composition binds another.
 infra StdMoneyOps satisfies MoneyOps {
+  // The default implementation of `MoneyOps`: the toolchain binds it unless the composition binds another.
+
   fn add(a: Money, b: Money) -> Result<Money, text> {
     if a.currency == b.currency {
       Ok(Money(a.amount + b.amount, a.currency))

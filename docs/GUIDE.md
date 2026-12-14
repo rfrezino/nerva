@@ -20,109 +20,110 @@ A project is a folder of `.nrv` files. Start one with `nerva new <path>`, or mak
 
 ## 2. A usecase: business logic with a name and a description
 
-```nrv usecase/invoice.nrv
-type CustomerId = integer
-type Cents = integer
-type InvoiceId = integer
+```nrv usecase/todo.nrv
+type TodoId = integer
 
-contract InvoiceRepository {
-  fn save(customer: CustomerId, amount: Cents) -> Result<InvoiceId, text>
+type Title = text
+
+contract TodoStore {
+  fn add(title: Title) -> TodoId
+  fn complete(id: TodoId) -> bool
 }
 ```
 
-```nrv usecase/create_invoice.nrv
-import usecase.invoice
+```nrv usecase/add_todo.nrv
+import usecase.todo
 
-usecase CreateInvoice "Saves an invoice through the repository" {
-  fn run(customer: CustomerId, amount: Cents) -> Result<InvoiceId, text> needs InvoiceRepository {
-    InvoiceRepository.save(customer, amount)
-  }
+usecase AddTodo "A person writes down something they need to do" {
+  fn run(title: Title) -> TodoId needs TodoStore { TodoStore.add(title) }
 }
 ```
 
-- The description is part of the language. It shows up in `nerva explain`, `nerva graph` and `nerva review`, so a person or an agent learns what a usecase does without reading its body.
-- `type Cents = integer` gives a bare number a meaning. The compiler suggests it (W0712) when a usecase signature uses a plain `integer`.
-- `needs InvoiceRepository` says what the function depends on. The usecase never names a database.
+- The description is part of the language, and it says what the business does, not how the code does it. It shows up in `nerva explain`, `nerva graph`, `nerva review` and `nerva usecases`, so a person or an agent learns what a usecase does without reading its body.
+- `type Title = text` gives a bare value a meaning. The compiler suggests it (W0712) when a usecase signature uses a plain `integer`.
+- `needs TodoStore` says what the function depends on. The usecase never names a database.
 
 ## 3. Infra: the implementation behind a contract
 
-```nrv infra/fixed_repository.nrv
-import usecase.invoice
+```nrv infra/memory_todos.nrv
+import usecase.todo
 
-infra FixedRepository satisfies InvoiceRepository {
-  fn save(customer: CustomerId, amount: Cents) -> Result<InvoiceId, text> { Ok(InvoiceId(raw(amount))) }
+infra MemoryTodos satisfies TodoStore {
+  fn add(title: Title) -> TodoId { TodoId(length(raw(title))) }
+
+  fn complete(id: TodoId) -> bool { true }
 }
 ```
 
-A second implementation (`PostgresRepository`, say) satisfies the same contract and the usecase does not change.
+A second implementation (`PostgresTodos`, say) satisfies the same contract and the usecase does not change.
 
 ## 4. Composition: one place to choose implementations
 
 ```nrv composition/app.nrv
-import usecase.create_invoice
-import usecase.invoice
-import infra.fixed_repository
+import usecase.add_todo
+import usecase.todo
+import infra.memory_todos
 
 class App {
-  fn main() -> Result<unit, text> needs InvoiceRepository, Console {
-    let id = CreateInvoice.run(CustomerId(7), Cents(1500))?
-    print("saved: " + to_text(raw(id)))
-    Ok(())
+  fn main() needs TodoStore, Console {
+    let id = AddTodo.run(Title("buy milk"))
+    print("added todo " + to_text(raw(id)))
   }
 }
 
-composition Billing {
-  bind InvoiceRepository to FixedRepository
+composition Todos {
+  bind TodoStore to MemoryTodos
   start App.main
 }
 ```
 
 ```text
 $ nerva run .
-saved: 1500
+added todo 8
 ```
 
 Swapping the database is a change to one `bind` line.
 
 ## 5. Tests live beside the code
 
-```nrv tests/usecase/create_invoice.nrvt
-import usecase.create_invoice
-import usecase.invoice
-import infra.fixed_repository
+```nrv tests/usecase/add_todo.nrvt
+import usecase.add_todo
+import usecase.todo
+import infra.memory_todos
 
-test for CreateInvoice {
-  test "Run saves through the bound repository" {
-    bind InvoiceRepository to FixedRepository
-    assert CreateInvoice.run(CustomerId(1), Cents(500)) == Ok(InvoiceId(500))
+test for AddTodo {
+  test "A written down todo gets an id" {
+    bind TodoStore to MemoryTodos
+    assert AddTodo.run(Title("buy milk")) == TodoId(8)
   }
 }
 ```
 
 ```text
 $ nerva test .
-PASS tests/usecase/create_invoice.nrvt::Run saves through the bound repository
+PASS tests/usecase/add_todo.nrvt::A written down todo gets an id
 1 passed, 0 failed
 ```
 
-The test for `usecase/create_invoice.nrv` sits at `tests/usecase/create_invoice.nrvt`. A test replaces a contract with `bind` for that test only, so no mock library is needed.
+The test for `usecase/add_todo.nrv` sits at `tests/usecase/add_todo.nrvt`. A test replaces a contract with `bind` for that test only, so no mock library is needed.
 
 ## 6. The compiler points the way back
 
 When code drifts from the structure, `nerva check` says where and what to do. A usecase that reaches into an infra:
 
 ```nrv usecase/bad.nrv
-import infra.fixed_repository
+import infra.memory_todos
+import usecase.todo
 
-usecase Bad "calls infra directly" {
-  fn run() -> Result<InvoiceId, text> { FixedRepository.save(CustomerId(1), Cents(1)) }
+usecase Bad "A person adds a todo" {
+  fn run(title: Title) -> TodoId { MemoryTodos.add(title) }
 }
 ```
 
 ```text
-usecase/bad.nrv:1:8: error[E0501]: usecase module `usecase.bad` cannot depend on infra module `infra.fixed_repository`
+usecase/bad.nrv:1:8: error[E0501]: usecase module `usecase.bad` cannot depend on infra module `infra.memory_todos`
   fix: declare a contract in the inner layer and bind the implementation in the composition root
-usecase/bad.nrv:4:41: error[E0505]: `FixedRepository.save` calls infra `FixedRepository` directly: an infra is reached through its contract
+usecase/bad.nrv:5:24: error[E0505]: `MemoryTodos.add` calls infra `MemoryTodos` directly: an infra is reached through its contract
   fix: bind the contract and call `Contract.op(...)`; an infra is reached through `needs` and `bind`
 ```
 
@@ -215,33 +216,57 @@ nerva run .                     # run the program
 
 | The agent wants to know | It runs | Instead of |
 |---|---|---|
-| what a function does, who calls it, which tests cover it | `nerva explain . CreateInvoice.run` | reading every file that might call it |
-| every place a symbol is used | `nerva explain . CreateInvoice.run --refs` | grep |
-| the shape of a declaration | `nerva inspect . CreateInvoice.run` | opening the file |
+| what a function does, who calls it, which tests cover it | `nerva explain . AddTodo.run` | reading every file that might call it |
+| every place a symbol is used | `nerva explain . AddTodo.run --refs` | grep |
+| the shape of a declaration | `nerva inspect . AddTodo.run` | opening the file |
 | how the program fits together | `nerva graph .` | reading the whole tree |
-| which tests a change can break | `nerva impact . --changed=CreateInvoice.run` | running every test |
-| rename something everywhere | `nerva rename . CreateInvoice MakeInvoice` | find and replace |
+| which tests a change can break | `nerva impact . --changed=AddTodo.run` | running every test |
+| what the system does, in business words | `nerva usecases .` | reading the usecase files |
+| rename something everywhere | `nerva rename . AddTodo CreateTodo` | find and replace |
 
 `explain` on the usecase above prints, with no model involved:
 
 ```text
-CreateInvoice.run (function) usecase/create_invoice.nrv:4:6  module usecase.create_invoice
-  signature: (customer: CustomerId, amount: Cents) -> Result<InvoiceId, text> needs InvoiceRepository
-  callers: App.main
+AddTodo.run (function) usecase/add_todo.nrv:4:6  module usecase.add_todo
+  signature: (title: Title) -> TodoId needs TodoStore
+  callers: App.main, PlanDay.run
   tests declared (1):
-    tests/usecase/create_invoice.nrvt::Run saves through the bound repository (tests/usecase/create_invoice.nrvt:6)
-  run: nerva test <path> --affected --changed=CreateInvoice.run
+    tests/usecase/add_todo.nrvt::A written down todo gets an id (tests/usecase/add_todo.nrvt:6)
+  run: nerva test <path> --affected --changed=AddTodo.run
 ```
 
 `impact` answers "what do I need to re-run?" as JSON:
 
 ```text
-$ nerva impact . --changed=CreateInvoice.run
+$ nerva impact . --changed=AddTodo.run
 { "confidence": "complete", "recommended": 1,
-  "tests": ["tests/usecase/create_invoice.nrvt::Run saves through the bound repository"] }
+  "tests": ["tests/usecase/add_todo.nrvt::A written down todo gets an id"] }
 ```
 
-Run only those tests with `nerva test . --affected --changed=CreateInvoice.run`. `rename` edits exactly the places the compiler recorded, re-checks in memory, and writes nothing if the result would not pass, so it is safe to let an agent use it.
+Run only those tests with `nerva test . --affected --changed=AddTodo.run`. `rename` edits exactly the places the compiler recorded, re-checks in memory, and writes nothing if the result would not pass, so it is safe to let an agent use it.
+
+### Show the business cases to someone who does not read code
+
+`nerva usecases .` lists every usecase with its description, what it takes and gives, who uses it and which tests cover it. A product manager reads what the system does, and a usecase with `tests (0)` stands out. Add `--format=markdown` for a page to paste into a document, or `--format=json` for a script.
+
+```text
+$ nerva usecases .
+AddTodo  (usecase/add_todo.nrv)
+  A person writes down something they need to do
+  takes   title: Title
+  gives   TodoId
+  needs   TodoStore
+  used by App (class), PlanDay (usecase)
+  tests   (1)
+    A written down todo gets an id
+
+FinishTodo  (usecase/finish_todo.nrv)
+  A person marks a todo as done
+  takes   id: TodoId
+  gives   bool
+  needs   TodoStore
+  tests   (0)
+```
 
 ### Review what the agent changed
 

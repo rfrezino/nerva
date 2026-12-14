@@ -4,8 +4,6 @@ import usecase.keydir
 import usecase.wal
 
 usecase Command "Answers one protocol line (GET, SET or DEL) with one reply line; a failure never escapes, it becomes ERR and the reason" {
-  // One protocol line in, one reply line out. An Err never escapes: it becomes "ERR <reason>".
-
   fn run(path: text, line: text) -> text needs Keydir, Wal, Clock {
     match find(line, " ") {
       Some(i) => Command.dispatch(path, substring(line, 0, i), substring(line, i + 1, length(line))),

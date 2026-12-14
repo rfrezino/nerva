@@ -4,178 +4,644 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nerva: Code with intent</title>
-<meta name="description" content="Nerva is an experimental backend language where good design is the natural way to write code, built to work well with AI agents.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="description" content="Nerva is an experimental backend language where good design is the natural way to write code, built to work well with AI agents. Every RFC and decision, drawn as a line map.">
 <style>
-:root{--bg:#fbfaf7;--fg:#1b1c1f;--mute:#5d6068;--line:#e4e1d8;--card:#fff;--code:#16181d;--codefg:#e6e6e6;--accent:#0b6e4f;--accent2:#e8f3ee}
-@media(prefers-color-scheme:dark){:root{--bg:#121316;--fg:#ececec;--mute:#9a9ea8;--line:#2a2c32;--card:#1a1c21;--code:#0c0d10;--codefg:#e6e6e6;--accent:#5fd0a5;--accent2:#16251f}}
+:root{
+  --ground:#edf0f2; --paper:#f8fafb; --ink:#14263f; --mute:#47566b; --rule:#cbd3da;
+  --lang:#d4402a; --arch:#1d4a9a; --pkg:#7b4bb7; --agent:#1f8f3f; --tool:#c98a00; --test:#17897f;
+  --sans:"Helvetica Neue",Helvetica,"Nimbus Sans","Liberation Sans",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:var(--accent)}
-.wrap{max-width:920px;margin:0 auto;padding:0 24px}
-nav{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
-nav .wrap{display:flex;gap:22px;align-items:center;height:56px;overflow-x:auto;white-space:nowrap}
-nav b{margin-right:auto;font-size:18px}
-nav a{color:var(--mute);text-decoration:none;font-size:15px}
-nav a:hover{color:var(--fg)}
-header.hero{padding:88px 0 56px}
-.tag{display:inline-block;background:var(--accent2);color:var(--accent);padding:3px 12px;border-radius:99px;font-size:14px;font-weight:600}
-h1{font-size:clamp(40px,7vw,68px);line-height:1.05;margin:18px 0 18px;letter-spacing:-.02em}
-.lead{font-size:clamp(19px,2.6vw,23px);color:var(--mute);max-width:680px}
-section{padding:48px 0;border-top:1px solid var(--line)}
-h2{font-size:30px;margin:0 0 14px;letter-spacing:-.01em}
-h3{font-size:19px;margin:0 0 6px}
-p{margin:0 0 14px}
-.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
-.card p{color:var(--mute);margin:0;font-size:16px}
-pre{background:var(--code);color:var(--codefg);border-radius:12px;padding:18px 20px;overflow-x:auto;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:14px 0}
-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
-p code,li code,td code{background:var(--accent2);color:var(--accent);padding:1px 6px;border-radius:5px}
-.file{font:13px ui-monospace,Menlo,monospace;color:var(--mute);margin:18px 0 -8px}
-.err{color:#ff8a80}.ok{color:#7ee2b8}.dim{color:#8b909a}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--mute);font-weight:600;font-size:14px}
-ul{padding-left:20px}li{margin-bottom:6px}
-footer{padding:40px 0 64px;color:var(--mute);border-top:1px solid var(--line);font-size:15px}
-.note{background:var(--accent2);padding:18px 22px;border-radius:12px;margin:18px 0;font-size:20px}
+html{scroll-behavior:smooth;scrollbar-color:var(--ink) var(--ground)}
+body{margin:0;background:var(--ground);color:var(--ink);font:18px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+::selection{background:#f4b400;color:var(--ink)}
+a{color:inherit}
+a:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 32px}
+code{font-family:var(--mono);font-size:.88em;background:rgba(20,38,63,.08);padding:1px 5px;border-radius:3px}
+pre code{background:none;padding:0;font-size:inherit}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:28px;height:68px}
+.mark{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;letter-spacing:-.02em;text-decoration:none}
+.mark img{display:block}
+.top nav{margin-left:auto;display:flex;gap:26px;font-size:16px;font-weight:600}
+.top nav a{text-decoration:none;border-bottom:2px solid transparent;padding:4px 0}
+.top nav a:hover{border-color:var(--ink)}
+
+/* hero */
+.hero{padding:20px 0 8px}
+.hero h1{font-size:clamp(44px,8vw,96px);line-height:.98;letter-spacing:-.04em;font-weight:800;margin:0;max-width:11em;text-wrap:balance}
+.hero .sub{display:flex;gap:48px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-top:28px}
+.hero p.lead{font-size:clamp(19px,2.1vw,24px);line-height:1.45;max-width:28em;margin:0;color:var(--ink)}
+.cta{display:flex;gap:14px;flex-wrap:wrap}
+.btn{display:inline-block;padding:14px 26px;border-radius:999px;font-weight:700;font-size:17px;text-decoration:none;border:3px solid var(--ink);transition:background .2s cubic-bezier(.16,1,.3,1),color .2s cubic-bezier(.16,1,.3,1)}
+.btn.solid{background:var(--ink);color:var(--ground)}
+.btn.solid:hover{background:var(--arch);border-color:var(--arch)}
+.btn.ghost:hover{background:var(--ink);color:var(--ground)}
+.flag{display:inline-block;font-weight:700;font-size:12.5px;line-height:1.4;background:#f4b400;color:var(--ink);padding:2px 10px;border-radius:999px;white-space:nowrap}
+
+/* map */
+.mapwrap{margin-top:12px}
+.map{display:block;width:100%;height:auto}
+.map .tag text{fill:#fff;font:700 17px/1.4 var(--sans)}
+.map .tag{cursor:pointer}
+.map .link{stroke:var(--ink);stroke-width:4;stroke-dasharray:1 7;stroke-linecap:round}
+.map .lb{font:600 15px/1.4 var(--sans);fill:var(--ink);paint-order:stroke;stroke:#edf0f2;stroke-width:6px;stroke-linejoin:round}
+.map .lb .no{font-weight:500;fill:var(--mute);font-variant-numeric:tabular-nums}
+.map .st{cursor:pointer}
+.map .st:hover .lb,.map .st:focus-visible .lb{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.map .st:focus-visible{outline:none}
+.map .st:focus-visible circle{stroke-width:8}
+.map .line,.map .st,.map .link{transition:opacity .25s cubic-bezier(.16,1,.3,1)}
+.map.hot .line:not(.on),.map.hot .st:not(.on),.map.hot .link{opacity:.16}
+.fallback{display:none;margin:28px 0;font-size:17px;color:var(--mute)}
+.legend{display:grid;grid-template-columns:repeat(6,1fr);gap:0 24px;margin:8px 0 0;padding:22px 0 0;border-top:2px solid var(--ink)}
+.legend a{display:block;text-decoration:none;font-weight:800;font-size:18px;letter-spacing:-.01em;padding:6px 0 10px}
+.legend i{display:block;height:10px;border-radius:5px;background:var(--c);margin-bottom:12px}
+.legend small{display:block;font-weight:500;font-size:14px;line-height:1.4;color:var(--mute);letter-spacing:0;margin-top:2px}
+.legend a:hover small{color:var(--ink)}
+
+/* why */
+.why{padding:104px 0 40px;display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:start}
+.why h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0;font-weight:800;text-wrap:balance}
+.why p{margin:0 0 18px;max-width:34em}
+.why p.fine{color:var(--mute);font-size:16px}
+
+/* timetable */
+.timetable{padding:56px 0 24px}
+.timetable>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+.timetable>p.k{margin:0 0 56px;color:var(--mute);max-width:40em}
+.tt{margin:0 0 88px;scroll-margin-top:24px}
+.tt>header{display:grid;grid-template-columns:14px 1fr;gap:22px;margin-bottom:12px}
+.tt .bar{background:var(--c);border-radius:7px}
+.tt h3{font-size:clamp(26px,3vw,38px);line-height:1.1;letter-spacing:-.025em;margin:0 0 8px;font-weight:800}
+.tt header p{margin:0;max-width:40em;color:var(--mute)}
+.stops{margin-left:36px}
+.stop{display:grid;grid-template-columns:170px 1fr;gap:4px 36px;padding:26px 0 26px;border-top:1px solid var(--rule);scroll-margin-top:24px}
+.stop:target{background:linear-gradient(90deg,rgba(244,180,0,.22),transparent 70%);box-shadow:-36px 0 0 rgba(244,180,0,.22)}
+.stop h4{display:contents;font-size:20px;letter-spacing:-.01em}
+.stop h4 .no{grid-column:1;grid-row:1/span 4;font:600 14px/1.5 var(--mono);color:var(--mute);padding-top:5px;letter-spacing:0;white-space:nowrap}
+.stop h4 .no::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:9px}
+.stop h4{font-weight:800}
+.stop h4 .t{grid-column:2}
+.stop p{grid-column:2;margin:0;max-width:40em}
+.stop p.also{font-size:14px;color:var(--mute);margin-top:6px}
+.stop .note{font:600 12px/1.4 var(--sans);background:var(--rule);padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:2px}
+.why2{grid-column:2;display:grid;grid-template-columns:1fr 1fr;gap:12px 32px;margin-top:16px;max-width:52em}
+.why2 p{grid-column:auto;max-width:none;font-size:15.5px;line-height:1.5;color:var(--mute);margin:0}
+.why2 b{display:block;color:var(--ink);font-size:14px;letter-spacing:0;margin-bottom:2px}
+pre{grid-column:2;margin:14px 0 0;background:var(--paper);border:1px solid #14263f33;border-radius:4px;padding:16px 20px;overflow-x:auto;font:14px/1.55 var(--mono);color:var(--ink);tab-size:2}
+pre::-webkit-scrollbar{height:8px}pre::-webkit-scrollbar-thumb{background:var(--rule);border-radius:4px}
+
+/* try */
+.try{background:var(--ink);color:var(--ground);padding:96px 0 104px;margin-top:40px}
+.try h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 16px;font-weight:800}
+.try .cols{display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:start}
+.try p{margin:0 0 16px;max-width:30em;color:#cfd9e8}
+.try a{color:#f4b400}
+.try pre{background:#0c1829;border-color:#ffffff33;color:#edf0f2;margin:0 0 16px}
+.try .dim{color:#9fb0c8}
+footer{padding:36px 0 56px;color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+
+@media (max-width:960px){
+  .map{display:none}.fallback{display:block}
+  .legend{grid-template-columns:repeat(2,1fr);gap:8px 24px}
+  .why,.try .cols{grid-template-columns:1fr;gap:28px}
+  .why{padding-top:64px}
+  .stop{grid-template-columns:1fr}
+  .stop h4 .no{grid-row:auto;padding:0 0 4px}
+  .stop h4 .t,.stop p,pre,.why2{grid-column:1}
+  .why2{grid-template-columns:1fr}
+  .stops{margin-left:0}
+  .top nav{display:none}
+  .flag{font-size:12.5px;white-space:normal}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<nav><div class="wrap"><b>Nerva</b><a href="#problem">Problem</a><a href="#idea">Idea</a><a href="#code">In code</a><a href="#packages">Packages</a><a href="#agents">Agents</a><a href="#start">Try it</a><a href="#status">Status</a></div></nav>
-
-<header class="hero"><div class="wrap">
-  <span class="tag">Experimental · Backend</span>
-  <h1>Nerva: Code with intent</h1>
-  <p class="lead">A programming language where good design is the natural way to write code. Built for backend services, and built to work well with the AI agents that write them.</p>
-</div></header>
-
-<section id="problem"><div class="wrap">
-  <h2>The problem we have always had</h2>
-  <p>Generic, open languages leave the work of organizing code to the developer: readable, maintainable, loosely coupled. That skill is a large part of what separates a junior from a senior, and we surround it with hundreds of books, patterns, conventions and guardrails that often compete with each other.</p>
-  <p>As a group, we have not mastered it. It is hard to join a codebase and absorb every decision its maintainers made. So we either let mediocre code slide in, or raise the bar so high that only a few people can contribute.</p>
-  <h2 style="margin-top:36px">Then AI arrived</h2>
-  <p>It works well and most of the time delivers above-average code. But:</p>
-  <div class="grid">
-    <div class="card"><h3>Review fatigue</h3><p>We are swamped with pull requests, so we review quickly and approve. Over time maintainers understand their own code less.</p></div>
-    <div class="card"><h3>Unguided agents</h3><p>Without someone asking for a pattern, an architecture or tests, AI delivers what was requested, often as one big chunk.</p></div>
-    <div class="card"><h3>Prompts are not enough</h3><p>Even with docs inside the prompt, AI still hallucinates and misses from time to time.</p></div>
-    <div class="card"><h3>Messy code costs tokens</h3><p>Intertwined code with different expectations in one place grows the context of every change, for people and for AI.</p></div>
+<div class="wrap">
+  <div class="top">
+    <a class="mark" href="#"><img src="favicon.svg" width="34" height="34" alt="">Nerva</a>
+    <span class="flag">Experimental language for backend services</span>
+    <nav aria-label="Page"><a href="#map">Map</a><a href="#why">Why</a><a href="#timetable">Every station</a><a href="#try">Try it</a></nav>
   </div>
-  <p style="margin-top:20px">Splitting PRs, more linters, knowledge-base repos, people hired to clean up after AI, extensive documentation: they all help, and they are all patches around the problem.</p>
-</div></section>
 
-<section id="idea"><div class="wrap">
-  <h2>The idea</h2>
-  <p>Rust's guardrails around memory made a whole class of problems rare, and we see how useful and powerful that is.</p>
-  <div class="note"><b>What if a programming language did the same for code design?</b></div>
-  <p>Layering, dependency direction and contracts would not be conventions to remember, a linter to configure or a review comment to write. They would be something the language itself understands and guides you through, so a new joiner, a senior or an AI agent gets the same structure by default, and the easiest code to write is also the well-organized one.</p>
-</div></section>
+  <header class="hero" id="map">
+    <h1>Nerva: Code with intent</h1>
+    <div class="sub">
+      <p class="lead">A programming language where good design is the natural way to write code. Every decision behind it is a station on the map below: pick a line, or follow one to where it crosses another.</p>
+      <div class="cta"><a class="btn solid" href="#try">Try it</a><a class="btn ghost" href="#timetable">Read every station</a></div>
+    </div>
+    <div class="mapwrap">
+<svg class="map" viewBox="0 0 1580 940" role="img" aria-labelledby="map-title map-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="map-title">Nerva line map</title>
+<desc id="map-desc">Six lines (Language, Architecture, Packages, Agents, Toolchain, Tests). Each station is an RFC or decision; stations shared by two lines are interchanges. Every station links to its entry in the timetable below.</desc>
+<g class="line" data-line="lang">
+<path d="M 152 130 H 1380" stroke="#d4402a" stroke-width="12" stroke-linecap="round" fill="none"/>
+<a href="#line-lang" class="tag"><rect x="14" y="109" width="132" height="42" rx="21" fill="#d4402a"/><text x="80" y="136" text-anchor="middle">Language</text></a>
+</g>
+<g class="line" data-line="arch">
+<path d="M 192 280 H 1060" stroke="#1d4a9a" stroke-width="12" stroke-linecap="round" fill="none"/>
+<a href="#line-arch" class="tag"><rect x="14" y="259" width="132" height="42" rx="21" fill="#1d4a9a"/><text x="80" y="286" text-anchor="middle">Architecture</text></a>
+</g>
+<g class="line" data-line="pkg">
+<path d="M 992 430 H 1380" stroke="#7b4bb7" stroke-width="12" stroke-linecap="round" fill="none"/>
+<a href="#line-pkg" class="tag"><rect x="14" y="409" width="132" height="42" rx="21" fill="#7b4bb7"/><text x="80" y="436" text-anchor="middle">Packages</text></a>
+</g>
+<g class="line" data-line="agent">
+<path d="M 192 580 H 740" stroke="#1f8f3f" stroke-width="12" stroke-linecap="round" fill="none"/>
+<a href="#line-agent" class="tag"><rect x="14" y="559" width="132" height="42" rx="21" fill="#1f8f3f"/><text x="80" y="586" text-anchor="middle">Agents</text></a>
+</g>
+<g class="line" data-line="tool">
+<path d="M 192 730 H 1220" stroke="#c98a00" stroke-width="12" stroke-linecap="round" fill="none"/>
+<a href="#line-tool" class="tag"><rect x="14" y="709" width="132" height="42" rx="21" fill="#c98a00"/><text x="80" y="736" text-anchor="middle">Toolchain</text></a>
+</g>
+<g class="line" data-line="test">
+<path d="M 272 880 H 860" stroke="#17897f" stroke-width="12" stroke-linecap="round" fill="none"/>
+<a href="#line-test" class="tag"><rect x="14" y="859" width="132" height="42" rx="21" fill="#17897f"/><text x="80" y="886" text-anchor="middle">Tests</text></a>
+</g>
+<line class="link" x1="750" x2="750" y1="130" y2="280"/>
+<line class="link" x1="310" x2="310" y1="280" y2="580"/>
+<line class="link" x1="1030" x2="1030" y1="280" y2="430"/>
+<line class="link" x1="510" x2="510" y1="580" y2="730"/>
+<line class="link" x1="630" x2="630" y1="580" y2="730"/>
+<line class="link" x1="710" x2="710" y1="580" y2="880"/>
+<a href="#r021" class="st" data-lines="lang" aria-label="RFC-021 Syntax">
+<circle cx="190" cy="130" r="8.5" fill="#fff" stroke="#d4402a" stroke-width="5"/>
+<text class="lb" transform="translate(196 110) rotate(-38)"><tspan class="no">RFC-021</tspan> Syntax</text>
+</a>
+<a href="#r004" class="st" data-lines="lang" aria-label="RFC-004 Types">
+<circle cx="270" cy="130" r="8.5" fill="#fff" stroke="#d4402a" stroke-width="5"/>
+<text class="lb" transform="translate(276 110) rotate(-38)"><tspan class="no">RFC-004</tspan> Types</text>
+</a>
+<a href="#r036" class="st" data-lines="lang" aria-label="RFC-036 Error kinds">
+<circle cx="350" cy="130" r="8.5" fill="#fff" stroke="#d4402a" stroke-width="5"/>
+<text class="lb" transform="translate(356 110) rotate(-38)"><tspan class="no">RFC-036</tspan> Error kinds</text>
+</a>
+<a href="#r010" class="st" data-lines="lang" aria-label="RFC-010 Results">
+<circle cx="430" cy="130" r="8.5" fill="#fff" stroke="#d4402a" stroke-width="5"/>
+<text class="lb" transform="translate(436 110) rotate(-38)"><tspan class="no">RFC-010</tspan> Results</text>
+</a>
+<a href="#r035" class="st" data-lines="lang" aria-label="RFC-035 Classes">
+<circle cx="510" cy="130" r="8.5" fill="#fff" stroke="#d4402a" stroke-width="5"/>
+<text class="lb" transform="translate(516 110) rotate(-38)"><tspan class="no">RFC-035</tspan> Classes</text>
+</a>
+<a href="#r028" class="st" data-lines="lang" aria-label="RFC-028 Visibility">
+<circle cx="590" cy="130" r="8.5" fill="#fff" stroke="#d4402a" stroke-width="5"/>
+<text class="lb" transform="translate(596 110) rotate(-38)"><tspan class="no">RFC-028</tspan> Visibility</text>
+</a>
+<a href="#r033" class="st" data-lines="lang" aria-label="RFC-033 · 034 Lists">
+<circle cx="670" cy="130" r="8.5" fill="#fff" stroke="#d4402a" stroke-width="5"/>
+<text class="lb" transform="translate(676 110) rotate(-38)"><tspan class="no">RFC-033</tspan> Lists</text>
+</a>
+<a href="#r001" class="st inter" data-lines="lang arch" aria-label="RFC-001 Effects">
+<circle cx="750" cy="130" r="11" fill="#fff" stroke="#14263f" stroke-width="4"/>
+<circle cx="750" cy="280" r="11" fill="#fff" stroke="#14263f" stroke-width="4"/>
+<text class="lb" transform="translate(756 110) rotate(-38)"><tspan class="no">RFC-001</tspan> Effects</text>
+</a>
+<a href="#r012" class="st" data-lines="lang" aria-label="RFC-012 Concurrency">
+<circle cx="870" cy="130" r="8.5" fill="#fff" stroke="#d4402a" stroke-width="5"/>
+<text class="lb" transform="translate(876 110) rotate(-38)"><tspan class="no">RFC-012</tspan> Concurrency</text>
+</a>
+<a href="#r011" class="st" data-lines="lang" aria-label="RFC-011 Memory">
+<circle cx="990" cy="130" r="8.5" fill="#fff" stroke="#d4402a" stroke-width="5"/>
+<text class="lb" transform="translate(996 110) rotate(-38)"><tspan class="no">RFC-011</tspan> Memory</text>
+</a>
+<a href="#r041" class="st" data-lines="lang" aria-label="RFC-041 Comments">
+<circle cx="1070" cy="130" r="8.5" fill="#fff" stroke="#d4402a" stroke-width="5"/>
+<text class="lb" transform="translate(1076 110) rotate(-38)"><tspan class="no">RFC-041</tspan> Comments</text>
+</a>
+<a href="#r022" class="st" data-lines="lang" aria-label="RFC-022 Philosophy">
+<circle cx="1150" cy="130" r="8.5" fill="#fff" stroke="#d4402a" stroke-width="5"/>
+<text class="lb" transform="translate(1156 110) rotate(-38)"><tspan class="no">RFC-022</tspan> Philosophy</text>
+</a>
+<a href="#r039" class="st" data-lines="lang" aria-label="RFC-039 · ADR 0008 Handlers">
+<circle cx="1270" cy="130" r="8.5" fill="#fff" stroke="#d4402a" stroke-width="5"/>
+<text class="lb" transform="translate(1276 110) rotate(-38)"><tspan class="no">RFC-039</tspan> Handlers</text>
+</a>
+<a href="#r024" class="st" data-lines="lang" aria-label="RFC-024 Process I/O">
+<circle cx="1350" cy="130" r="8.5" fill="#fff" stroke="#d4402a" stroke-width="5"/>
+<text class="lb" transform="translate(1356 110) rotate(-38)"><tspan class="no">RFC-024</tspan> Process I/O</text>
+</a>
+<a href="#r005" class="st" data-lines="arch" aria-label="RFC-005 Layers">
+<circle cx="230" cy="280" r="8.5" fill="#fff" stroke="#1d4a9a" stroke-width="5"/>
+<text class="lb" transform="translate(236 260) rotate(-38)"><tspan class="no">RFC-005</tspan> Layers</text>
+</a>
+<a href="#r038" class="st inter" data-lines="arch agent" aria-label="RFC-038 Intent keywords">
+<circle cx="310" cy="280" r="11" fill="#fff" stroke="#14263f" stroke-width="4"/>
+<circle cx="310" cy="580" r="11" fill="#fff" stroke="#14263f" stroke-width="4"/>
+<text class="lb" transform="translate(316 260) rotate(-38)"><tspan class="no">RFC-038</tspan> Intent keywords</text>
+</a>
+<a href="#r037" class="st" data-lines="arch" aria-label="RFC-037 Boundary">
+<circle cx="390" cy="280" r="8.5" fill="#fff" stroke="#1d4a9a" stroke-width="5"/>
+<text class="lb" transform="translate(396 260) rotate(-38)"><tspan class="no">RFC-037</tspan> Boundary</text>
+</a>
+<a href="#r040" class="st" data-lines="arch" aria-label="RFC-040 Contracts">
+<circle cx="470" cy="280" r="8.5" fill="#fff" stroke="#1d4a9a" stroke-width="5"/>
+<text class="lb" transform="translate(476 260) rotate(-38)"><tspan class="no">RFC-040</tspan> Contracts</text>
+</a>
+<a href="#r006" class="st" data-lines="arch" aria-label="RFC-006 Composition">
+<circle cx="550" cy="280" r="8.5" fill="#fff" stroke="#1d4a9a" stroke-width="5"/>
+<text class="lb" transform="translate(556 260) rotate(-38)"><tspan class="no">RFC-006</tspan> Composition</text>
+</a>
+<a href="#r032" class="st" data-lines="arch" aria-label="RFC-032 Std contracts">
+<circle cx="830" cy="280" r="8.5" fill="#fff" stroke="#1d4a9a" stroke-width="5"/>
+<text class="lb" transform="translate(836 260) rotate(-38)"><tspan class="no">RFC-032</tspan> Std contracts</text>
+</a>
+<a href="#r025" class="st" data-lines="arch" aria-label="RFC-025 Config">
+<circle cx="910" cy="280" r="8.5" fill="#fff" stroke="#1d4a9a" stroke-width="5"/>
+<text class="lb" transform="translate(916 260) rotate(-38)"><tspan class="no">RFC-025</tspan> Config</text>
+</a>
+<a href="#r002" class="st inter" data-lines="pkg arch" aria-label="RFC-002 Interfaces">
+<circle cx="1030" cy="430" r="11" fill="#fff" stroke="#14263f" stroke-width="4"/>
+<circle cx="1030" cy="280" r="11" fill="#fff" stroke="#14263f" stroke-width="4"/>
+<text class="lb" transform="translate(1036 410) rotate(-38)"><tspan class="no">RFC-002</tspan> Interfaces</text>
+</a>
+<a href="#r015" class="st" data-lines="pkg" aria-label="RFC-015 As source">
+<circle cx="1110" cy="430" r="8.5" fill="#fff" stroke="#7b4bb7" stroke-width="5"/>
+<text class="lb" transform="translate(1116 410) rotate(-38)"><tspan class="no">RFC-015</tspan> As source</text>
+</a>
+<a href="#r003" class="st" data-lines="pkg" aria-label="RFC-003 FFI">
+<circle cx="1190" cy="430" r="8.5" fill="#fff" stroke="#7b4bb7" stroke-width="5"/>
+<text class="lb" transform="translate(1196 410) rotate(-38)"><tspan class="no">RFC-003</tspan> FFI</text>
+</a>
+<a href="#d31" class="st" data-lines="pkg" aria-label="Decision 31 Versions">
+<circle cx="1270" cy="430" r="8.5" fill="#fff" stroke="#7b4bb7" stroke-width="5"/>
+<text class="lb" transform="translate(1276 410) rotate(-38)"><tspan class="no">D31</tspan> Versions</text>
+</a>
+<a href="#d29" class="st" data-lines="pkg" aria-label="Decision 29 Lock and yank">
+<circle cx="1350" cy="430" r="8.5" fill="#fff" stroke="#7b4bb7" stroke-width="5"/>
+<text class="lb" transform="translate(1356 410) rotate(-38)"><tspan class="no">D29</tspan> Lock and yank</text>
+</a>
+<a href="#r017" class="st" data-lines="agent" aria-label="RFC-017 Docs inside">
+<circle cx="230" cy="580" r="8.5" fill="#fff" stroke="#1f8f3f" stroke-width="5"/>
+<text class="lb" transform="translate(236 560) rotate(-38)"><tspan class="no">RFC-017</tspan> Docs inside</text>
+</a>
+<a href="#r026" class="st" data-lines="agent" aria-label="RFC-026 Explain">
+<circle cx="390" cy="580" r="8.5" fill="#fff" stroke="#1f8f3f" stroke-width="5"/>
+<text class="lb" transform="translate(396 560) rotate(-38)"><tspan class="no">RFC-026</tspan> Explain</text>
+</a>
+<a href="#r029" class="st inter" data-lines="agent tool" aria-label="RFC-029 Refs and rename">
+<circle cx="510" cy="580" r="11" fill="#fff" stroke="#14263f" stroke-width="4"/>
+<circle cx="510" cy="730" r="11" fill="#fff" stroke="#14263f" stroke-width="4"/>
+<text class="lb" transform="translate(516 560) rotate(-38)"><tspan class="no">RFC-029</tspan> Refs and rename</text>
+</a>
+<a href="#r009" class="st inter" data-lines="agent tool" aria-label="RFC-009 Diagnostics">
+<circle cx="630" cy="580" r="11" fill="#fff" stroke="#14263f" stroke-width="4"/>
+<circle cx="630" cy="730" r="11" fill="#fff" stroke="#14263f" stroke-width="4"/>
+<text class="lb" transform="translate(636 560) rotate(-38)"><tspan class="no">RFC-009</tspan> Diagnostics</text>
+</a>
+<a href="#r008" class="st inter" data-lines="agent test" aria-label="RFC-008 Impact">
+<circle cx="710" cy="580" r="11" fill="#fff" stroke="#14263f" stroke-width="4"/>
+<circle cx="710" cy="880" r="11" fill="#fff" stroke="#14263f" stroke-width="4"/>
+<text class="lb" transform="translate(716 560) rotate(-38)"><tspan class="no">RFC-008</tspan> Impact</text>
+</a>
+<a href="#r030" class="st" data-lines="tool" aria-label="RFC-030 Auto-format">
+<circle cx="230" cy="730" r="8.5" fill="#fff" stroke="#c98a00" stroke-width="5"/>
+<text class="lb" transform="translate(236 710) rotate(-38)"><tspan class="no">RFC-030</tspan> Auto-format</text>
+</a>
+<a href="#r023" class="st" data-lines="tool" aria-label="RFC-023 Three levels">
+<circle cx="350" cy="730" r="8.5" fill="#fff" stroke="#c98a00" stroke-width="5"/>
+<text class="lb" transform="translate(356 710) rotate(-38)"><tspan class="no">RFC-023</tspan> Three levels</text>
+</a>
+<a href="#r013" class="st" data-lines="tool" aria-label="RFC-013 Compilation">
+<circle cx="830" cy="730" r="8.5" fill="#fff" stroke="#c98a00" stroke-width="5"/>
+<text class="lb" transform="translate(836 710) rotate(-38)"><tspan class="no">RFC-013</tspan> Compilation</text>
+</a>
+<a href="#r014" class="st" data-lines="tool" aria-label="RFC-014 · ADR 0001 Run and build">
+<circle cx="950" cy="730" r="8.5" fill="#fff" stroke="#c98a00" stroke-width="5"/>
+<text class="lb" transform="translate(956 710) rotate(-38)"><tspan class="no">RFC-014</tspan> Run and build</text>
+</a>
+<a href="#r019" class="st" data-lines="tool" aria-label="RFC-019 Launcher">
+<circle cx="1070" cy="730" r="8.5" fill="#fff" stroke="#c98a00" stroke-width="5"/>
+<text class="lb" transform="translate(1076 710) rotate(-38)"><tspan class="no">RFC-019</tspan> Launcher</text>
+</a>
+<a href="#r027" class="st" data-lines="tool" aria-label="RFC-027 Backlog">
+<circle cx="1190" cy="730" r="8.5" fill="#fff" stroke="#c98a00" stroke-width="5"/>
+<text class="lb" transform="translate(1196 710) rotate(-38)"><tspan class="no">RFC-027</tspan> Backlog</text>
+</a>
+<a href="#r007" class="st" data-lines="test" aria-label="RFC-007 · ADR 0004 Tests">
+<circle cx="310" cy="880" r="8.5" fill="#fff" stroke="#17897f" stroke-width="5"/>
+<text class="lb" transform="translate(316 860) rotate(-38)"><tspan class="no">RFC-007</tspan> Tests</text>
+</a>
+<a href="#a5" class="st" data-lines="test" aria-label="ADR 0005 Mirrored paths">
+<circle cx="430" cy="880" r="8.5" fill="#fff" stroke="#17897f" stroke-width="5"/>
+<text class="lb" transform="translate(436 860) rotate(-38)"><tspan class="no">ADR 0005</tspan> Mirrored paths</text>
+</a>
+<a href="#a10" class="st" data-lines="test" aria-label="ADR 0010 .nrvt files">
+<circle cx="550" cy="880" r="8.5" fill="#fff" stroke="#17897f" stroke-width="5"/>
+<text class="lb" transform="translate(556 860) rotate(-38)"><tspan class="no">ADR 0010</tspan> .nrvt files</text>
+</a>
+<a href="#a7" class="st" data-lines="test" aria-label="ADR 0007 Derived scope">
+<circle cx="630" cy="880" r="8.5" fill="#fff" stroke="#17897f" stroke-width="5"/>
+<text class="lb" transform="translate(636 860) rotate(-38)"><tspan class="no">ADR 0007</tspan> Derived scope</text>
+</a>
+<a href="#r031" class="st" data-lines="test" aria-label="RFC-031 Coverage">
+<circle cx="830" cy="880" r="8.5" fill="#fff" stroke="#17897f" stroke-width="5"/>
+<text class="lb" transform="translate(836 860) rotate(-38)"><tspan class="no">RFC-031</tspan> Coverage</text>
+</a>
+</svg>
+      <p class="fallback">The line map needs a wider screen. The legend below and the timetable list every station, with the code.</p>
+      <nav class="legend" aria-label="Lines"><a href="#line-lang" data-line="lang" style="--c:#d4402a"><i></i>Language<small>types, errors, classes, concurrency</small></a><a href="#line-arch" data-line="arch" style="--c:#1d4a9a"><i></i>Architecture<small>use cases, layers, contracts, composition</small></a><a href="#line-pkg" data-line="pkg" style="--c:#7b4bb7"><i></i>Packages<small>interfaces and implementations, as source</small></a><a href="#line-agent" data-line="agent" style="--c:#1f8f3f"><i></i>Agents<small>the toolchain answers, the model decides</small></a><a href="#line-tool" data-line="tool" style="--c:#c98a00"><i></i>Toolchain<small>check, format, rename, run, build</small></a><a href="#line-test" data-line="test" style="--c:#17897f"><i></i>Tests<small>first-class, beside the code</small></a></nav>
+    </div>
+  </header>
 
-<section id="code"><div class="wrap">
-  <h2>What it looks like</h2>
-  <p>Code lives in folders named by role: <code>usecase/</code> for business logic, <code>infra/</code> for plumbing, <code>host/</code> for entry points, <code>composition/</code> for choosing implementations, <code>tests/</code> beside it all.</p>
+  <section class="why" id="why">
+    <h2>Why a language, not another linter</h2>
+    <div>
+      <p>Generic languages leave the work of structure to whoever is typing: readable, loosely coupled, tested, in the shape the maintainers prefer. New joiners and AI agents both pay for that. The house rules are learned by reading, and a pull request is where mistakes are caught, if anyone has time to read it.</p>
+      <p>Nerva moves what can be decided into the language: where business logic lives, how it reaches a database, where a test goes, what a function may touch. When code drifts, the compiler says where and what to do. When an agent needs to know who uses a function, the toolchain answers, the same way every time, instead of the model reading the repository.</p>
+      <p class="fine">Nerva is an experiment, not a product. It makes no promises and publishes no benchmark yet. The code and the command output on this page were run, and the 42 stations cover every RFC and decision record in the repository.</p>
+    </div>
+  </section>
 
-  <div class="file">usecase/invoice.nrv</div>
-<pre>type CustomerId = integer
-type Cents = integer
-type InvoiceId = integer
-
-contract InvoiceRepository {
-  fn save(customer: CustomerId, amount: Cents) -&gt; Result&lt;InvoiceId, text&gt;
-}</pre>
-  <div class="file">usecase/create_invoice.nrv</div>
-<pre>import usecase.invoice
-
-usecase CreateInvoice "Saves an invoice through the repository" {
-  fn run(customer: CustomerId, amount: Cents) -&gt; Result&lt;InvoiceId, text&gt; needs InvoiceRepository {
-    InvoiceRepository.save(customer, amount)
+  <section class="timetable" id="timetable">
+    <h2>Every station</h2>
+    <p class="k">The map is the index. Each station is one RFC or decision, with what it means in practice, real code or real command output, and why it helps both people and agents.</p>
+<section class="tt" id="line-arch" style="--c:#1d4a9a"><header><span class="bar"></span><div><h3>Architecture: use cases first</h3><p>Business logic gets a name and a description and lives in <code>usecase/</code>. Plumbing sits behind contracts, and one composition decides what runs.</p></div></header>
+<div class="stops"><article class="stop" id="r005" data-line="arch" style="--c:#1d4a9a"><h4><span class="no">RFC-005</span><span class="t">Layers and their direction</span></h4><p>Inner to outer: <code>usecase</code>, <code>infra</code>, <code>host</code>, then <code>composition</code> outside them. A file's folder is its layer, and an import that points outward is reported (E0501) with the fix.</p><pre><code>usecase/bad.nrv:1:8: error[E0501]: usecase module `usecase.bad` cannot depend on infra module `infra.memory_todos`
+  fix: declare a contract in the inner layer and bind the implementation in the composition root</code></pre><div class="why2"><p><b>For people</b>A newcomer learns the layers from one rule and an error that says what to do.</p><p><b>For agents</b>The fix is in the diagnostic, so an agent routes the dependency itself instead of asking.</p></div></article>
+<article class="stop" id="r038" data-line="arch" style="--c:#1d4a9a"><h4><span class="no">RFC-038</span><span class="t">Use cases that say what they do</span></h4><p><code>usecase</code>, <code>infra</code> and <code>host</code> state intent in the declaration. A usecase has a name and a mandatory description, and a public <code>run</code>. <code>nerva review</code> reads usecases in full and collapses plumbing to one line. <code>nerva usecases</code> lists them for a product manager: what each does, who uses it, what tests it.</p><p class="also">Interchange with <a href="#line-agent">Agents</a></p><pre><code>usecase AddTodo &quot;A person writes down something they need to do&quot; {
+  fn run(title: Title) -&gt; TodoId needs TodoStore {
+    TodoStore.add(title)
   }
-}</pre>
-  <p>The usecase has a name and a description, and says what it <code>needs</code>. It never names a database. The implementation lives in <code>infra/</code> and one line in <code>composition/</code> chooses it:</p>
-  <div class="file">composition/app.nrv</div>
-<pre>composition Billing {
-  bind InvoiceRepository to FixedRepository
+}</code></pre><div class="why2"><p><b>For people</b>A usecase's description reads like a table of contents of what the system does.</p><p><b>For agents</b>The description shows in <code>explain</code>, <code>graph</code> and <code>review</code>, so an agent learns what a usecase is for without reading its body. A product manager runs <code>nerva usecases .</code> and reads the business cases, with no code.</p></div></article>
+<article class="stop" id="r037" data-line="arch" style="--c:#1d4a9a"><h4><span class="no">RFC-037</span><span class="t">Business logic and plumbing stay apart</span></h4><p>A usecase calls other usecases and contracts. An infra is reached only through its contract, and a host only calls a usecase's <code>run</code>. Reaching across is reported with the way back.</p><pre><code>usecase/bad.nrv:5:24: error[E0505]: `MemoryTodos.add` calls infra `MemoryTodos` directly: an infra is reached through its contract
+  fix: bind the contract and call `Contract.op(...)`; an infra is reached through `needs` and `bind`</code></pre><div class="why2"><p><b>For people</b>Business rules sit in usecases and plumbing sits behind contracts, so you know where to look.</p><p><b>For agents</b>An agent that reaches across a boundary is told exactly how to route through a contract.</p></div></article>
+<article class="stop" id="r040" data-line="arch" style="--c:#1d4a9a"><h4><span class="no">RFC-040</span><span class="t">Reach concrete code through a contract</span></h4><p>Code in a layer never calls a plain class of a package, of <code>std</code> or of an unlayered module. It declares <code>needs Contract</code> and calls <code>Contract.op(...)</code>. Every standard class is a contract with a default infra, replaced by a <code>bind</code>.</p><pre><code>contract TodoStore {
+  fn add(title: Title) -&gt; TodoId
+  fn complete(id: TodoId) -&gt; bool
+}
+
+infra MemoryTodos satisfies TodoStore {
+  fn add(title: Title) -&gt; TodoId { TodoId(length(raw(title))) }
+  fn complete(id: TodoId) -&gt; bool { true }
+}</code></pre><div class="why2"><p><b>For people</b>Swapping a database or a clock is one <code>bind</code>; nothing else changes.</p><p><b>For agents</b>Code depends on a contract, so an agent can change an implementation without touching its callers.</p></div></article>
+<article class="stop" id="r006" data-line="arch" style="--c:#1d4a9a"><h4><span class="no">RFC-006</span><span class="t">No DI framework: needs and bind</span></h4><p>A function declares what it needs; one <code>composition</code> binds an implementation to each contract and names where the program starts. The compiler checks the whole assembly, so a contract nobody bound is found before the program runs.</p><pre><code>composition Todos {
+  bind TodoStore to MemoryTodos
   start App.main
-}</pre>
-  <div class="file">tests/usecase/create_invoice.nrvt</div>
-<pre>test for CreateInvoice {
-  test "Run saves through the bound repository" {
-    bind InvoiceRepository to FixedRepository
-    assert CreateInvoice.run(CustomerId(1), Cents(500)) == Ok(InvoiceId(500))
+}</code></pre><div class="why2"><p><b>For people</b>One place says what runs in production and what runs in a test.</p><p><b>For agents</b>A missing bind is reported before the program runs, so the agent is told what to wire.</p></div></article>
+<article class="stop" id="r032" data-line="arch" style="--c:#1d4a9a"><h4><span class="no">RFC-032</span><span class="t">Standard capabilities are contracts too</span></h4><p>Money, HTTP replies and configuration sources follow the same rule as your own contracts: a contract plus a default infra, bound for you. Calling the infra directly is E0505.</p><pre><code>import std.money
+
+usecase Pay &quot;Adds two amounts through the money contract&quot; {
+  fn run(a: Money, b: Money) -&gt; Result&lt;Money, text&gt; needs MoneyOps {
+    MoneyOps.add(a, b)
   }
-}</pre>
-  <h3 style="margin-top:26px">The compiler points the way back</h3>
-  <p>A usecase that reaches straight into an infra gets a stable error code and a fix, at the moment it is written:</p>
-<pre><span class="err">error[E0505]</span>: `FixedRepository.save` calls infra `FixedRepository` directly: an infra is reached through its contract
-  <span class="ok">fix:</span> bind the contract and call `Contract.op(...)`; an infra is reached through `needs` and `bind`</pre>
-  <p>A newcomer and an agent get the same guidance without first learning the house rules.</p>
-</div></section>
+}</code></pre><div class="why2"><p><b>For people</b>Money, HTTP and configuration follow the same rule as your own contracts.</p><p><b>For agents</b>One pattern everywhere (<code>needs</code>, <code>bind</code>); nothing special to learn for the standard library.</p></div></article>
+<article class="stop" id="r025" data-line="arch" style="--c:#1d4a9a"><h4><span class="no">RFC-025</span><span class="t">Configuration read once, through narrow contracts</span></h4><p>An app has one configuration, loaded and validated at startup and held read-only. Each consumer sees a small contract, and raw environment access stays in the host and composition (E0606). <code>Secret</code> prints as <code>&lt;secret&gt;</code>.</p><pre><code>contract DbConfig {
+  fn host() -&gt; text
+  fn port() -&gt; integer
+  fn user() -&gt; text
+  fn password() -&gt; Secret
+  fn name() -&gt; text
+}</code></pre><div class="why2"><p><b>For people</b>Settings are read once and handed in through small contracts, and a secret prints as <code>&lt;secret&gt;</code>.</p><p><b>For agents</b>Business logic cannot read the environment (E0606), so an agent cannot leak configuration into it.</p></div></article></div></section>
+<section class="tt" id="line-test" style="--c:#17897f"><header><span class="bar"></span><div><h3>Tests: a first-class citizen</h3><p>Tests are declarations in the language, placed where the code is, selected by what a change can reach, and checked for coverage. They are not an add-on.</p></div></header>
+<div class="stops"><article class="stop" id="r007" data-line="test" style="--c:#17897f"><h4><span class="no">RFC-007 · ADR 0004</span><span class="t">Tests are part of the language</span></h4><p>A test is a declaration with one assertion form. Every test lives in a <code>test for Class</code> block, found by the compiler, isolated by construction and reported as JSON. Doubles come from rebinding a contract in the test, not from a mocking library.</p><pre><code>test for AddTodo {
+  test &quot;A written down todo gets an id&quot; {
+    bind TodoStore to MemoryTodos
+    assert AddTodo.run(Title(&quot;buy milk&quot;)) == TodoId(8)
+  }
+}</code></pre><div class="why2"><p><b>For people</b>Tests look like the rest of the code and sit where you would look.</p><p><b>For agents</b>A test double is a <code>bind</code>, the same mechanism as the app, so there is no mocking library to learn.</p></div></article>
+<article class="stop" id="a5" data-line="test" style="--c:#17897f"><h4><span class="no">ADR 0005</span><span class="t">The test sits where the code sits</span></h4><p><code>usecase/add_todo.nrv</code> is tested by <code>tests/usecase/add_todo.nrvt</code>; anywhere else is E0703. <code>nerva test</code> calls a test <em>pure</em> or <em>unpure</em> from what it binds, so the fast ones can run first.</p><pre><code>tests/stray.nrvt:3:1: error[E0703]: tests for `Tally` belong in `tests/usecase/tally.nrvt`</code></pre><div class="why2"><p><b>For people</b>Finding the test for a file never takes a search.</p><p><b>For agents</b>The test path follows from the code path, so an agent knows where to write or find it.</p></div></article>
+<article class="stop" id="a10" data-line="test" style="--c:#17897f"><h4><span class="no">ADR 0010</span><span class="t">A suffix that says what the file is</span></h4><p>Test files end in <code>.nrvt</code>, and a <code>.nrv</code> under <code>tests/</code> is E0713. Tables of cases are part of the syntax:</p><pre><code>test fn inc &quot;Adds one to base plus n&quot; each (n, want) {
+  0, 11;
+  5, 16;
+} {
+  assert Main.inc(base + n) == want
+}</code></pre><div class="why2"><p><b>For people</b>A file's role is in its name.</p><p><b>For agents</b>A table of cases is data, so an agent adds a row rather than a whole test.</p></div></article>
+<article class="stop" id="a7" data-line="test" style="--c:#17897f"><h4><span class="no">ADR 0007</span><span class="t">Unit, integration or acceptance, derived</span></h4><p>A test reports its scope from what it reaches, instead of a label someone has to remember to keep true. <code>nerva test --scope=unit|integration|acceptance</code> selects by it.</p><pre><code>$ nerva test . --scope=unit
+PASS tests/usecase/say.nrvt::Greets by name
+1 passed, 0 failed</code></pre><div class="why2"><p><b>For people</b>Fast tests and slow ones are separated without anyone maintaining a label.</p><p><b>For agents</b><code>--scope</code> and <code>--category</code> let an agent run only what it needs.</p></div></article>
+<article class="stop" id="r031" data-line="test" style="--c:#17897f"><h4><span class="no">RFC-031</span><span class="t">Coverage of your own code</span></h4><p><code>nerva test --coverage=80</code> reports functions, branches and statements reached by the tests that ran, with each uncovered site, and fails when any of the three is under the threshold.</p><pre><code>$ nerva test . --coverage=80
+coverage: functions 66.7% is under 80%
+  uncovered: composition/app.nrv:6 fn App.main, composition/app.nrv:7:9 statement, infra/memory_todos.nrv:6 fn complete, usecase/finish_todo.nrv:4 fn FinishTodo.run, usecase/plan_day.nrv:5 fn PlanDay.run</code></pre><div class="why2"><p><b>For people</b>Coverage shows which functions, branches and statements no test reached.</p><p><b>For agents</b>Uncovered sites are listed by position, so the agent knows exactly what to test next.</p></div></article></div></section>
+<section class="tt" id="line-lang" style="--c:#d4402a"><header><span class="bar"></span><div><h3>Language: small, typed, explicit</h3><p>What the code is, what it can fail with and what it can touch are all visible in the source.</p></div></header>
+<div class="stops"><article class="stop" id="r021" data-line="lang" style="--c:#d4402a"><h4><span class="no">RFC-021</span><span class="t">A small, canonical syntax</span></h4><p>Modules, types, functions with declared effects, `Result` matching and `test` blocks. One canonical way per construct, so two people (or two agents) write the same program the same way.</p><pre><code>class Main {
+  fn greet(name: text) -&gt; text { &quot;hello, &quot; + name }
 
-<section id="packages"><div class="wrap">
-  <h2>Publish interfaces, not only code</h2>
-  <p>Nerva has a package manager and a registry, and what can be published is different from most ecosystems: a package can be a <b>contract</b> (an interface) on its own, or an <b>implementation</b> of one.</p>
-  <div class="grid">
-    <div class="card"><h3><code>kind = "contract"</code></h3><p>The interface alone: a contract and its types. Anyone can implement it, and consumers depend on the interface, not on a vendor.</p></div>
-    <div class="card"><h3><code>kind = "package"</code></h3><p>Ready-made implementations: an <code>infra</code> that satisfies a contract, such as MySQL or Postgres, with an in-memory fake for tests.</p></div>
-  </div>
-<pre>nerva package .     <span class="dim"># check, then build the archive</span>
-nerva publish .     <span class="dim"># upload to the registry</span>
-nerva fetch .       <span class="dim"># install dependencies, verified by checksum</span></pre>
-  <ul>
-    <li>Packages ship as source with a registry-computed checksum, so what you fetch is what you can read.</li>
-    <li>Teams can agree on an interface first and implement it separately.</li>
-    <li>A project can use two versions of the same package at once.</li>
-  </ul>
-</div></section>
+  fn main() needs Console { print(Main.greet(&quot;world&quot;)) }
+}</code></pre><div class="why2"><p><b>For people</b>One canonical way means reviews skip style and read intent, and a newcomer's code looks like a maintainer's.</p><p><b>For agents</b>Each construct has a single spelling, so an agent has one pattern to produce and nothing to choose between.</p></div></article>
+<article class="stop" id="r004" data-line="lang" style="--c:#d4402a"><h4><span class="no">RFC-004</span><span class="t">Static, nominal types</span></h4><p>Every public signature is fully annotated and there is no cross-module inference. A named type such as <code>type TodoId = integer</code> is a different type from a bare integer, so a todo id and a count cannot be swapped by accident.</p><pre><code>type TodoId = integer
 
-<section id="agents"><div class="wrap">
-  <h2>Built for agents</h2>
-  <p>An agent should spend tokens on what only a model can do, and ask the toolchain for everything that has a definite answer. Before reading files to answer a question about structure, ask a command.</p>
-  <table>
-    <tr><th>The agent wants to know</th><th>It runs</th></tr>
-    <tr><td>what a function does, who calls it, which tests cover it</td><td><code>nerva explain . CreateInvoice.run</code></td></tr>
-    <tr><td>every place a symbol is used</td><td><code>nerva explain . X --refs</code></td></tr>
-    <tr><td>which tests a change can break</td><td><code>nerva impact . --changed=X</code></td></tr>
-    <tr><td>rename something everywhere, or refuse</td><td><code>nerva rename . X Y</code></td></tr>
-    <tr><td>what a branch changed, for a reviewer</td><td><code>nerva review . &lt;commit&gt;</code></td></tr>
-    <tr><td>how the language works</td><td><code>nerva docs</code></td></tr>
-  </table>
-<pre>$ nerva explain . CreateInvoice.run
-CreateInvoice.run (function) usecase/create_invoice.nrv:4:6
-  signature: (customer: CustomerId, amount: Cents) -&gt; Result&lt;InvoiceId, text&gt; needs InvoiceRepository
-  callers: App.main
+class Lookup { fn run(id: TodoId) -&gt; text { &quot;todo&quot; } }
+
+class Caller { fn go() -&gt; text { Lookup.run(7) } }
+
+usecase/bad_type.nrv:8:32: error[E0201]: expected TodoId, found integer
+  8 |   fn go() -&gt; text { Lookup.run(7) }</code></pre><div class="why2"><p><b>For people</b>A todo id and a plain number stop being interchangeable, and the mistake is reported where it is made.</p><p><b>For agents</b>The error names both types and the position, so an agent fixes the call instead of debugging behaviour.</p></div></article>
+<article class="stop" id="r036" data-line="lang" style="--c:#d4402a"><h4><span class="no">RFC-036</span><span class="t">Errors with a kind the compiler can check</span></h4><p>A fieldless enum names the ways something can fail, and a match over it is proven exhaustive. Add a kind and every match that forgot it is pointed out.</p><pre><code>type Kind = Truncated | BadHeader
+
+type CodecError { kind: Kind, at: integer }
+
+class Main {
+  fn describe(e: CodecError) -&gt; text {
+    match e.kind {
+      Truncated =&gt; &quot;truncated at &quot; + to_text(e.at),
+      BadHeader =&gt; &quot;bad header&quot;,
+    }
+  }
+}</code></pre><div class="why2"><p><b>For people</b>Adding a failure kind points at every place that has to handle it.</p><p><b>For agents</b>An exhaustive match turns "did I handle every case?" into a compiler answer, not a guess.</p></div></article>
+<article class="stop" id="r010" data-line="lang" style="--c:#d4402a"><h4><span class="no">RFC-010</span><span class="t">One error mechanism: Result</span></h4><p><code>Result&lt;T, E&gt;</code> handled by exhaustive matching, with <code>?</code> to pass an error up. No exceptions, no panics in library code, no hidden control flow.</p><pre><code>fn double_age(s: text) -&gt; Result&lt;integer, text&gt; {
+  let n = Main.parse_age(s)?
+  Ok(n * 2)
+}
+
+fn parse_age(s: text) -&gt; Result&lt;integer, text&gt; {
+  match to_integer(s) {
+    Some(n) =&gt; Ok(n),
+    None =&gt; Err(&quot;not a number: &quot; + s),
+  }
+}</code></pre><div class="why2"><p><b>For people</b>Every way a call can fail is in its signature; nothing is thrown from somewhere you did not look.</p><p><b>For agents</b>An agent reads the failures from the type and has no hidden exceptions to discover at run time.</p></div></article>
+<article class="stop" id="r035" data-line="lang" style="--c:#d4402a"><h4><span class="no">RFC-035</span><span class="t">Classes, fields and single inheritance</span></h4><p>Every function lives in a class (ADR 0003) and calls are always qualified, <code>Class.fn</code>. Classes can have fields, <code>readonly</code> ones included, and a single <code>extends</code> (ADR 0009). The formatter keeps a fixed order: public, protected, private.</p><pre><code>class Tally {
+  readonly field label: text
+  private field total: integer = 0
+
+  fn add(self, n: integer) -&gt; integer {
+    self.total = self.total + n
+    self.total
+  }
+}</code></pre><div class="why2"><p><b>For people</b>State is declared in one place, and <code>readonly</code> and <code>private</code> say who may change it.</p><p><b>For agents</b>A fixed member order and qualified calls keep diffs small and predictable.</p></div></article>
+<article class="stop" id="r028" data-line="lang" style="--c:#d4402a"><h4><span class="no">RFC-028</span><span class="t">Public by default, private when you say so</span></h4><p>A <code>private fn</code> is reachable from its own class and from that class's tests, nowhere else. There is no <code>public</code> keyword to write.</p><pre><code>class Main {
+  fn square(n: integer) -&gt; integer { n * n }
+
+  private fn helper() -&gt; integer { 1 }
+}</code></pre><div class="why2"><p><b>For people</b>Helpers stay out of other code's reach, so changing one is a local decision.</p><p><b>For agents</b>A private function cannot be called from elsewhere, so editing it cannot break code the agent did not read.</p></div></article>
+<article class="stop" id="r033" data-line="lang" style="--c:#d4402a"><h4><span class="no">RFC-033 · 034</span><span class="t">map, filter, all, any and fold</span></h4><p>Higher-order functions take a function <em>name</em>, not a closure. No lambdas, no function type, nothing new to learn about what a value can be.</p><pre><code>fn squares(xs: List&lt;integer&gt;) -&gt; List&lt;integer&gt; { map(xs, Main.square) }
+
+fn sum(xs: List&lt;integer&gt;) -&gt; integer { fold(xs, 0, Main.add) }</code></pre><div class="why2"><p><b>For people</b>No closures to trace: the function a <code>map</code> calls is a name you can jump to.</p><p><b>For agents</b>Named functions show up in <code>explain --refs</code>, so every use is found by the toolchain.</p></div></article>
+<article class="stop" id="r001" data-line="lang" style="--c:#d4402a"><h4><span class="no">RFC-001</span><span class="t">Effects and capabilities</span></h4><p>A function is pure or it declares what it <code>needs</code>: <code>Console</code>, <code>Filesystem</code>, <code>Env</code>. There is no ambient authority. What a function can touch is visible in its signature, to a reader and to a tool (ADR 0002 makes capabilities and application contracts one mechanism).</p><p class="also">Interchange with <a href="#line-arch">Architecture</a></p><pre><code>fn main() needs Console { print(&quot;hello&quot;) }</code></pre><div class="why2"><p><b>For people</b>A signature says what a function can touch, so you know before opening it.</p><p><b>For agents</b>An agent sees the needed capabilities in the signature and cannot reach the outside world by accident.</p></div></article>
+<article class="stop" id="r012" data-line="lang" style="--c:#d4402a"><h4><span class="no">RFC-012</span><span class="t">Structured concurrency, no async/await</span></h4><p><code>scope</code>, <code>spawn</code> and <code>join</code>: tasks cannot outlive the scope that started them. A scoped <code>Mutex</code> and a read/write lock (<code>with</code>) guard shared state (ADR 0006). No function colouring.</p><pre><code>fn total() -&gt; integer {
+  scope {
+    let a = spawn Main.square(3)
+    let b = spawn Main.square(4)
+    join(a) + join(b)
+  }
+}</code></pre><div class="why2"><p><b>For people</b>Tasks cannot outlive their scope, so there are no stray background tasks to hunt for.</p><p><b>For agents</b>One concurrency shape instead of a choice between threads, async and callbacks.</p></div></article>
+<article class="stop" id="r011" data-line="lang" style="--c:#d4402a"><h4><span class="no">RFC-011</span><span class="t">Ownership, no garbage collector <span class="note">Outline</span></span></h4><p>Ownership with inferred lifetimes and value semantics, decided before any native backend. Outline only today: the interpreter does not need it yet.</p><pre><code>class Lists {
+  fn grow(xs: List&lt;integer&gt;) -&gt; List&lt;integer&gt; { append(xs, 4) }
+}
+
+test for Lists {
+  test &quot;Growing a list leaves the original alone&quot; {
+    let xs = range(3)
+    assert count(Lists.grow(xs)) == 4
+    assert count(xs) == 3
+  }
+}</code></pre><div class="why2"><p><b>For people</b>A list passed to a function is not changed behind your back.</p><p><b>For agents</b>No aliasing for an agent to reason about when it edits a call site.</p></div></article>
+<article class="stop" id="r041" data-line="lang" style="--c:#d4402a"><h4><span class="no">RFC-041</span><span class="t">Comments live inside scopes</span></h4><p>A comment on its own line goes inside a function, test or the first lines of a block. A comment above a declaration is E0621: the name, description and types say what the declaration is.</p><pre><code>// what this does
+class Cm { fn one() -&gt; integer { 1 } }
+
+usecase/cm.nrv:1:1: error[E0621]: comment outside a scope: a comment lives inside the function it describes, or right after the `{` of its class
+  fix: move it inside the function body, or to the first lines after the `{` of the class (or delete it: the name, the description and the types should say it)</code></pre><div class="why2"><p><b>For people</b>The name, the description and the types carry the meaning; comments are for the why, inside the code.</p><p><b>For agents</b>No stale comment above a declaration to contradict it, and the compiler says where a comment belongs.</p></div></article>
+<article class="stop" id="r022" data-line="lang" style="--c:#d4402a"><h4><span class="no">RFC-022</span><span class="t">Fewer decisions to make</span></h4><p>Nerva removes decisions: one canonical way, explicit behaviour, and a stated list of what the language refuses to include. RFC-000 holds the 38 decisions behind the whole map, each with its rationale.</p><pre><code>$ nerva check .
+formatted: fm.nrv
+
+before   class Fm {  fn   one()-&gt;integer{1}
+          fn two() -&gt; integer {2} }
+
+after    class Fm {
+           fn one() -&gt; integer { 1 }
+
+           fn two() -&gt; integer { 2 }
+         }</code></pre><div class="why2"><p><b>For people</b>Fewer decisions means fewer style debates and a smaller gap between juniors and seniors.</p><p><b>For agents</b>The rules are written down, including what the language refuses, so an agent does not infer them from the codebase.</p></div></article>
+<article class="stop" id="r039" data-line="lang" style="--c:#d4402a"><h4><span class="no">RFC-039 · ADR 0008</span><span class="t">Servers take a function reference</span></h4><p><code>http_serve(port, Class.fn, limit)</code> and <code>tcp_serve</code> take the handler by name. It is not a value: no closure, no passing it around, which keeps what handles a request easy to find.</p><pre><code>host Api &quot;Loads the configuration, then serves the items API over HTTP on the configured port, one request at a time&quot; {
+  fn run() -&gt; Result&lt;unit, text&gt; needs ItemStore, HttpConfig, Http, ConfigSources, Config {
+    Api.load()?
+    MigrateItems.run()?
+    http_serve(HttpConfig.port(), RouteItemRequest.run, 0)
+    Ok(())
+  }
+}</code></pre><div class="why2"><p><b>For people</b>Search for one name to find what handles a request.</p><p><b>For agents</b>The handler is a plain <code>Class.fn</code>, so <code>explain</code> shows its callers and tests.</p></div></article>
+<article class="stop" id="r024" data-line="lang" style="--c:#d4402a"><h4><span class="no">RFC-024</span><span class="t">argv, stdin, stdout and exit status</span></h4><p>Programs get arguments, standard streams and an exit status through capabilities (<code>Args</code> has its own). The set of built-ins was found by rewriting a subset of the coreutils in Nerva (<code>examples/coreutils</code>).</p><pre><code>host Cli &quot;Greets the first argument&quot; {
+  fn run() needs Console, Args {
+    match get(args(), 0) {
+      Some(name) =&gt; print(raw(Say.run(name))),
+      None =&gt; print(&quot;usage: cli &lt;name&gt;&quot;),
+    }
+  }
+}</code></pre><div class="why2"><p><b>For people</b>A command-line program reads its arguments through a capability and calls a usecase.</p><p><b>For agents</b><code>Args</code> has a test double (<code>FixedArgs</code>), so a CLI is tested without starting a process.</p></div></article></div></section>
+<section class="tt" id="line-agent" style="--c:#1f8f3f"><header><span class="bar"></span><div><h3>Agents: ask the toolchain</h3><p>Anything with a definite answer comes from the compiler's own tables, not from reading files. The model spends tokens on the work only a model can do.</p></div></header>
+<div class="stops"><article class="stop" id="r017" data-line="agent" style="--c:#1f8f3f"><h4><span class="no">RFC-017</span><span class="t">The manual ships in the binary</span></h4><p><code>nerva docs</code> prints a short description of the language, compiled into the toolchain, so it always matches the compiler in use. An agent reads it once instead of the RFCs.</p><pre><code>$ nerva docs --list
+core     the language in one page (default)
+syntax   every declaration, statement, expression and built-in function
+layers   layers, contracts, satisfies and composition
+tests    test files, blocks, selection and failures
+commands every command and the check, test, run loop</code></pre><div class="why2"><p><b>For people</b>The docs ship with the compiler you run, so they match it.</p><p><b>For agents</b>An agent reads a small, versioned manual first instead of guessing the language from memory.</p></div></article>
+<article class="stop" id="r026" data-line="agent" style="--c:#1f8f3f"><h4><span class="no">RFC-026</span><span class="t">Ask what a thing is, who uses it, what covers it</span></h4><p>Every test has a stable id, assertions can carry a message, every runtime error has a kind. <code>nerva explain</code> answers a structure question from the compiler's own tables, the same answer every time, with no tokens spent on reading files.</p><pre><code>$ nerva explain . AddTodo.run
+AddTodo.run (function) usecase/add_todo.nrv:4:6  module usecase.add_todo
+  signature: (title: Title) -&gt; TodoId needs TodoStore
+  callers: App.main, PlanDay.run
   tests declared (1):
-    tests/usecase/create_invoice.nrvt::Run saves through the bound repository
-  run: nerva test &lt;path&gt; --affected --changed=CreateInvoice.run</pre>
-  <ul>
-    <li><b>Docs inside the toolchain.</b> <code>nerva docs</code> prints a small manual versioned with the compiler.</li>
-    <li><b>Same answer every time.</b> Everything has <code>--format=json</code> and stable exit codes.</li>
-    <li><b>Review what matters.</b> <code>nerva review</code> sorts a change into business logic, plumbing and what needs a human.</li>
-    <li><b>Two ways to run.</b> <code>nerva run</code> interprets with no build step; <code>nerva build</code> makes one self-contained executable.</li>
-  </ul>
-</div></section>
+    tests/usecase/add_todo.nrvt::A written down todo gets an id
+  run: nerva test &lt;path&gt; --affected --changed=AddTodo.run</code></pre><div class="why2"><p><b>For people</b>Ask who uses a thing and what covers it, and get an answer.</p><p><b>For agents</b>Structure questions are answered by the toolchain, so tokens go to the change, not to reading the repository.</p></div></article>
+<article class="stop" id="r029" data-line="agent" style="--c:#1f8f3f"><h4><span class="no">RFC-029</span><span class="t">Every use of a symbol, and rename without grep</span></h4><p>The checker records each name it resolves with its exact position. <code>explain --refs</code> lists every use; <code>rename</code> edits exactly those places, re-checks in memory and writes nothing if the result would not pass.</p><p class="also">Interchange with <a href="#line-tool">Toolchain</a></p><pre><code>$ nerva rename . AddTodo CreateTodo --dry-run
+composition/app.nrv:7:14: AddTodo -&gt; CreateTodo (call)
+tests/usecase/add_todo.nrvt:5:10: AddTodo -&gt; CreateTodo (test_target)
+tests/usecase/add_todo.nrvt:8:12: AddTodo -&gt; CreateTodo (call)
+usecase/add_todo.nrv:3:9: AddTodo -&gt; CreateTodo (declaration)
+usecase/plan_day.nrv:5:52: AddTodo -&gt; CreateTodo (call)
+dry run, nothing written</code></pre><div class="why2"><p><b>For people</b>A rename changes every use or none.</p><p><b>For agents</b>No grep and manual edits: the command refuses rather than leave a half rename.</p></div></article>
+<article class="stop" id="r009" data-line="agent" style="--c:#1f8f3f"><h4><span class="no">RFC-009</span><span class="t">Problems as structured, versioned data</span></h4><p>Every diagnostic has a stable code, a position and usually a suggested fix. <code>--format=json</code> gives the same data to a script or an agent, with exit codes 0, 1 and 2. The message text is not part of the contract; the code is.</p><p class="also">Interchange with <a href="#line-tool">Toolchain</a></p><pre><code>{ &quot;code&quot;: &quot;E0501&quot;, &quot;severity&quot;: &quot;error&quot;, &quot;file&quot;: &quot;usecase/bad.nrv&quot;, &quot;line&quot;: 1,
+  &quot;message&quot;: &quot;usecase module `usecase.bad` cannot depend on infra module `infra.memory_todos`&quot;,
+  &quot;suggested_fix&quot;: &quot;declare a contract in the inner layer and bind the implementation in the composition root&quot; }</code></pre><div class="why2"><p><b>For people</b>The same codes appear in CI and in the terminal.</p><p><b>For agents</b>Stable codes and fixes in JSON let an agent branch on a code instead of parsing prose.</p></div></article>
+<article class="stop" id="r008" data-line="agent" style="--c:#1f8f3f"><h4><span class="no">RFC-008</span><span class="t">Which tests can this change break?</span></h4><p>The compiler keeps a graph of symbols, contracts, bindings and tests, selects the tests a change can reach, and states how complete that analysis is.</p><p class="also">Interchange with <a href="#line-test">Tests</a></p><pre><code>$ nerva impact . --changed=AddTodo.run
+{ &quot;confidence&quot;: &quot;complete&quot;, &quot;recommended&quot;: 1,
+  &quot;tests&quot;: [&quot;tests/usecase/add_todo.nrvt::A written down todo gets an id&quot;] }</code></pre><div class="why2"><p><b>For people</b>Run the tests a change can affect first.</p><p><b>For agents</b>An agent runs the tests that matter, and is told how complete that selection is.</p></div></article></div></section>
+<section class="tt" id="line-tool" style="--c:#c98a00"><header><span class="bar"></span><div><h3>Toolchain: one way to do each thing</h3><p>Formatting, placement, running and delivery are the toolchain's job, so reviews are about decisions.</p></div></header>
+<div class="stops"><article class="stop" id="r030" data-line="tool" style="--c:#c98a00"><h4><span class="no">RFC-030</span><span class="t">One format, written for you</span></h4><p><code>nerva check</code> rewrites every file into the canonical format and moves a usecase or infra into the right layer folder, fixing its importers. <code>--read-only</code> is the CI mode: it writes nothing and reports E0901.</p><pre><code>$ nerva check .
+moved: infra/greet2.nrv -&gt; usecase/greet2.nrv</code></pre><div class="why2"><p><b>For people</b>No formatting debates and no moving files by hand.</p><p><b>For agents</b>The agent writes in any layout; <code>check</code> puts it in the canonical form and the right folder.</p></div></article>
+<article class="stop" id="r023" data-line="tool" style="--c:#c98a00"><h4><span class="no">RFC-023</span><span class="t">Error, warning, recommendation</span></h4><p>Only objective, hard-to-game rules are errors. Complexity is advisory, and naming a bare integer in a usecase signature is a recommendation (W0712) that suggests the type.</p><pre><code>usecase/bare.nrv:2:10: warning[W0712]: `title: text` in usecase `Bare.run` does not say what it means
+  fix: declare a type for it (`type Title = text`) and use `Title`; build one with `Title(x)`, unwrap it with `raw(x)`</code></pre><div class="why2"><p><b>For people</b>Hard errors only where a rule cannot be gamed; the rest is advice.</p><p><b>For agents</b>A recommendation carries a suggested fix an agent can apply.</p></div></article>
+<article class="stop" id="r013" data-line="tool" style="--c:#c98a00"><h4><span class="no">RFC-013</span><span class="t">Phases that exchange versioned forms</span></h4><p>Compilation is a pipeline of phases that pass serialized, versioned forms, with modules compiled against their dependencies' signatures. The conformance suite (ADR 0001) is language-neutral data, so a future Nerva-written compiler can be held to the same cases.</p><pre><code>$ nerva check . --dump=ir
+{
+  &quot;bodies&quot;: &quot;omitted&quot;,
+  &quot;ir_version&quot;: 1,
+  &quot;modules&quot;: [
+    {
+      &quot;classes&quot;: [
+        {
+          &quot;decl_kind&quot;: &quot;host&quot;,</code></pre><div class="why2"><p><b>For people</b>Compilation is a sequence of named phases whose output you can print.</p><p><b>For agents</b><code>--dump=ir</code> shows the program as JSON a tool or an agent can read.</p></div></article>
+<article class="stop" id="r014" data-line="tool" style="--c:#c98a00"><h4><span class="no">RFC-014 · ADR 0001</span><span class="t">Two ways to run, one behaviour</span></h4><p><code>nerva run</code> interprets with no build step, so edits take effect at once. <code>nerva build</code> makes one self-contained executable to deploy. Native backends come later without changing the command or the artifact. The seed compiler is written in Rust.</p><pre><code>nerva run .
+nerva build . --out=app</code></pre><div class="why2"><p><b>For people</b>Develop with an instant reload and ship one file.</p><p><b>For agents</b>No build step in the edit loop, and the interpreted and built program behave the same.</p></div></article>
+<article class="stop" id="r019" data-line="tool" style="--c:#c98a00"><h4><span class="no">RFC-019</span><span class="t">The project pins its toolchain</span></h4><p><code>nerva</code> on the PATH is a small launcher. A project pins its version in <code>nerva.toml</code>; the launcher runs it from a cache and downloads it when missing. Two projects needing different versions work side by side.</p><pre><code>[project]
+nerva = &quot;0.1.0&quot;</code></pre><div class="why2"><p><b>For people</b>Two projects that need different versions work side by side on one machine, with nothing to switch by hand.</p><p><b>For agents</b>The version is pinned in <code>nerva.toml</code>, so an agent runs the toolchain the project expects.</p></div></article>
+<article class="stop" id="r027" data-line="tool" style="--c:#c98a00"><h4><span class="no">RFC-027</span><span class="t">One class, several contracts</span></h4><p><code>class X satisfies A, B</code>, a <code>random_int</code> built-in and an honest coverage table for the 108 reference coreutils, with the blocker named for each one that is missing.</p><pre><code>infra Both satisfies Reader, Writer {
+  fn read() -&gt; text { &quot;x&quot; }
 
-<section id="start"><div class="wrap">
-  <h2>Try it</h2>
-  <p>Release builds of the <code>nerva</code> CLI are published for Linux (x64, arm64) and macOS (arm64) as tarballs on the <a href="https://github.com/rfrezino/nerva/releases">releases page</a>. Or build it from source with Rust:</p>
-<pre>cargo build --release -p nerva-cli
-target/release/nerva run examples/hello</pre>
-  <p>Then the loop an agent or a person follows:</p>
-<pre>nerva new my_service         <span class="dim"># a project with the layer folders</span>
-nerva check my_service       <span class="dim"># types, effects, layers; fixes layout and formatting</span>
-nerva test my_service        <span class="dim"># run the tests</span>
-nerva run my_service         <span class="dim"># interpret it, no build step</span>
-nerva build my_service --out=app   <span class="dim"># one self-contained executable</span></pre>
-</div></section>
+  fn write(s: text) -&gt; unit { () }
+}
 
-<section id="status"><div class="wrap">
-  <h2>Where we are</h2>
-  <p>Nerva is an experimental language, built to discuss the idea and to see how far we can take it. For now it is focused on backend solutions: services, APIs and the code behind them. Frontend is out of scope for the moment.</p>
-  <p>It is not a product and it makes no promises yet. We would like your feedback: does this problem match what you see in your teams, and would a language that guides design change how you work?</p>
-</div></section>
+composition App {
+  bind Reader to Both
+  bind Writer to Both
+  start Cli
+}</code></pre><div class="why2"><p><b>For people</b>One class can implement several contracts, and each is still bound explicitly.</p><p><b>For agents</b>Explicit binds leave no hidden auto-wiring for an agent to discover.</p></div></article></div></section>
+<section class="tt" id="line-pkg" style="--c:#7b4bb7"><header><span class="bar"></span><div><h3>Packages: interfaces are publishable</h3><p>Most ecosystems publish code. Nerva also publishes the interface, so implementations compete behind it.</p></div></header>
+<div class="stops"><article class="stop" id="r002" data-line="pkg" style="--c:#7b4bb7"><h4><span class="no">RFC-002</span><span class="t">Interfaces and implementations are separate packages</span></h4><p>A package can be a contract on its own (<code>kind = "contract"</code>) or ready-made implementations of one (<code>kind = "package"</code>). Teams can agree on an interface first and implement it separately; consumers depend on the interface, not on a vendor. Packages export <code>infra</code>, <code>contract</code> and <code>type</code>, never a <code>usecase</code> or a <code>host</code> (E0519).</p><p class="also">Interchange with <a href="#line-arch">Architecture</a></p><pre><code>[package]
+name = &quot;mysql&quot;
+version = &quot;0.1.0&quot;
+kind = &quot;package&quot;
+description = &quot;MySQL over libmysqlclient (FFI), with an in-memory fake for tests.&quot;
+license = &quot;MIT&quot;</code></pre><div class="why2"><p><b>For people</b>Agree on the interface first, implement later, and swap vendors without touching callers.</p><p><b>For agents</b>A contract package is a small, readable surface to implement against, and the checker verifies the match.</p></div></article>
+<article class="stop" id="r015" data-line="pkg" style="--c:#7b4bb7"><h4><span class="no">RFC-015</span><span class="t">Published as source, checked by hash</span></h4><p>Libraries ship as source with a registry-computed checksum, so what you fetch is what you can read. Applications leave as one binary from <code>nerva build</code>. <code>nerva fetch</code> pins everything in <code>nerva.lock</code>.</p><pre><code>nerva package .     # check, then write mysql-0.1.0.nrvpkg
+nerva publish .     # upload to the registry
+nerva fetch .       # install into .nerva/deps, write nerva.lock</code></pre><div class="why2"><p><b>For people</b>What you fetch is what you can read.</p><p><b>For agents</b>Source plus a checksum means an agent can read a dependency's code, not only its docs.</p></div></article>
+<article class="stop" id="r003" data-line="pkg" style="--c:#7b4bb7"><h4><span class="no">RFC-003</span><span class="t">C libraries, behind a contract</span></h4><p>A foreign function is written <code>unsafe extern "C"</code>, only inside an implementation package, behind a contract, and it declares its <code>needs</code>. The unsafety stays out of application code. The mysql and postgres packages work this way.</p><pre><code>infra SystemLibc satisfies Libc {
+  unsafe extern &quot;C&quot; fn labs(n: integer) -&gt; integer needs Native
 
-<footer><div class="wrap">Nerva: Code with intent.</div></footer>
+  unsafe extern &quot;C&quot; fn strlen(s: text) -&gt; integer needs Native
+}</code></pre><div class="why2"><p><b>For people</b>Unsafe code lives in one marked place, behind a contract.</p><p><b>For agents</b>The unsafe surface is small and labelled, so an agent knows what needs a human's attention.</p></div></article>
+<article class="stop" id="d31" data-line="pkg" style="--c:#7b4bb7"><h4><span class="no">Decision 31</span><span class="t">Two versions of a package, side by side</span></h4><p>Each version is its own instance with private dependencies, chosen in the import. Types of different versions are distinct, with no adapters.</p><pre><code>import usecase.x from owner.name version &quot;^1.0&quot; as v1</code></pre><div class="why2"><p><b>For people</b>Upgrade one part of an application at a time.</p><p><b>For agents</b>The version is explicit in the import, so there is no guessing which version a call uses.</p></div></article>
+<article class="stop" id="d29" data-line="pkg" style="--c:#7b4bb7"><h4><span class="no">Decision 29</span><span class="t">Exact dependencies, yank without deleting</span></h4><p>Dependencies are <code>owner.name@requirement</code> in <code>[dependencies]</code>. A lock that satisfies the manifest is authoritative, and yanking hides a version without deleting it.</p><pre><code>[dependencies]
+mysql = &quot;owner.mysql@^0.1&quot;</code></pre><div class="why2"><p><b>For people</b>A lock file makes builds repeatable, and a yanked version leaves new installs without breaking old ones.</p><p><b>For agents</b>Exact, locked dependencies mean the agent works against what the build will use.</p></div></article></div></section>
+  </section>
+</div>
+
+<section class="try" id="try">
+  <div class="wrap cols">
+    <div>
+      <h2>Try it</h2>
+      <p>Release builds of the <code>nerva</code> CLI are on the <a href="https://github.com/rfrezino/nerva/releases">releases page</a> for Linux (x64, arm64) and macOS (arm64). Or build it from source with Rust.</p>
+      <p>Then tell us what is wrong with it. A rough idea, a missing piece or a disagreement with one of the stations is the most useful feedback right now: <a href="https://github.com/rfrezino/nerva">open the repository</a>.</p>
+    </div>
+    <div>
+<pre><code>cargo build --release -p nerva-cli
+target/release/nerva run examples/hello
+
+nerva new my_service          <span class="dim"># a project with the layer folders</span>
+nerva check my_service        <span class="dim"># types, effects, layers; fixes layout and format</span>
+nerva test my_service         <span class="dim"># run the tests</span>
+nerva run my_service          <span class="dim"># interpret it, no build step</span>
+nerva build my_service --out=app</code></pre>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><footer><span>Nerva: Code with intent.</span><span>Experimental language for backend services.</span></footer></div>
+
+<script>
+(function(){
+  var map=document.querySelector('.map'); if(!map) return;
+  var lines=[].slice.call(map.querySelectorAll('.line')), sts=[].slice.call(map.querySelectorAll('.st'));
+  function on(keys){
+    map.classList.add('hot');
+    lines.forEach(function(l){l.classList.toggle('on',keys.indexOf(l.dataset.line)>-1)});
+    sts.forEach(function(s){var m=s.dataset.lines.split(' ');s.classList.toggle('on',m.some(function(k){return keys.indexOf(k)>-1}))});
+  }
+  function off(){map.classList.remove('hot');lines.concat(sts).forEach(function(e){e.classList.remove('on')})}
+  sts.forEach(function(s){var k=s.dataset.lines.split(' ');
+    s.addEventListener('mouseenter',function(){on(k)});s.addEventListener('focus',function(){on(k)});
+    s.addEventListener('mouseleave',off);s.addEventListener('blur',off)});
+  lines.forEach(function(l){var k=[l.dataset.line];
+    l.addEventListener('mouseenter',function(){on(k)});l.addEventListener('mouseleave',off)});
+  [].slice.call(document.querySelectorAll('.legend a')).forEach(function(a){var k=[a.dataset.line];
+    a.addEventListener('mouseenter',function(){on(k)});a.addEventListener('focus',function(){on(k)});
+    a.addEventListener('mouseleave',off);a.addEventListener('blur',off)});
+})();
+</script>
 </body>
 </html>

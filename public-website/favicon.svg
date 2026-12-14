@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Nerva</title>
+  <rect width="32" height="32" rx="7" fill="#14263f"/>
+  <path d="M9 23V9l14 14V9" fill="none" stroke="#edf0f2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="9" cy="23" r="3" fill="#14263f" stroke="#edf0f2" stroke-width="2"/>
+  <circle cx="23" cy="9" r="3" fill="#14263f" stroke="#edf0f2" stroke-width="2"/>
+  <circle cx="16" cy="16" r="3.2" fill="#f4b400" stroke="#14263f" stroke-width="1.5"/>
+</svg>

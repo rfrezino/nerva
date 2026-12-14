@@ -1,6 +1,6 @@
-// Config sources (RFC-025): each returns `KEY=value` lines for `config_load`; later sources win, so
-// `concat(ConfigSources.from_file("app.env"), ConfigSources.from_env())` lets the environment override the file.
 contract ConfigSources {
+  // Each returns `KEY=value` lines for `config_load`; later sources win, so
+  // `concat(ConfigSources.from_file("app.env"), ConfigSources.from_env())` lets the environment override the file.
   fn from_env() -> List<text> needs Env
   fn from_file(path: text) -> List<text> needs Filesystem
 }

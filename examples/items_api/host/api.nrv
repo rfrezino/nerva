@@ -1,27 +1,20 @@
+import std.config
 import usecase.migrate_items
 import usecase.route_item_request
 import usecase.item_store
 import usecase.http_config
 
 host Api "Loads the configuration, then serves the items API over HTTP on the configured port, one request at a time" {
-  fn run() -> Result<unit, text> needs ItemStore, HttpConfig, Http, Env, Filesystem, Config {
+  fn run() -> Result<unit, text> needs ItemStore, HttpConfig, Http, ConfigSources, Config {
     Api.load()?
     MigrateItems.run()?
     http_serve(HttpConfig.port(), RouteItemRequest.run, 0)
     Ok(())
   }
 
-  private fn file_lines(path: text) -> List<text> needs Filesystem {
-    // Same as `ConfigSources.from_file`, which a host may not call (E0515): `#` comments skipped, a missing file is empty.
-    match read_file(path) {
-      Ok(t) => reject_prefix(split_lines(t), "#"),
-      Err(_) => split_lines(""),
-    }
-  }
-
-  private fn load() -> Result<unit, text> needs Env, Filesystem, Config {
+  private fn load() -> Result<unit, text> needs ConfigSources, Config {
     // Sources in order, the last wins: items_api.env (optional), then the environment.
-    config_load(concat(Api.file_lines("items_api.env"), env_list()), Api.schema())
+    config_load(concat(ConfigSources.from_file("items_api.env"), ConfigSources.from_env()), Api.schema())
   }
 
   private fn schema() -> List<text> {
