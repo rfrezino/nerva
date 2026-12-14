@@ -2,15 +2,11 @@ import utils.flags
 import utils.inputs
 import utils.lines
 
-// How `nl` numbers: which lines (a all, t non-empty, n none), the format (ln, rn, rz), field width,
-// separator and the step between numbers.
-type NlOpts { style: text, format: text, width: integer, sep: text, step: integer }
+type NlOpts { style: text, format: text, width: integer, sep: text, step: integer }  // How `nl` numbers: which lines (a all, t non-empty, n none), the format (ln, rn, rz), field width, separator and the step between numbers.
 
-// The number the next numbered line gets, and the exit status so far.
-type NlAcc { next: integer, status: integer }
+type NlAcc { next: integer, status: integer }  // The number the next numbered line gets, and the exit status so far.
 
-// The lines to number, how, and whether the last one ended with a newline.
-type NlRun { lines: List<text>, o: NlOpts, end: bool }
+type NlRun { lines: List<text>, o: NlOpts, end: bool }  // The lines to number, how, and whether the last one ended with a newline.
 
 class Nl {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
@@ -52,8 +48,8 @@ class Nl {
     first + Nl.advance(r.o.style == "a", r.o.step) * count(r.lines)
   }
 
-  // Prints line `i` onwards; `num` is the number the next numbered line gets, which is returned at the end.
   private fn emit(r: NlRun, i: integer, num: integer) -> integer needs Console {
+    // Prints line `i` onwards; `num` is the number the next numbered line gets, which is returned at the end.
     match get(r.lines, i) {
       None => num,
       Some(line) => Nl.emit_line(r, i, num, line),
@@ -66,8 +62,8 @@ class Nl {
     Nl.emit(r, i + 1, num + Nl.advance(numbered, r.o.step))
   }
 
-  // Numbering carries on from one file to the next.
   private fn files(names: List<text>, i: integer, o: NlOpts, acc: NlAcc) -> integer needs Filesystem, Console {
+    // Numbering carries on from one file to the next.
     match get(names, i) {
       None => acc.status,
       Some(f) => Nl.after(names, i, o, acc, Inputs.read(f)),
@@ -108,6 +104,8 @@ class Nl {
     }
   }
 
-  // Numbering every line, or none, needs no state: loop instead of recursing, so any file size works.
-  private fn stateless(o: NlOpts) -> bool { o.style == "a" || o.style == "n" }
+  private fn stateless(o: NlOpts) -> bool {
+    // Numbering every line, or none, needs no state: loop instead of recursing, so any file size works.
+    o.style == "a" || o.style == "n"
+  }
 }

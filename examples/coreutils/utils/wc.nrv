@@ -4,11 +4,9 @@ import utils.lines
 
 type Counts { lines: integer, words: integer, chars: integer, bytes: integer }
 
-// What `wc` prints: the columns (letters l w m c in print order), their width, and whether a name follows.
-type WcOpts { cols: text, width: integer, named: bool }
+type WcOpts { cols: text, width: integer, named: bool }  // What `wc` prints: the columns (letters l w m c in print order), their width, and whether a name follows.
 
-// The running total and the exit status so far.
-type WcAcc { total: Counts, status: integer }
+type WcAcc { total: Counts, status: integer }  // The running total and the exit status so far.
 
 class Wc {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
@@ -24,8 +22,8 @@ class Wc {
     }
   }
 
-  // Selected columns in print order: lines, words, chars, bytes; with no option: lines, words, bytes.
   private fn columns(p: Parsed) -> text {
+    // Selected columns in print order: lines, words, chars, bytes; with no option: lines, words, bytes.
     let picked = Wc.pick(p, "l lines", "l") + Wc.pick(p, "w words", "w") + Wc.pick(p, "m chars", "m") + Wc.pick(p, "c bytes", "c")
     if picked == "" { "lwc" } else { picked }
   }
@@ -81,8 +79,8 @@ class Wc {
     if Flags.has(p, names) { letter } else { "" }
   }
 
-  // One output line: the chosen numbers right aligned to `width`, then the name.
   private fn row(c: Counts, cols: text, width: integer, label: text) -> text {
+    // One output line: the chosen numbers right aligned to `width`, then the name.
     let cells = Wc.cells(c, chars(cols), 0, width, "")
     if label == "" { cells + "\n" } else { cells + " " + label + "\n" }
   }
@@ -109,8 +107,8 @@ class Wc {
     Counts(a.lines + b.lines, a.words + b.words, a.chars + b.chars, a.bytes + b.bytes)
   }
 
-  // The field width: one column of one input is bare, standard input is 7 wide, files take the digits of their total size.
   private fn width(names: List<text>, columns: integer, stdin_only: bool) -> integer needs Filesystem {
+    // The field width: one column of one input is bare, standard input is 7 wide, files take the digits of their total size.
     let minimum = if stdin_only || contains(names, "-") { 7 } else { 1 }
     let total = Wc.sizes(names, 0, 0)
     if columns == 1 && count(names) == 1 { 1 } else { max(minimum, Wc.digits(total)) }

@@ -8,8 +8,9 @@ import utils.sleep
 import utils.true
 import utils.inputs
 
-// A utility is one `match` arm on its name.
 class Simple {
+  // A utility is one `match` arm on its name.
+
   fn run(name: text, rest: List<text>) -> integer needs Env, Console, Clock {
     match name {
       "true" => True.run(rest),

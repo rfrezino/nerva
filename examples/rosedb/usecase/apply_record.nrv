@@ -8,6 +8,7 @@ usecase ApplyRecord """
   removes the key and a batch-finished marker changes nothing
 """ needs Keydir {
   // The only function that changes the keydir: every mutation arrives as a LogRecord.
+
   fn run(rec: LogRecord) -> Result<unit, text> {
     if rec.kind == RecordKind.normal() {
       Keydir.put(rec.key, Entry(rec.value, rec.expire))

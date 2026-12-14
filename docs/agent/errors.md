@@ -125,6 +125,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0618 | an implementation of a `std` contract needs a capability its operation does not declare | declare it on the contract operation or stop using it |
 | E0619 | a contract operation `needs` something that is not a capability | name capabilities only |
 | E0620 | a class-level `needs` names a capability | declare `needs <Capability>` on the functions that use it |
+| E0621 | a comment on its own line sits outside every scope | put it inside the function, or in the first lines after the class `{`; or delete it |
 | E0701 | function outside a class | move it into a class |
 | E0702 | test outside a `test for` block | wrap it |
 | E0703 | test file not at `tests/<source path>.nrvt` | move it |

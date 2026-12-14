@@ -15,6 +15,9 @@ pub(super) fn run(c: Ctx) -> i32 {
             diags.push(Diagnostic::error("E0901", name, 1, 1, "file is not canonically formatted").fix("run `nerva check <path>` (rewrites)"));
         }
     }
+    for (name, src) in &sources {
+        diags.extend(nerva_fmt::comment_scope(name, src));
+    }
     diags.extend(unused_dependencies(std::path::Path::new(path), &prog));
     if let Some(changed) = flag("--changed=") {
         // only report on what the change can affect; an unknown symbol widens to everything

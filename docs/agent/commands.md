@@ -14,6 +14,62 @@ Placement: `check` on a project folder moves a file that holds a layered keyword
 
 `nerva check . --watch` stays running and re-checks on every change (`--format=json` prints one JSON line per run). It is the fastest way to iterate; `--watch` never writes (it implies `--read-only`); `--watch` on any other command exits 2.
 
+## Ask before reading
+
+A structure question has a definite answer from the toolchain: ask it instead of reading files or grepping, and keep tokens for the work only a model can do.
+
+| You want to know | Run |
+|---|---|
+| what a function does, who calls it, which tests cover it | `nerva explain . CreateInvoice.run` |
+| every use of a symbol | `nerva explain . CreateInvoice.run --refs` |
+| a declaration's parameters, `needs` and result | `nerva inspect . CreateInvoice.run` |
+| the whole call and test graph | `nerva graph .` |
+| which tests a change can break | `nerva impact . --changed=CreateInvoice.run`, then `nerva test . --affected --changed=CreateInvoice.run` |
+| rename a symbol everywhere | `nerva rename . CreateInvoice MakeInvoice` (`--dry-run` first) |
+| what a branch changed, for a reviewer | `nerva review . <base-commit>` |
+
+```text
+$ nerva explain . CreateInvoice.run
+CreateInvoice.run (function) usecase/create_invoice.nrv:4:6  module usecase.create_invoice
+  signature: (customer: CustomerId, amount: Cents) -> Result<InvoiceId, text> needs InvoiceRepository
+  callers: App.main
+  tests declared (1):
+    tests/usecase/create_invoice.nrvt::Run saves through the bound repository (tests/usecase/create_invoice.nrvt:6)
+  run: nerva test <path> --affected --changed=CreateInvoice.run
+
+$ nerva impact . --changed=CreateInvoice.run
+{ "confidence": "complete", "recommended": 1, "tests": ["tests/usecase/create_invoice.nrvt::Run saves through the bound repository"] }
+```
+
+## Packages
+
+A package is source in a folder with a `nerva.toml`. `kind` says what it publishes: `contract` is an interface alone (a `contract` and its `type`s) that anyone may implement; `package` is ready-made `infra` that satisfies contracts, with the contracts and types it needs. A package never declares a `usecase` or a `host` (E0519).
+
+```toml
+[package]
+name = "mysql"
+version = "0.1.0"
+kind = "package"
+description = "MySQL over libmysqlclient (FFI), with an in-memory fake for tests."
+license = "MIT"
+```
+
+```text
+nerva package .     # check, then write mysql-0.1.0.nrvpkg
+nerva publish .     # upload to the registry (NERVA_TOKEN, NERVA_REGISTRY)
+```
+
+A project uses one from the registry or from a folder, then `nerva fetch .` installs it into `.nerva/deps` and writes `nerva.lock`; bind its `infra` to the contract in the composition as for any other:
+
+```toml
+[dependencies]
+mysql = "owner.mysql@^0.1"
+
+# or, from a folder, instead of the line above
+[packages]
+mysql = "../../packages/mysql"
+```
+
 ## Reference
 
 | Command | Purpose |

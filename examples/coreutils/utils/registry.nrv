@@ -3,8 +3,8 @@ class Registry {
     sort_text(split_words(Registry.simple() + " " + Registry.readers() + " " + Registry.filters() + " " + Registry.files() + " " + Registry.text() + " " + Registry.tools()))
   }
 
-  // The dispatch group a utility belongs to ("simple", "readers", "filters", "files", "text" or "tools"), "" if unknown.
   fn group(name: text) -> text {
+    // The dispatch group a utility belongs to ("simple", "readers", "filters", "files", "text" or "tools"), "" if unknown.
     Registry.find(name, split_words("simple readers filters files text tools"))
   }
 

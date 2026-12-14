@@ -7,8 +7,9 @@ import utils.pathchk
 import utils.tsort
 import utils.unexpand
 
-// A utility is one `match` arm on its name.
 class Text {
+  // A utility is one `match` arm on its name.
+
   fn run(name: text, rest: List<text>) -> integer needs Filesystem, Console {
     match name {
       "fold" => Fold.run(rest),

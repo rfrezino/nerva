@@ -13,8 +13,9 @@ import utils.touch
 import utils.unlink
 import utils.inputs
 
-// A utility is one `match` arm on its name.
 class Files {
+  // A utility is one `match` arm on its name.
+
   fn run(name: text, rest: List<text>) -> integer needs Filesystem, Console {
     match name {
       "pwd" => Pwd.run(rest),

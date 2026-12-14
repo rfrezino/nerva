@@ -1,12 +1,12 @@
 import utils.inputs
 
-// A parse step: the value, the index of the next token, and what went wrong (status 0: nothing, 2: syntax, 3: arithmetic).
-type ExprRes { value: text, next: integer, status: integer, error: text }
+type ExprRes { value: text, next: integer, status: integer, error: text }  // A parse step: the value, the index of the next token, and what went wrong (status 0: nothing, 2: syntax, 3: arithmetic).
 
-// `expr`: arithmetic, comparisons, `|`, `&`, `length`, `substr`, `index` and parentheses. The `:` regular
-// expression operator is not implemented (Nerva has no regular expressions). Exit status: 0 true, 1 null or 0,
-// 2 syntax error, 3 arithmetic error.
 class Expr {
+  // `expr`: arithmetic, comparisons, `|`, `&`, `length`, `substr`, `index` and parentheses. The `:` regular
+  // expression operator is not implemented (Nerva has no regular expressions). Exit status: 0 true, 1 null or 0,
+  // 2 syntax error, 3 arithmetic error.
+
   fn run(args: List<text>) -> integer needs Console {
     if count(args) == 0 {
       Inputs.failed("expr", "missing operand")
@@ -28,8 +28,8 @@ class Expr {
 
   private fn and(t: List<text>, i: integer) -> ExprRes { Expr.and_more(t, Expr.compare(t, i)) }
 
-  // `a & b`: a when neither is null or zero, else 0.
   private fn and_join(t: List<text>, left: ExprRes, right: ExprRes) -> ExprRes {
+    // `a & b`: a when neither is null or zero, else 0.
     if right.status != 0 {
       right
     } else {
@@ -59,8 +59,8 @@ class Expr {
     }
   }
 
-  // `left op right` on integers; `additive` says which loop continues afterwards.
   private fn arith(t: List<text>, left: ExprRes, op: text, right: ExprRes, additive: bool) -> ExprRes {
+    // `left op right` on integers; `additive` says which loop continues afterwards.
     let done = if right.status != 0 {
       right
     } else {
@@ -141,13 +141,13 @@ class Expr {
 
   private fn holds(op: text, c: integer) -> text { if Expr.relation(op, c) { "1" } else { "0" } }
 
-  // `index STRING CHARS`: the first position in STRING of any of CHARS, 0 if none.
   private fn index(t: List<text>, i: integer) -> ExprRes {
+    // `index STRING CHARS`: the first position in STRING of any of CHARS, 0 if none.
     Expr.ok(to_text(Expr.first_of(chars(Expr.token(t, i + 1)), chars(Expr.token(t, i + 2)), 0)), i + 3)
   }
 
-  // Parentheses and the three functions (only when they have their arguments); anything else is a plain word.
   private fn keyword(t: List<text>, i: integer, word: text) -> ExprRes {
+    // Parentheses and the three functions (only when they have their arguments); anything else is a plain word.
     match word {
       "(" => Expr.group(t, Expr.or(t, i + 1)),
       "length" => if i + 1 < count(t) {
@@ -179,8 +179,8 @@ class Expr {
 
   private fn or(t: List<text>, i: integer) -> ExprRes { Expr.or_more(t, Expr.and(t, i)) }
 
-  // `a | b`: a when it is not null or zero, else b when it is not, else 0.
   private fn or_join(t: List<text>, left: ExprRes, right: ExprRes) -> ExprRes {
+    // `a | b`: a when it is not null or zero, else b when it is not, else 0.
     if right.status != 0 {
       right
     } else {
@@ -198,8 +198,8 @@ class Expr {
     }
   }
 
-  // Both numbers: numeric order; otherwise text order.
   private fn order(a: text, b: text) -> integer {
+    // Both numbers: numeric order; otherwise text order.
     Expr.order_of(to_integer(a), to_integer(b), a, b)
   }
 
@@ -244,8 +244,8 @@ class Expr {
 
   private fn sign(d: integer) -> integer { if d < 0 { 0 - 1 } else if d > 0 { 1 } else { 0 } }
 
-  // `substr STRING POSITION LENGTH`, positions from 1; out of range gives the empty string.
   private fn substr(t: List<text>, i: integer) -> ExprRes {
+    // `substr STRING POSITION LENGTH`, positions from 1; out of range gives the empty string.
     match to_integer(Expr.token(t, i + 2)) {
       Some(p) => match to_integer(Expr.token(t, i + 3)) {
         Some(n) => Expr.ok(if p < 1 || n < 1 {
@@ -270,8 +270,8 @@ class Expr {
     }
   }
 
-  // Neither null nor zero.
   private fn truthy(v: text) -> bool {
+    // Neither null nor zero.
     match to_integer(v) {
       Some(n) => n != 0,
       None => v != "",

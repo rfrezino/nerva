@@ -6,8 +6,9 @@ import utils.mktemp
 import utils.shuf
 import utils.split
 
-// A utility is one `match` arm on its name.
 class Tools {
+  // A utility is one `match` arm on its name.
+
   fn run(name: text, rest: List<text>) -> integer needs Filesystem, Console, Random {
     match name {
       "join" => Join.run(rest),

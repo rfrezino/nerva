@@ -35,8 +35,8 @@ class Sleep {
     }
   }
 
-  // Milliseconds in `5`, `0.5`, `2m`, `1.5h`; suffixes s, m, h, d.
   private fn millis(t: text) -> Option<integer> {
+    // Milliseconds in `5`, `0.5`, `2m`, `1.5h`; suffixes s, m, h, d.
     let unit = Sleep.unit(substring(t, length(t) - 1, 1))
     let number = if unit > 0 { substring(t, 0, length(t) - 1) } else { t }
     match Sleep.thousandths(number) {
@@ -59,8 +59,8 @@ class Sleep {
 
   private fn scale(unit: integer) -> integer { max(unit, 1) }
 
-  // The thousandths of a decimal number: `1.5` is 1500.
   private fn thousandths(number: text) -> Option<integer> {
+    // The thousandths of a decimal number: `1.5` is 1500.
     let parts = split_text(number, ".")
     if count(parts) > 2 || number == "" || number == "." {
       None

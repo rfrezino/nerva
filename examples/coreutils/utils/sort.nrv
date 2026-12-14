@@ -2,8 +2,7 @@ import utils.flags
 import utils.inputs
 import utils.lines
 
-// The lines read so far and the exit status so far.
-type SortAcc { lines: List<text>, status: integer }
+type SortAcc { lines: List<text>, status: integer }  // The lines read so far and the exit status so far.
 
 class Sort {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
@@ -28,8 +27,8 @@ class Sort {
     if Flags.has(p, "r reverse") { reverse(sorted) } else { sorted }
   }
 
-  // The lines of every file, in order; an unreadable file is reported and makes the status 1.
   private fn read_all(names: List<text>, i: integer, acc: SortAcc, p: Parsed) -> integer needs Filesystem, Console {
+    // The lines of every file, in order; an unreadable file is reported and makes the status 1.
     match get(names, i) {
       None => Sort.show(Sort.order(acc.lines, p), acc.status),
       Some(f) => Sort.after(names, i, acc, p, Inputs.read(f)),

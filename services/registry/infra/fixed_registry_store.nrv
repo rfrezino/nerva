@@ -1,8 +1,9 @@
 import usecase.registry_store
 
-// Canned store for pure tests. Tokens: "good" is signed in, "owner" may change members. Names: "dup" is a
-// duplicate version (409), "bad" an invalid one (422), "missing" does not exist (404).
 class FixedRegistryStore satisfies RegistryStore {
+  // Canned store for pure tests. Tokens: "good" is signed in, "owner" may change members. Names: "dup" is a
+  // duplicate version (409), "bad" an invalid one (422), "missing" does not exist (404).
+
   fn archive(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> {
     if version == "0" { Err("404:no archive for this version") } else { Ok("1f8b0800") }
   }

@@ -2,8 +2,7 @@ import utils.flags
 import utils.inputs
 import utils.lines
 
-// What `uniq` shows: counts in front, only repeated groups, only unique lines, and case folding for comparison.
-type UniqOpts { counts: bool, repeated: bool, unique: bool, fold: bool }
+type UniqOpts { counts: bool, repeated: bool, unique: bool, fold: bool }  // What `uniq` shows: counts in front, only repeated groups, only unique lines, and case folding for comparison.
 
 class Uniq {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
@@ -18,8 +17,8 @@ class Uniq {
     }
   }
 
-  // What a run of `size` lines starting with `line` prints.
   private fn entry(line: text, size: integer, o: UniqOpts) -> text {
+    // What a run of `size` lines starting with `line` prints.
     if o.repeated && size < 2 || o.unique && size > 1 {
       ""
     } else if o.counts { Lines.pad_left(to_text(size), 7) + " " + line + "\n" } else { line + "\n" }
@@ -45,8 +44,8 @@ class Uniq {
     }
   }
 
-  // How many lines from `i` on equal line `i`.
   private fn run_length(lines: List<text>, i: integer, fold: bool) -> integer {
+    // How many lines from `i` on equal line `i`.
     match get(lines, i) {
       None => 0,
       Some(line) => 1 + Uniq.more(lines, i + 1, Uniq.key(line, fold), fold),
@@ -58,8 +57,8 @@ class Uniq {
     Uniq.walk(lines, i + size, o)
   }
 
-  // One output entry per run of equal adjacent lines, starting at line `i`.
   private fn walk(lines: List<text>, i: integer, o: UniqOpts) -> integer needs Console {
+    // One output entry per run of equal adjacent lines, starting at line `i`.
     match get(lines, i) {
       None => 0,
       Some(line) => Uniq.step(lines, i, o, line, Uniq.run_length(lines, i, o.fold)),

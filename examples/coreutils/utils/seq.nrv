@@ -51,8 +51,8 @@ class Seq {
     }
   }
 
-  // Every operand as an integer, or the first one that is not.
   private fn parse_all(operands: List<text>, i: integer, done: List<integer>) -> Result<List<integer>, text> {
+    // Every operand as an integer, or the first one that is not.
     match get(operands, i) {
       None => Ok(done),
       Some(t) => Seq.parse_next(operands, i, done, to_integer(t)),
@@ -86,8 +86,8 @@ class Seq {
     }
   }
 
-  // How many numbers lie between `first` and `last` stepping by `step`.
   private fn size(first: integer, step: integer, last: integer) -> integer {
+    // How many numbers lie between `first` and `last` stepping by `step`.
     if step > 0 && first <= last {
       Seq.quotient(last - first, step) + 1
     } else if step < 0 && first >= last { Seq.quotient(first - last, 0 - step) + 1 } else { 0 }

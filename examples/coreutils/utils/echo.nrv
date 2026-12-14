@@ -1,11 +1,8 @@
-// How `echo` reads its leading options: -n (no newline), -e (escapes on), -E (escapes off), and how many it used.
-type EchoOpts { newline: bool, escapes: bool, used: integer }
+type EchoOpts { newline: bool, escapes: bool, used: integer }  // How `echo` reads its leading options: -n (no newline), -e (escapes on), -E (escapes off), and how many it used.
 
-// A piece of output and whether `\c` ended it.
-type Esc { text: text, stop: bool }
+type Esc { text: text, stop: bool }  // A piece of output and whether `\c` ended it.
 
-// A number read from escape digits and how many characters it took.
-type Num { value: integer, len: integer, base: integer }
+type Num { value: integer, len: integer, base: integer }  // A number read from escape digits and how many characters it took.
 
 class Echo {
   fn run(args: List<text>) -> integer needs Console {
@@ -69,8 +66,8 @@ class Echo {
     starts_with(a, "-") && length(a) > 1 && replace(replace(replace(substring(a, 1, length(a)), "n", ""), "e", ""), "E", "") == ""
   }
 
-  // The last of -e / -E in the argument wins.
   private fn last_e(letters: text, before: bool) -> bool {
+    // The last of -e / -E in the argument wins.
     let e = Echo.last_index(letters, "e")
     let big = Echo.last_index(letters, "E")
     if e < 0 && big < 0 { before } else { e > big }
@@ -96,8 +93,8 @@ class Echo {
     }
   }
 
-  // Leading arguments made only of n, e, E after a dash are options; the first other argument ends them.
   private fn options(args: List<text>, i: integer, o: EchoOpts) -> EchoOpts {
+    // Leading arguments made only of n, e, E after a dash are options; the first other argument ends them.
     match get(args, i) {
       None => o,
       Some(a) => if Echo.is_option(a) {

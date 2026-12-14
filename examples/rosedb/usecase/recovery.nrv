@@ -6,12 +6,13 @@ import usecase.keydir
 import usecase.tail
 import usecase.wal
 
-// Rebuilds the keydir from the log. Only records below Tail.safe are applied, so an unfinished batch is not.
 usecase Recovery """
   Rebuilds the keydir from the log up to the last complete batch and reseeds the batch
   counter; a torn tail is cut after the original is kept in the torn file, and damage
   anywhere else fails and changes nothing
 """ {
+  // Rebuilds the keydir from the log. Only records below Tail.safe are applied, so an unfinished batch is not.
+
   fn run(path: text) -> Result<Tail, text> needs Keydir, Wal {
     let t = Wal.read(path)?
     let tail = FindLogTail.run(t)?
@@ -50,8 +51,8 @@ usecase Recovery """
     Recovery.clear(keys, i + 1)
   }
 
-  // The original goes to <log>.torn first; without the cut a later append would land after garbage.
   private fn cut(path: text, t: text, safe: integer) -> Result<unit, text> needs Wal {
+    // The original goes to <log>.torn first; without the cut a later append would land after garbage.
     Wal.replace(path + ".torn", t)?
     Wal.replace(path, substring(t, 0, safe))
   }

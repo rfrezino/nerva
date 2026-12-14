@@ -2,8 +2,7 @@ import utils.flags
 import utils.inputs
 import utils.lines
 
-// What `tail` shows: a count (`3`, or `+3` to start at line 3), whether it counts characters, and headers.
-type TailOpts { count: text, chars: bool, header: bool }
+type TailOpts { count: text, chars: bool, header: bool }  // What `tail` shows: a count (`3`, or `+3` to start at line 3), whether it counts characters, and headers.
 
 class Tail {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
@@ -21,8 +20,8 @@ class Tail {
     }
   }
 
-  // `5`, `-5` and `+5` as an integer (the sign says from-the-start for +, which `from_start` reads).
   private fn amount(spec: text) -> Option<integer> {
+    // `5`, `-5` and `+5` as an integer (the sign says from-the-start for +, which `from_start` reads).
     to_integer(strip_prefix(strip_prefix(spec, "+"), "-"))
   }
 

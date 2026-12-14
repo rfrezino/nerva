@@ -10,6 +10,7 @@ usecase Batch """
   validated first, so one bad key applies nothing
 """ {
   // Validates every key first, so a bad key applies nothing, then applies in order.
+
   fn run(p: Pending) -> Result<unit, text> needs Keydir, Clock {
     Batch.validate(p)?
     Batch.apply_from(p, 0)
@@ -21,8 +22,8 @@ usecase Batch """
     Pending(append(p.keys, key), append(p.values, ""), append(p.kinds, RecordKind.deleted()))
   }
 
-  // The last pending op for the key: Some(None) is a pending delete, None means untouched.
   fn lookup(p: Pending, key: text) -> Option<Option<text>> {
+    // The last pending op for the key: Some(None) is a pending delete, None means untouched.
     Batch.lookup_from(p, key, count(p.keys) - 1)
   }
 
@@ -30,8 +31,8 @@ usecase Batch """
     Pending(append(p.keys, key), append(p.values, value), append(p.kinds, RecordKind.normal()))
   }
 
-  // The op at index i as a record in the given batch; None past the end.
   fn record_at(p: Pending, i: integer, batch: integer) -> Option<LogRecord> {
+    // The op at index i as a record in the given batch; None past the end.
     match get(p.keys, i) {
       Some(key) => Batch.build(p, i, batch, key),
       None => None,

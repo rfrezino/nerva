@@ -2,12 +2,12 @@ import utils.flags
 import utils.inputs
 import utils.lines
 
-// How a file is cut: lines per piece, the output prefix, the suffix length and whether suffixes are numbers.
-type SplitOpts { size: integer, prefix: text, width: integer, numeric: bool }
+type SplitOpts { size: integer, prefix: text, width: integer, numeric: bool }  // How a file is cut: lines per piece, the output prefix, the suffix length and whether suffixes are numbers.
 
-// `split`: cut a file into pieces of N lines named PREFIXaa, PREFIXab, ... (`-d`: PREFIX00, PREFIX01, ...).
-// `-b` and `-C` need bytes, which Nerva does not have.
 class Split {
+  // `split`: cut a file into pieces of N lines named PREFIXaa, PREFIXab, ... (`-d`: PREFIX00, PREFIX01, ...).
+  // `-b` and `-C` need bytes, which Nerva does not have.
+
   fn run(args: List<text>) -> integer needs Filesystem, Console {
     let p = Flags.parse(args, "lab", "lines suffix-length bytes line-bytes", "")
     let bad = Flags.status("split", p, "l a b C d lines suffix-length bytes line-bytes numeric-suffixes")
@@ -24,8 +24,8 @@ class Split {
 
   private fn char(d: integer) -> text { substring("0123456789abcdefghijklmnopqrstuvwxyz", d, 1) }
 
-  // `i` in `base`, zero padded to `width` (longer when it does not fit): "0".."9" as the digit characters.
   private fn digits(i: integer, base: integer, width: integer, acc: text) -> text {
+    // `i` in `base`, zero padded to `width` (longer when it does not fit): "0".."9" as the digit characters.
     if i == 0 && length(acc) >= width {
       acc
     } else {
@@ -40,8 +40,8 @@ class Split {
     }
   }
 
-  // Digit characters to the suffix alphabet: letters a..z for the default, digits as they are for `-d`.
   private fn letters(digits: text, numeric: bool) -> text {
+    // Digit characters to the suffix alphabet: letters a..z for the default, digits as they are for `-d`.
     if numeric {
       digits
     } else {
@@ -56,8 +56,8 @@ class Split {
     }
   }
 
-  // Writes piece `i` and the ones after it; the last piece keeps a missing final newline.
   private fn pieces(lines: List<text>, end: bool, i: integer, o: SplitOpts) -> integer needs Filesystem, Console {
+    // Writes piece `i` and the ones after it; the last piece keeps a missing final newline.
     if i * o.size >= count(lines) {
       0
     } else {
@@ -92,9 +92,9 @@ class Split {
     }
   }
 
-  // The suffix of piece `i`: `aa ab .. zz` (letters, base 26) or `00 01 ..` (digits), `width` long; None when the
-  // suffixes are used up.
   private fn suffix(i: integer, width: integer, numeric: bool) -> Option<text> {
+    // The suffix of piece `i`: `aa ab .. zz` (letters, base 26) or `00 01 ..` (digits), `width` long; None when the
+    // suffixes are used up.
     let base = if numeric { 10 } else { 26 }
     let digits = Split.digits(i, base, width, "")
     if length(digits) > width { None } else { Some(Split.letters(digits, numeric)) }

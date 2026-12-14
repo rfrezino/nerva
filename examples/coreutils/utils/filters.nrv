@@ -6,8 +6,9 @@ import utils.tr
 import utils.uniq
 import utils.inputs
 
-// A utility is one `match` arm on its name.
 class Filters {
+  // A utility is one `match` arm on its name.
+
   fn run(name: text, rest: List<text>) -> integer needs Filesystem, Console {
     match name {
       "uniq" => Uniq.run(rest),

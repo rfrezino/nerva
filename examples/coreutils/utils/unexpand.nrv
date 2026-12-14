@@ -3,15 +3,13 @@ import utils.inputs
 import utils.lines
 import utils.tabs
 
-// Tab stops, and whether blanks after the first word are converted too.
-type UnexpandOpts { stops: List<integer>, all: bool }
+type UnexpandOpts { stops: List<integer>, all: bool }  // Tab stops, and whether blanks after the first word are converted too.
 
-// Where a line walk stands: the column, where the pending run of blanks began (-1: none), the output so far,
-// and whether blanks may still be converted.
-type UnexpandAt { col: integer, since: integer, acc: text, live: bool }
+type UnexpandAt { col: integer, since: integer, acc: text, live: bool }  // Where a line walk stands: the column, where the pending run of blanks began (-1: none), the output so far, and whether blanks may still be converted.
 
-// `unexpand`: runs of spaces that end on a tab stop become a tab. A single space is left alone.
 class Unexpand {
+  // `unexpand`: runs of spaces that end on a tab stop become a tab. A single space is left alone.
+
   fn run(args: List<text>) -> integer needs Filesystem, Console {
     let p = Flags.parse(args, "t", "tabs", "t")
     let bad = Flags.status("unexpand", p, "t a first-only tabs all")
@@ -46,8 +44,8 @@ class Unexpand {
     }
   }
 
-  // The pending spaces written out as they are.
   private fn flush(at: UnexpandAt) -> UnexpandAt {
+    // The pending spaces written out as they are.
     if at.since < 0 {
       at
     } else {
@@ -66,20 +64,20 @@ class Unexpand {
     }
   }
 
-  // `-t` implies `-a`, as in GNU; `--first-only` turns it off again.
   private fn opts(p: Parsed, stops: List<integer>) -> UnexpandOpts {
+    // `-t` implies `-a`, as in GNU; `--first-only` turns it off again.
     UnexpandOpts(stops, (Flags.has(p, "a all") || Flags.value(p, "t tabs", "") != "") && !Flags.has(p, "first-only"))
   }
 
-  // A character that is not converted: a word character, or any blank once conversion stopped.
   private fn other(cs: List<text>, i: integer, c: text, at: UnexpandAt, o: UnexpandOpts) -> text {
+    // A character that is not converted: a word character, or any blank once conversion stopped.
     let f = Unexpand.flush(at)
     let col = if c == "\t" { Tabs.next(f.col, o.stops) } else { f.col + 1 }
     Unexpand.walk(cs, i + 1, UnexpandAt(col, -1, f.acc + c, f.live && (o.all || Tabs.is_blank(c))), o)
   }
 
-  // At a tab stop the pending run becomes a tab (when it is two or more columns, or held a tab), else spaces.
   private fn settle(at: UnexpandAt, had_tab: bool, o: UnexpandOpts) -> UnexpandAt {
+    // At a tab stop the pending run becomes a tab (when it is two or more columns, or held a tab), else spaces.
     if !(had_tab || Tabs.is_stop(at.col, o.stops)) {
       at
     } else if had_tab || at.col - at.since >= 2 {

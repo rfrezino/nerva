@@ -9,8 +9,8 @@ infra FileWal satisfies Wal {
     if path_kind(path) == "none" { Ok("") } else { read_file(path) }
   }
 
-  // Temp file in the same directory, then rename: a reader never sees half a log.
   fn replace(path: text, frames: text) -> Result<unit, text> needs Filesystem {
+    // Temp file in the same directory, then rename: a reader never sees half a log.
     write_file(path + ".tmp", frames)?
     rename(path + ".tmp", path)
   }

@@ -1,2 +1,1 @@
-// Parallel lists because a List<record> cannot start empty (GAPS.md 8). kinds are RecordKind codes.
-type Pending { keys: List<text>, values: List<text>, kinds: List<integer> }
+type Pending { keys: List<text>, values: List<text>, kinds: List<integer> }  // Parallel lists because a List<record> cannot start empty (GAPS.md 8). kinds are RecordKind codes.

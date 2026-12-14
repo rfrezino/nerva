@@ -2,8 +2,7 @@ import utils.flags
 import utils.fsx
 import utils.inputs
 
-// What `cp` was asked: copy directories too, say what it copies, never overwrite.
-type CpOpts { recursive: bool, verbose: bool, keep: bool }
+type CpOpts { recursive: bool, verbose: bool, keep: bool }  // What `cp` was asked: copy directories too, say what it copies, never overwrite.
 
 class Cp {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
@@ -70,8 +69,8 @@ class Cp {
     }
   }
 
-  // `cp A B` copies to B (into it when it is a directory); `cp A B ... DIR` needs DIR to be a directory.
   private fn many(operands: List<text>, o: CpOpts) -> integer needs Filesystem, Console {
+    // `cp A B` copies to B (into it when it is a directory); `cp A B ... DIR` needs DIR to be a directory.
     let target = Fsx.last(operands)
     if count(operands) > 2 && !Fsx.is_dir(target) {
       Inputs.failed("cp", "target '" + target + "': Not a directory")

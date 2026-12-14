@@ -47,6 +47,8 @@ pub struct TestForDecl {
     /// `setup { ... }`: statements run first in every test of the block (`lower` prepends them).
     pub setup: Option<Block>,
     pub tests: Vec<TestDecl>,
+    #[serde(skip)]
+    pub end: Pos,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -156,6 +158,9 @@ pub struct ContractDecl {
     pub name: String,
     pub pos: Pos,
     pub ops: Vec<OpSig>,
+    /// Position of the closing `}`; the formatter uses it to keep the comments of later declarations out.
+    #[serde(skip)]
+    pub end: Pos,
 }
 
 /// A contract named after `satisfies`.

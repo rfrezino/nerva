@@ -2,10 +2,11 @@ import utils.flags
 import utils.inputs
 import utils.lines
 
-// `shuf`: the lines of a file (or `-e` operands, or the numbers of `-i LO-HI`) in random order. `-n N` writes at
-// most N, `-r` picks with replacement and so needs `-n` (an endless stream has no way to see a closed pipe).
-// The order comes from `random_int`, so a test binds `FixedRandom`.
 class Shuf {
+  // `shuf`: the lines of a file (or `-e` operands, or the numbers of `-i LO-HI`) in random order. `-n N` writes at
+  // most N, `-r` picks with replacement and so needs `-n` (an endless stream has no way to see a closed pipe).
+  // The order comes from `random_int`, so a test binds `FixedRandom`.
+
   fn run(args: List<text>) -> integer needs Filesystem, Console, Random {
     let p = Flags.parse(args, "ni", "head-count input-range", "")
     let bad = Flags.status("shuf", p, "n i e r head-count input-range echo repeat")
@@ -22,8 +23,8 @@ class Shuf {
     Inputs.failed("shuf", "invalid line count: '" + Flags.value(p, "n head-count", "") + "'")
   }
 
-  // Up to `left` items, each picked at random: taken out of the pool, or kept in it with `repeat`.
   private fn draw(items: List<text>, left: integer, repeat: bool, acc: text) -> text needs Random {
+    // Up to `left` items, each picked at random: taken out of the pool, or kept in it with `repeat`.
     if left == 0 || count(items) == 0 {
       acc
     } else {
@@ -64,8 +65,8 @@ class Shuf {
     if repeat { items } else { concat(slice(items, 0, j), slice(items, j + 1, count(items))) }
   }
 
-  // "LO-HI" as the numbers LO..HI, None when it is not a range.
   private fn range_of(spec: text) -> Option<List<text>> {
+    // "LO-HI" as the numbers LO..HI, None when it is not a range.
     let parts = split_text(spec, "-")
     match to_integer(join_text(slice(parts, 0, 1), "")) {
       Some(lo) => Shuf.upto(lo, to_integer(join_text(slice(parts, 1, 1), "")), count(parts)),

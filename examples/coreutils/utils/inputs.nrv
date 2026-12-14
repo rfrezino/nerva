@@ -12,15 +12,15 @@ class Inputs {
     Inputs.failed(util, Inputs.name(path) + ": " + message)
   }
 
-  // `-` reads standard input when no file is named.
   fn files_or_stdin(operands: List<text>) -> List<text> {
+    // `-` reads standard input when no file is named.
     if count(operands) == 0 { split_words("-") } else { operands }
   }
 
   fn name(path: text) -> text { if path == "-" { "standard input" } else { path } }
 
-  // The text of a file, or of standard input for `-`.
   fn read(path: text) -> Result<text, text> needs Filesystem, Console {
+    // The text of a file, or of standard input for `-`.
     if path == "-" { read_stdin() } else { read_file(path) }
   }
 

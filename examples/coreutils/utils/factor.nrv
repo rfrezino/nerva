@@ -1,9 +1,10 @@
 import utils.flags
 import utils.inputs
 
-// `factor`: the prime factors of each number, `N: p1 p2 ...`. Trial division on 64-bit integers, so a large prime
-// takes long; a number that is not a non-negative 64-bit integer is an error.
 class Factor {
+  // `factor`: the prime factors of each number, `N: p1 p2 ...`. Trial division on 64-bit integers, so a large prime
+  // takes long; a number that is not a non-negative 64-bit integer is an error.
+
   fn run(args: List<text>) -> integer needs Filesystem, Console {
     let p = Flags.parse(args, "", "", "")
     let bad = Flags.status("factor", p, "h")
@@ -41,8 +42,8 @@ class Factor {
     }
   }
 
-  // The prime factors of `n` from candidate `d` upward (0 and 1 have none).
   private fn primes(n: integer, d: integer, acc: List<text>) -> List<text> {
+    // The prime factors of `n` from candidate `d` upward (0 and 1 have none).
     if n < 2 { acc } else { Factor.step(n, d, acc, Factor.quotient(n, d)) }
   }
 
@@ -65,8 +66,8 @@ class Factor {
     }
   }
 
-  // `q` is `n` divided by `d`: past the square root what is left is prime.
   private fn step(n: integer, d: integer, acc: List<text>, q: integer) -> List<text> {
+    // `q` is `n` divided by `d`: past the square root what is left is prime.
     if d > q {
       append(acc, to_text(n))
     } else if q * d == n {

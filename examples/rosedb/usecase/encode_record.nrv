@@ -8,8 +8,8 @@ usecase EncodeRecord "Encodes a log record as a CRC-32 checksummed text frame wi
     Ok(to_text(crc) + " " + body + "\n")
   }
 
-  // The checksummed part of a frame.
   fn body(rec: LogRecord) -> text {
+    // The checksummed part of a frame.
     to_text(rec.kind) + " " + to_text(rec.batch) + " " + to_text(rec.expire) + " " + to_text(length(rec.key)) + " " + to_text(length(rec.value)) + "\n" + rec.key + rec.value
   }
 }

@@ -6,8 +6,9 @@ import utils.tail
 import utils.wc
 import utils.inputs
 
-// A utility is one `match` arm on its name.
 class Readers {
+  // A utility is one `match` arm on its name.
+
   fn run(name: text, rest: List<text>) -> integer needs Filesystem, Console {
     match name {
       "cat" => Cat.run(rest),

@@ -1,6 +1,6 @@
-// One operation per kind of API call. `token` is the bearer token (empty when absent), `kind` is "contract" or "package".
-// Ok carries the JSON text of the result; Err carries "<status>:<message>".
 contract RegistryStore {
+  // One operation per kind of API call. `token` is the bearer token (empty when absent), `kind` is "contract" or "package".
+  // Ok carries the JSON text of the result; Err carries "<status>:<message>".
   fn signup(body: text) -> Result<text, text>
   fn login(body: text) -> Result<text, text>
   fn me(token: text) -> Result<text, text>

@@ -5,7 +5,9 @@ mod format;
 mod helpers;
 mod order;
 mod printer;
+mod scope;
 #[cfg(test)]
 mod tests;
 
 pub use format::{format, shape};
+pub use scope::comment_scope;

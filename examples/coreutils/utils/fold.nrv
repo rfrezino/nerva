@@ -2,8 +2,9 @@ import utils.flags
 import utils.inputs
 import utils.lines
 
-// `fold`: wrap lines at a width. Columns are characters (tabs count as one), so `-b` equals the default.
 class Fold {
+  // `fold`: wrap lines at a width. Columns are characters (tabs count as one), so `-b` equals the default.
+
   fn run(args: List<text>) -> integer needs Filesystem, Console {
     let p = Flags.parse(args, "w", "width", "")
     let bad = Flags.status("fold", p, "w s b width spaces bytes")
@@ -22,8 +23,8 @@ class Fold {
     }
   }
 
-  // The length up to and including the last blank of the piece, or the whole piece when it has none.
   private fn after_blank(cs: List<text>, i: integer, best: integer) -> integer {
+    // The length up to and including the last blank of the piece, or the whole piece when it has none.
     match get(cs, count(cs) - 1 - i) {
       None => best,
       Some(c) => if c == " " || c == "\t" {
@@ -68,14 +69,14 @@ class Fold {
     0
   }
 
-  // Every line wrapped; a last line without a newline stays without one.
   private fn text(content: text, width: integer, spaces: bool) -> text {
+    // Every line wrapped; a last line without a newline stays without one.
     let wrapped = Fold.each(Lines.of(content), 0, width, spaces, split_words(""))
     Lines.join(wrapped, Lines.terminated(content))
   }
 
-  // One line as pieces of at most `width` characters; with `spaces` a piece ends after its last blank.
   private fn wrap(line: text, width: integer, spaces: bool) -> List<text> {
+    // One line as pieces of at most `width` characters; with `spaces` a piece ends after its last blank.
     if length(line) <= width {
       append(split_words(""), line)
     } else {

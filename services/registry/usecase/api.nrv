@@ -1,9 +1,10 @@
 import std.http
 import usecase.registry_store
 
-// Routing and status mapping only. Data rules (validation, roles, hashing) live in the database functions;
-// every path segment still reaches SQL only as an escaped literal (see infra/lib_pg_connection.nrv).
 usecase Api "Routes a registry HTTP request to the store and maps its status" {
+  // Routing and status mapping only. Data rules (validation, roles, hashing) live in the database functions;
+  // every path segment still reaches SQL only as an escaped literal (see infra/lib_pg_connection.nrv).
+
   fn run(method: text, path: text, body: text, auth: text) -> HttpResponse needs RegistryStore, HttpReply {
     if path == "/healthz" {
       HttpResponse(200, "{\"ok\": true}")
@@ -31,8 +32,8 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  // The archive as bytes; the name and version are echoed into a header, so refuse a quote or newline in them.
   private fn archive_reply(result: Result<text, text>, name: text, version: text) -> HttpResponse needs HttpReply {
+    // The archive as bytes; the name and version are echoed into a header, so refuse a quote or newline in them.
     if count(split_text(name + version, "\"")) > 1 || count(split_text(name + version, "\n")) > 1 {
       Api.not_found()
     } else {
@@ -50,13 +51,13 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  // JSON string escaping for backslash, quote and newline (the messages can echo a few user-supplied characters).
   private fn escape(message: text) -> text {
+    // JSON string escaping for backslash, quote and newline (the messages can echo a few user-supplied characters).
     join_text(split_text(join_text(split_text(join_text(split_text(message, "\\"), "\\\\"), "\""), "\\\""), "\n"), "\\n")
   }
 
-  // "<status>:<message>" from the store becomes that status with {"error": message}; anything else is a 500.
   private fn failure(reason: text) -> HttpResponse {
+    // "<status>:<message>" from the store becomes that status with {"error": message}; anything else is a 500.
     let parts = split_text(reason, ":")
     let code = column(parts, 0)
     match to_integer(code) {
@@ -138,9 +139,9 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     } else if root == "tokens" { Api.tokens_op(method) } else { Api.root_op_last(method, root) }
   }
 
-  // Pure routing first: the path and verb give the name of one store operation (or "404" / "405"); only then is the
-  // store called, so a wrong verb never reaches it.
   private fn route(method: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore, HttpReply {
+    // Pure routing first: the path and verb give the name of one store operation (or "404" / "405"); only then is the
+    // store called, so a wrong verb never reaches it.
     if contains(p, "") {
       HttpResponse(400, "{\"error\": \"empty path segment\"}")
     } else {

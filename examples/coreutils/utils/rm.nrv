@@ -3,8 +3,7 @@ import utils.fsx
 import utils.inputs
 import utils.paths
 
-// What `rm` was asked: remove directories and their contents, stay quiet about missing files, say what it removes.
-type RmOpts { recursive: bool, force: bool, verbose: bool, dirs: bool }
+type RmOpts { recursive: bool, force: bool, verbose: bool, dirs: bool }  // What `rm` was asked: remove directories and their contents, stay quiet about missing files, say what it removes.
 
 class Rm {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
@@ -82,8 +81,8 @@ class Rm {
     0
   }
 
-  // Empties the directory, then removes it.
   private fn tree(path: text, o: RmOpts) -> integer needs Filesystem, Console {
+    // Empties the directory, then removes it.
     let inside = Rm.entries(path, Fsx.entries(path), 0, o, 0)
     Inputs.to_status(inside, Rm.done(path, remove_dir(path), "removed directory '" + path + "'", o))
   }

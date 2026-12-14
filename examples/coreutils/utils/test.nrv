@@ -1,11 +1,11 @@
 import utils.fsx
 import utils.inputs
 
-// Where an expression ended (`pos`), whether it was true, and the first problem ("" when there was none).
-type Eval { ok: bool, pos: integer, error: text }
+type Eval { ok: bool, pos: integer, error: text }  // Where an expression ended (`pos`), whether it was true, and the first problem ("" when there was none).
 
 class Test {
   // `[ EXPR ]`: the same, with a closing bracket.
+
   fn bracket(args: List<text>) -> integer needs Filesystem, Console {
     if Fsx.last(args) == "]" {
       Test.finish(Test.expression(slice(args, 0, count(args) - 1)))
@@ -14,8 +14,8 @@ class Test {
     }
   }
 
-  // `test EXPR`: 0 true, 1 false, 2 a malformed expression.
   fn run(args: List<text>) -> integer needs Filesystem, Console {
+    // `test EXPR`: 0 true, 1 false, 2 a malformed expression.
     Test.finish(Test.expression(args))
   }
 
@@ -104,8 +104,8 @@ class Test {
     }
   }
 
-  // A lone `!` is just a word; with something after it, it negates.
   private fn not_expr(args: List<text>, i: integer) -> Eval needs Filesystem {
+    // A lone `!` is just a word; with something after it, it negates.
     if Test.word(args, i) == "!" && i + 1 < count(args) {
       Test.negate(Test.not_expr(args, i + 1))
     } else {
@@ -120,8 +120,8 @@ class Test {
     }
   }
 
-  // `a OP b`, `-X a`, or a lone word.
   private fn operator(args: List<text>, i: integer) -> Eval needs Filesystem {
+    // `a OP b`, `-X a`, or a lone word.
     if i + 2 < count(args) && Test.is_binary(Test.word(args, i + 1)) {
       Test.binary(args, i)
     } else if i + 1 < count(args) && Test.is_unary(Test.word(args, i)) {

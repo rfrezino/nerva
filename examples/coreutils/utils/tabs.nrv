@@ -1,11 +1,12 @@
-// Tab stops shared by `expand` and `unexpand`: one size (every N columns) or an ascending list of columns.
 class Tabs {
+  // Tab stops shared by `expand` and `unexpand`: one size (every N columns) or an ascending list of columns.
+
   fn default_stops() -> List<integer> { append(range(0), 8) }
 
   fn is_blank(c: text) -> bool { c == " " || c == "\t" }
 
-  // Is `col` a tab stop? (With a list, the columns after the last stop are not.)
   fn is_stop(col: integer, stops: List<integer>) -> bool {
+    // Is `col` a tab stop? (With a list, the columns after the last stop are not.)
     if count(stops) == 1 {
       Tabs.modulo(col, Tabs.first(stops)) == 0
     } else {
@@ -13,8 +14,8 @@ class Tabs {
     }
   }
 
-  // The first tab stop after column `col`; past the last listed stop a tab is one column wide.
   fn next(col: integer, stops: List<integer>) -> integer {
+    // The first tab stop after column `col`; past the last listed stop a tab is one column wide.
     if count(stops) == 1 {
       col + Tabs.first(stops) - Tabs.modulo(col, Tabs.first(stops))
     } else {
@@ -22,8 +23,8 @@ class Tabs {
     }
   }
 
-  // "8" or "4,8,12" (blanks also separate); None when anything is not a positive ascending number.
   fn parse(spec: text) -> Option<List<integer>> {
+    // "8" or "4,8,12" (blanks also separate); None when anything is not a positive ascending number.
     Tabs.numbers(split_text(replace(spec, " ", ","), ","), 0, range(0))
   }
 

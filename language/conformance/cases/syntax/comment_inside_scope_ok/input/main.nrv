@@ -1,0 +1,9 @@
+class Main {
+  // the class lead comment goes right after the brace
+
+  fn run() -> integer {
+    // inside a function a comment can go anywhere
+    0
+    // and trail code
+  }
+}

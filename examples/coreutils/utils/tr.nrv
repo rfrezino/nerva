@@ -12,8 +12,8 @@ class Tr {
     }
   }
 
-  // `tr` on a text with both sets already expanded.
   private fn apply(t: text, set1: text, set2: text, delete: bool, squeeze: bool) -> text {
+    // `tr` on a text with both sets already expanded.
     if delete && squeeze {
       squeeze_chars(delete_chars(t, set1), set2)
     } else if delete { delete_chars(t, set1) } else { Tr.map(t, set1, set2, squeeze) }
@@ -28,8 +28,10 @@ class Tr {
     replace(replace(replace(replace(replace(set, "\\\\", mark), "\\n", "\n"), "\\t", "\t"), "\\r", "\r"), mark, "\\")
   }
 
-  // A set as the plain list of its characters: classes, escapes and ranges written out.
-  private fn expand(set: text) -> text { Tr.ranges(chars(Tr.escapes(Tr.classes(set))), 0, "") }
+  private fn expand(set: text) -> text {
+    // A set as the plain list of its characters: classes, escapes and ranges written out.
+    Tr.ranges(chars(Tr.escapes(Tr.classes(set))), 0, "")
+  }
 
   private fn filter(sets: List<text>, delete: bool, squeeze: bool) -> integer needs Console {
     match read_stdin() {
@@ -60,8 +62,8 @@ class Tr {
     }
   }
 
-  // Translating needs two sets, deleting or squeezing alone one, deleting and squeezing two.
   private fn operands_needed(delete: bool, squeeze: bool) -> integer {
+    // Translating needs two sets, deleting or squeezing alone one, deleting and squeezing two.
     if delete && squeeze { 2 } else if delete || squeeze { 1 } else { 2 }
   }
 
@@ -81,8 +83,8 @@ class Tr {
     0
   }
 
-  // The characters with codes from `lo` to `hi`.
   private fn span(lo: integer, hi: integer) -> text {
+    // The characters with codes from `lo` to `hi`.
     if lo > hi { "" } else { char_from(lo) + Tr.span(lo + 1, hi) }
   }
 }

@@ -106,7 +106,7 @@ class Square extends Shape {
 | `Point(1, 2)`, `p.x`, `make().x` | record construction and field read |
 | `scope { }`, `spawn Class.fn(x)`, `join(t)` | structured concurrency; `with lock { }` for `mutex()`; `with read rw { }` / `with write rw { }` for `rwlock()` |
 
-Comments: `// ...`. Text literals use `"..."` with `\n` for a newline.
+Comments: `// ...`. A comment on its own line goes inside a function or test body, or in the first lines right after the `{` of a class (E0621); one trailing code is always fine. Do not repeat what the name, description and types already say. Text literals use `"..."` with `\n` for a newline.
 
 ## Built-in functions
 

@@ -1,8 +1,9 @@
 import usecase.postgres_client
 
-// Canned double. PQexec picks the result by the statement's first word: `deny` gives an NR403 error,
-// `boom` an error without an NR state, anything else a one-cell result.
 class FixedPostgresClient satisfies PostgresClient {
+  // Canned double. PQexec picks the result by the statement's first word: `deny` gives an NR403 error,
+  // `boom` an error without an NR state, anything else a one-cell result.
+
   fn PQclear(res: integer) -> unit {}
 
   fn PQconnectdb(conninfo: text) -> integer { 1 }

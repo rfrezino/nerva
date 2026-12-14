@@ -22,8 +22,10 @@ class Rmdir {
     }
   }
 
-  // `a/b` has a parent to remove next; `a`, `/` and `.` do not.
-  private fn has_parent(path: text) -> bool { Paths.dir(path) != "." && Paths.dir(path) != "/" }
+  private fn has_parent(path: text) -> bool {
+    // `a/b` has a parent to remove next; `a`, `/` and `.` do not.
+    Paths.dir(path) != "." && Paths.dir(path) != "/"
+  }
 
   private fn one(path: text, parents: bool, verbose: bool) -> integer needs Filesystem, Console {
     match remove_dir(path) {

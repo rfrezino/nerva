@@ -3,9 +3,10 @@ import utils.fsx
 import utils.inputs
 import utils.paths
 
-// `ln`: hard links only (`make_link`). `-s` and `-r` need symbolic links, which the filesystem capability cannot
-// create (and the in-memory double has no model for); `-f` replaces an existing destination, `-v` reports.
 class Ln {
+  // `ln`: hard links only (`make_link`). `-s` and `-r` need symbolic links, which the filesystem capability cannot
+  // create (and the in-memory double has no model for); `-f` replaces an existing destination, `-v` reports.
+
   fn run(args: List<text>) -> integer needs Filesystem, Console {
     let p = Flags.parse(args, "", "", "")
     let bad = Flags.status("ln", p, "s r f n v symbolic relative force no-dereference verbose")
@@ -41,8 +42,8 @@ class Ln {
     }
   }
 
-  // `-f`: an existing destination file goes first.
   private fn replace(name: text, force: bool) -> Result<unit, text> needs Filesystem {
+    // `-f`: an existing destination file goes first.
     if force && Fsx.exists(name) && !Fsx.is_dir(name) { remove_file(name) } else { Ok(()) }
   }
 
@@ -57,8 +58,8 @@ class Ln {
     0
   }
 
-  // One operand links into the current directory; the last of several must be a directory unless there are two.
   private fn targets(operands: List<text>, force: bool, verbose: bool) -> integer needs Filesystem, Console {
+    // One operand links into the current directory; the last of several must be a directory unless there are two.
     if count(operands) == 1 {
       Ln.one(join_text(operands, ""), Paths.base(join_text(operands, "")), force, verbose)
     } else if count(operands) == 2 && !Fsx.is_dir(Fsx.last(operands)) {

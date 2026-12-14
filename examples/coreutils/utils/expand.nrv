@@ -3,14 +3,13 @@ import utils.inputs
 import utils.lines
 import utils.tabs
 
-// Tab stops, and whether only the leading blanks are converted.
-type ExpandOpts { stops: List<integer>, initial: bool }
+type ExpandOpts { stops: List<integer>, initial: bool }  // Tab stops, and whether only the leading blanks are converted.
 
-// Where a line walk stands: the column, the output so far, and whether only blanks were seen.
-type ExpandAt { col: integer, acc: text, lead: bool }
+type ExpandAt { col: integer, acc: text, lead: bool }  // Where a line walk stands: the column, the output so far, and whether only blanks were seen.
 
-// `expand`: tabs to spaces.
 class Expand {
+  // `expand`: tabs to spaces.
+
   fn run(args: List<text>) -> integer needs Filesystem, Console {
     let p = Flags.parse(args, "t", "tabs", "t")
     let bad = Flags.status("expand", p, "t i tabs initial")

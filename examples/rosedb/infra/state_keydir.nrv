@@ -2,8 +2,9 @@ import usecase.keydir_text
 import usecase.entry
 import usecase.keydir
 
-// Entries live under "k:<key>"; the batch counter lives under "batch", outside the key space.
 infra StateKeydir satisfies Keydir {
+  // Entries live under "k:<key>"; the batch counter lives under "batch", outside the key space.
+
   fn get(key: text) -> Option<Entry> needs State { KeydirText.parse(state_get("k:" + key, "")) }
 
   fn keys() -> List<text> needs State {
@@ -26,8 +27,8 @@ infra StateKeydir satisfies Keydir {
     Ok(())
   }
 
-  // Never lowers the counter, so an id is not reused.
   fn set_batch_id(n: integer) -> Result<unit, text> needs State {
+    // Never lowers the counter, so an id is not reused.
     let cur = KeydirText.number(state_get("batch", "0"))
     state_set("batch", to_text(if n > cur { n } else { cur }))
     Ok(())

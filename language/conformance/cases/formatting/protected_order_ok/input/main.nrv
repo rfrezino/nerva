@@ -1,9 +1,12 @@
-// public first, then protected, then private
 class Calc {
+  // public first, then protected, then private
+
   fn a() -> integer { Calc.m() + Calc.z() }
 
-  // helper for children
-  protected fn m() -> integer { 2 }
+  protected fn m() -> integer {
+    // helper for children
+    2
+  }
 
   private fn z() -> integer { 1 }
 }

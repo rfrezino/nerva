@@ -1,2 +1,1 @@
-// kind is a RecordKind code; batch is 0 outside a batch.
-type LogRecord { kind: integer, batch: integer, expire: integer, key: text, value: text }
+type LogRecord { kind: integer, batch: integer, expire: integer, key: text, value: text }  // kind is a RecordKind code; batch is 0 outside a batch.

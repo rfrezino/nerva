@@ -7,8 +7,9 @@ import utils.simple
 import utils.text
 import utils.tools
 
-// The multicall entry, like uutils' `coreutils <utility> [args...]`: the first argument names the utility.
 class Main {
+  // The multicall entry, like uutils' `coreutils <utility> [args...]`: the first argument names the utility.
+
   private fn dispatch(name: text, rest: List<text>) -> integer needs Env, Console, Filesystem, Clock, Random {
     match Registry.group(name) {
       "simple" => Simple.run(name, rest),

@@ -33,10 +33,15 @@ impl Printer {
                 if let (Some(f), Some(v), Some(a)) = (&i.from, &i.version, &i.alias) {
                     self.out.push_str(&format!(" from {f} version \"{v}\" as {a}"));
                 }
+                self.trail(i.pos.line);
                 self.out.push('\n');
             }
             Item::Type(t) => match t.alias() {
-                Some(inner) => self.out.push_str(&format!("type {} = {}\n", t.name, ty(inner))),
+                Some(inner) => {
+                    self.out.push_str(&format!("type {} = {}", t.name, ty(inner)));
+                    self.trail(t.pos.line);
+                    self.out.push('\n');
+                }
                 None => {
                     // a payload stays visible as `(..)` and a short list keeps its `|`, so a malformed enum still fails the check (E0206)
                     let names: Vec<String> = t.variants().iter().map(|v| if v.payload { format!("{}(..)", v.name) } else { v.name.clone() }).collect();
@@ -44,6 +49,7 @@ impl Printer {
                     let one = format!("type {} = {}{tail}", t.name, names.join(" | "));
                     if one.len() <= WIDTH {
                         self.out.push_str(&one);
+                        self.trail(t.pos.line);
                     } else {
                         self.out.push_str(&format!("type {} =", t.name));
                         for n in names {
@@ -57,6 +63,7 @@ impl Printer {
                 let one = format!("type {} {{ {} }}", r.name, params(&r.fields));
                 if one.len() <= WIDTH {
                     self.out.push_str(&one);
+                    self.trail(r.pos.line);
                 } else {
                     self.out.push_str(&format!("type {} {{\n", r.name));
                     for f in &r.fields {
@@ -79,9 +86,11 @@ impl Printer {
                 self.out.push_str(&format!("contract {} {{\n", c.name));
                 for o in &c.ops {
                     self.flush(o.pos.line, 1);
-                    self.out.push_str(&format!("  {}\n", signature("fn", &o.name, &o.params, &o.ret, &o.needs)));
+                    self.out.push_str(&format!("  {}", signature("fn", &o.name, &o.params, &o.ret, &o.needs)));
+                    self.trail(o.pos.line);
+                    self.out.push('\n');
                 }
-                self.flush(u32::MAX - 1, 1);
+                self.flush(c.end.line, 1);
                 self.out.push_str("}\n");
             }
             Item::Implementation(i) => {
@@ -134,18 +143,22 @@ impl Printer {
                     self.block(&c.body, 1, false);
                     self.out.push('\n');
                 }
-                self.flush(u32::MAX - 1, 1);
+                self.flush(t.end.line, 1);
                 self.out.push_str("}\n");
             }
             Item::Application(a) => {
                 self.out.push_str(&format!("composition {} {{\n", a.name));
                 for b in &a.binds {
                     self.flush(b.contract_pos.line, 1);
-                    self.out.push_str(&format!("  bind {} to {}\n", b.contract, b.implementation));
+                    self.out.push_str(&format!("  bind {} to {}", b.contract, b.implementation));
+                    self.trail(b.contract_pos.line);
+                    self.out.push('\n');
                 }
                 for s in a.start.iter().chain(&a.extra_starts) {
                     self.flush(s.pos.line, 1);
-                    self.out.push_str(&format!("  start {}\n", s.name));
+                    self.out.push_str(&format!("  start {}", s.name));
+                    self.trail(s.pos.line);
+                    self.out.push('\n');
                 }
                 self.out.push_str("}\n");
             }
@@ -162,6 +175,19 @@ impl Printer {
             Member::Test(t) => (t.pos.line, t.body.end.line),
             Member::Field(f) => (f.pos.line, f.pos.line),
         };
+        // the comments before the first member are the class's: they stay at the top, whatever the order of the members
+        let first = c.members.iter().map(|m| span(m).0).min().unwrap_or(u32::MAX);
+        let mut lead = VecDeque::new();
+        while self.comments.front().is_some_and(|k| k.line < first) {
+            lead.push_back(self.comments.pop_front().unwrap());
+        }
+        let has_lead = !lead.is_empty();
+        let kept = std::mem::replace(&mut self.comments, lead);
+        self.flush(u32::MAX, 1);
+        self.comments = kept;
+        if has_lead && !c.members.is_empty() {
+            self.out.push('\n');
+        }
         let mut owned: Vec<(VecDeque<Comment>, Option<Comment>)> = vec![];
         for m in &c.members {
             let (_, end) = span(m);
@@ -190,7 +216,12 @@ impl Printer {
             let (mine, trail) = std::mem::take(&mut owned[i]);
             self.comments = mine;
             let m = &c.members[i];
+            let before = self.out.len();
             self.flush(span(m).0, 1);
+            // comments leading the first member are the class's: a blank line closes them, so a second pass agrees
+            if n == 0 && self.out.len() > before {
+                self.out.push('\n');
+            }
             self.pad(1);
             match m {
                 Member::Fn(f) => self.fn_decl(f, 1),

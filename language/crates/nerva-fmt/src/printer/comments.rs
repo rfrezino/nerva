@@ -19,6 +19,14 @@ impl Printer {
         }
     }
 
+    /// A comment that trails the code on source line `line` (code precedes it there) stays on that line.
+    pub(super) fn trail(&mut self, line: u32) {
+        if self.comments.front().is_some_and(|c| c.trailing && c.line == line) {
+            let c = self.comments.pop_front().unwrap();
+            self.out.push_str(&format!("  {}", c.text));
+        }
+    }
+
     pub(super) fn comments_within(&self, b: &Block) -> bool {
         self.comments.iter().any(|c| c.line >= b.pos.line && c.line <= b.end.line)
     }

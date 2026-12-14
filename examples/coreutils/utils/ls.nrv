@@ -2,11 +2,9 @@ import utils.flags
 import utils.inputs
 import utils.lines
 
-// What `ls` shows: hidden entries (all with `.` and `..`, or almost all) and the reverse order.
-type LsOpts { all: bool, almost: bool, reverse: bool }
+type LsOpts { all: bool, almost: bool, reverse: bool }  // What `ls` shows: hidden entries (all with `.` and `..`, or almost all) and the reverse order.
 
-// Operands told apart: plain files, directories, and those that do not exist (already reported).
-type Sorted { files: List<text>, dirs: List<text>, status: integer }
+type Sorted { files: List<text>, dirs: List<text>, status: integer }  // Operands told apart: plain files, directories, and those that do not exist (already reported).
 
 class Ls {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
@@ -24,8 +22,8 @@ class Ls {
     }
   }
 
-  // A listing of names in the order asked for; nothing at all for no names.
   private fn arrange(names: List<text>, o: LsOpts) -> List<text> {
+    // A listing of names in the order asked for; nothing at all for no names.
     if o.reverse { reverse(names) } else { names }
   }
 
@@ -65,8 +63,8 @@ class Ls {
     0
   }
 
-  // Hidden names only with -a (plus `.` and `..`) or -A.
   private fn visible(names: List<text>, o: LsOpts) -> List<text> {
+    // Hidden names only with -a (plus `.` and `..`) or -A.
     if o.all {
       concat(split_words(". .."), names)
     } else if o.almost { names } else { reject_prefix(names, ".") }

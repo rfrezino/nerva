@@ -1,5 +1,6 @@
 class Paths {
   // The last component, as `basename` says it (`/` stays `/`, an empty path stays empty).
+
   fn base(path: text) -> text {
     if Paths.all_slashes(path) {
       "/"
@@ -11,8 +12,8 @@ class Paths {
     }
   }
 
-  // Everything but the last component, as `dirname` says it.
   fn dir(path: text) -> text {
+    // Everything but the last component, as `dirname` says it.
     let trimmed = Paths.trim_slashes(path)
     let parts = split_text(trimmed, "/")
     if Paths.all_slashes(path) {
@@ -39,8 +40,8 @@ class Paths {
     if head == "" || Paths.all_slashes(head) { if absolute { "/" } else { "." } } else { head }
   }
 
-  // Drops trailing slashes but keeps a lone `/`.
   private fn trim_slashes(path: text) -> text {
+    // Drops trailing slashes but keeps a lone `/`.
     if length(path) > 1 && ends_with(path, "/") {
       Paths.trim_slashes(substring(path, 0, length(path) - 1))
     } else {

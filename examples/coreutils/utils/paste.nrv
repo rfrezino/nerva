@@ -2,8 +2,7 @@ import utils.flags
 import utils.inputs
 import utils.lines
 
-// The delimiters used in turn, and whether files are pasted one after the other instead of side by side.
-type PasteOpts { delims: List<text>, serial: bool }
+type PasteOpts { delims: List<text>, serial: bool }  // The delimiters used in turn, and whether files are pasted one after the other instead of side by side.
 
 class Paste {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
@@ -23,8 +22,10 @@ class Paste {
     if i < count(lines) - 1 { Paste.delim(delims, i) } else { "" }
   }
 
-  // A list ending in a lone backslash has nothing to escape.
-  private fn dangling(raw: text) -> bool { ends_with(replace(raw, "\\\\", ""), "\\") }
+  private fn dangling(raw: text) -> bool {
+    // A list ending in a lone backslash has nothing to escape.
+    ends_with(replace(raw, "\\\\", ""), "\\")
+  }
 
   private fn delim(delims: List<text>, k: integer) -> text {
     match rem(k, count(delims)) {
@@ -41,8 +42,8 @@ class Paste {
     }
   }
 
-  // Reads every file, then pastes them side by side or one after the other.
   private fn load(names: List<text>, i: integer, contents: List<text>, o: PasteOpts) -> integer needs Filesystem, Console {
+    // Reads every file, then pastes them side by side or one after the other.
     match get(names, i) {
       None => Paste.show(contents, o),
       Some(f) => Paste.loaded(names, i, contents, o, Inputs.read(f)),
@@ -56,16 +57,16 @@ class Paste {
     }
   }
 
-  // Line k of every file joined into one row; `joined` holds the rows of the files before file `i`.
   private fn parallel(contents: List<text>, delims: List<text>, i: integer, joined: List<text>) -> List<text> {
+    // Line k of every file joined into one row; `joined` holds the rows of the files before file `i`.
     match get(contents, i) {
       None => joined,
       Some(t) => Paste.parallel(contents, delims, i + 1, zip_text(joined, Lines.of(t), Paste.delim(delims, i - 1))),
     }
   }
 
-  // Each file's lines on one line, joined by the delimiters in turn.
   private fn serial(contents: List<text>, delims: List<text>, i: integer) -> text {
+    // Each file's lines on one line, joined by the delimiters in turn.
     match get(contents, i) {
       None => "",
       Some(t) => Paste.join_in_turn(Lines.of(t), delims) + "\n" + Paste.serial(contents, delims, i + 1),

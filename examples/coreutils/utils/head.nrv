@@ -2,9 +2,7 @@ import utils.flags
 import utils.inputs
 import utils.lines
 
-// What `head` shows from each file: a count (`3`, or `-3` for all but the last 3), whether it counts
-// characters instead of lines, and whether each file gets a `==> name <==` header.
-type HeadOpts { count: text, chars: bool, header: bool }
+type HeadOpts { count: text, chars: bool, header: bool }  // What `head` shows from each file: a count (`3`, or `-3` for all but the last 3), whether it counts characters instead of lines, and whether each file gets a `==> name <==` header.
 
 class Head {
   fn run(args: List<text>) -> integer needs Filesystem, Console {

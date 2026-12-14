@@ -1,4 +1,3 @@
-// What a command line holds: options (`flags`, plus `values` as `name=value`), operands, and the first problem.
 type Parsed {
   flags: List<text>,
   values: List<text>,
@@ -8,18 +7,20 @@ type Parsed {
 }
 
 class Flags {
+  // What a command line holds: options (`flags`, plus `values` as `name=value`), operands, and the first problem.
   // Is any of the space separated names among the options?
+
   fn has(p: Parsed, names: text) -> bool { Flags.any(p.flags, split_words(names), 0) }
 
-  // `short`: letters taking a value ("n" for -n 5, also -n5); `long`: long names taking a value (--name v and
-  // --name=v); `numeric`: the letter a bare -5 stands for ("" when -5 is an operand, as in seq).
   fn parse(args: List<text>, short: text, long: text, numeric: text) -> Parsed {
+    // `short`: letters taking a value ("n" for -n 5, also -n5); `long`: long names taking a value (--name v and
+    // --name=v); `numeric`: the letter a bare -5 stands for ("" when -5 is an operand, as in seq).
     let empty = Parsed(split_words(""), split_words(""), split_words(""), "", 0)
     Flags.step(args, 0, short + "|" + long + "|" + numeric, empty)
   }
 
-  // Reports a bad command line on standard error and gives the exit status: 0 when it is fine.
   fn status(util: text, p: Parsed, allowed: text) -> integer needs Console {
+    // Reports a bad command line on standard error and gives the exit status: 0 when it is fine.
     let message = Flags.problem(p, allowed)
     if message == "" {
       0
@@ -30,8 +31,8 @@ class Flags {
     }
   }
 
-  // The last value given to any of the names, or `fallback`.
   fn value(p: Parsed, names: text, fallback: text) -> text {
+    // The last value given to any of the names, or `fallback`.
     match Flags.lookup(reverse(p.values), split_words(names), 0) {
       Some(v) => v,
       None => fallback,
@@ -115,8 +116,8 @@ class Flags {
     }
   }
 
-  // "" when the command line is fine, else what went wrong; `allowed` lists every option the utility knows.
   private fn problem(p: Parsed, allowed: text) -> text {
+    // "" when the command line is fine, else what went wrong; `allowed` lists every option the utility knows.
     if p.error != "" { p.error } else { Flags.unknown(p.flags, split_words(allowed), 0) }
   }
 

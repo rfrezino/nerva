@@ -20,8 +20,8 @@ class Printenv {
     if count(entries) == 0 { "" } else { join_text(entries, end) + end }
   }
 
-  // Prints the value of each named variable; the status is 1 when one of them is not set.
   private fn names(names: List<text>, i: integer, end: text, status: integer) -> integer needs Env, Console {
+    // Prints the value of each named variable; the status is 1 when one of them is not set.
     match get(names, i) {
       None => status,
       Some(n) => Printenv.names(names, i + 1, end, Printenv.one(n, end, status)),

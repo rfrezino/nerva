@@ -195,14 +195,18 @@ impl P {
         let (name, pos) = self.name()?;
         self.want("{")?;
         let mut ops = vec![];
-        while !self.eat("}") {
+        let mut end: Pos;
+        while !{
+            end = self.pos();
+            self.eat("}")
+        } {
             let (name, pos, params, ret, needs) = self.fn_header()?;
             if params.first().is_some_and(|p| p.name == "self") {
                 return Err(Diagnostic::error("E0001", &self.file, pos.line, pos.col, "a contract operation has no `self`").fix("remove `self`; contract operations are not instance functions"));
             }
             ops.push(OpSig { name, pos, params, ret, needs });
         }
-        Ok(Item::Contract(ContractDecl { name, pos, ops }))
+        Ok(Item::Contract(ContractDecl { name, pos, ops, end }))
     }
 
     pub(super) fn class_decl(&mut self) -> R<Item> {
@@ -389,7 +393,11 @@ impl P {
         self.want("{")?;
         let mut tests = vec![];
         let mut setup = None;
-        while !self.eat("}") {
+        let mut end: Pos;
+        while !{
+            end = self.pos();
+            self.eat("}")
+        } {
             if self.kw("setup") && setup.is_none() && tests.is_empty() {
                 self.bump();
                 let b = self.block()?;
@@ -402,7 +410,7 @@ impl P {
             let Item::Test(t) = self.test_decl()? else { unreachable!() };
             tests.push(t);
         }
-        Ok(Item::TestFor(TestForDecl { target, pos, target_pos, setup, tests }))
+        Ok(Item::TestFor(TestForDecl { target, pos, target_pos, setup, tests, end }))
     }
 
     pub(super) fn test_decl(&mut self) -> R<Item> {

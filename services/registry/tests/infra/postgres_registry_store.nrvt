@@ -9,9 +9,9 @@ import usecase.rows
 import infra.lib_pg_connection
 import infra.client_postgres_rows
 
-// Tests cannot read the environment, so FixedConfig gives the default connection (the Tilt database on 127.0.0.1:5433).
-// Without that database both tests pass on the "database unavailable" answer, which also proves the error path; with it, the quote test needs the 401.
 test for PostgresRegistryStore {
+  // Tests cannot read the environment, so FixedConfig gives the default connection (the Tilt database on 127.0.0.1:5433).
+  // Without that database both tests pass on the "database unavailable" answer, which also proves the error path; with it, the quote test needs the 401.
   test "Search runs against the database or reports it unavailable" {
     bind Native to RealNative
     bind Database to RealDatabase

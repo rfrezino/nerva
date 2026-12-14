@@ -3,31 +3,31 @@ import usecase.encode_record
 import usecase.decoded
 import usecase.log_record
 
-// What is wrong with a frame. Callers branch on the kind, never on message text.
-type CorruptKind = Truncated | BadHeader | BadTerminator | ChecksumMismatch
+type CorruptKind = Truncated | BadHeader | BadTerminator | ChecksumMismatch  // What is wrong with a frame. Callers branch on the kind, never on message text.
 
 type CodecError { kind: CorruptKind, at: integer }
 
-// Frame: "<crc> <kind> <batch> <expire> <klen> <vlen>\n<key><value>\n". Lengths are characters, so no escaping.
 usecase DecodeRecord """
   Decodes the frame at an offset of a log; a bad header, a truncated frame, a wrong
   terminator or a checksum mismatch is refused with a typed CodecError
 """ {
+  // Frame: "<crc> <kind> <batch> <expire> <klen> <vlen>\n<key><value>\n". Lengths are characters, so no escaping.
   // Ok(None) at the end of the log; Err(CodecError(kind, pos)) for anything malformed.
+
   fn run(t: text, pos: integer) -> Result<Option<Decoded>, CodecError> {
     if pos >= length(t) { Ok(None) } else { DecodeRecord.header(t, pos) }
   }
 
-  // decode_at with the error rendered, for callers that only report it.
   fn decode_text(t: text, pos: integer) -> Result<Option<Decoded>, text> {
+    // decode_at with the error rendered, for callers that only report it.
     match DecodeRecord.run(t, pos) {
       Ok(r) => Ok(r),
       Err(e) => Err(DecodeRecord.message(e)),
     }
   }
 
-  // "corrupt record at <at>: <reason>"; the reason is chosen by an exhaustive match, so a new kind is E0203 here.
   fn message(e: CodecError) -> text {
+    // "corrupt record at <at>: <reason>"; the reason is chosen by an exhaustive match, so a new kind is E0203 here.
     let reason = match e.kind {
       Truncated => "truncated",
       BadHeader => "bad header",

@@ -1,0 +1,4 @@
+// loose at the top of the file
+class Main {
+  fn run() -> integer { 0 }
+}
