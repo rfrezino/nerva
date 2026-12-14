@@ -1,0 +1,7 @@
+type Age = integer
+
+contract People {
+  fn gap(person1: integer, person2: integer) -> Age
+  fn older(a: Age, b: Age) -> bool
+  fn lookup(id: Age) -> Result<Age, text>
+}

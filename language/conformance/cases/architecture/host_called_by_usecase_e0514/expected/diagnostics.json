@@ -1,1 +1,1 @@
-[{"code": "E0501", "file": "usecase/greet.nrv", "line": 1, "col": 8}, {"code": "E0514", "file": "usecase/greet.nrv", "line": 4, "col": 38}]
+[{"code": "E0501", "file": "usecase/greet.nrv", "line": 1, "col": 8}, {"code": "E0514", "file": "usecase/greet.nrv", "line": 4, "col": 38}, {"code": "W0712", "file": "usecase/greet.nrv", "line": 4, "col": 10}]

@@ -103,6 +103,11 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                         .symbol(&d.name)
                         .fix("move it into a `class` in this file"),
                 ),
+                Item::Contract(c) if !f.external => {
+                    for o in &c.ops {
+                        bare_primitives(&format!("contract `{}.{}`", c.name, o.name), &o.params, &o.ret, &f.name, &mut out);
+                    }
+                }
                 Item::Class(c) => {
                     // an importer of the contract would otherwise import the implementation's own imports too
                     for r in c.satisfies.iter().filter(|r| declared.contains(r.name.as_str())) {
@@ -118,6 +123,16 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                                 .symbol(&n.name)
                                 .fix(format!("declare `needs {}` on the functions that use it, so each function says whether it reaches outside", n.name)),
                         );
+                    }
+                    if !f.external && matches!(c.kind, DeclKind::Usecase | DeclKind::Host) {
+                        for m in &c.members {
+                            if let nerva_parser::Member::Fn(d) = m {
+                                // a server handler's `text` parameters are fixed by `http_serve`
+                                if d.visibility.is_public() && d.ret.as_ref().is_none_or(|r| r.name != "HttpResponse") {
+                                    bare_primitives(&format!("{} `{}.{}`", c.kind.keyword(), c.name, d.name), &d.params, &d.ret, &f.name, &mut out);
+                                }
+                            }
+                        }
                     }
                     match c.kind {
                         DeclKind::Usecase => usecase_rules(c, &f.name, &mut out),
@@ -317,4 +332,33 @@ pub fn package_exports(p: &Program, own_package: bool) -> Vec<Diagnostic> {
         }
     }
     out
+}
+
+/// W0712: a parameter or a result of a contract operation or of a public usecase or host function that is a bare
+/// `integer`, `decimal` or `text` (also as the element of a `List` or `Option`, or the `Ok` side of a `Result`): say what it means.
+fn bare_primitives(owner: &str, params: &[Param], ret: &Option<TypeRef>, file: &str, out: &mut Vec<Diagnostic>) {
+    fn bare(t: &TypeRef) -> Option<&str> {
+        match (t.name.as_str(), t.args.first()) {
+            ("integer" | "decimal" | "text", None) => Some(t.name.as_str()),
+            ("List" | "Option" | "Result", Some(a)) => bare(a),
+            _ => None,
+        }
+    }
+    for p in params.iter().filter(|p| p.name != "self") {
+        if let Some(prim) = bare(&p.ty) {
+            let name: String = p.name.split('_').map(|w| w.chars().next().map(|c| c.to_uppercase().collect::<String>() + &w[c.len_utf8()..]).unwrap_or_default()).collect();
+            out.push(
+                Diagnostic::warning("W0712", file, p.pos.line, p.pos.col, format!("`{}: {prim}` in {owner} does not say what it means", p.name))
+                    .symbol(&p.name)
+                    .fix(format!("declare a type for it (`type {name} = {prim}`) and use `{name}`; build one with `{name}(x)`, unwrap it with `raw(x)`")),
+            );
+        }
+    }
+    if let Some(prim) = ret.as_ref().and_then(bare) {
+        let pos = ret.as_ref().map_or(Pos { line: 1, col: 1 }, |r| r.pos);
+        out.push(
+            Diagnostic::warning("W0712", file, pos.line, pos.col, format!("the result of {owner} is a bare {prim}: say what it means"))
+                .fix(format!("declare a type for the result (`type Name = {prim}`) and return it")),
+        );
+    }
 }
