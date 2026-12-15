@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nerva: Code with intent</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="description" content="Nerva is an experimental backend language where good design is the natural way to write code, built to work well with AI agents. Every RFC and decision, drawn as a line map.">
+<meta name="theme-color" content="#14263f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Nerva: Code with intent">
+<meta property="og:description" content="An experimental backend language built for AI agents: the design lives in the compiler, so even small models write well-structured code, and agents ask the toolchain instead of reading the repository.">
+<meta name="description" content="Nerva is an experimental backend language built for AI agents to develop in. The design lives in the compiler, so even small models write well-structured code. Every RFC and decision, as the problem it answers.">
 <style>
 :root{
   --ground:#edf0f2; --paper:#f8fafb; --ink:#14263f; --mute:#47566b; --rule:#cbd3da;
@@ -14,16 +18,23 @@
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scrollbar-color:var(--ink) var(--ground)}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--bar-h,68px) + 16px);scrollbar-color:var(--ink) var(--ground)}
 body{margin:0;background:var(--ground);color:var(--ink);font:18px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
 ::selection{background:#f4b400;color:var(--ink)}
 a{color:inherit}
+p,li{text-wrap:pretty}
+h1,h2,h3,h4{text-wrap:balance}
+.skip{position:absolute;left:-9999px;top:8px;background:var(--ink);color:var(--ground);padding:8px 14px;border-radius:4px;z-index:20}
+.skip:focus{left:16px}
+.pain>div,.pain>pre,.try .cols>div,.why>div{min-width:0}
 a:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:2px}
 .wrap{max-width:1280px;margin:0 auto;padding:0 32px}
 code{font-family:var(--mono);font-size:.88em;background:rgba(20,38,63,.08);padding:1px 5px;border-radius:3px}
 pre code{background:none;padding:0;font-size:inherit}
 
 /* top bar */
+.topbar{position:sticky;top:0;z-index:10;background:var(--ground);border-bottom:1px solid transparent;transition:border-color .2s}
+.topbar.scrolled{border-bottom-color:var(--rule)}
 .top{display:flex;align-items:center;gap:28px;height:68px}
 .mark{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;letter-spacing:-.02em;text-decoration:none}
 .mark img{display:block}
@@ -43,52 +54,83 @@ pre code{background:none;padding:0;font-size:inherit}
 .btn.ghost:hover{background:var(--ink);color:var(--ground)}
 .flag{display:inline-block;font-weight:700;font-size:12.5px;line-height:1.4;background:#f4b400;color:var(--ink);padding:2px 10px;border-radius:999px;white-space:nowrap}
 
-/* map */
-.mapwrap{margin-top:12px}
-.map{display:block;width:100%;height:auto}
-.map .tag text{fill:#fff;font:700 17px/1.4 var(--sans)}
-.map .tag{cursor:pointer}
-.map .link{stroke:var(--ink);stroke-width:4;stroke-dasharray:1 7;stroke-linecap:round}
-.map .lb{font:600 15px/1.4 var(--sans);fill:var(--ink);paint-order:stroke;stroke:#edf0f2;stroke-width:6px;stroke-linejoin:round}
-.map .lb .no{font-weight:500;fill:var(--mute);font-variant-numeric:tabular-nums}
-.map .st{cursor:pointer}
-.map .st:hover .lb,.map .st:focus-visible .lb{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
-.map .st:focus-visible{outline:none}
-.map .st:focus-visible circle{stroke-width:8}
-.map .line,.map .st,.map .link{transition:opacity .25s cubic-bezier(.16,1,.3,1)}
-.map.hot .line:not(.on),.map.hot .st:not(.on),.map.hot .link{opacity:.16}
-.fallback{display:none;margin:28px 0;font-size:17px;color:var(--mute)}
-.legend{display:grid;grid-template-columns:repeat(6,1fr);gap:0 24px;margin:8px 0 0;padding:22px 0 0;border-top:2px solid var(--ink)}
-.legend a{display:block;text-decoration:none;font-weight:800;font-size:18px;letter-spacing:-.01em;padding:6px 0 10px}
-.legend i{display:block;height:10px;border-radius:5px;background:var(--c);margin-bottom:12px}
-.legend small{display:block;font-weight:500;font-size:14px;line-height:1.4;color:var(--mute);letter-spacing:0;margin-top:2px}
-.legend a:hover small{color:var(--ink)}
+/* pains */
+.pains{padding:72px 0 16px}
+.pains>h2{font-size:clamp(30px,3.6vw,46px);line-height:1.05;letter-spacing:-.03em;margin:0 0 36px;font-weight:800;max-width:18em;text-wrap:balance}
+.pain{display:grid;grid-template-columns:5fr 7fr;gap:12px 64px;padding:30px 0 34px;border-top:2px solid var(--ink)}
+.pain h3{font-size:clamp(22px,2.3vw,30px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+.pain p{margin:0 0 10px;max-width:30em}
+.pain p a{font-weight:700}
+.pain p code,.pain li code{white-space:nowrap}
+.pain ul{margin:0 0 10px;padding-left:1.1em;max-width:30em}
+.pain li{margin:0 0 4px}
+.pain p.more{margin-top:6px}
+.pain .cm{color:var(--mute)}
+.pain p.cost{color:var(--mute)}
+.pain p b{color:var(--ink)}
+.pain pre{grid-column:auto;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;align-self:start}
+.pain .cmd{color:var(--arch);font-weight:700}
+.why .cta{margin:28px 0 24px}
+.pain>pre{position:sticky;top:24px}
+.ttnav{position:sticky;top:var(--bar-h,68px);z-index:2;display:flex;flex-wrap:wrap;gap:6px 22px;padding:12px 0;margin:0 0 40px;background:var(--ground);border-bottom:1px solid var(--rule);font-weight:700;font-size:15px}
+.ttnav a{text-decoration:none;display:flex;align-items:center;gap:8px}
+.ttnav a[aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:var(--c)}
+.ttnav a:hover{text-decoration:underline;text-underline-offset:3px}
+.ttnav i{width:18px;height:6px;border-radius:3px;background:var(--c)}
+.tt{scroll-margin-top:56px}
+.stop{scroll-margin-top:56px}
+
 
 /* why */
-.why{padding:104px 0 40px;display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:start}
-.why h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0;font-weight:800;text-wrap:balance}
+.why{padding:88px 0 40px;display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:start}
+.why h2{font-size:clamp(30px,3.4vw,46px);line-height:1.05;letter-spacing:-.03em;margin:0;font-weight:800;text-wrap:balance;position:sticky;top:calc(var(--bar-h,68px) + 24px)}
 .why p{margin:0 0 18px;max-width:34em}
+.why p.cost{color:var(--mute)}
+.why p b{color:var(--ink)}
+.why p.bet{background:var(--paper);border:1px solid var(--rule);border-radius:4px;padding:16px 20px}
+.agents{padding:72px 0 24px}
+.agents>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+.agents>p.k{margin:0 0 36px;color:var(--mute);max-width:35em}
+.loop{list-style:none;margin:0 0 32px;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:32px 56px}
+.loop li{border-top:2px solid var(--ink);padding-top:16px;min-width:0}
+.loop h3{font-size:20px;line-height:1.25;margin:0 0 8px;font-weight:800;letter-spacing:-.01em}
+.loop p{margin:0 0 10px;font-size:16px;line-height:1.55}
+.loop p.cmds{line-height:1.9}
+.loop p.cmds code{white-space:nowrap}
+.agents pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.agents pre .cmd{color:var(--arch);font-weight:700}
+.agents p.after{margin:14px 0 0;max-width:35em}
 .why p.fine{color:var(--mute);font-size:16px}
 
 /* timetable */
 .timetable{padding:56px 0 24px}
 .timetable>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
-.timetable>p.k{margin:0 0 56px;color:var(--mute);max-width:40em}
+.timetable>p.k{margin:0 0 32px;color:var(--mute);max-width:35em}
 .tt{margin:0 0 88px;scroll-margin-top:24px}
 .tt>header{display:grid;grid-template-columns:14px 1fr;gap:22px;margin-bottom:12px}
 .tt .bar{background:var(--c);border-radius:7px}
 .tt h3{font-size:clamp(26px,3vw,38px);line-height:1.1;letter-spacing:-.025em;margin:0 0 8px;font-weight:800}
-.tt header p{margin:0;max-width:40em;color:var(--mute)}
+.tt header p{margin:0;max-width:35em;color:var(--mute)}
 .stops{margin-left:36px}
-.stop{display:grid;grid-template-columns:170px 1fr;gap:4px 36px;padding:26px 0 26px;border-top:1px solid var(--rule);scroll-margin-top:24px}
-.stop:target{background:linear-gradient(90deg,rgba(244,180,0,.22),transparent 70%);box-shadow:-36px 0 0 rgba(244,180,0,.22)}
-.stop h4{display:contents;font-size:20px;letter-spacing:-.01em}
-.stop h4 .no{grid-column:1;grid-row:1/span 4;font:600 14px/1.5 var(--mono);color:var(--mute);padding-top:5px;letter-spacing:0;white-space:nowrap}
-.stop h4 .no::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:9px}
-.stop h4{font-weight:800}
-.stop h4 .t{grid-column:2}
-.stop p{grid-column:2;margin:0;max-width:40em}
+.stop{border-top:1px solid var(--rule)}
+.stop:target>summary{background:linear-gradient(90deg,rgba(244,180,0,.22),transparent 70%)}
+.stop>summary{display:grid;grid-template-columns:170px 1fr 16px;gap:0 36px;align-items:baseline;padding:20px 0;cursor:pointer;list-style:none}
+.stop>summary::-webkit-details-marker{display:none}
+.stop>summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:2px}
+.stop .no{font:600 14px/1.5 var(--mono);color:var(--mute);letter-spacing:0;white-space:nowrap}
+.stop .no::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:9px}
+.stop h4{margin:0;font-size:20px;line-height:1.35;font-weight:800;letter-spacing:-.01em}
+.stop>summary:hover h4{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--c)}
+.stop .chev{align-self:center;width:9px;height:9px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg);transition:transform .25s cubic-bezier(.16,1,.3,1)}
+.stop[open] .chev{transform:rotate(-135deg)}
+.stop .body{display:grid;grid-template-columns:170px 1fr;gap:4px 36px;padding:0 0 28px}
+.stop .body>*{grid-column:2}
+.stop p{margin:0;max-width:35em}
+.stop p.cost{color:var(--mute);margin-bottom:8px}
+.stop p b{color:var(--ink)}
 .stop p.also{font-size:14px;color:var(--mute);margin-top:6px}
+.ttctl{display:flex;gap:18px;margin:-20px 0 28px;font-size:15px;font-weight:700}
+.ttctl button{font:inherit;color:var(--ink);background:none;border:0;padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .stop .note{font:600 12px/1.4 var(--sans);background:var(--rule);padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:2px}
 .why2{grid-column:2;display:grid;grid-template-columns:1fr 1fr;gap:12px 32px;margin-top:16px;max-width:52em}
 .why2 p{grid-column:auto;max-width:none;font-size:15.5px;line-height:1.5;color:var(--mute);margin:0}
@@ -103,58 +145,261 @@ pre::-webkit-scrollbar{height:8px}pre::-webkit-scrollbar-thumb{background:var(--
 .try p{margin:0 0 16px;max-width:30em;color:#cfd9e8}
 .try a{color:#f4b400}
 .try pre{background:#0c1829;border-color:#ffffff33;color:#edf0f2;margin:0 0 16px}
+.try pre::-webkit-scrollbar-thumb{background:#ffffff33}
+.try pre{scrollbar-color:#ffffff33 transparent}
 .try .dim{color:#9fb0c8}
 footer{padding:36px 0 56px;color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 
 @media (max-width:960px){
-  .map{display:none}.fallback{display:block}
-  .legend{grid-template-columns:repeat(2,1fr);gap:8px 24px}
+  .loop{grid-template-columns:1fr;gap:24px}
+  .why h2{position:static}
+  .pain{grid-template-columns:1fr}
   .why,.try .cols{grid-template-columns:1fr;gap:28px}
   .why{padding-top:64px}
-  .stop{grid-template-columns:1fr}
-  .stop h4 .no{grid-row:auto;padding:0 0 4px}
-  .stop h4 .t,.stop p,pre,.why2{grid-column:1}
+  .stop>summary{grid-template-columns:1fr 16px;gap:4px 16px}
+  .stop .no{grid-column:1/-1}
+  .stop .body{grid-template-columns:1fr}
+  .stop .body>*,pre,.why2{grid-column:1}
   .why2{grid-template-columns:1fr}
   .stops{margin-left:0}
   .top nav{display:none}
-  .flag{font-size:12.5px;white-space:normal}
+  .top{flex-wrap:wrap;height:auto;padding:14px 0;gap:10px 16px}
+}
+@media (max-width:520px){
+  .flag{white-space:normal;border-radius:6px}
+  .wrap{padding:0 20px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
+<a class="skip" href="#why">Skip to content</a>
+<div class="topbar">
 <div class="wrap">
   <div class="top">
     <a class="mark" href="#"><img src="favicon.svg" width="34" height="34" alt="">Nerva</a>
-    <span class="flag">Experimental language for backend services</span>
-    <nav aria-label="Page"><a href="#map">Map</a><a href="#why">Why</a><a href="#timetable">Every station</a><a href="#try">Try it</a></nav>
+    <span class="flag">Experimental · built for AI agents</span>
+    <nav aria-label="Page"><a href="#why">Why Nerva</a><a href="#agents">For agents</a><a href="#problems">Problems</a><a href="#timetable">Every station</a><a href="#try">Try it</a><a href="https://github.com/rfrezino/nerva">GitHub</a></nav>
   </div>
+</div>
+</div>
+<div class="wrap">
 
-  <header class="hero" id="map">
+  <header class="hero">
     <h1>Nerva: Code with intent</h1>
     <div class="sub">
-      <p class="lead">A programming language where good design is the natural way to write code. Every decision behind it is a station on the map below: pick a line, or follow one to where it crosses another.</p>
-      <div class="cta"><a class="btn solid" href="#try">Try it</a><a class="btn ghost" href="#timetable">Read every station</a></div>
-    </div>
-    <div class="mapwrap">
-{{MAP}}
-      <p class="fallback">The line map needs a wider screen. The legend below and the timetable list every station, with the code.</p>
-      <nav class="legend" aria-label="Lines">{{LEGEND}}</nav>
+      <p class="lead">A backend language built from the start for AI agents to write, change and review code in. The design lives in the compiler, so even small, cheap models produce well-structured code, and agents ask the toolchain instead of reading the repository.</p>
+      <div class="cta"><a class="btn solid" href="#try">Try it</a><a class="btn ghost" href="#agents">What agents get</a></div>
     </div>
   </header>
 
   <section class="why" id="why">
-    <h2>Why a language, not another linter</h2>
+    <h2>Rust made memory safety part of the language. Nerva does the same for code design.</h2>
     <div>
-      <p>Generic languages leave the work of structure to whoever is typing: readable, loosely coupled, tested, in the shape the maintainers prefer. New joiners and AI agents both pay for that. The house rules are learned by reading, and a pull request is where mistakes are caught, if anyone has time to read it.</p>
-      <p>Nerva moves what can be decided into the language: where business logic lives, how it reaches a database, where a test goes, what a function may touch. When code drifts, the compiler says where and what to do. When an agent needs to know who uses a function, the toolchain answers, the same way every time, instead of the model reading the repository.</p>
-      <p class="fine">Nerva is an experiment, not a product. It makes no promises and publishes no benchmark yet. The code and the command output on this page were run, and the {{COUNT}} stations cover every RFC and decision record in the repository.</p>
+      <p>For as long as we have had programming languages, they have been generic and open. Making code readable, maintainable and loosely coupled is left to whoever is typing. Hundreds of books, patterns and conventions exist for that one goal, and knowing them is much of what separates a senior from a junior. Around them we built guardrails, automated or not, that often compete with each other.</p>
+      <p>As a group, we never fully got there. A new joiner cannot absorb a codebase's house rules on day one, so a team either accepts okay code to let people in, or raises the bar so high that few can contribute.</p>
+      <p>Then AI agents arrived. They write above-average code most of the time, and teams ship more than ever. But pull requests pile up, reviews get quicker, and the codebase slowly becomes something its own maintainers no longer understand. Unless someone asks for an architecture, a layer or test coverage, an agent delivers what was asked, often as one large chunk. Long prompts and knowledge bases help, and it still drifts.</p>
+      <p class="cost"><b>The cost.</b> Teams split pull requests by area, add linters, keep repositories of prompts, write documentation so product managers know what was built, even hire people to clean up after agents. The agents pay too: a tangled codebase means more context for every change, more tokens and more wrong assumptions. And when a person does open the code, during an incident, they meet whatever was accepted along the way.</p>
+      <p><b>With Nerva.</b> What if the language guided design the way Rust guides memory, and was built around how agents work rather than adapted to them afterwards? That is the aim: the first language designed for agents to develop in. Where business logic lives, how it reaches a database, where a test goes and what a function may touch are part of the language. When code drifts, the compiler says where and how to fix it. Because it knows the structure, it also answers questions about it, the same way every time.</p>
+      <p class="bet"><b>Our bet.</b> With the design in the compiler instead of in the prompt, any model, even a smaller, cheaper one, can write code a senior would accept. Nerva is the experiment to find out, and this page will show numbers only once they are measured.</p>
+      <div class="cta"><a class="btn solid" href="#try">Try it</a><a class="btn ghost" href="#agents">What agents get</a></div>
+      <p class="fine">Nerva is an experiment, not a product. The code and the command output on this page were run, and the {{COUNT}} stations cover every RFC and decision record in the repository.</p>
     </div>
   </section>
 
+  <section class="agents" id="agents" aria-labelledby="agents-h">
+    <h2 id="agents-h">Built for agents: what yours gets from the compiler</h2>
+    <p class="k">Anything with a definite answer comes from the toolchain: deterministic, cheap, the same every time. The model spends its tokens on the work only a model can do.</p>
+    <ol class="loop">
+      <li><h3>Before it edits</h3><p>It asks instead of reading files.</p><p class="cmds"><code>nerva docs</code> the manual for this exact version<br><code>nerva usecases .</code> what the system does<br><code>nerva explain . AddTodo.run</code> callers and tests</p></li>
+      <li><h3>While it edits</h3><p>Every problem comes back with a stable code, a position and a fix, as JSON. <code>check</code> also formats each file and moves it to the right layer, so no turn is spent on style or placement.</p><p class="cmds"><code>nerva check . --format=json</code></p></li>
+      <li><h3>After it edits</h3><p>It runs only the tests the change can reach, and renames by symbol, not by grep.</p><p class="cmds"><code>nerva impact . --changed=AddTodo.run</code><br><code>nerva test . --affected</code><br><code>nerva rename . AddTodo CreateTodo</code></p></li>
+      <li><h3>When a person reviews</h3><p>The pull request is sorted for them: business changes in full, plumbing in one line each, and what needs a human called out.</p><p class="cmds"><code>nerva review . main</code></p></li>
+    </ol>
+<pre><code><span class="cmd">$ nerva review . main</span>
+BUSINESS (read in full)
+  usecase PostponeTodo  added  [usecase]  usecase/postpone_todo.nrv
+    description:
+      A person moves a todo to tomorrow
+  function PostponeTodo.run  added  [usecase]  usecase/postpone_todo.nrv
+    after:
+        fn run(id: TodoId) -&gt; bool needs TodoStore { TodoStore.complete(id) }
+PLUMBING (one line each)
+  function MemoryTodos.complete  infra/memory_todos.nrv: body changed, contract signature unchanged
+NEEDS A HUMAN
+  none
+confidence: complete  business: 2  plumbing: 1  needs a human: 0  tests changed: 0</code></pre>
+    <p class="after">Notice the last line: the agent added a use case and changed no test. The reviewer sees it before reading a line of code.</p>
+  </section>
+
+  <section class="pains" id="problems" aria-labelledby="pains-h">
+      <h2 id="pains-h">Sound familiar?</h2>
+      <article class="pain" id="pain-tests">
+        <div>
+          <h3>How much of your test suite is setup, mocks and patching?</h3>
+          <p class="cost"><b>The cost.</b> Every project wires tests its own way, so a newcomer learns a framework before writing one test, and an agent runs the whole suite because it cannot tell which tests matter.</p>
+          <p><b>With Nerva.</b> Tests are part of the language. A <code>test for Class</code> block sits at the mirrored path (<code>usecase/add_todo.nrv</code> is tested by <code>tests/usecase/add_todo.nrvt</code>), a double is a <code>bind</code> instead of a mocking library, and a table of cases is plain syntax.</p><p>Each test reports its scope (unit, integration, acceptance) and whether it is pure, derived from what it reaches. <code>--affected</code> runs only the tests a change can break, <code>--coverage=80</code> reports what the tests missed, <code>--scope=unit</code> runs the fast ones first.</p>
+          <p class="more"><a href="#r007">See tests</a></p>
+        </div>
+<pre><code>test for AddTodo {
+  test "A written down todo gets an id" {
+    bind TodoStore to MemoryTodos
+    assert AddTodo.run(Title("buy milk")) == TodoId(8)
+  }
+}
+
+<span class="cmd">$ nerva test . --affected --changed=AddTodo.run</span>
+PASS tests/usecase/add_todo.nrvt::A written down todo gets an id
+1 passed, 0 failed</code></pre>
+      </article>
+      <article class="pain" id="pain-intent">
+        <div>
+          <h3>Can you tell what a class is for from its name and its folder?</h3>
+          <p class="cost"><b>The cost.</b> When anything can live anywhere, the structure lives in people's heads. New joiners and agents put code in the wrong place, and review is the only thing that catches it.</p>
+          <p><b>With Nerva.</b> Classes carry their intent in the keyword: <code>usecase</code> for business logic, <code>infra</code> for the code that talks to the outside, <code>host</code> for an entry point, <code>contract</code> for the interface between them. Each kind has its folder and its behaviour: a host starts through its <code>run</code>, an infra is reached through its contract.</p><p>Save a file in the wrong place and <code>nerva check</code> moves it for you.</p>
+          <p class="more"><a href="#r038">See intent keywords</a></p>
+        </div>
+<pre><code>usecase AddTodo "A person writes down something they need to do" { ... }
+infra MemoryTodos satisfies TodoStore { ... }
+host Stamp { fn run() -&gt; Moment needs Clock { Moment(now()) } }
+
+<span class="cmd">$ nerva check .</span>
+moved: usecase/sqlite_todos.nrv -&gt; infra/sqlite_todos.nrv</code></pre>
+      </article>
+      <article class="pain" id="pain-usecases">
+        <div>
+          <h3>If a product manager asked which business cases your service handles, how long would the answer take?</h3>
+          <p class="cost"><b>The cost.</b> Business rules spread across services and helpers, so the answer comes from reading code, and any list someone writes is out of date the week after.</p>
+          <p><b>With Nerva.</b> A use case is its own kind of class, with a plain description of what the business does. The compiler lists every one, with who uses it and what tests it, for an agent or a product manager.</p>
+          <p class="more"><a href="#r038">See usecases</a></p>
+        </div>
+<pre><code><span class="cmd">$ nerva usecases .</span>
+AddTodo  (usecase/add_todo.nrv)
+  A person writes down something they need to do
+  used by App (class), PlanDay (usecase)
+  tests   (1)
+    A written down todo gets an id
+
+FinishTodo  (usecase/finish_todo.nrv)
+  A person marks a todo as done
+  tests   (0)</code></pre>
+      </article>
+      <article class="pain" id="pain-std">
+        <div>
+          <h3>Have you ever patched the clock, the file system or an HTTP client just to test a class?</h3>
+          <p class="cost"><b>The cost.</b> Patches break when the code moves, and the interfaces you add only so a test can swap something are layers nobody else needs.</p>
+          <p><b>With Nerva.</b> Every standard capability is a contract with a default implementation. Your app uses the default; a test binds a double, with no extra layer.</p>
+          <p class="more"><a href="#r032">See standard contracts</a></p>
+        </div>
+<pre><code>host Stamp {
+  fn run() -&gt; Moment needs Clock { Moment(now()) }
+}
+
+test for Stamp {
+  test "A todo is stamped with the clock's time" {
+    bind Clock to FixedClock(100)
+    assert Stamp.run() == Moment(100)
+  }
+}</code></pre>
+      </article>
+      <article class="pain" id="pain-di">
+        <div>
+          <h3>How often has your dependency injection setup failed only when the app started?</h3>
+          <p class="cost"><b>The cost.</b> Container configuration is code nobody reads until it breaks, and the error shows up at run time, far from the line that caused it.</p>
+          <p><b>With Nerva.</b> Injection is the core of the program, not a library. A function says what it <code>needs</code>; one <code>composition</code> binds an implementation to each contract, standard ones included. The compiler checks the whole assembly, so a missing binding is found before the program runs.</p>
+          <p class="more"><a href="#r006">See composition</a></p>
+        </div>
+<pre><code>composition Todos {
+  bind TodoStore to MemoryTodos
+  start App.main
+}
+
+<span class="cm"># without the bind line</span>
+<span class="cmd">$ nerva check .</span>
+composition/app.nrv:13:9: error[E0601]: no binding for contract `TodoStore`
+  fix: add `bind TodoStore to &lt;implementation&gt;`</code></pre>
+      </article>
+      <article class="pain" id="pain-format">
+        <div>
+          <h3>How many meetings has your team spent on line length and linter rules?</h3>
+          <p class="cost"><b>The cost.</b> Every project ends up with its own configuration, every new one reopens the debate, and agents copy whatever style they find.</p>
+          <p><b>With Nerva.</b> There is one format and one set of rules, and they are part of the build. <code>nerva check</code> rewrites the file for you; <code>--read-only</code> is the CI mode. It will not make everyone happy, and that is the point: the time goes to the product, and most of the time an agent is the one reading the code anyway.</p>
+          <p class="more"><a href="#r030">See auto-format</a></p>
+        </div>
+<pre><code><span class="cmd">$ nerva check . --read-only</span>
+usecase/ugly.nrv:1:1: error[E0901]: file is not canonically formatted
+  fix: run `nerva check &lt;path&gt;` (rewrites)
+
+<span class="cmd">$ nerva check .</span>
+formatted: usecase/ugly.nrv</code></pre>
+      </article>
+      <article class="pain" id="pain-versions">
+        <div>
+          <h3>Stuck on version 1 of a library because one dependency has not moved to version 2?</h3>
+          <p class="cost"><b>The cost.</b> The whole app waits for its slowest dependency, and the upgrade turns into one large, risky change.</p>
+          <p><b>With Nerva.</b> A project can hold several versions of the same package. Each one is its own instance with its own dependencies, and an import picks the version. Move to the new version one part of the app at a time.</p>
+          <p class="more"><a href="#d31">See versions</a></p>
+        </div>
+<pre><code><span class="cm"># nerva.toml</span>
+[dependencies]
+store_v1 = "owner.todo_store@^1"
+store_v2 = "owner.todo_store@^2"
+
+<span class="cm"># a file picks the version it imports</span>
+import infra.todos from owner.todo_store version "^2" as v2</code></pre>
+      </article>
+      <article class="pain" id="pain-concurrency">
+        <div>
+          <h3>Has one async call spread through half of your signatures?</h3>
+          <p class="cost"><b>The cost.</b> Async colours every caller up the chain, and a task left running in the background is a bug you find late.</p>
+          <p><b>With Nerva.</b> Structured concurrency, simple as in Go: <code>scope</code>, <code>spawn</code> and <code>join</code>. A task cannot outlive the scope that started it, and no function has to be coloured async.</p>
+          <p class="more"><a href="#r012">See concurrency</a></p>
+        </div>
+<pre><code>fn total() -&gt; integer {
+  scope {
+    let a = spawn Main.square(3)
+    let b = spawn Main.square(4)
+    join(a) + join(b)
+  }
+}</code></pre>
+      </article>
+      <article class="pain" id="pain-comments">
+        <div>
+          <h3>How many comments in your codebase still describe what the code does?</h3>
+          <p class="cost"><b>The cost.</b> A comment above a declaration goes stale the first time someone changes the code below it, and an agent believes it anyway.</p>
+          <p><b>With Nerva.</b> The best comment is often none: the name, the description and the types should say it. When a comment is worth writing, it lives inside the scope it is about, a function, a test or the first lines of a class.</p>
+          <p class="more"><a href="#r041">See comments</a></p>
+        </div>
+<pre><code><span class="cmd">$ nerva check .</span>
+usecase/note.nrv:1:1: error[E0621]: comment outside a scope: a comment lives inside the function it describes, or right after the `{` of its class</code></pre>
+      </article>
+      <article class="pain" id="pain-reuse">
+        <div>
+          <h3>How many times have you built the same CRUD with a cache and a circuit breaker?</h3>
+          <p class="cost"><b>The cost.</b> Every team rebuilds the plumbing, and the time goes to infrastructure instead of to the business.</p>
+          <p><b>With Nerva.</b> You can publish a contract on its own: an interface that describes a good design. Others publish packages that satisfy it, and your app binds the one it wants. Picture a <code>HighAvailabilityCrud</code> contract (database, cache, circuit breaker) with packages for Postgres and Redis, MySQL, or in memory. Contract packages work today; that catalogue is where we want to get to, so less time goes to infrastructure and more to the business.</p>
+          <p class="more"><a href="#r002">See interfaces as packages</a></p>
+        </div>
+<pre><code><span class="cm"># nerva.toml of an interface anyone can implement</span>
+[package]
+name = "todo_store"
+version = "1.0.0"
+kind = "contract"
+
+<span class="cm"># your app picks an implementation in one line</span>
+composition Todos {
+  bind TodoStore to PostgresTodos
+  start App.main
+}</code></pre>
+      </article>
+    </section>
+
+  
   <section class="timetable" id="timetable">
     <h2>Every station</h2>
-    <p class="k">The map is the index. Each station is one RFC or decision, with what it means in practice, real code or real command output, and why it helps both people and agents.</p>
+    <p class="k">Each station is one RFC or decision, shown as the problem it answers. Open one to see what that problem costs and what Nerva does about it, with real code or real command output.</p>
+    <nav class="ttnav" aria-label="Lines">{{TTNAV}}</nav>
+    <div class="ttctl"><button type="button" data-open="1">Open all stations</button><button type="button" data-open="0">Close all</button></div>
 {{TIMETABLE}}
   </section>
 </div>
@@ -164,7 +409,7 @@ footer{padding:36px 0 56px;color:var(--mute);font-size:15px;display:flex;justify
     <div>
       <h2>Try it</h2>
       <p>Release builds of the <code>nerva</code> CLI are on the <a href="https://github.com/rfrezino/nerva/releases">releases page</a> for Linux (x64, arm64) and macOS (arm64). Or build it from source with Rust.</p>
-      <p>Then tell us what is wrong with it. A rough idea, a missing piece or a disagreement with one of the stations is the most useful feedback right now: <a href="https://github.com/rfrezino/nerva">open the repository</a>.</p>
+      <p>Then tell me what is wrong with it. A rough idea, a missing piece or a disagreement with one of the stations is the most useful feedback right now: <a href="https://github.com/rfrezino/nerva">open an issue on GitHub</a>, or write to me at <a href="mailto:rodrigofrezino@gmail.com">rodrigofrezino@gmail.com</a>.</p>
     </div>
     <div>
 <pre><code>cargo build --release -p nerva-cli
@@ -179,26 +424,29 @@ nerva build my_service --out=app</code></pre>
   </div>
 </section>
 
-<div class="wrap"><footer><span>Nerva: Code with intent.</span><span>Experimental language for backend services.</span></footer></div>
+<div class="wrap"><footer><span>Nerva: Code with intent. An experimental backend language built for AI agents.</span><span><a href="https://github.com/rfrezino/nerva">github.com/rfrezino/nerva</a> · <a href="mailto:rodrigofrezino@gmail.com">rodrigofrezino@gmail.com</a> · <a href="https://github.com/rfrezino/nerva/blob/main/LICENSE">MIT License</a></span></footer></div>
 
 <script>
 (function(){
-  var map=document.querySelector('.map'); if(!map) return;
-  var lines=[].slice.call(map.querySelectorAll('.line')), sts=[].slice.call(map.querySelectorAll('.st'));
-  function on(keys){
-    map.classList.add('hot');
-    lines.forEach(function(l){l.classList.toggle('on',keys.indexOf(l.dataset.line)>-1)});
-    sts.forEach(function(s){var m=s.dataset.lines.split(' ');s.classList.toggle('on',m.some(function(k){return keys.indexOf(k)>-1}))});
-  }
-  function off(){map.classList.remove('hot');lines.concat(sts).forEach(function(e){e.classList.remove('on')})}
-  sts.forEach(function(s){var k=s.dataset.lines.split(' ');
-    s.addEventListener('mouseenter',function(){on(k)});s.addEventListener('focus',function(){on(k)});
-    s.addEventListener('mouseleave',off);s.addEventListener('blur',off)});
-  lines.forEach(function(l){var k=[l.dataset.line];
-    l.addEventListener('mouseenter',function(){on(k)});l.addEventListener('mouseleave',off)});
-  [].slice.call(document.querySelectorAll('.legend a')).forEach(function(a){var k=[a.dataset.line];
-    a.addEventListener('mouseenter',function(){on(k)});a.addEventListener('focus',function(){on(k)});
-    a.addEventListener('mouseleave',off);a.addEventListener('blur',off)});
+  var links={};[].slice.call(document.querySelectorAll('.ttnav a')).forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if(!('IntersectionObserver' in window)) return;
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting) return;
+    Object.keys(links).forEach(function(k){links[k].removeAttribute('aria-current');});
+    var a=links[e.target.id]; if(a) a.setAttribute('aria-current','true');});},{rootMargin:'-20% 0px -70% 0px'});
+  [].slice.call(document.querySelectorAll('.tt')).forEach(function(t){io.observe(t);});
+})();
+(function(){
+  var bar=document.querySelector('.topbar'); if(!bar) return;
+  function size(){document.documentElement.style.setProperty('--bar-h',bar.offsetHeight+'px');}
+  size(); window.addEventListener('resize',size);
+  window.addEventListener('scroll',function(){bar.classList.toggle('scrolled',window.scrollY>8);},{passive:true});
+})();
+(function(){
+  function openHash(){var id=location.hash.slice(1); if(!id) return; var el=document.getElementById(id);
+    if(el && el.tagName==='DETAILS'){el.open=true; el.scrollIntoView();}}
+  window.addEventListener('hashchange',openHash); openHash();
+  [].slice.call(document.querySelectorAll('.ttctl button')).forEach(function(b){b.addEventListener('click',function(){
+    var o=b.dataset.open==='1'; [].slice.call(document.querySelectorAll('details.stop')).forEach(function(d){d.open=o;});});});
 })();
 </script>
 </body>

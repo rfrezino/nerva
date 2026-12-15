@@ -144,7 +144,7 @@ impl Ck {
         match self.ctx.clone() {
             Ctx::Fn { name, needs, .. } if !needs.iter().any(|n| n == cap) => {
                 let msg = format!("`{callee}` needs {cap}, but fn `{name}` does not declare it");
-                self.push(self.d("E0301", pos, msg).symbol(callee).fix(format!("add `needs {cap}` to fn {name}")));
+                self.push(self.d("E0301", pos, msg).symbol(callee).fix(format!("add `needs {cap}` to fn {name} and to every caller up to main, then `bind` it in each test that reaches it")));
             }
             // the prelude's contracts have a default implementation, so a test needs no `bind`
             Ctx::Test { bound, .. } if !bound.iter().any(|b| b == cap) && !self.contracts.get(cap).is_some_and(|c| c.module.starts_with("std.")) => {

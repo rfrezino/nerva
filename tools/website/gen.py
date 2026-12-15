@@ -75,7 +75,7 @@ st("r011", "RFC-011", "Memory", "lang", 20, "Ownership, no garbage collector",
 st("r041", "RFC-041", "Comments", "lang", 22, "Comments live inside scopes",
    "A comment on its own line goes inside a function, test or the first lines of a block. A comment above a declaration is E0621: the name, description and types say what the declaration is.")
 st("r022", "RFC-022", "Philosophy", "lang", 24, "Fewer decisions to make",
-   "Nerva removes decisions: one canonical way, explicit behaviour, and a stated list of what the language refuses to include. RFC-000 holds the 38 decisions behind the whole map, each with its rationale.")
+   "It removes decisions: one canonical way, explicit behaviour, and a stated list of what the language refuses to include. RFC-000 holds the 38 decisions behind every station, each with its rationale.")
 st("r039", "RFC-039 · ADR 0008", "Handlers", "lang", 27, "Servers take a function reference",
    "<code>http_serve(port, Class.fn, limit)</code> and <code>tcp_serve</code> take the handler by name. It is not a value: no closure, no passing it around, which keeps what handles a request easy to find.")
 st("r024", "RFC-024", "Process I/O", "lang", 29, "argv, stdin, stdout and exit status",
@@ -357,6 +357,57 @@ for s_ in S:
     if not s_["code"] and s_["id"] in EXTRA_CODE:
         s_["code"] = EXTRA_CODE[s_["id"]]
 
+# ---- SPIN framing for each station: (the problem, asked as a question; what it costs today)
+SPIN = {
+"r021": ("Do two people on your team write the same feature the same way?", "Every construct has three spellings, so reviews argue about style and an agent picks whichever it saw last."),
+"r004": ("Has a customer id ever been passed where a quantity was expected?", "Bare integers and strings swap silently, and the bug shows up in production data instead of at the call."),
+"r036": ("When you add a new way for something to fail, do you know every place that has to handle it?", "A new error case slips past the code that never heard of it, and you find out from a stack trace."),
+"r010": ("Can you tell how a function fails by reading its signature?", "Exceptions travel through code that never mentions them, so a caller learns the failure modes at run time."),
+"r035": ("Where does a function live, and where does its state change?", "Free functions and implicit receivers make every call a search, for people and for agents editing the call site."),
+"r028": ("Can you change a helper without wondering who else calls it?", "Anything reachable gets used, so a small refactor turns into a hunt across the codebase."),
+"r033": ("How much of your code is loops that only map, filter or sum?", "Hand-written loops hide the intent and each one is a new chance for an off-by-one."),
+"r001": ("Which of your functions touch the disk, the network or the clock?", "Side effects hide inside helpers, so a test that looked pure is flaky and a refactor changes behaviour."),
+"r012": ("Has one async call spread through half of your signatures?", "Async colours every caller, and a background task nobody joined is a bug you find late."),
+"r011": ("Has a list ever changed under you after you passed it to a function?", "Shared mutable data means every call site has to be read to know what a value is now."),
+"r041": ("How many comments in your codebase still describe what the code does?", "A comment above a declaration goes stale the first time the code below it changes, and an agent believes it anyway."),
+"r022": ("How many decisions does a new joiner make before their first feature lands?", "Every open choice is a review comment, a style debate, or an agent guessing which convention wins."),
+"r039": ("Can you find what handles a request by searching for one name?", "Routes hidden in decorators and closures make a handler invisible to search, to callers and to coverage."),
+"r024": ("How do you test a command-line tool without starting a process?", "Arguments and streams read straight from the OS mean tests that spawn processes, or no tests at all."),
+"r005": ("Where does business logic end and plumbing begin in your service?", "Without a direction, the database leaks into the rules, and every change touches both."),
+"r038": ("Can you tell what a class is for from its name and its folder?", "When anything can live anywhere, the structure lives in people's heads, and review is the only thing that catches drift."),
+"r037": ("How often does a business rule call the database client directly?", "Each shortcut ties a rule to one implementation, and replacing it means rewriting the rule."),
+"r040": ("How many interfaces have you written only so a test could swap something?", "Concrete classes called directly can only be replaced with patches, so tests reach into internals."),
+"r006": ("How often has your dependency injection setup failed only when the app started?", "Container configuration is code nobody reads until it breaks, and the error appears far from its cause."),
+"r032": ("Have you ever patched the clock, the file system or an HTTP client just to test a class?", "Patches break when the code moves, and the wrappers you write to avoid them are layers nobody else needs."),
+"r025": ("Where in your code is the environment read, and how many times?", "Config read anywhere, at any time, makes a missing value a crash deep inside a request."),
+"r002": ("When you pick a library, are you choosing an interface or a vendor?", "Depending on one implementation means a rewrite when you need a different one."),
+"r015": ("Can you read exactly the code your dependency manager installed?", "Prebuilt artifacts can differ from their source, and you trust a binary you cannot inspect."),
+"r003": ("How do you call a C library without spreading unsafe code through your app?", "Foreign calls scattered across the codebase make every caller a place memory can go wrong."),
+"d31": ("Stuck on version 1 of a library because one dependency has not moved to version 2?", "The whole app waits for its slowest dependency, and the upgrade turns into one large, risky change."),
+"d29": ("What happens to every build when a bad package version is pulled?", "Deleting a release breaks builds that depended on it; keeping it means new projects keep picking it."),
+"r017": ("Does your agent read documentation for the version of the language you are using?", "Docs on the web drift from the compiler you run, and an agent writes code for a version you do not have."),
+"r026": ("How many files does someone open to learn who calls one function?", "Each structure question costs reading time, and for an agent, tokens spent on files it did not need."),
+"r029": ("Have you ever renamed something with find-and-replace and hoped?", "Grep finds text, not symbols: it misses uses and catches comments, and the fix is another round of edits."),
+"r009": ("Does your tool tell you what to do next, or just that something is wrong?", "Free-text errors are read by people and parsed by scripts, and both break when the wording changes."),
+"r008": ("Do you run every test after every change?", "Without an answer you run the whole suite, or you guess, and an agent does the same on every edit."),
+"r030": ("How many meetings has your team spent on line length and linter rules?", "Every project has its own configuration, every new one reopens the debate, and agents copy whatever style they find."),
+"r023": ("Does your linter fail the build for things that are a matter of taste?", "When everything is an error, people learn to silence the tool, and the important rules go with it."),
+"r013": ("Could a second compiler be checked against the first one?", "A compiler that only exists as one implementation has no way to prove a rewrite behaves the same."),
+"r014": ("Do you wait for a build every time you change a line?", "Slow edit loops push people and agents to batch changes, and a big batch is harder to get right."),
+"r019": ("How many projects on your machine need a different version of the same toolchain?", "Switching versions by hand breaks builds in ways that look like code bugs."),
+"r027": ("Does your language say plainly what it cannot do yet?", "Gaps found by surprise cost more than gaps that are listed with their blocker."),
+"r007": ("How much of your test suite is setup, mocks and patching?", "Every project wires tests its own way, so a newcomer learns a framework before writing one test."),
+"a5": ("Where is the test for this file?", "Tests placed by habit get lost, and an agent writes a new test next to one that already exists."),
+"a10": ("Can you tell a test file from code by its name?", "Test helpers mixed with production code end up shipped, or imported by code that should not see them."),
+"a7": ("Is the test labelled unit really a unit test?", "Labels nobody updates make the fast suite slow, and the slow suite skipped."),
+"r031": ("Which parts of your own code did the tests never reach?", "Coverage that counts libraries, or is never checked, hides exactly the code that was never run."),
+}
+missing = [x["id"] for x in S if x["id"] not in SPIN]
+if missing:
+    raise SystemExit("stations without SPIN framing: " + ", ".join(missing))
+for s_ in S:
+    s_["ask"], s_["cost"] = SPIN[s_["id"]]
+
 # ---- why each station helps people and agents: (humans, agents)
 WHY = {
 "r021": ("One canonical way means reviews skip style and read intent, and a newcomer's code looks like a maintainer's.", "Each construct has a single spelling, so an agent has one pattern to produce and nothing to choose between."),
@@ -408,56 +459,9 @@ if missing:
 for s_ in S:
     s_["why"] = WHY[s_["id"]]
 
-# ------------------------------------------------------------------ geometry
-X0, DX, Y0, DY = 190, 40, 130, 150
-W = X0 + 29 * DX + 230
-H = Y0 + 5 * DY + 60
-def px(c): return X0 + c * DX
-def py(line): return Y0 + ROW[line] * DY
-
 colour = {k: c for k, _n, c, _d in LINES}
 name = {k: n for k, n, _c, _d in LINES}
 esc = html.escape
-
-def svg():
-    o = [f'<svg class="map" viewBox="0 0 {W} {H}" role="img" aria-labelledby="map-title map-desc" xmlns="http://www.w3.org/2000/svg">',
-         '<title id="map-title">Nerva line map</title>',
-         '<desc id="map-desc">Six lines (Language, Architecture, Packages, Agents, Toolchain, Tests). Each station is an RFC or decision; stations shared by two lines are interchanges. Every station links to its entry in the timetable below.</desc>']
-    # lines
-    for k, n, c, _d in LINES:
-        cols = sorted(s["col"] for s in S if k in s["lines"])
-        y = py(k)
-        o.append(f'<g class="line" data-line="{k}">')
-        o.append(f'<path d="M {px(cols[0]) - 38} {y} H {px(cols[-1]) + 30}" stroke="{c}" stroke-width="12" stroke-linecap="round" fill="none"/>')
-        o.append(f'<a href="#line-{k}" class="tag"><rect x="14" y="{y - 21}" width="132" height="42" rx="21" fill="{c}"/><text x="80" y="{y + 6}" text-anchor="middle">{esc(n)}</text></a>')
-        o.append('</g>')
-    # interchange connectors
-    for s in S:
-        if len(s["lines"]) > 1:
-            ys = [py(l) for l in s["lines"]]
-            o.append(f'<line class="link" x1="{px(s["col"])}" x2="{px(s["col"])}" y1="{min(ys)}" y2="{max(ys)}"/>')
-    # stations + labels
-    count = {}
-    for s in S:
-        home = s["lines"][0]
-        i = count.get(home, 0); count[home] = i + 1
-        above = (i % 2 == 0)
-        x = px(s["col"])
-        inter = len(s["lines"]) > 1
-        cls = "st inter" if inter else "st"
-        o.append(f'<a href="#{s["id"]}" class="{cls}" data-lines="{" ".join(s["lines"])}" aria-label="{esc(s["no"])} {esc(s["short"])}">')
-        for l in s["lines"]:
-            y = py(l)
-            if inter:
-                o.append(f'<circle cx="{x}" cy="{y}" r="11" fill="#fff" stroke="#14263f" stroke-width="4"/>')
-            else:
-                o.append(f'<circle cx="{x}" cy="{y}" r="8.5" fill="#fff" stroke="{colour[l]}" stroke-width="5"/>')
-        ly = py(home)
-        tag = s["no"].split(" · ")[0].replace("Decision ", "D")
-        o.append(f'<text class="lb" transform="translate({x + 6} {ly - 20}) rotate(-38)"><tspan class="no">{esc(tag)}</tspan> {esc(s["short"])}</text>')
-        o.append('</a>')
-    o.append('</svg>')
-    return "\n".join(o)
 
 def stop(s):
     home = s["lines"][0]
@@ -466,10 +470,11 @@ def stop(s):
         also = '<p class="also">Interchange with ' + " and ".join(f'<a href="#line-{l}">{name[l]}</a>' for l in s["lines"][1:]) + "</p>"
     code = f'<pre><code>{esc(s["code"])}</code></pre>' if s["code"] else ""
     note = f' <span class="note">{esc(s["note"])}</span>' if s["note"] else ""
-    return (f'<article class="stop" id="{s["id"]}" data-line="{home}" style="--c:{colour[home]}">'
-            f'<h4><span class="no">{esc(s["no"])}</span><span class="t">{esc(s["title"])}{note}</span></h4>'
-            f'<p>{s["text"]}</p>{also}{code}'
-            f'<div class="why2"><p><b>For people</b>{s["why"][0]}</p><p><b>For agents</b>{s["why"][1]}</p></div></article>')
+    return (f'<details class="stop" id="{s["id"]}" data-line="{home}" style="--c:{colour[home]}">'
+            f'<summary><span class="no">{esc(s["no"])}</span><h4>{esc(s["ask"])}{note}</h4><i class="chev" aria-hidden="true"></i></summary>'
+            f'<div class="body"><p class="cost"><b>The cost.</b> {esc(s["cost"])}</p>'
+            f'<p><b>With Nerva: {esc(s["title"].rstrip("?"))}.</b> {s["text"]}</p>{also}{code}'
+            f'<div class="why2"><p><b>For people</b>{s["why"][0]}</p><p><b>For agents</b>{s["why"][1]}</p></div></div></details>')
 
 ORDER = ["arch", "test", "lang", "agent", "tool", "pkg"]
 INTRO = {
@@ -489,8 +494,6 @@ def timetable():
         o.append('<div class="stops">' + "\n".join(stop(s) for s in stops) + "</div></section>")
     return "\n".join(o)
 
-legend = "".join(f'<a href="#line-{k}" data-line="{k}" style="--c:{c}"><i></i>{n}<small>{d}</small></a>' for k, n, c, d in LINES)
-
 def check_coverage():
     seen_no = " ".join(s["no"] + " " + s["text"] for s in S)
     nums = set(re.findall(r"\b0\d\d\b", " ".join(s["no"] for s in S)))
@@ -508,6 +511,7 @@ def check_coverage():
 
 check_coverage()
 PAGE = open(os.path.join(HERE, "page.html")).read()
-out = PAGE.replace("{{MAP}}", svg()).replace("{{TIMETABLE}}", timetable()).replace("{{LEGEND}}", legend).replace("{{COUNT}}", str(len(S)))
+ttnav = "".join(f'<a href="#line-{k}" style="--c:{colour[k]}"><i></i>{name[k]}</a>' for k in ORDER)
+out = PAGE.replace("{{TTNAV}}", ttnav).replace("{{TIMETABLE}}", timetable()).replace("{{COUNT}}", str(len(S)))
 open(os.path.join(ROOT, "public-website", "index.html"), "w").write(out)
 print("stations", len(S))
