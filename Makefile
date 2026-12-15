@@ -1,4 +1,4 @@
-.PHONY: install test build site
+.PHONY: install test build site quality quality-summary quality-image quality-docker
 
 # Rebuild and reinstall the `nerva` CLI (and the agent docs embedded in it) from this checkout.
 # --locked is required: without it dependencies need a newer rustc.
@@ -16,3 +16,30 @@ test:
 PORT ?= 8765
 site:
 	python3 tools/website/serve.py $(PORT)
+
+# Quality benchmark (benchmark/QUALITY-PLAN.md): agents build, change and refactor the task board per lane x model.
+# Run it from a plain terminal, not from inside an agent session (the agents need bypassPermissions, which a nested
+# session does not get). It reinstalls `nerva` first so the Nerva lane uses this checkout. The agents run with all
+# permissions allowed. Pick cells with: make quality LANES="nerva go python" MODELS="claude-haiku-5-5" RUNS=3
+LANES ?= nerva go
+MODELS ?= claude-haiku-5-5 claude-sonnet-5-5
+RUNS ?= 1
+quality: install
+	benchmark/runner/quality-cells.sh "$(LANES)" "$(MODELS)" $(RUNS)
+
+quality-summary:
+	python3 benchmark/runner/summarise.py quality
+
+# The same, inside a container (benchmark/docker/Dockerfile), so the agents' broad permissions only reach the
+# container and the mounted repository, and laptop settings do not apply. Needs Docker and a Claude login passed
+# by environment: run `claude setup-token` once and export CLAUDE_CODE_OAUTH_TOKEN (or export ANTHROPIC_API_KEY).
+# The image builds nerva from this checkout, so rebuild it (make quality-image) after language changes.
+# Native architecture, whatever DOCKER_DEFAULT_PLATFORM says: emulation slows every agent build and test.
+BENCH_PLATFORM ?= linux/$(shell uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+quality-image:
+	docker build --platform $(BENCH_PLATFORM) -f benchmark/docker/Dockerfile -t nerva-bench .
+
+quality-docker: quality-image
+	@if [ -z "$$CLAUDE_CODE_OAUTH_TOKEN$$ANTHROPIC_API_KEY" ]; then echo "export CLAUDE_CODE_OAUTH_TOKEN (claude setup-token) or ANTHROPIC_API_KEY first"; exit 1; fi
+	docker run --rm --platform $(BENCH_PLATFORM) -v "$(CURDIR)":/repo -e CLAUDE_CODE_OAUTH_TOKEN -e ANTHROPIC_API_KEY nerva-bench \
+		benchmark/runner/quality-cells.sh "$(LANES)" "$(MODELS)" $(RUNS)

@@ -37,7 +37,8 @@ def claude(prompt, a, cwd, session, raw_path):
     cmd = ["claude", "-p", prompt, "--model", a.model, "--output-format", "stream-json", "--verbose",
            "--max-turns", str(a.max_turns), "--max-budget-usd", str(a.budget_usd),
            "--setting-sources", "project", "--disable-slash-commands", "--strict-mcp-config",
-           "--permission-mode", "bypassPermissions"]  # allow everything (user's choice); --dangerously-skip-permissions was ignored by this CLI
+           "--permission-mode", "bypassPermissions",  # allow everything (user's choice); some setups drop this mode silently,
+           "--allowedTools", "Bash", "Write", "Edit", "Read", "Glob", "Grep"]  # so the tools the task needs are also allowed by rule
     if session: cmd += ["--resume", session]
     env = dict(os.environ, CLAUDE_CODE_DISABLE_AUTO_MEMORY="1", ASDF_GOLANG_VERSION=os.environ.get("ASDF_GOLANG_VERSION", "1.27.3"))
     out, timed_out = "", False
@@ -164,12 +165,14 @@ def run_quality(a):
             sid, phases[phase] = claude(prompt, a, work, sid, f"{base}.{phase}.jsonl")
             phases[phase]["acceptance"] = score_quality(phase, work)
             keep(work, run_id, phase)
+            if phases[phase]["permissionDenials"]:  # the agent cannot act; stop before the next phase spends more
+                break
         result["phases"] = phases
         rate = lambda p: (p["acceptance"]["passed"] / p["acceptance"]["total"]) if p["acceptance"].get("total") else 0.0
         S = lambda k: sum((p.get(k) or 0) for p in phases.values())
         denied = sum(p["permissionDenials"] for p in phases.values())
         if denied:  # the agent could not act, so the run measures the harness, not the model
-            result.update(valid=False, invalidReason=f"{denied} tool calls refused by permissions; run it from a plain terminal")
+            result.update(valid=False, invalidReason=f"{denied} tool calls refused by permissions; run it in the container (make quality-docker)")
         result.update(ok=not denied and not all(p["isError"] for p in phases.values()), **{f"{k}PassRate": rate(p) for k, p in phases.items()},
                       durationMs=S("durationMs"), costUsd=S("costUsd"), inputTokens=S("inputTokens"), outputTokens=S("outputTokens"))
     out = base + (".dryrun.json" if a.dry_run else ".json")  # a dry run never overwrites a real result
