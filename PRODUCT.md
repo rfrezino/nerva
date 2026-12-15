@@ -7,7 +7,7 @@
 web
 
 ## Stack
-Static HTML/CSS in `public-website/`, published to GitHub Pages by `.github/workflows/pages.yml` (existing, user-confirmed by prior work).
+Static HTML/CSS in `public-website/`, published to GitHub Pages by `.github/workflows/static.yml` (uploads `public-website/` only).
 
 ## Users
 Engineers and tech leads who write or review backend code and work with AI agents. They judge a language by its code, its commands and its docs.
