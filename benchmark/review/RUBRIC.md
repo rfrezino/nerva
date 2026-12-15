@@ -38,3 +38,16 @@ One root cause is one finding, even if it shows in many places; say where else i
 ## Verdict
 `approve`: would a senior approve this pull request as it is? `true` or `false`, and `reason`: the one reason
 that decides it. A service with any confirmed critical finding is not approved.
+
+## Scorecard
+Findings count each root cause once, so they cannot show how far a problem spreads. Also score the whole codebase,
+0 to 3 per dimension, where 3 is what a senior would write and 0 is absent or pervasive:
+- `separation`: business rules live apart from HTTP and storage, and could be called without either.
+  3 all rules in their own layer; 2 a few leak into handlers; 1 mixed; 0 all rules inside handlers.
+- `tests`: tests pin the business rules and run without a network, a clock or shared state.
+  3 every rule in the spec has a test; 2 most; 1 a few or only happy paths; 0 none.
+- `duplication`: each rule and validation is written once.
+  3 none repeated; 2 one or two small repeats; 1 several rules repeated; 0 copy-paste is the pattern.
+- `errors`: bad input and failures give the documented error, and writes cannot half-happen silently.
+  3 handled throughout; 2 a few gaps; 1 many gaps; 0 errors swallowed or crash the service.
+Give a one-line `why` for each score.

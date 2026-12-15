@@ -45,9 +45,15 @@ const REVIEW = {
   type: 'object',
   properties: {
     lines: { type: 'integer' }, approve: { type: 'boolean' }, reason: { type: 'string' },
+    scorecard: {
+      type: 'object',
+      properties: Object.fromEntries(['separation', 'tests', 'duplication', 'errors'].map(k => [k, {
+        type: 'object', properties: { score: { type: 'integer', minimum: 0, maximum: 3 }, why: { type: 'string' } }, required: ['score', 'why'] }])),
+      required: ['separation', 'tests', 'duplication', 'errors'],
+    },
     findings: { type: 'array', items: FINDING },
   },
-  required: ['lines', 'approve', 'reason', 'findings'],
+  required: ['lines', 'approve', 'reason', 'scorecard', 'findings'],
 }
 const VERDICT = {
   type: 'object',
@@ -115,7 +121,7 @@ const reviews = (await pipeline(ids,
       const v = await verify(id, f, i)
       return { ...f, confirmed: !!(v && v.confirmed), verifiedSeverity: v ? v.severity : f.severity, verifyReason: v ? v.reason : 'verifier returned nothing' }
     }))
-    return { id, lines: r.lines, approve: r.approve && !findings.some(f => f.confirmed && (f.verifiedSeverity || f.severity) === 'critical'), reason: r.reason, findings: findings.filter(Boolean) }
+    return { id, lines: r.lines, scorecard: r.scorecard, approve: r.approve && !findings.some(f => f.confirmed && (f.verifiedSeverity || f.severity) === 'critical'), reason: r.reason, findings: findings.filter(Boolean) }
   },
 )).filter(Boolean)
 if (reviews.length < ids.length) log(`${ids.length - reviews.length} reviews missing`)
@@ -130,7 +136,10 @@ if (cfg.secondReview) {
   agreement = sample.map((id, i) => {
     const a = serious((reviews.find(r => r.id === id) || { findings: [] }).findings), b = serious(second[i] ? second[i].findings : [])
     const both = [...a].filter(k => b.has(k)).length, union = new Set([...a, ...b]).size
-    return { id, agree: union ? both / union : 1, firstApprove: (reviews.find(r => r.id === id) || {}).approve, secondApprove: second[i] && second[i].approve }
+    const card = c => c ? Object.values(c).reduce((n, d) => n + d.score, 0) : null
+    const first = reviews.find(r => r.id === id) || {}
+    return { id, agree: union ? both / union : 1, firstApprove: first.approve, secondApprove: second[i] && second[i].approve,
+             firstCard: card(first.scorecard), secondCard: card(second[i] && second[i].scorecard) }
   })
   log(`reviewer agreement on major/critical (file+category, Jaccard): ${agreement.map(a => a.agree.toFixed(2)).join(', ')}`)
 }

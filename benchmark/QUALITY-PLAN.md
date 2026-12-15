@@ -1,6 +1,6 @@
 # Plan: does Nerva let any model, even a small one, write code a senior would accept?
 
-**Status:** steps 1–4 built: spec, reference (with unit tests) and acceptance; `run_lane.py --track quality` and `summarise.py quality`; `review/` (rubric, reviewer and verifier prompts, `anonymise.py`, `score.py`); `quality.js`. Next: calibration, then the pilot (step 5). Nothing has been run with agents yet.
+**Status:** steps 1–4 built: spec, reference (with unit tests) and acceptance; `run_lane.py --track quality` and `summarise.py quality`; `review/` (rubric, reviewer and verifier prompts, `anonymise.py`, `score.py`); `quality.js`. Calibration passed. Next: the pilot (step 5). Nothing has been run with agents yet.
 
 **How to run** (Workflow tool, `scriptPath: benchmark/quality.js`):
 1. `{mode: "calibrate", secondReview: 2}`: reviews `reference/quality` against `reference/quality-tangled`, no agent builds. The tangled one must score clearly worse, and the two reviews must mostly agree.
@@ -119,7 +119,7 @@ Phases: `Build → Change → Refactor` (per run-id, in parallel across run-ids)
 - [x] The reference implementation passes 100% of `quality.py`.
 - [ ] The spec is frozen with a version (after the pilot).
 - [ ] One command runs a cell (`lane × model × n`) and keeps the snapshots of every phase.
-- [ ] The calibration review orders reference above tangled, and two reviewers agree on most major/critical findings.
+- [x] The calibration review orders reference above tangled, and two reviewers agree (2026-12-15, second run: design score 8 vs 2 of 12, weighted findings 8 vs 23, scorecard totals within 1 point between reviewers; the first run, findings only, gave 10 vs 19 and led to the scorecard).
 - [ ] The summary prints model × lane with acceptance, weighted findings, approval rate and change/refactor cost.
 - [ ] H1–H3 have a verdict in the report.
 

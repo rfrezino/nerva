@@ -9,4 +9,5 @@ Rules:
 - Every finding needs a file, a line, evidence quoted from the code, and a concrete consequence.
 - Report each root cause once. Prefer fewer, well-supported findings to many guesses.
 - You may run the code and its tests inside the code folder if it helps. Do not change any file.
+- Fill the scorecard from the rubric after the findings, with a one-line reason per score.
 - Count source lines (code and tests, no blank lines, no generated files) and return the count as `lines`.
