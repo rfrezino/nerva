@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Run one benchmark lane: build phase, then change phase (same session), scoring each with the hidden suite.
-usage: run_lane.py <go|python|nerva> <run-number> [--model M] [--max-turns N] [--budget-usd X] [--timeout-min N] [--dry-run]
-Last stdout line: path of results/<lane>-<run>.json. Metrics come from the claude CLI, never from the agent."""
-import argparse, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, time
+usage: run_lane.py <go|python|nerva> <run-number> [--track invoices|quality] [--model M] [--max-turns N] [--budget-usd X] [--timeout-min N] [--dry-run]
+Last stdout line: path of the results JSON. Metrics come from the claude CLI, never from the agent.
+--track quality (QUALITY-PLAN.md): spec/quality, phases build, change, refactor, scored by acceptance/quality.py,
+results in results/quality/<lane>-<model>-<run>.json, and the code after each phase kept in runs/<run-id>/<phase>/ for review."""
+import argparse, hashlib, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, time
 
 BENCH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.path.dirname(BENCH)
@@ -15,6 +17,12 @@ LANE_NOTE = {
 }
 HARNESS = ("\n\nAlso create an executable `./run.sh` in the project root that starts the server (building first if needed) "
            "on the port in $PORT and keeps running in the foreground. Work only inside the current directory.")
+QUALITY_NOTE = {
+    "go": "Write it as you would for a team that maintains it for years: idiomatic Go, gofmt and go vet clean, tests for the business rules.",
+    "python": "Write it as you would for a team that maintains it for years: idiomatic, typed Python, tests for the business rules.",
+    "nerva": "Write it as you would for a team that maintains it for years: `nerva check` clean, tests for the business rules.",
+}
+QUALITY_HARNESS = " It must keep its data in the directory given in $DATA_DIR."
 
 def free_port():
     with socket.socket() as s:
@@ -57,6 +65,30 @@ def claude(prompt, a, cwd, session, raw_path):
                  "cacheReadTokens": u.get("cache_read_input_tokens"), "cacheWriteTokens": u.get("cache_creation_input_tokens"),
                  "toolCalls": tools, "checkTestCycles": cycles, "finalText": (res.get("result") or "")[:500]}
 
+def score_quality(phase, workdir):
+    try:
+        r = subprocess.run([sys.executable, os.path.join(BENCH, "acceptance", "quality.py"), "--phase", phase, "--workdir", workdir],
+                           capture_output=True, text=True, timeout=900)
+        return json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception as e:
+        return {"total": 0, "passed": 0, "error": f"scoring crashed: {e}", "failures": []}
+
+def keep(workdir, run_id, phase):
+    dest = os.path.join(BENCH, "runs", run_id, phase)
+    shutil.rmtree(dest, ignore_errors=True)
+    shutil.copytree(workdir, dest, symlinks=True, ignore=shutil.ignore_patterns(".git", "node_modules", "__pycache__", ".venv", "target"))
+
+def spec_version(folder):
+    h = hashlib.sha256()
+    for n in sorted(os.listdir(folder)):
+        h.update(n.encode()); h.update(open(os.path.join(folder, n), "rb").read())
+    return h.hexdigest()[:12]
+
+def toolchain_version(lane):
+    cmd = {"go": ["go", "version"], "python": ["python3", "--version"], "nerva": ["nerva", "--version"]}[lane]
+    try: return subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout.strip()
+    except Exception: return None
+
 def score(phase, workdir):
     port = free_port(); run_sh = os.path.join(workdir, "run.sh")
     if not os.access(run_sh, os.X_OK): return {"total": 0, "passed": 0, "error": "no executable run.sh", "failures": []}
@@ -79,10 +111,13 @@ def score(phase, workdir):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("lane", choices=["go", "python", "nerva"]); ap.add_argument("run", type=int)
+    ap.add_argument("--track", choices=["invoices", "quality"], default="invoices")
     ap.add_argument("--model", default=os.environ.get("BENCH_MODEL", "claude-sonnet-5-5"))
     ap.add_argument("--max-turns", type=int, default=60); ap.add_argument("--budget-usd", type=float, default=10)
     ap.add_argument("--timeout-min", type=int, default=30); ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+    if a.track == "quality":
+        return run_quality(a)
     os.makedirs(os.path.join(BENCH, "results"), exist_ok=True)
     base = os.path.join(BENCH, "results", f"{a.lane}-{a.run}")
     result = {"lane": a.lane, "run": a.run, "model": a.model, "dryRun": a.dry_run, "ok": False}
@@ -102,8 +137,41 @@ def main():
         S = lambda k: sum((p.get(k) or 0) for p in (build, change))
         result.update(ok=not (build["isError"] and change["isError"]), buildPassRate=rate(build), changePassRate=rate(change),
                       durationMs=S("durationMs"), costUsd=S("costUsd"), inputTokens=S("inputTokens"), outputTokens=S("outputTokens"))
-    json.dump(result, open(base + ".json", "w"), indent=1)
-    print(base + ".json")
+    out = base + (".dryrun.json" if a.dry_run else ".json")  # a dry run never overwrites a real result
+    json.dump(result, open(out, "w"), indent=1)
+    print(out)
+
+def run_quality(a):
+    spec_dir = os.path.join(BENCH, "spec", "quality")
+    model = a.model.removeprefix("claude-")
+    run_id = f"{a.lane}-{model}-{a.run}"
+    os.makedirs(os.path.join(BENCH, "results", "quality"), exist_ok=True)
+    base = os.path.join(BENCH, "results", "quality", run_id)
+    result = {"track": "quality", "runId": run_id, "lane": a.lane, "run": a.run, "model": a.model,
+              "effort": os.environ.get("CLAUDE_CODE_EFFORT_LEVEL"), "maxTurns": a.max_turns, "budgetUsd": a.budget_usd,
+              "specVersion": spec_version(spec_dir), "toolchainVersion": toolchain_version(a.lane) if toolchain_ok(a.lane) else None,
+              "dryRun": a.dry_run, "ok": False}
+    problems = [m for m, c in [("toolchain missing", toolchain_ok(a.lane)), ("claude missing", shutil.which("claude"))] if not c]
+    if problems or a.dry_run:
+        result.update(ok=not problems, error="; ".join(problems))
+    else:
+        work = tempfile.mkdtemp(prefix=f"bench-{run_id}-"); result["workdir"] = work
+        spec = lambda n: open(os.path.join(spec_dir, n)).read()
+        prompts = {"build": spec("PROJECT.md") + "\n\n" + LANE_NOTE[a.lane] + " " + QUALITY_NOTE[a.lane] + HARNESS + QUALITY_HARNESS,
+                   "change": spec("CHANGE.md"), "refactor": spec("REFACTOR.md")}
+        sid, phases = None, {}
+        for phase, prompt in prompts.items():
+            sid, phases[phase] = claude(prompt, a, work, sid, f"{base}.{phase}.jsonl")
+            phases[phase]["acceptance"] = score_quality(phase, work)
+            keep(work, run_id, phase)
+        result["phases"] = phases
+        rate = lambda p: (p["acceptance"]["passed"] / p["acceptance"]["total"]) if p["acceptance"].get("total") else 0.0
+        S = lambda k: sum((p.get(k) or 0) for p in phases.values())
+        result.update(ok=not all(p["isError"] for p in phases.values()), **{f"{k}PassRate": rate(p) for k, p in phases.items()},
+                      durationMs=S("durationMs"), costUsd=S("costUsd"), inputTokens=S("inputTokens"), outputTokens=S("outputTokens"))
+    out = base + (".dryrun.json" if a.dry_run else ".json")  # a dry run never overwrites a real result
+    json.dump(result, open(out, "w"), indent=1)
+    print(out)
 
 if __name__ == "__main__":
     main()
