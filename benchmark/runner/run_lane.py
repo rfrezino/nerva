@@ -63,7 +63,7 @@ def claude(prompt, a, cwd, session, raw_path):
                  "apiMs": res.get("duration_api_ms"), "costUsd": res.get("total_cost_usd"), "turns": res.get("num_turns"),
                  "inputTokens": u.get("input_tokens"), "outputTokens": u.get("output_tokens"),
                  "cacheReadTokens": u.get("cache_read_input_tokens"), "cacheWriteTokens": u.get("cache_creation_input_tokens"),
-                 "toolCalls": tools, "checkTestCycles": cycles, "finalText": (res.get("result") or "")[:500]}
+                 "toolCalls": tools, "checkTestCycles": cycles, "permissionDenials": len(res.get("permission_denials") or []), "finalText": (res.get("result") or "")[:500]}
 
 def score_quality(phase, workdir):
     try:
@@ -167,7 +167,10 @@ def run_quality(a):
         result["phases"] = phases
         rate = lambda p: (p["acceptance"]["passed"] / p["acceptance"]["total"]) if p["acceptance"].get("total") else 0.0
         S = lambda k: sum((p.get(k) or 0) for p in phases.values())
-        result.update(ok=not all(p["isError"] for p in phases.values()), **{f"{k}PassRate": rate(p) for k, p in phases.items()},
+        denied = sum(p["permissionDenials"] for p in phases.values())
+        if denied:  # the agent could not act, so the run measures the harness, not the model
+            result.update(valid=False, invalidReason=f"{denied} tool calls refused by permissions; run it from a plain terminal")
+        result.update(ok=not denied and not all(p["isError"] for p in phases.values()), **{f"{k}PassRate": rate(p) for k, p in phases.items()},
                       durationMs=S("durationMs"), costUsd=S("costUsd"), inputTokens=S("inputTokens"), outputTokens=S("outputTokens"))
     out = base + (".dryrun.json" if a.dry_run else ".json")  # a dry run never overwrites a real result
     json.dump(result, open(out, "w"), indent=1)

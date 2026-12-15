@@ -2,7 +2,7 @@
 """Copy the final snapshot of each quality run to review/blind/<random-id>/, hiding which model wrote it.
 usage: anonymise.py [--extra label=path ...] [--no-runs]   (extra: calibration code such as reference=reference/quality)
 The id -> run map goes to results/quality/blind-map.json, outside the folders reviewers read. Prints the map."""
-import argparse, glob, json, os, re, secrets, shutil
+import argparse, glob, json, os, re, secrets, shutil, sys
 
 BENCH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BLIND = os.path.join(BENCH, "review", "blind")
@@ -34,8 +34,10 @@ def main():
     sources = {}
     for run in [] if a.no_runs else sorted(glob.glob(os.path.join(BENCH, "runs", "*"))):
         last = next((os.path.join(run, p) for p in ("refactor", "change", "build") if os.path.isdir(os.path.join(run, p))), None)
-        if last:
+        if last and any(files for _, _, files in os.walk(last)):
             sources[os.path.basename(run)] = last
+        elif last:
+            print(f"skipped {os.path.basename(run)}: empty snapshot", file=sys.stderr)
     for item in a.extra:
         label, path = item.split("=", 1)
         sources[label] = os.path.join(BENCH, path) if not os.path.isabs(path) else path

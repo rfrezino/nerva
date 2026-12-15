@@ -2,11 +2,11 @@
 
 **Status:** steps 1–4 built: spec, reference (with unit tests) and acceptance; `run_lane.py --track quality` and `summarise.py quality`; `review/` (rubric, reviewer and verifier prompts, `anonymise.py`, `score.py`); `quality.js`. Calibration passed. Next: the pilot (step 5). Nothing has been run with agents yet.
 
-**How to run** (Workflow tool, `scriptPath: benchmark/quality.js`):
-1. `{mode: "calibrate", secondReview: 2}`: reviews `reference/quality` against `reference/quality-tangled`, no agent builds. The tangled one must score clearly worse, and the two reviews must mostly agree.
-2. `{dryRun: true, lanes: ["nerva", "go"], models: ["claude-haiku-5-5", "claude-sonnet-5-5"]}`: checks the wiring, spends nothing.
-3. Pilot: the same without `dryRun`. Then `{mode: "review"}` can re-review kept `runs/` without rebuilding.
-Builds run with `--permission-mode bypassPermissions`; run them in a container or a throwaway user. Decisions marked **[decide]** are open; until answered, the defaults are Haiku/Sonnet/Opus 5.5, all three lanes, and the pilot first.
+**How to run:**
+1. Calibrate (Workflow tool, `scriptPath: benchmark/quality.js`, `{mode: "calibrate", secondReview: 2}`): reviews `reference/quality` against `reference/quality-tangled`.
+2. Build, from a plain terminal: `benchmark/runner/quality-cells.sh "nerva go" "claude-haiku-5-5 claude-sonnet-5-5" 1`. It runs the cells in parallel and prints the summary. Not from inside an agent session: the first pilot (2026-12-15, kept in `results/quality/failed-pilot-1/`) ran nested and the benchmarked agents got the default permission mode, so every write was refused. Results with refused tool calls are now marked `valid: false` and left out.
+3. Review (Workflow tool, `{mode: "review", secondReview: 1}`): anonymises the kept `runs/`, then reviews, verifies and scores them.
+Builds run with `--permission-mode bypassPermissions`: run them in a container or as a throwaway user.
 **Where things live:** this plan and everything it owns sit in `benchmark/`. The spec is `spec/quality/` (`PROJECT.md`, `CHANGE.md`, `REFACTOR.md`), the reference is `reference/quality/` (Python, standard library only, `run.sh`), the hidden suite is `acceptance/quality.py`.
 **Depends on:** the existing benchmark (`benchmark/`), its acceptance runner and `runner/run_lane.py`.
 **Owns:** `spec/quality/**`, `reference/quality/**`, `acceptance/quality.py`, `review/**`, changes to `runner/*`, a new workflow `quality.js` (all under `benchmark/`).

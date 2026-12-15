@@ -1,9 +1,8 @@
 export const meta = {
   name: 'nerva-quality',
-  description: 'Quality benchmark (QUALITY-PLAN.md): agents build, change and refactor the task board per lane x model, then a blind rubric review with a verify pass scores the code',
-  whenToUse: 'After spec/quality, acceptance/quality.py and runner --track quality exist. Start with {mode: "calibrate"} (no agent runs), then {dryRun: true}, then the pilot.',
+  description: 'Quality benchmark review (QUALITY-PLAN.md): blind rubric review with a verify pass over the kept runs, or calibration',
+  whenToUse: 'After runner/quality-cells.sh has run from a plain terminal ({mode: "review"}), or to calibrate the rubric ({mode: "calibrate"}).',
   phases: [
-    { title: 'Run', detail: 'one chain per lane x model; repetitions one after another inside a chain' },
     { title: 'Anonymise', detail: 'final snapshots to review/blind/<random-id>' },
     { title: 'Review', detail: 'rubric review per snapshot, blind to the model' },
     { title: 'Verify', detail: 'try to refute each critical and major finding' },
@@ -11,26 +10,14 @@ export const meta = {
   ],
 }
 
-// args: {mode?: 'full'|'calibrate'|'review', lanes?, models?, runs?, dryRun?, maxTurns?, budgetUsd?, timeoutMin?, secondReview?: n}
-//   full: run cells, then review them. review: review the runs/ already kept. calibrate: review reference vs tangled only.
+// args: {mode?: 'review'|'calibrate', secondReview?: n}
+//   review: review the runs/ kept by runner/quality-cells.sh. calibrate: review reference vs tangled only.
+// Builds are not run from here: the benchmarked agents need bypassPermissions, which a nested session does not get,
+// and a workflow agent cannot wait the hours a cell takes. Start runner/quality-cells.sh from a plain terminal.
 const cfg = args || {}
-const MODE = cfg.mode || 'full'
-const LANES = cfg.lanes || ['go', 'python', 'nerva']
-const MODELS = cfg.models || ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5']
-const RUNS = cfg.runs || 1
-const FLAGS = `--track quality --max-turns ${cfg.maxTurns || 150} --budget-usd ${cfg.budgetUsd || 15} --timeout-min ${cfg.timeoutMin || 60}` +
-  (cfg.dryRun ? ' --dry-run' : '')
+const MODE = cfg.mode || 'review'
 const ROOT = '/Users/rodrigo.rezino/repositories/freshbooks/nerva/benchmark'
 
-const RESULT = {
-  type: 'object',
-  properties: {
-    runId: { type: 'string' }, ok: { type: 'boolean' }, resultFile: { type: 'string' },
-    buildPassRate: { type: 'number' }, changePassRate: { type: 'number' }, refactorPassRate: { type: 'number' },
-    costUsd: { type: 'number' }, error: { type: 'string' },
-  },
-  required: ['runId', 'ok', 'resultFile'],
-}
 const FINDING = {
   type: 'object',
   properties: {
@@ -64,35 +51,7 @@ const IDS = { type: 'object', properties: { ids: { type: 'array', items: { type:
 
 const fill = (tpl, vars) => Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), tpl)
 
-function runPrompt(lane, model, n) {
-  return `Run one quality benchmark cell and report its result. Do not build, edit or fix anything yourself.
-
-1. In ${ROOT}, run: runner/run-lane.sh ${lane} ${n} --model ${model} ${FLAGS}
-   It can take up to three hours. Start it with run_in_background and wait for it to exit; do not poll in a tight loop.
-2. Its last stdout line is the path of a result JSON file. Read that file.
-3. Return runId, ok, resultFile and copy exactly from the file: buildPassRate, changePassRate, refactorPassRate, costUsd.
-4. If the script fails or the file is missing, return ok=false, resultFile="" and the last error lines in error.
-Never open ${ROOT}/acceptance or ${ROOT}/reference.`
-}
-
-// ---------------------------------------------------------------- Run
-let runs = []
-if (MODE === 'full') {
-  phase('Run')
-  const cells = LANES.flatMap(lane => MODELS.map(model => ({ lane, model })))
-  const chains = await parallel(cells.map(({ lane, model }) => async () => {
-    const out = []
-    for (let n = 1; n <= RUNS; n++) {
-      const r = await agent(runPrompt(lane, model, n), { label: `${lane} ${model} #${n}`, phase: 'Run', schema: RESULT, effort: 'low' })
-      out.push(r || { runId: `${lane}-${model}-${n}`, ok: false, resultFile: '', error: 'agent returned nothing' })
-    }
-    return out
-  }))
-  runs = chains.filter(Boolean).flat()
-  const failed = runs.filter(r => !r.ok)
-  if (failed.length) log(`${failed.length} of ${runs.length} runs failed: ${failed.map(r => r.runId).join(', ')}`)
-  if (cfg.dryRun) return { dryRun: true, runs }
-}
+const runs = []
 
 // ---------------------------------------------------------------- Anonymise (barrier: ids must be shuffled across all runs)
 phase('Anonymise')
