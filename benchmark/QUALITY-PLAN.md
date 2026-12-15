@@ -1,6 +1,12 @@
 # Plan: does Nerva let any model, even a small one, write code a senior would accept?
 
-**Status:** step 1 done (spec, reference, acceptance), step 2 done (`run_lane.py --track quality`, `summarise.py quality`). Steps 3–6 not started. Decisions marked **[decide]** are open; until answered, the defaults are Haiku/Sonnet/Opus 5.5, all three lanes, and the pilot first.
+**Status:** steps 1–4 built: spec, reference (with unit tests) and acceptance; `run_lane.py --track quality` and `summarise.py quality`; `review/` (rubric, reviewer and verifier prompts, `anonymise.py`, `score.py`); `quality.js`. Next: calibration, then the pilot (step 5). Nothing has been run with agents yet.
+
+**How to run** (Workflow tool, `scriptPath: benchmark/quality.js`):
+1. `{mode: "calibrate", secondReview: 2}`: reviews `reference/quality` against `reference/quality-tangled`, no agent builds. The tangled one must score clearly worse, and the two reviews must mostly agree.
+2. `{dryRun: true, lanes: ["nerva", "go"], models: ["claude-haiku-5-5", "claude-sonnet-5-5"]}`: checks the wiring, spends nothing.
+3. Pilot: the same without `dryRun`. Then `{mode: "review"}` can re-review kept `runs/` without rebuilding.
+Builds run with `--permission-mode bypassPermissions`; run them in a container or a throwaway user. Decisions marked **[decide]** are open; until answered, the defaults are Haiku/Sonnet/Opus 5.5, all three lanes, and the pilot first.
 **Where things live:** this plan and everything it owns sit in `benchmark/`. The spec is `spec/quality/` (`PROJECT.md`, `CHANGE.md`, `REFACTOR.md`), the reference is `reference/quality/` (Python, standard library only, `run.sh`), the hidden suite is `acceptance/quality.py`.
 **Depends on:** the existing benchmark (`benchmark/`), its acceptance runner and `runner/run_lane.py`.
 **Owns:** `spec/quality/**`, `reference/quality/**`, `acceptance/quality.py`, `review/**`, changes to `runner/*`, a new workflow `quality.js` (all under `benchmark/`).
