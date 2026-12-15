@@ -24,8 +24,9 @@ site:
 LANES ?= nerva go
 MODELS ?= claude-haiku-5-5 claude-sonnet-5-5
 RUNS ?= 1
+AGENT ?= claude
 quality: install
-	benchmark/runner/quality-cells.sh "$(LANES)" "$(MODELS)" $(RUNS)
+	benchmark/runner/quality-cells.sh "$(LANES)" "$(MODELS)" $(RUNS) $(AGENT)
 
 quality-summary:
 	python3 benchmark/runner/summarise.py quality
@@ -33,6 +34,8 @@ quality-summary:
 # The same, inside a container (benchmark/docker/Dockerfile), so the agents' broad permissions only reach the
 # container and the mounted repository, and laptop settings do not apply. Needs Docker and a Claude login passed
 # by environment: run `claude setup-token` once and export CLAUDE_CODE_OAUTH_TOKEN (or export ANTHROPIC_API_KEY).
+# DeepSeek through opencode: export DEEPSEEK_API_KEY, then
+#   make quality-docker AGENT=opencode MODELS="deepseek/deepseek-flash deepseek/deepseek-v4-pro"
 # The image builds nerva from this checkout, so rebuild it (make quality-image) after language changes.
 # Native architecture, whatever DOCKER_DEFAULT_PLATFORM says: emulation slows every agent build and test.
 BENCH_PLATFORM ?= linux/$(shell uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
@@ -40,6 +43,7 @@ quality-image:
 	docker build --platform $(BENCH_PLATFORM) -f benchmark/docker/Dockerfile -t nerva-bench .
 
 quality-docker: quality-image
-	@if [ -z "$$CLAUDE_CODE_OAUTH_TOKEN$$ANTHROPIC_API_KEY" ]; then echo "export CLAUDE_CODE_OAUTH_TOKEN (claude setup-token) or ANTHROPIC_API_KEY first"; exit 1; fi
-	docker run --rm --platform $(BENCH_PLATFORM) -v "$(CURDIR)":/repo -e CLAUDE_CODE_OAUTH_TOKEN -e ANTHROPIC_API_KEY nerva-bench \
-		benchmark/runner/quality-cells.sh "$(LANES)" "$(MODELS)" $(RUNS)
+	@if [ "$(AGENT)" = opencode ] && [ -z "$$DEEPSEEK_API_KEY" ]; then echo "export DEEPSEEK_API_KEY first"; exit 1; fi
+	@if [ "$(AGENT)" = claude ] && [ -z "$$CLAUDE_CODE_OAUTH_TOKEN$$ANTHROPIC_API_KEY" ]; then echo "export CLAUDE_CODE_OAUTH_TOKEN (claude setup-token) or ANTHROPIC_API_KEY first"; exit 1; fi
+	docker run --rm --platform $(BENCH_PLATFORM) -v "$(CURDIR)":/repo -e CLAUDE_CODE_OAUTH_TOKEN -e ANTHROPIC_API_KEY -e DEEPSEEK_API_KEY nerva-bench \
+		/repo/benchmark/runner/quality-cells.sh "$(LANES)" "$(MODELS)" $(RUNS) $(AGENT)

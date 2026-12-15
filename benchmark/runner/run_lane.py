@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run one benchmark lane: build phase, then change phase (same session), scoring each with the hidden suite.
-usage: run_lane.py <go|python|nerva> <run-number> [--track invoices|quality] [--model M] [--max-turns N] [--budget-usd X] [--timeout-min N] [--dry-run]
+usage: run_lane.py <go|python|nerva> <run-number> [--track invoices|quality] [--agent claude|opencode] [--model M] [--max-turns N] [--budget-usd X] [--timeout-min N] [--dry-run]
 Last stdout line: path of the results JSON. Metrics come from the claude CLI, never from the agent.
 --track quality (QUALITY-PLAN.md): spec/quality, phases build, change, refactor, scored by acceptance/quality.py,
 results in results/quality/<lane>-<model>-<run>.json, and the code after each phase kept in runs/<run-id>/<phase>/ for review."""
@@ -31,9 +31,58 @@ def free_port():
 def toolchain_ok(lane):
     return shutil.which({"go": "go", "python": "python3", "nerva": "nerva"}[lane]) is not None
 
+def docs_first(prompt, lane):
+    if lane != "nerva":
+        return prompt
+    return "FIRST, before reading anything else or writing any code, run `nerva docs` and read all of its output: it is the language reference for the installed version (deeper pages: `nerva docs --list`, then `nerva docs <topic>`). Then " + prompt[0].lower() + prompt[1:]
+
+def run_cmd(cmd, cwd, env, timeout_min, raw_path):
+    out, timed_out = "", False
+    env = dict(env, PWD=cwd)  # opencode takes its project folder from $PWD, not the process cwd; without this it writes into the repo
+    p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    try:
+        out, _ = p.communicate(timeout=timeout_min * 60)
+    except subprocess.TimeoutExpired:
+        timed_out = True; os.killpg(p.pid, signal.SIGKILL); out, _ = p.communicate()
+    open(raw_path, "w").write(out)
+    return out, timed_out, p.returncode
+
+def opencode(prompt, a, cwd, session, raw_path):
+    """Same metrics as claude(), from `opencode run --format json` events. opencode has no turn or budget cap: the timeout bounds a phase."""
+    cmd = ["opencode", "run", "--model", a.model, "--format", "json", "--auto", "--archived"]
+    if session: cmd += ["--session", session]
+    cmd.append(docs_first(prompt, a.lane))
+    env = dict(os.environ, OPENCODE_DISABLE_CLAUDE_CODE="1")  # never read ~/.claude instructions or skills
+    out, timed_out, code = run_cmd(cmd, cwd, env, a.timeout_min, raw_path)
+    sid, steps, tools, cycles, denied, text, stopped, first, last = session, [], 0, 0, 0, "", False, None, None
+    for line in out.splitlines():
+        try: d = json.loads(line)
+        except ValueError: continue
+        sid = d.get("sessionID", sid); t = d.get("timestamp")
+        if t: first, last = first or t, t
+        part = d.get("part") or {}
+        if d.get("type") == "step_finish":
+            steps.append(part); stopped = part.get("reason") == "stop"
+        elif d.get("type") == "tool_use":
+            tools += 1
+            if part.get("tool") in ("bash", "shell") and CYCLE.search(str((part.get("state") or {}).get("input", {}).get("command", ""))): cycles += 1
+            if "permission" in str((part.get("state") or {}).get("error", "")).lower(): denied += 1
+        elif d.get("type") == "text":
+            text = part.get("text", text)
+    T = lambda *k: sum(_dig(p.get("tokens") or {}, k) for p in steps)
+    return sid, {"timedOut": timed_out, "isError": timed_out or code != 0 or not stopped, "durationMs": (last - first) if first else None,
+                 "apiMs": None, "costUsd": sum(p.get("cost") or 0 for p in steps), "turns": len(steps),
+                 "inputTokens": T("input"), "outputTokens": T("output") + T("reasoning"),
+                 "cacheReadTokens": T("cache", "read"), "cacheWriteTokens": T("cache", "write"),
+                 "toolCalls": tools, "checkTestCycles": cycles, "permissionDenials": denied, "finalText": text[:500]}
+
+def _dig(d, keys):
+    for k in keys:
+        d = d.get(k) if isinstance(d, dict) else None
+    return d if isinstance(d, (int, float)) else 0
+
 def claude(prompt, a, cwd, session, raw_path):
-    if a.lane == "nerva":
-        prompt = "FIRST, before reading anything else or writing any code, run `nerva docs` and read all of its output: it is the language reference for the installed version (deeper pages: `nerva docs --list`, then `nerva docs <topic>`). Then " + prompt[0].lower() + prompt[1:]
+    prompt = docs_first(prompt, a.lane)
     cmd = ["claude", "-p", prompt, "--model", a.model, "--output-format", "stream-json", "--verbose",
            "--max-turns", str(a.max_turns), "--max-budget-usd", str(a.budget_usd),
            "--setting-sources", "project", "--disable-slash-commands", "--strict-mcp-config",
@@ -41,13 +90,7 @@ def claude(prompt, a, cwd, session, raw_path):
            "--allowedTools", "Bash", "Write", "Edit", "Read", "Glob", "Grep"]  # so the tools the task needs are also allowed by rule
     if session: cmd += ["--resume", session]
     env = dict(os.environ, CLAUDE_CODE_DISABLE_AUTO_MEMORY="1", ASDF_GOLANG_VERSION=os.environ.get("ASDF_GOLANG_VERSION", "1.27.3"))
-    out, timed_out = "", False
-    p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
-    try:
-        out, _ = p.communicate(timeout=a.timeout_min * 60)
-    except subprocess.TimeoutExpired:
-        timed_out = True; os.killpg(p.pid, signal.SIGKILL); out, _ = p.communicate()
-    open(raw_path, "w").write(out)
+    out, timed_out, _ = run_cmd(cmd, cwd, env, a.timeout_min, raw_path)
     res, sid, tools, cycles = {}, session, 0, 0
     for line in out.splitlines():
         try: d = json.loads(line)
@@ -65,6 +108,14 @@ def claude(prompt, a, cwd, session, raw_path):
                  "inputTokens": u.get("input_tokens"), "outputTokens": u.get("output_tokens"),
                  "cacheReadTokens": u.get("cache_read_input_tokens"), "cacheWriteTokens": u.get("cache_creation_input_tokens"),
                  "toolCalls": tools, "checkTestCycles": cycles, "permissionDenials": len(res.get("permission_denials") or []), "finalText": (res.get("result") or "")[:500]}
+
+def repo_state():
+    """git status of the repository: a change during a phase means the agent wrote outside its folder."""
+    try:
+        return subprocess.run(["git", "-c", "safe.directory=*", "-C", REPO, "status", "--porcelain", "--untracked-files=all"],
+                              capture_output=True, text=True, timeout=60).stdout
+    except Exception:
+        return None
 
 def score_quality(phase, workdir):
     try:
@@ -113,6 +164,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("lane", choices=["go", "python", "nerva"]); ap.add_argument("run", type=int)
     ap.add_argument("--track", choices=["invoices", "quality"], default="invoices")
+    ap.add_argument("--agent", choices=["claude", "opencode"], default="claude", help="agent CLI (quality track); opencode models are provider/model")
     ap.add_argument("--model", default=os.environ.get("BENCH_MODEL", "claude-sonnet-5-5"))
     ap.add_argument("--max-turns", type=int, default=60); ap.add_argument("--budget-usd", type=float, default=10)
     ap.add_argument("--timeout-min", type=int, default=30); ap.add_argument("--dry-run", action="store_true")
@@ -144,27 +196,34 @@ def main():
 
 def run_quality(a):
     spec_dir = os.path.join(BENCH, "spec", "quality")
-    model = a.model.removeprefix("claude-")
+    model = a.model.split("/")[-1].removeprefix("claude-")
     run_id = f"{a.lane}-{model}-{a.run}"
     os.makedirs(os.path.join(BENCH, "results", "quality"), exist_ok=True)
     base = os.path.join(BENCH, "results", "quality", run_id)
-    result = {"track": "quality", "runId": run_id, "lane": a.lane, "run": a.run, "model": a.model,
+    result = {"track": "quality", "runId": run_id, "lane": a.lane, "run": a.run, "model": a.model, "agent": a.agent,
               "effort": os.environ.get("CLAUDE_CODE_EFFORT_LEVEL"), "maxTurns": a.max_turns, "budgetUsd": a.budget_usd,
               "specVersion": spec_version(spec_dir), "toolchainVersion": toolchain_version(a.lane) if toolchain_ok(a.lane) else None,
               "dryRun": a.dry_run, "ok": False}
-    problems = [m for m, c in [("toolchain missing", toolchain_ok(a.lane)), ("claude missing", shutil.which("claude"))] if not c]
+    problems = [m for m, c in [("toolchain missing", toolchain_ok(a.lane)), (f"{a.agent} missing", shutil.which(a.agent))] if not c]
     if problems or a.dry_run:
         result.update(ok=not problems, error="; ".join(problems))
     else:
+        run_agent = opencode if a.agent == "opencode" else claude
         work = tempfile.mkdtemp(prefix=f"bench-{run_id}-"); result["workdir"] = work
         spec = lambda n: open(os.path.join(spec_dir, n)).read()
         prompts = {"build": spec("PROJECT.md") + "\n\n" + LANE_NOTE[a.lane] + " " + QUALITY_NOTE[a.lane] + HARNESS + QUALITY_HARNESS,
                    "change": spec("CHANGE.md"), "refactor": spec("REFACTOR.md")}
         sid, phases = None, {}
         for phase, prompt in prompts.items():
-            sid, phases[phase] = claude(prompt, a, work, sid, f"{base}.{phase}.jsonl")
+            before = repo_state()
+            sid, phases[phase] = run_agent(prompt, a, work, sid, f"{base}.{phase}.jsonl")
+            after = repo_state()
             phases[phase]["acceptance"] = score_quality(phase, work)
             keep(work, run_id, phase)
+            if before is not None and after != before:
+                result.update(valid=False, invalidReason=f"{phase}: the agent changed the repository outside its work folder",
+                              repoChanges=sorted(set(after.splitlines()) - set(before.splitlines()))[:50])
+                break
             if phases[phase]["permissionDenials"]:  # the agent cannot act; stop before the next phase spends more
                 break
         result["phases"] = phases
