@@ -68,6 +68,8 @@ def next_due(due, repeat):
 
 
 class Board:
+    """The business rules. Methods that change state take `read_body`, a function returning the request body, and call it
+    only after the permission checks: the spec answers 401/403/409-archived before a 400 for a bad body."""
     def __init__(self, store):
         self.store = store
 
@@ -100,8 +102,9 @@ class Board:
         member = self._add_member(ws, owner, "owner", actor=owner)
         return ws, member
 
-    def update_workspace(self, who, ws, body):
+    def update_workspace(self, who, ws, read_body):
         self.allow(who, ws, ("owner",), writes=True)
+        body = read_body()
         changed = dict(ws)
         if "name" in body:
             changed["name"] = text(body, "name", 1, 60)
@@ -118,8 +121,9 @@ class Board:
         self.store.emit({"type": "workspace.put", "workspace": changed})
         return changed
 
-    def add_member(self, who, ws, body):
+    def add_member(self, who, ws, read_body):
         self.allow(who, ws, ("owner",), writes=True)
+        body = read_body()
         name, role = text(body, "name", 1, 40), choice(body, "role", ROLES, None)
         return self._add_member(ws, name, role, actor=who["name"])
 
@@ -160,9 +164,9 @@ class Board:
         self._log(ws, actor, "task.created", task["id"])
         return task
 
-    def create_task(self, who, ws, body):
+    def create_task(self, who, ws, read_body):
         self.allow(who, ws, WRITERS, writes=True)
-        return self._create(ws, self._new_task(ws, body), who["name"])
+        return self._create(ws, self._new_task(ws, read_body()), who["name"])
 
     def task(self, ws, task_id):
         t = self.store.task(task_id)
@@ -170,8 +174,9 @@ class Board:
             raise Problem(404, "unknown task")
         return t
 
-    def update_task(self, who, ws, task_id, body):
+    def update_task(self, who, ws, task_id, read_body):
         self.allow(who, ws, WRITERS, writes=True)
+        body = read_body()
         if "status" in body:
             raise bad("change the status with POST .../status")
         fields = {}
@@ -202,8 +207,9 @@ class Board:
         if len(doing) >= ws["wipLimit"]:
             raise Problem(409, f"{assignee} already has {len(doing)} tasks in doing (limit {ws['wipLimit']})")
 
-    def move(self, who, ws, task_id, body):
+    def move(self, who, ws, task_id, read_body):
         self.allow(who, ws, WRITERS, writes=True)
+        body = read_body()
         to = choice(body, "status", STATUSES, None)
         reason = text(body, "reason", 1, 200) if to == "blocked" else None
         task = self.task(ws, task_id)
@@ -237,8 +243,9 @@ class Board:
                 if (status is None or t["status"] == status) and (assignee is None or t["assignee"] == assignee)]
 
     # ---- reminders, import, activity
-    def run_reminders(self, who, ws, body):
+    def run_reminders(self, who, ws, read_body):
         self.allow(who, ws, WRITERS, writes=True)
+        body = read_body()
         now = day(body.get("now"), "now")
         if now is None:
             raise bad("`now` is required")
@@ -252,8 +259,9 @@ class Board:
                 created += 1
         return created
 
-    def import_tasks(self, who, ws, body):
+    def import_tasks(self, who, ws, read_body):
         self.allow(who, ws, WRITERS, writes=True)
+        body = read_body()
         rows = body.get("tasks")
         if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
             raise bad("`tasks` must be a list of 1 to 100 tasks")

@@ -6,7 +6,7 @@ from statistics import mean
 R = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results")
 QUALITY = sys.argv[1:] == ["quality"]
 runs = [json.load(open(f)) for f in sorted(glob.glob(R + ("/quality" if QUALITY else "") + "/*.json"))]
-runs = [r for r in runs if not r.get("dryRun") and r.get("phases")]
+runs = [r for r in runs if isinstance(r, dict) and r.get("track", "invoices") == ("quality" if QUALITY else "invoices") and not r.get("dryRun") and r.get("phases")]
 def cell(vals, fmt):
     vals = [v for v in vals if v is not None]
     return "-" if not vals else f"{fmt(mean(vals))} ({fmt(min(vals))}-{fmt(max(vals))})"

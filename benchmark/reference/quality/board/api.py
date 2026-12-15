@@ -103,8 +103,7 @@ class Api:
 
     def patch_workspace(self, ws_id, auth, raw, query):
         who, ws = self._who_where(ws_id, auth)
-        self.board.allow(who, ws, ("owner",), writes=True)
-        return 200, workspace_out(self.board.update_workspace(who, ws, self._body(raw)))
+        return 200, workspace_out(self.board.update_workspace(who, ws, lambda: self._body(raw)))
 
     def archive(self, ws_id, auth, raw, query):
         who, ws = self._who_where(ws_id, auth)
@@ -121,8 +120,7 @@ class Api:
 
     def add_member(self, ws_id, auth, raw, query):
         who, ws = self._who_where(ws_id, auth)
-        self.board.allow(who, ws, ("owner",), writes=True)
-        m = self.board.add_member(who, ws, self._body(raw))
+        m = self.board.add_member(who, ws, lambda: self._body(raw))
         return 201, {k: m[k] for k in ("name", "role", "token")}
 
     def list_tasks(self, ws_id, auth, raw, query):
@@ -133,8 +131,7 @@ class Api:
 
     def create_task(self, ws_id, auth, raw, query):
         who, ws = self._who_where(ws_id, auth)
-        self.board.allow(who, ws, ("owner", "member"), writes=True)
-        return 201, task_out(self.board.create_task(who, ws, self._body(raw)))
+        return 201, task_out(self.board.create_task(who, ws, lambda: self._body(raw)))
 
     def get_task(self, ws_id, task_id, auth, raw, query):
         who, ws = self._who_where(ws_id, auth)
@@ -143,15 +140,11 @@ class Api:
 
     def patch_task(self, ws_id, task_id, auth, raw, query):
         who, ws = self._who_where(ws_id, auth)
-        self.board.allow(who, ws, ("owner", "member"), writes=True)
-        body = self._body(raw)
-        return 200, task_out(self.board.update_task(who, ws, self._task_id(task_id), body))
+        return 200, task_out(self.board.update_task(who, ws, self._task_id(task_id), lambda: self._body(raw)))
 
     def move_task(self, ws_id, task_id, auth, raw, query):
         who, ws = self._who_where(ws_id, auth)
-        self.board.allow(who, ws, ("owner", "member"), writes=True)
-        body = self._body(raw)
-        task, follow = self.board.move(who, ws, self._task_id(task_id), body)
+        task, follow = self.board.move(who, ws, self._task_id(task_id), lambda: self._body(raw))
         return 200, {"task": task_out(task), "next": task_out(follow)}
 
     def delete_task(self, ws_id, task_id, auth, raw, query):
@@ -161,8 +154,7 @@ class Api:
 
     def reminders(self, ws_id, auth, raw, query):
         who, ws = self._who_where(ws_id, auth)
-        self.board.allow(who, ws, ("owner", "member"), writes=True)
-        return 200, {"created": self.board.run_reminders(who, ws, self._body(raw))}
+        return 200, {"created": self.board.run_reminders(who, ws, lambda: self._body(raw))}
 
     def notifications(self, ws_id, auth, raw, query):
         who, ws = self._who_where(ws_id, auth)
@@ -171,8 +163,7 @@ class Api:
 
     def import_tasks(self, ws_id, auth, raw, query):
         who, ws = self._who_where(ws_id, auth)
-        self.board.allow(who, ws, ("owner", "member"), writes=True)
-        created, errors = self.board.import_tasks(who, ws, self._body(raw))
+        created, errors = self.board.import_tasks(who, ws, lambda: self._body(raw))
         return 200, {"created": created, "errors": errors}
 
     def activity(self, ws_id, auth, raw, query):
