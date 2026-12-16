@@ -1,0 +1,11 @@
+contract CharOps {
+  // Each is true only when the text is exactly one character of that class (Unicode aware; `is_digit` is `0` to `9`).
+  fn is_digit(text: text) -> bool
+  fn is_alpha(text: text) -> bool
+  fn is_alphanumeric(text: text) -> bool
+  fn is_upper(text: text) -> bool
+  fn is_lower(text: text) -> bool
+  fn is_space(text: text) -> bool
+  fn is_punctuation(text: text) -> bool
+  fn digit_value(text: text) -> Option<integer>
+}

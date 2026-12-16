@@ -1,4 +1,14 @@
 contract NumOps {
   // Digits with an optional sign, no spaces, inside `low` to `high`; anything else is an `Err` that says why.
   fn parse_int(text: text, low: integer, high: integer) -> Result<integer, text>
+  // `1.50`, `-2`, no exponent, no spaces.
+  fn parse_decimal(text: text) -> Result<decimal, text>
+  fn clamp(value: integer, low: integer, high: integer) -> integer
+  // An overflow is an `Err`, never a wrap; `saturating_*` stops at the limit instead. `pow` needs an exponent of 0 or more.
+  fn checked_add(first: integer, second: integer) -> Result<integer, text>
+  fn checked_sub(first: integer, second: integer) -> Result<integer, text>
+  fn checked_mul(first: integer, second: integer) -> Result<integer, text>
+  fn pow(base: integer, exponent: integer) -> Result<integer, text>
+  fn saturating_add(first: integer, second: integer) -> integer
+  fn saturating_sub(first: integer, second: integer) -> integer
 }

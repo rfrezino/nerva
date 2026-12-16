@@ -362,7 +362,7 @@ impl Ck {
     }
 
     /// A `Map` key or `Set` item: integer, text, bool, an enum, or an alias of one of those.
-    fn key_type(&self, t: &Ty) -> bool {
+    pub(super) fn key_type(&self, t: &Ty) -> bool {
         match t {
             Ty::Int | Ty::Text | Ty::Bool | Ty::Any => true,
             Ty::Named(n) => self.enums.contains_key(n) || self.types.get(n).is_some_and(|inner| self.key_type(inner)),

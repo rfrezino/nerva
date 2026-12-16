@@ -63,6 +63,15 @@ impl Ck {
             return sig.ret;
         }
         self.want(&elem, &sig.params[0], at);
+        if matches!(name, "group_by" | "count_by") {
+            // key(elem) -> a Map key; the result groups the elements (or counts them) by it
+            let key = sig.ret.clone();
+            if !self.key_type(&key) {
+                self.push(self.d("E0201", at, format!("`{name}` needs a function returning integer, text, bool, an enum or an alias of one, `{f}` returns {key}")).symbol(f));
+                return Ty::Any;
+            }
+            return Ty::Map(Box::new(key), Box::new(if name == "group_by" { Ty::List(Box::new(elem)) } else { Ty::Int }));
+        }
         if matches!(name, "sort_by" | "find_by" | "filter_by" | "remove_by" | "replace_by") {
             // key(elem) -> an integer, text, bool or domain type; the third argument is a key to compare, or the replacing element
             let key = sig.ret.clone();

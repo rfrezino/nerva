@@ -6,5 +6,7 @@ contract ListOps {
   fn filter_by(items: Any, key: text, value: Any) -> Any
   fn remove_by(items: Any, key: text, value: Any) -> Any
   fn replace_by(items: Any, key: text, item: Any) -> Any
+  fn group_by(items: Any, key: text) -> Any
+  fn count_by(items: Any, key: text) -> Any
   fn index_of(items: Any, value: Any) -> Option<integer>
 }

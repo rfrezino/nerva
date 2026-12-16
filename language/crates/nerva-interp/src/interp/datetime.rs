@@ -55,6 +55,18 @@ fn parse(t: &str) -> Option<(i64, i64, i64)> {
     valid(y, m, d).then_some((y, m, d))
 }
 
+/// `YYYY-MM-DDTHH:MM:SSZ` only (UTC, no offsets, no fractions, no leap seconds) as seconds since the epoch.
+fn parse_timestamp(t: &str) -> Option<i64> {
+    let b = t.as_bytes();
+    if b.len() != 20 || b[10] != b'T' || b[13] != b':' || b[16] != b':' || b[19] != b'Z' || !t.is_ascii() {
+        return None;
+    }
+    let (y, m, d) = parse(&t[..10])?;
+    let num = |r: std::ops::Range<usize>| if t[r.clone()].bytes().all(|c| c.is_ascii_digit()) { t[r].parse::<i64>().ok() } else { None };
+    let (h, mi, s) = (num(11..13)?, num(14..16)?, num(17..19)?);
+    (h < 24 && mi < 60 && s < 60).then(|| to_days(y, m, d) * 86400 + h * 3600 + mi * 60 + s)
+}
+
 fn fmt(y: i64, m: i64, d: i64) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
@@ -103,6 +115,19 @@ impl<'a> Interp<'a> {
                 Some((y, m, d)) => ok(Value::Int(to_days(y, m, d) * 86400)),
                 None => err(bad(text(0)?)),
             },
+            "std_date_format_timestamp" => {
+                let secs = int(0)?;
+                let (y, m, d) = from_days(secs.div_euclid(86400));
+                let t = secs.rem_euclid(86400);
+                if valid(y, m, d) { ok(Value::Str(format!("{}T{:02}:{:02}:{:02}Z", fmt(y, m, d), t / 3600, t % 3600 / 60, t % 60))) } else { err(format!("timestamp {secs} is out of range")) }
+            }
+            "std_date_parse_timestamp" => {
+                let t = text(0)?;
+                match parse_timestamp(t) {
+                    Some(secs) => ok(Value::Int(secs)),
+                    None => err(format!("invalid timestamp `{t}`: expected YYYY-MM-DDTHH:MM:SSZ (UTC)")),
+                }
+            }
             _ => Err(Ctl::Fail(ErrorKind::Internal, format!("unknown date function {name}"))),
         }
     }
@@ -121,6 +146,16 @@ mod tests {
         for z in [-719162, -1, 0, 19000, 2932896] {
             let (y, m, d) = from_days(z);
             assert_eq!(to_days(y, m, d), z);
+        }
+    }
+
+    #[test]
+    fn timestamps() {
+        assert_eq!(parse_timestamp("1970-01-01T00:00:00Z"), Some(0));
+        assert_eq!(parse_timestamp("2024-02-29T23:59:59Z"), Some(1709251199));
+        assert_eq!(parse_timestamp("1969-12-31T23:59:59Z"), Some(-1));
+        for bad in ["2024-02-29T24:00:00Z", "2024-02-29T23:60:00Z", "2024-02-29 23:00:00Z", "2024-02-29T23:00:00", "2024-02-29T23:00:00+00:00", "2023-02-29T00:00:00Z", "2024-02-29T2a:00:00Z"] {
+            assert_eq!(parse_timestamp(bad), None, "{bad}");
         }
     }
 

@@ -71,15 +71,18 @@ impl<'a> Interp<'a> {
 
     fn dispatch(&mut self, name: &str, mut args: Vec<Value>, tail: bool) -> R {
         match name {
-            "map" | "filter" | "all" | "any" | "fold" | "std_sort_by" | "std_find_by" | "std_filter_by" | "std_remove_by" | "std_replace_by" if !self.fns.contains_key(name) => return self.hof(name, &args),
+            "map" | "filter" | "all" | "any" | "fold" | "std_group_by" | "std_count_by" | "std_sort_by" | "std_find_by" | "std_filter_by" | "std_remove_by" | "std_replace_by" if !self.fns.contains_key(name) => return self.hof(name, &args),
             "std_index_of" if !self.fns.contains_key(name) => return self.index_of(&args),
             "Some" => return Ok(Value::SomeV(Box::new(args.remove(0)))),
             "Ok" => return Ok(Value::OkV(Box::new(args.remove(0)))),
             "Err" => return Ok(Value::ErrV(Box::new(args.remove(0)))),
             "raw" => return Ok(args.remove(0)),
-            "std_date_valid" | "std_date_make" | "std_date_year" | "std_date_month" | "std_date_day" | "std_date_weekday" | "std_date_add_days" | "std_date_diff_days" | "std_date_from_unix" | "std_date_to_unix" if !self.fns.contains_key(name) => return self.datetime(name, &args),
+            "std_date_valid" | "std_date_make" | "std_date_year" | "std_date_month" | "std_date_day" | "std_date_weekday" | "std_date_add_days" | "std_date_diff_days" | "std_date_from_unix" | "std_date_to_unix" | "std_date_format_timestamp" | "std_date_parse_timestamp" if !self.fns.contains_key(name) => return self.datetime(name, &args),
             "std_percent_encode" | "std_percent_decode" | "std_query_get" | "std_query_keys" if !self.fns.contains_key(name) => return self.url(name, &args),
             "std_hex_encode" | "std_hex_decode" | "std_base64_encode" | "std_base64_decode" | "std_random_token" if !self.fns.contains_key(name) => return self.encoding(name, &args),
+            "std_clamp" | "std_checked_add" | "std_checked_sub" | "std_checked_mul" | "std_pow" | "std_saturating_add" | "std_saturating_sub" | "std_parse_decimal" if !self.fns.contains_key(name) => return self.numops(name, &args),
+            "std_is_digit" | "std_is_alpha" | "std_is_alphanumeric" | "std_is_upper" | "std_is_lower" | "std_is_space" | "std_is_punctuation" | "std_digit_value" if !self.fns.contains_key(name) => return self.chars_op(name, &args),
+            "std_sha256" | "std_hmac_sha256" | "std_secure_equals" if !self.fns.contains_key(name) => return self.hashops(name, &args),
             n if n.starts_with("std_map_") || n.starts_with("std_set_") => return self.collections(name, &args),
             "std_fixed" | "std_thousands" if !self.fns.contains_key(name) => return self.fmtops(name, &args),
             "std_csv_parse" | "std_csv_write" if !self.fns.contains_key(name) => return self.csv(name, &args),

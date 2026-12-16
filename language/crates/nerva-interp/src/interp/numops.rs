@@ -1,0 +1,37 @@
+//! Integer arithmetic that reports instead of wrapping (RFC-043 `NumOps`), and decimal parsing.
+use super::*;
+
+fn ok(v: Value) -> R {
+    Ok(Value::OkV(Box::new(v)))
+}
+fn err(msg: &str) -> R {
+    Ok(Value::ErrV(Box::new(Value::Str(msg.into()))))
+}
+
+impl<'a> Interp<'a> {
+    pub(super) fn numops(&self, name: &str, a: &[Value]) -> R {
+        let bad = || Ctl::Fail(ErrorKind::Internal, format!("{name}: wrong arguments"));
+        let checked = |r: Option<i64>| match r {
+            Some(n) => ok(Value::Int(n)),
+            None => err("integer overflow"),
+        };
+        match (name, a) {
+            ("std_clamp", [Value::Int(v), Value::Int(lo), Value::Int(hi)]) if lo <= hi => Ok(Value::Int((*v).clamp(*lo, *hi))),
+            ("std_clamp", [Value::Int(_), Value::Int(_), Value::Int(_)]) => Err(Ctl::Fail(ErrorKind::Internal, "clamp: low is above high".into())),
+            ("std_checked_add", [Value::Int(x), Value::Int(y)]) => checked(x.checked_add(*y)),
+            ("std_checked_sub", [Value::Int(x), Value::Int(y)]) => checked(x.checked_sub(*y)),
+            ("std_checked_mul", [Value::Int(x), Value::Int(y)]) => checked(x.checked_mul(*y)),
+            ("std_pow", [Value::Int(x), Value::Int(e)]) => match u32::try_from(*e) {
+                Ok(e) => checked(x.checked_pow(e)),
+                Err(_) => err("the exponent must be 0 or more"),
+            },
+            ("std_saturating_add", [Value::Int(x), Value::Int(y)]) => Ok(Value::Int(x.saturating_add(*y))),
+            ("std_saturating_sub", [Value::Int(x), Value::Int(y)]) => Ok(Value::Int(x.saturating_sub(*y))),
+            ("std_parse_decimal", [Value::Str(t)]) => match super::json::parse_decimal(t) {
+                Some(d) => ok(d),
+                None => err(&format!("`{t}` is not a decimal")),
+            },
+            _ => Err(bad()),
+        }
+    }
+}

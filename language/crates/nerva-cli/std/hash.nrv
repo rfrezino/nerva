@@ -1,0 +1,6 @@
+contract HashOps {
+  // Lowercase hex of the UTF-8 bytes. `secure_equals` compares every byte, so use it (not `==`) for secrets and signatures.
+  fn sha256(text: text) -> text
+  fn hmac_sha256(key: text, message: text) -> text
+  fn secure_equals(first: text, second: text) -> bool
+}

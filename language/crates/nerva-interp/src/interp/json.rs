@@ -61,7 +61,7 @@ fn parse(raw: &str) -> Result<J, String> {
     serde_json::from_str::<Strict>(raw).map(|s| s.0).map_err(|e| e.to_string())
 }
 
-fn parse_decimal(t: &str) -> Option<Value> {
+pub(super) fn parse_decimal(t: &str) -> Option<Value> {
     let (int, frac) = t.split_once('.').unwrap_or((t, ""));
     let digits = int.strip_prefix('-').unwrap_or(int);
     if digits.is_empty() || !digits.chars().chain(frac.chars()).all(|c| c.is_ascii_digit()) {

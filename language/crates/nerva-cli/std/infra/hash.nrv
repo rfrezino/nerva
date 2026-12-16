@@ -1,0 +1,9 @@
+import std.hash
+
+infra StdHashOps satisfies HashOps {
+  // The default implementation of `HashOps`: the toolchain binds it unless the composition or a test binds another.
+
+  fn sha256(text: text) -> text { std_sha256(text) }
+  fn hmac_sha256(key: text, message: text) -> text { std_hmac_sha256(key, message) }
+  fn secure_equals(first: text, second: text) -> bool { std_secure_equals(first, second) }
+}

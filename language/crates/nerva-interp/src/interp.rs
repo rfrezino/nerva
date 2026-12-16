@@ -10,6 +10,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, RwLock};
 
 mod call;
+mod chars;
+mod hashops;
+mod numops;
 mod collections;
 mod csv;
 mod fmtops;

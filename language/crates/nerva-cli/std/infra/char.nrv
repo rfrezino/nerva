@@ -1,0 +1,14 @@
+import std.char
+
+infra StdCharOps satisfies CharOps {
+  // The default implementation of `CharOps`: the toolchain binds it unless the composition or a test binds another.
+
+  fn is_digit(text: text) -> bool { std_is_digit(text) }
+  fn is_alpha(text: text) -> bool { std_is_alpha(text) }
+  fn is_alphanumeric(text: text) -> bool { std_is_alphanumeric(text) }
+  fn is_upper(text: text) -> bool { std_is_upper(text) }
+  fn is_lower(text: text) -> bool { std_is_lower(text) }
+  fn is_space(text: text) -> bool { std_is_space(text) }
+  fn is_punctuation(text: text) -> bool { std_is_punctuation(text) }
+  fn digit_value(text: text) -> Option<integer> { std_digit_value(text) }
+}
