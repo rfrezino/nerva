@@ -24,6 +24,15 @@ contract DateTime {
   fn iso_week(date: text) -> Result<integer, text>
   // Monday to Friday count (no holidays); from a weekend, one business day later is the next Monday; 0 returns `date`; `|n|` at most 100000.
   fn add_business_days(date: text, days: integer) -> Result<text, text>
+  // An offset is seconds east of UTC: `parse_offset("+02:00")` is 7200 (`Z` is 0); `format_offset` needs a whole minute within 24 hours and gives `+05:30`.
+  fn parse_offset(offset: text) -> Result<integer, text>
+  fn format_offset(seconds: integer) -> Result<text, text>
+  // RFC 3339 without fractions: `YYYY-MM-DDTHH:MM:SS` then `Z` or `+HH:MM`. `parse_rfc3339` gives seconds since the epoch (UTC); `format_rfc3339(secs, offset)` shows that instant in the offset.
+  fn parse_rfc3339(timestamp: text) -> Result<integer, text>
+  fn format_rfc3339(seconds: integer, offset: integer) -> Result<text, text>
+  // The date `YYYY-MM-DD` and the time `HH:MM:SS` of an instant in an offset.
+  fn local_date(seconds: integer, offset: integer) -> Result<text, text>
+  fn local_time(seconds: integer, offset: integer) -> Result<text, text>
   fn is_leap_year(year: integer) -> bool
   fn days_in_month(year: integer, month: integer) -> Result<integer, text>
   fn end_of_month(date: text) -> Result<text, text>

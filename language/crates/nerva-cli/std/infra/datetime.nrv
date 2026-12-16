@@ -22,6 +22,12 @@ infra StdDateTime satisfies DateTime {
   fn is_weekend(date: text) -> Result<bool, text> { std_date_is_weekend(date) }
   fn iso_week(date: text) -> Result<integer, text> { std_date_iso_week(date) }
   fn add_business_days(date: text, days: integer) -> Result<text, text> { std_date_add_business_days(date, days) }
+  fn parse_offset(offset: text) -> Result<integer, text> { std_offset_parse(offset) }
+  fn format_offset(seconds: integer) -> Result<text, text> { std_offset_format(seconds) }
+  fn parse_rfc3339(timestamp: text) -> Result<integer, text> { std_rfc3339_parse(timestamp) }
+  fn format_rfc3339(seconds: integer, offset: integer) -> Result<text, text> { std_rfc3339_format(seconds, offset) }
+  fn local_date(seconds: integer, offset: integer) -> Result<text, text> { std_local_date(seconds, offset) }
+  fn local_time(seconds: integer, offset: integer) -> Result<text, text> { std_local_time(seconds, offset) }
   fn is_leap_year(year: integer) -> bool { std_date_is_leap(year) }
   fn days_in_month(year: integer, month: integer) -> Result<integer, text> { std_date_days_in_month(year, month) }
   fn end_of_month(date: text) -> Result<text, text> { std_date_end_of_month(date) }

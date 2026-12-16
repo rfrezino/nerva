@@ -89,6 +89,32 @@ fn iso_week(y: i64, m: i64, d: i64) -> i64 {
     if w < 1 { weeks_in_year(y - 1) } else if w > weeks_in_year(y) { 1 } else { w }
 }
 
+/// `Z` or `+HH:MM` / `-HH:MM` (hours 00 to 23, minutes 00 to 59) as seconds east of UTC.
+fn parse_offset(t: &str) -> Option<i64> {
+    if t == "Z" {
+        return Some(0);
+    }
+    let b = t.as_bytes();
+    if b.len() != 6 || !(b[0] == b'+' || b[0] == b'-') || b[3] != b':' || !t.is_ascii() || !t[1..3].bytes().chain(t[4..6].bytes()).all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let (h, m): (i64, i64) = (t[1..3].parse().ok()?, t[4..6].parse().ok()?);
+    (h < 24 && m < 60).then(|| (if b[0] == b'-' { -1 } else { 1 }) * (h * 3600 + m * 60))
+}
+
+fn format_offset(off: i64) -> Option<String> {
+    (off.abs() < 86400 && off % 60 == 0).then(|| format!("{}{:02}:{:02}", if off < 0 { '-' } else { '+' }, off.abs() / 3600, off.abs() % 3600 / 60))
+}
+
+/// RFC 3339 `YYYY-MM-DDTHH:MM:SS` followed by `Z` or an offset, as seconds since the epoch (no fractions).
+fn parse_rfc3339(t: &str) -> Option<i64> {
+    if t.len() < 20 || !t.is_ascii() {
+        return None;
+    }
+    let (body, off) = t.split_at(19);
+    Some(parse_timestamp(&format!("{body}Z"))? - parse_offset(off)?)
+}
+
 fn fmt(y: i64, m: i64, d: i64) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
@@ -186,6 +212,30 @@ impl<'a> Interp<'a> {
                 let (y, m, d) = from_days(days);
                 if valid(y, m, d) { ok(Value::Str(fmt(y, m, d))) } else { err(format!("date out of range: {} plus {n} business days", text(0)?)) }
             }
+            "std_offset_parse" => match parse_offset(text(0)?) {
+                Some(s) => ok(Value::Int(s)),
+                None => err(format!("invalid offset `{}`: expected Z or +HH:MM", text(0)?)),
+            },
+            "std_offset_format" => match format_offset(int(0)?) {
+                Some(t) => ok(Value::Str(t)),
+                None => err(format!("offset {} seconds is not a whole minute within 24 hours", int(0)?)),
+            },
+            "std_rfc3339_parse" => match parse_rfc3339(text(0)?) {
+                Some(s) => ok(Value::Int(s)),
+                None => err(format!("invalid timestamp `{}`: expected YYYY-MM-DDTHH:MM:SS followed by Z or +HH:MM", text(0)?)),
+            },
+            "std_rfc3339_format" | "std_local_date" | "std_local_time" => {
+                let (secs, off) = (int(0)?, int(1)?);
+                let Some(o) = format_offset(off) else { return err(format!("offset {off} seconds is not a whole minute within 24 hours")) };
+                match secs.checked_add(off).and_then(format_ts) {
+                    Some(t) => ok(Value::Str(match name {
+                        "std_local_date" => t[..10].to_string(),
+                        "std_local_time" => t[11..19].to_string(),
+                        _ => format!("{}{o}", &t[..19]),
+                    })),
+                    None => err(format!("timestamp {secs} is out of range")),
+                }
+            }
             "std_date_to_unix" => match parse(text(0)?) {
                 Some((y, m, d)) => ok(Value::Int(to_days(y, m, d) * 86400)),
                 None => err(bad(text(0)?)),
@@ -262,6 +312,23 @@ mod tests {
         assert!(leap(2024) && !leap(1900) && leap(2000));
         assert_eq!(month_days(2023, 2), 28);
         assert_eq!(month_days(2024, 2), 29);
+    }
+
+    #[test]
+    fn offsets_and_rfc3339() {
+        assert_eq!((parse_offset("+02:00"), parse_offset("-05:30"), parse_offset("Z")), (Some(7200), Some(-19800), Some(0)));
+        for bad in ["+24:00", "+2:00", "+02:60", "0200", "+02-00", "z", "+02:0a", ""] {
+            assert_eq!(parse_offset(bad), None, "{bad}");
+        }
+        assert_eq!(format_offset(19800).as_deref(), Some("+05:30"));
+        assert_eq!(format_offset(-3600).as_deref(), Some("-01:00"));
+        assert_eq!(format_offset(30), None);
+        assert_eq!(format_offset(86400), None);
+        assert_eq!(parse_rfc3339("2024-02-29T18:29:59-05:30"), Some(1709251199));
+        assert_eq!(parse_rfc3339("2024-03-01T01:59:59+02:00"), Some(1709251199));
+        for bad in ["2024-02-29T23:59:59.5Z", "2024-02-29T23:59:59", "2024-02-29T23:59:59+0200", "2024-02-29 23:59:59Z"] {
+            assert_eq!(parse_rfc3339(bad), None, "{bad}");
+        }
     }
 
     #[test]
