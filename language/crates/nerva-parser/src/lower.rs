@@ -66,9 +66,9 @@ pub fn lower(p: &Program) -> Program {
             }
             for item in &mut items {
                 match item {
-                    Item::Fn(d) => fix_block(&mut d.body),
-                    Item::Implementation(i) => i.fns.iter_mut().for_each(|d| fix_block(&mut d.body)),
-                    Item::Test(t) => fix_block(&mut t.body),
+                    Item::Fn(d) => fix_block(&mut d.body, true),
+                    Item::Implementation(i) => i.fns.iter_mut().for_each(|d| fix_block(&mut d.body, true)),
+                    Item::Test(t) => fix_block(&mut t.body, false),
                     _ => {}
                 }
             }
@@ -78,47 +78,50 @@ pub fn lower(p: &Program) -> Program {
     Program { files }
 }
 
-/// `return e` and a guard `if c { ...; return e }` become plain expressions: the guard's `else` holds the rest of the block.
-/// An `if` with no `return` gets an empty `else`. After this no `Stmt::Return` or `Stmt::When` is left.
-fn fix_block(b: &mut Block) {
+/// At the top of a function (`tail`: the body, and the branches of an `if` that ends it) `return e` and a guard
+/// `if c { ...; return e }` become plain expressions: the guard's `else` holds the rest of the block, so a recursive
+/// call after a guard is still a tail call. Anywhere else (a `for`, a `match` arm, a `let`) `return` stays a statement
+/// that leaves the function at run time. An `if` with no `else` gets an empty one. No `Stmt::When` is left.
+fn fix_block(b: &mut Block, tail: bool) {
     // a guard is decided before its block is rewritten: its last statement is a `return`
-    let guard: Vec<bool> = b.stmts.iter().map(|s| matches!(s, Stmt::When { then, .. } if matches!(then.stmts.last(), Some(Stmt::Return { .. })))).collect();
-    for s in &mut b.stmts {
+    let guard: Vec<bool> = b.stmts.iter().map(|s| tail && matches!(s, Stmt::When { then, .. } if matches!(then.stmts.last(), Some(Stmt::Return { .. })))).collect();
+    for (s, g) in b.stmts.iter_mut().zip(&guard) {
         match s {
-            Stmt::Let { value, .. } | Stmt::Assert { expr: value, .. } | Stmt::Assign { value, .. } | Stmt::Expr { expr: value } => fix_expr(value),
-            Stmt::Bind { args, .. } => args.iter_mut().for_each(fix_expr),
+            Stmt::Let { value, .. } | Stmt::Assert { expr: value, .. } | Stmt::Assign { value, .. } | Stmt::Expr { expr: value } => fix_expr(value, false),
+            Stmt::Bind { args, .. } => args.iter_mut().for_each(|a| fix_expr(a, false)),
             Stmt::For { iter, body, .. } => {
-                fix_expr(iter);
-                fix_block(body);
+                fix_expr(iter, false);
+                fix_block(body, false);
             }
             Stmt::Return { value, .. } => {
                 if let Some(v) = value {
-                    fix_expr(v);
+                    fix_expr(v, false);
                 }
             }
             Stmt::When { cond, then, .. } => {
-                fix_expr(cond);
-                fix_block(then);
+                fix_expr(cond, false);
+                fix_block(then, *g);
             }
         }
     }
     if let Some(t) = &mut b.tail {
-        fix_expr(t);
+        fix_expr(t, tail);
     }
-    let (stmts, tail) = fold(std::mem::take(&mut b.stmts), guard, b.tail.take(), b.end);
+    let (stmts, tail_expr) = fold(std::mem::take(&mut b.stmts), guard, b.tail.take(), b.end, tail);
     b.stmts = stmts;
-    b.tail = tail;
+    b.tail = tail_expr;
 }
 
-fn fold(stmts: Vec<Stmt>, guard: Vec<bool>, tail: Option<Box<Expr>>, end: Pos) -> (Vec<Stmt>, Option<Box<Expr>>) {
+fn fold(stmts: Vec<Stmt>, guard: Vec<bool>, tail: Option<Box<Expr>>, end: Pos, top: bool) -> (Vec<Stmt>, Option<Box<Expr>>) {
     let mut out = vec![];
     let mut it = stmts.into_iter().zip(guard);
     while let Some((s, g)) = it.next() {
         match s {
-            Stmt::Return { value, .. } => return (out, value.map(Box::new)),
+            // at the top of the function a `return` is the block's value; what follows it can never run
+            Stmt::Return { value, .. } if top => return (out, value.map(Box::new)),
             Stmt::When { pos, cond, then } if g => {
                 let (rest, flags): (Vec<Stmt>, Vec<bool>) = it.collect::<Vec<_>>().into_iter().unzip();
-                let (rs, rt) = fold(rest, flags, tail, end);
+                let (rs, rt) = fold(rest, flags, tail, end, top);
                 let els = Block { pos, end, stmts: rs, tail: rt };
                 return (out, Some(Box::new(Expr { pos, kind: ExprKind::If { cond: Box::new(cond), then, els } })));
             }
@@ -132,32 +135,32 @@ fn fold(stmts: Vec<Stmt>, guard: Vec<bool>, tail: Option<Box<Expr>>, end: Pos) -
     (out, tail)
 }
 
-fn fix_expr(e: &mut Expr) {
+fn fix_expr(e: &mut Expr, tail: bool) {
     match &mut e.kind {
         ExprKind::Unit | ExprKind::Int { .. } | ExprKind::Dec { .. } | ExprKind::Str { .. } | ExprKind::Bool { .. } | ExprKind::Var { .. } => {}
-        ExprKind::Call { args, .. } | ExprKind::Spawn { args, .. } | ExprKind::List { items: args } => args.iter_mut().for_each(fix_expr),
+        ExprKind::Call { args, .. } | ExprKind::Spawn { args, .. } | ExprKind::List { items: args } => args.iter_mut().for_each(|a| fix_expr(a, false)),
         ExprKind::MethodCall { recv, args, .. } => {
-            fix_expr(recv);
-            args.iter_mut().for_each(fix_expr);
+            fix_expr(recv, false);
+            args.iter_mut().for_each(|a| fix_expr(a, false));
         }
         ExprKind::Binary { left, right, .. } => {
-            fix_expr(left);
-            fix_expr(right);
+            fix_expr(left, false);
+            fix_expr(right, false);
         }
         ExprKind::If { cond, then, els } => {
-            fix_expr(cond);
-            fix_block(then);
-            fix_block(els);
+            fix_expr(cond, false);
+            fix_block(then, tail);
+            fix_block(els, tail);
         }
         ExprKind::Match { scrutinee, arms } => {
-            fix_expr(scrutinee);
-            arms.iter_mut().for_each(|a| fix_expr(&mut a.body));
+            fix_expr(scrutinee, false);
+            arms.iter_mut().for_each(|a| fix_expr(&mut a.body, false));
         }
-        ExprKind::Try { operand } | ExprKind::Neg { operand } | ExprKind::Not { operand } | ExprKind::Field { operand, .. } => fix_expr(operand),
-        ExprKind::Scope { body } | ExprKind::Block { body } => fix_block(body),
+        ExprKind::Try { operand } | ExprKind::Neg { operand } | ExprKind::Not { operand } | ExprKind::Field { operand, .. } => fix_expr(operand, false),
+        ExprKind::Scope { body } | ExprKind::Block { body } => fix_block(body, false),
         ExprKind::With { lock, body, .. } => {
-            fix_expr(lock);
-            fix_block(body);
+            fix_expr(lock, false);
+            fix_block(body, false);
         }
     }
 }

@@ -10,6 +10,37 @@ import std.option
 import std.num
 
 class Lab {
+  fn find_big(xs: List<integer>) -> integer {
+    for x in xs {
+      if x > 5 {
+        return x
+      }
+    }
+    -1
+  }
+
+  fn pick(t: text) -> text {
+    match NumOps.parse_int(t, 0, 9) {
+      Ok(n) => {
+        if n > 4 {
+          return "high"
+        }
+        "low"
+      }
+      Err(e) => {
+        return "bad"
+      }
+    }
+  }
+
+  fn both(n: integer) -> integer {
+    if n > 0 {
+      return 1
+    } else {
+      2
+    }
+  }
+
   fn digit(t: text) -> text needs LogOps {
     match NumOps.parse_int(t, 0, 9) {
       Ok(n) => {
@@ -74,6 +105,7 @@ class Lab {
     Lab.noisy(-1)
     print(to_text(Lab.deep(50000, 0)))
     print(Lab.digit("4") + Lab.digit("x"))
+    print(to_text(Lab.find_big([1, 7, 9])) + " " + to_text(Lab.find_big([1])) + " " + Lab.pick("8") + " " + Lab.pick("2") + " " + Lab.pick("z") + " " + to_text(Lab.both(3)) + to_text(Lab.both(-3)))
   }
 }
 "#;
@@ -110,7 +142,7 @@ fn run_test_and_build_agree() {
     std::fs::write(dir.join("main.nrv"), MAIN).unwrap();
     std::fs::write(dir.join("tests/main.nrvt"), TESTS).unwrap();
     let (out, err) = run(Command::new(BIN).arg("run").arg(&dir));
-    assert_eq!(out, "negative zero small big huge\n6 -1\n50000\n5?\n");
+    assert_eq!(out, "negative zero small big huge\n6 -1\n50000\n5?\n7 -1 high low bad 12\n");
     assert_eq!(err, "INFO big 5\nINFO done 5\nINFO digit 4\nWARN `x` is not an integer\n");
     let (t, _) = run(Command::new(BIN).arg("test").arg(&dir));
     assert!(t.ends_with("2 passed, 0 failed\n"), "{t}");
@@ -131,15 +163,24 @@ fn check(tag: &str, body: &str) -> String {
 }
 
 #[test]
-fn a_misplaced_return_is_refused() {
-    let in_for = check("for", "  fn f(xs: List<integer>) -> integer {\n    for x in xs {\n      return x\n    }\n    0\n  }");
-    assert!(in_for.contains("E0714"), "{in_for}");
-    let with_else = check("else", "  fn f(n: integer) -> integer {\n    if n > 0 {\n      return 1\n    } else {\n      2\n    }\n  }");
-    assert!(with_else.contains("E0714"), "{with_else}");
-    let not_last = check("last", "  fn f(n: integer) -> integer {\n    return 1\n    2\n  }");
-    assert!(not_last.contains("E0714"), "{not_last}");
+fn a_misplaced_or_mistyped_return_is_refused() {
+    let in_test = {
+        let dir = std::env::temp_dir().join("nerva-early-return-test");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("tests")).unwrap();
+        std::fs::write(dir.join("main.nrv"), "class Lab {\n  fn f() -> integer { 1 }\n}\n").unwrap();
+        std::fs::write(dir.join("tests/main.nrvt"), "import main\n\ntest for Lab {\n  test \"t\" {\n    return\n  }\n}\n").unwrap();
+        let o = Command::new(BIN).args(["check", dir.to_str().unwrap(), "--read-only", "--format=json"]).output().unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        String::from_utf8_lossy(&o.stdout).into_owned()
+    };
+    assert!(in_test.contains("E0714"), "{in_test}");
     let wrong_type = check("type", "  fn f(n: integer) -> integer {\n    if n > 0 {\n      return \"x\"\n    }\n    2\n  }");
     assert!(wrong_type.contains("E02"), "{wrong_type}");
+    let in_loop_wrong = check("loop", "  fn f(xs: List<integer>) -> integer {\n    for x in xs {\n      return \"x\"\n    }\n    0\n  }");
+    assert!(in_loop_wrong.contains("E02"), "{in_loop_wrong}");
+    let no_value = check("none", "  fn f(n: integer) -> integer {\n    for x in [n] {\n      return\n    }\n    0\n  }");
+    assert!(no_value.contains("E02"), "{no_value}");
     let ok = check("ok", "  fn f(n: integer) -> integer {\n    if n > 0 {\n      return 1\n    }\n    2\n  }");
     assert!(!ok.contains("\"E0"), "{ok}");
 }

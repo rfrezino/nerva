@@ -247,8 +247,15 @@ impl<'a> Interp<'a> {
             Stmt::Expr { expr } => {
                 self.eval(expr)?;
             }
-            // `lower` rewrites both before a program runs
-            Stmt::Return { .. } | Stmt::When { .. } => {}
+            Stmt::Return { value, .. } => {
+                let v = match value {
+                    Some(e) => self.eval(e)?,
+                    None => Value::Unit,
+                };
+                return Err(Ctl::Ret(v));
+            }
+            // `lower` rewrites it before a program runs
+            Stmt::When { .. } => {}
             Stmt::Assert { pos, expr, msg } => {
                 // a comparison is evaluated side by side, once, so a failure can show both values
                 let mut trail = None;

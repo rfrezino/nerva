@@ -17,7 +17,7 @@ struct P {
     toks: Vec<Token>,
     p: usize,
     file: String,
-    /// True while parsing a block where `return` may end the function: a function body, or the block of a guard `if` inside one.
+    /// True while parsing a function body: `return` leaves that function.
     ret_ok: bool,
 }
 

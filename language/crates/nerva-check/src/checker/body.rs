@@ -30,15 +30,25 @@ impl Ck {
         for s in &b.stmts {
             self.stmt(s);
         }
-        let t = b.tail.as_ref().map_or(Ty::Unit, |e| self.expr(e));
+        // a block that ends in `return` never yields a value of its own, so it fits any branch type
+        let ends_in_return = b.tail.is_none() && matches!(b.stmts.last(), Some(Stmt::Return { .. }));
+        let t = b.tail.as_ref().map_or(if ends_in_return { Ty::Any } else { Ty::Unit }, |e| self.expr(e));
         self.scopes.pop();
         t
     }
 
     pub(super) fn stmt(&mut self, s: &Stmt) {
         match s {
-            // `lower` rewrites both before a program is checked
-            Stmt::Return { .. } | Stmt::When { .. } => {}
+            Stmt::Return { pos, value } => {
+                let ret = if let Ctx::Fn { ret, .. } = &self.ctx { ret.clone() } else { Ty::Any };
+                let (t, at) = match value {
+                    Some(v) => (self.expr(v), v.pos),
+                    None => (Ty::Unit, *pos),
+                };
+                self.want(&t, &ret, at);
+            }
+            // `lower` rewrites it before a program is checked
+            Stmt::When { .. } => {}
             Stmt::Let { name, pos, value } => {
                 let t = self.expr(value);
                 self.decl_local(name, *pos, "local");
