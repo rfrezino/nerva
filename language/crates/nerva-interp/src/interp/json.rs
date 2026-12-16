@@ -44,6 +44,14 @@ impl<'de> Deserialize<'de> for Strict {
             }
             fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Strict, A::Error> {
                 let mut m = serde_json::Map::new();
+                // `arbitrary_precision` hands a number over as a one-key map holding its digits, so a decimal keeps every digit
+                let Some(first) = a.next_key::<String>()? else { return Ok(Strict(J::Object(m))) };
+                if first == "$serde_json::private::Number" {
+                    let digits: String = a.next_value()?;
+                    return digits.parse::<serde_json::Number>().map(|n| Strict(J::Number(n))).map_err(de::Error::custom);
+                }
+                let Strict(x) = a.next_value::<Strict>()?;
+                m.insert(first, x);
                 while let Some((k, Strict(x))) = a.next_entry::<String, Strict>()? {
                     if m.contains_key(&k) {
                         return Err(de::Error::custom(format!("duplicate key `{k}`")));
