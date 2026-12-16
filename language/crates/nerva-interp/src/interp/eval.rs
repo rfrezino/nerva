@@ -150,6 +150,7 @@ impl<'a> Interp<'a> {
                 let vs = args.iter().map(|a| self.eval(a)).collect::<Result<Vec<_>, _>>()?;
                 self.spawn(callee, vs)
             }
+            ExprKind::Block { body } => self.block(body),
             ExprKind::Scope { body } => {
                 self.scopes.push(vec![]);
                 let r = self.block(body);

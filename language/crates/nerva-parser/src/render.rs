@@ -23,6 +23,7 @@ pub fn render_expr(e: &Expr) -> String {
         ExprKind::If { cond, .. } => format!("if {} {{ ... }}", render_expr(cond)),
         ExprKind::Match { scrutinee, .. } => format!("match {} {{ ... }}", render_expr(scrutinee)),
         ExprKind::Scope { .. } => "scope { ... }".into(),
+        ExprKind::Block { .. } => "{ ... }".into(),
         ExprKind::With { lock, .. } => format!("with {} {{ ... }}", render_expr(lock)),
     }
 }

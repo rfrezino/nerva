@@ -44,6 +44,7 @@ impl Ck {
                 self.task_boundary(&t, e.pos, "the result");
                 Ty::Task(Box::new(t))
             }
+            ExprKind::Block { body } => self.block(body),
             ExprKind::Scope { body } => {
                 self.task_scopes += 1;
                 let t = self.block(body);

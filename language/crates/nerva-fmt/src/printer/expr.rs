@@ -45,7 +45,7 @@ impl Printer {
                 let a: Option<Vec<String>> = args.iter().map(|a| self.inline(a, 0)).collect();
                 format!("spawn {callee}({})", a?.join(", "))
             }
-            ExprKind::Match { .. } | ExprKind::Scope { .. } | ExprKind::With { .. } => return None,
+            ExprKind::Match { .. } | ExprKind::Scope { .. } | ExprKind::With { .. } | ExprKind::Block { .. } => return None,
         };
         Some(if prec(e) < min { format!("({s})") } else { s })
     }
@@ -83,6 +83,7 @@ impl Printer {
                 self.list(args, ind);
                 self.out.push(')');
             }
+            ExprKind::Block { body } => self.block(body, ind, false),
             ExprKind::Scope { body } => {
                 self.out.push_str("scope ");
                 self.block(body, ind, false);

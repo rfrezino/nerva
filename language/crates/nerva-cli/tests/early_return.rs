@@ -7,8 +7,22 @@ const BIN: &str = env!("CARGO_BIN_EXE_nerva");
 
 const MAIN: &str = r#"import std.log
 import std.option
+import std.num
 
 class Lab {
+  fn digit(t: text) -> text needs LogOps {
+    match NumOps.parse_int(t, 0, 9) {
+      Ok(n) => {
+        LogOps.info("digit " + t)
+        to_text(n + 1)
+      }
+      Err(e) => {
+        LogOps.warn(e)
+        "?"
+      }
+    }
+  }
+
   fn grade(n: integer) -> text {
     if n < 0 {
       return "negative"
@@ -59,6 +73,7 @@ class Lab {
     Lab.noisy(5)
     Lab.noisy(-1)
     print(to_text(Lab.deep(50000, 0)))
+    print(Lab.digit("4") + Lab.digit("x"))
   }
 }
 "#;
@@ -95,8 +110,8 @@ fn run_test_and_build_agree() {
     std::fs::write(dir.join("main.nrv"), MAIN).unwrap();
     std::fs::write(dir.join("tests/main.nrvt"), TESTS).unwrap();
     let (out, err) = run(Command::new(BIN).arg("run").arg(&dir));
-    assert_eq!(out, "negative zero small big huge\n6 -1\n50000\n");
-    assert_eq!(err, "INFO big 5\nINFO done 5\n");
+    assert_eq!(out, "negative zero small big huge\n6 -1\n50000\n5?\n");
+    assert_eq!(err, "INFO big 5\nINFO done 5\nINFO digit 4\nWARN `x` is not an integer\n");
     let (t, _) = run(Command::new(BIN).arg("test").arg(&dir));
     assert!(t.ends_with("2 passed, 0 failed\n"), "{t}");
     let bin = dir.join("app");

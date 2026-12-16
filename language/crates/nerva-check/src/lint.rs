@@ -53,7 +53,7 @@ fn depth_expr(e: &Expr) -> usize {
         ExprKind::If { cond, then, els } => depth_expr(cond).max(1 + depth_block(then)).max(if els.pos == e.pos { 0 } else { 1 } + depth_block(els)),
         ExprKind::Match { scrutinee, arms } => depth_expr(scrutinee).max(1 + arms.iter().map(|a| depth_expr(&a.body)).max().unwrap_or(0)),
         ExprKind::Call { args, .. } | ExprKind::Spawn { args, .. } | ExprKind::List { items: args } => args.iter().map(depth_expr).max().unwrap_or(0),
-        ExprKind::Scope { body } | ExprKind::With { body, .. } => 1 + depth_block(body),
+        ExprKind::Scope { body } | ExprKind::With { body, .. } | ExprKind::Block { body } => 1 + depth_block(body),
         ExprKind::Binary { left, right, .. } => depth_expr(left).max(depth_expr(right)),
         ExprKind::Try { operand } | ExprKind::Neg { operand } | ExprKind::Not { operand } | ExprKind::Field { operand, .. } => depth_expr(operand),
         _ => 0,

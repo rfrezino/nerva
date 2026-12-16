@@ -448,6 +448,14 @@ impl<'a> Interp<'a> {
                 }
             }
         }
+        // `Record.field` as a function name reads that field (a key function for `sort_by`, `group_by`, ...)
+        if let (Some((rec, field)), [Value::Rec(n, fs)]) = (name.split_once('.'), args.as_slice()) {
+            if n == rec && self.records.contains_key(rec) && !self.fns.contains_key(name) {
+                if let Some((_, v)) = fs.iter().find(|(k, _)| k == field) {
+                    return Ok(v.clone());
+                }
+            }
+        }
         if let Some(r) = self.records.get(name) {
             if r.class.is_some() {
                 let decls = self.chain_decls(name);

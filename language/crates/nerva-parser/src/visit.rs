@@ -70,7 +70,7 @@ pub fn walk_expr<V: Visit + ?Sized>(v: &mut V, e: &Expr) {
             walk_expr(v, recv);
             args.iter().for_each(|a| walk_expr(v, a));
         }
-        ExprKind::Scope { body } => walk_block(v, body),
+        ExprKind::Scope { body } | ExprKind::Block { body } => walk_block(v, body),
         ExprKind::With { lock, body, .. } => {
             walk_expr(v, lock);
             walk_block(v, body);
@@ -169,6 +169,7 @@ mod tests {
                 ExprKind::If { .. } => "if".into(),
                 ExprKind::Match { .. } => "match".into(),
                 ExprKind::Scope { .. } => "scope".into(),
+                ExprKind::Block { .. } => "block".into(),
                 ExprKind::With { .. } => "with".into(),
                 ExprKind::Binary { .. } => "binary".into(),
                 ExprKind::Try { .. } => "try".into(),

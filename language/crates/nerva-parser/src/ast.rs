@@ -454,6 +454,8 @@ pub enum ExprKind {
     MethodCall { recv: Box<Expr>, name: String, #[serde(skip)] name_pos: Pos, args: Vec<Expr> },
     /// `spawn Class.fn(args)`: starts a task and yields its handle. Only legal inside a `scope`.
     Spawn { callee: String, #[serde(skip)] callee_pos: Pos, args: Vec<Expr> },
+    /// `{ stmts; value }` as the body of a `match` arm: statements, then the arm's value.
+    Block { body: Block },
     /// `scope { ... }`: tasks spawned inside finish before the scope ends (structured concurrency).
     Scope { body: Block },
     /// `with lock { ... }`: holds the mutex for the block and releases it on every way out.

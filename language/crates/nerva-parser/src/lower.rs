@@ -154,7 +154,7 @@ fn fix_expr(e: &mut Expr) {
             arms.iter_mut().for_each(|a| fix_expr(&mut a.body));
         }
         ExprKind::Try { operand } | ExprKind::Neg { operand } | ExprKind::Not { operand } | ExprKind::Field { operand, .. } => fix_expr(operand),
-        ExprKind::Scope { body } => fix_block(body),
+        ExprKind::Scope { body } | ExprKind::Block { body } => fix_block(body),
         ExprKind::With { lock, body, .. } => {
             fix_expr(lock);
             fix_block(body);

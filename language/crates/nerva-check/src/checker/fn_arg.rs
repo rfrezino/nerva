@@ -38,18 +38,26 @@ impl Ck {
             self.push(self.d("E0201", at, format!("`{f}` is a local value, not a function")).symbol(f).fix(hint));
             return Ty::Any;
         }
-        let Some(sig) = self.fns.get(f.as_str()).cloned() else {
+        // `Record.field` is the function that reads that field of a record
+        let field_sig = f.split_once('.').filter(|(rec, _)| !self.fns.contains_key(f.as_str()) && !self.class_fields.contains_key(*rec)).and_then(|(rec, field)| {
+            let ty = self.records.get(rec)?.iter().find(|(n, _)| n == field)?.1.clone();
+            Some(Sig { params: vec![Ty::Named(rec.to_string())], ret: ty, needs: vec![], module: String::new(), visibility: nerva_parser::Visibility::Public, class: String::new() })
+        });
+        let is_field = field_sig.is_some();
+        let Some(sig) = field_sig.or_else(|| self.fns.get(f.as_str()).cloned()) else {
             self.push(self.d("E0101", at, format!("unknown function `{f}`")).symbol(f).fix(hint));
             return Ty::Any;
         };
-        let before = self.diags.len();
-        self.use_fn(f, at, "fn_ref");
-        self.visible(f, &sig.module, at);
-        if self.diags.len() == before {
-            self.private_check(f, &sig, at);
-        }
-        for cap in &sig.needs {
-            self.need(cap, f, at);
+        if !is_field {
+            let before = self.diags.len();
+            self.use_fn(f, at, "fn_ref");
+            self.visible(f, &sig.module, at);
+            if self.diags.len() == before {
+                self.private_check(f, &sig, at);
+            }
+            for cap in &sig.needs {
+                self.need(cap, f, at);
+            }
         }
         if sig.params.len() != want_params {
             self.push(self.d("E0202", at, format!("`{f}` takes {} parameter(s), a callback takes {want_params}", sig.params.len())).symbol(f).fix(format!("the function must take {want_params} parameter(s)")));

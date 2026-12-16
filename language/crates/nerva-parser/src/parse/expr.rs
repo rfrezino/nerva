@@ -181,7 +181,12 @@ impl P {
                     let apos = self.pos();
                     let pat = self.pat()?;
                     self.want("=>")?;
-                    let body = self.expr()?;
+                    let body = if self.sym("{") {
+                        let at = self.pos();
+                        Expr { pos: at, kind: ExprKind::Block { body: self.block()? } }
+                    } else {
+                        self.expr()?
+                    };
                     arms.push(Arm { pos: apos, pat, body });
                     self.eat(",");
                 }
