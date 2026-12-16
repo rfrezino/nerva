@@ -8,4 +8,5 @@ infra StdResultOps satisfies ResultOps {
   fn is_err(value: Any) -> bool { std_result_is_err(value) }
   fn ok(value: Any) -> Any { std_result_ok(value) }
   fn error(value: Any) -> Any { std_result_error(value) }
+  fn map_err(value: Any, convert: text) -> Any { std_result_map_err(value, convert) }
 }

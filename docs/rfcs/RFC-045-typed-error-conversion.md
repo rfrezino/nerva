@@ -1,7 +1,7 @@
 # RFC-045: Typed errors, Rust style: `map_err` at the `?` site
 
 ## Status
-Draft (2026-12-16). Owner direction: "choose the rust behavior" for the typed error model. Nothing is built yet.
+Phase 1 built (2026-12-16): `ResultOps.map_err` and the E0205 hint. Phase 2 (the cause chain) is not built. Owner direction: "choose the rust behavior" for the typed error model.
 
 ## Summary
 RFC-036 already gives Nerva typed errors: a fieldless enum for the kind, a record for the context, `Result<T, CodecError>`, and an exhaustive `match` on the kind. What Rust has on top is the conversion at `?` (`From`), the `source()` chain and payload variants. This RFC adopts the first as an **explicit** call, `ResultOps.map_err(result, Class.convert)`, so a program writes `ResultOps.map_err(read_file(p), AppError.from_io)?`. It keeps `?` itself conversion-free and defers payload variants.

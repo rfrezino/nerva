@@ -5,4 +5,6 @@ contract ResultOps {
   fn is_err(value: Any) -> bool
   fn ok(value: Any) -> Any
   fn error(value: Any) -> Any
+  // `map_err(result, Class.convert)`: the same result with its error passed through the function `convert` (a function name); an `Ok` is untouched. Put it before `?` to turn a `text` error into a typed one.
+  fn map_err(value: Any, convert: text) -> Any
 }

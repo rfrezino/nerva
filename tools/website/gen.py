@@ -80,19 +80,21 @@ st("r042", "RFC-042", "Hygiene", "lang", 23, "Warnings for what a review would s
 api.nrv:4:6: warning[W0715]: `Api.archive_old` is never called
 main.nrv:4:26: warning[W0713]: the project serves HTTP but has no layer folders: every file is at the top level""")
 st("r045", "RFC-045", "Typed errors", "lang", 27, "One visible conversion from text to a typed error",
-   "Typed errors already exist (an enum kind in a record). The draft adds <code>ResultOps.map_err</code> so the conversion from a builtin's text error is one call before <code>?</code>, instead of the four-line <code>match</code> shown here, which is what you write today.",
+   "Typed errors already exist (an enum kind in a record). <code>ResultOps.map_err</code> turns a builtin's text error into one in a single call before <code>?</code>, and <code>?</code> itself still never converts, so the change is on the line you read.",
    """type IoKind = NotFound | Other
 
 type AppError { kind: IoKind, detail: text }
 
+class AppErrors {
+  fn from_io(m: text) -> AppError { AppError(Other, m) }
+}
+
 class Loader {
   fn load(path: text) -> Result<text, AppError> needs Filesystem {
-    match read_file(path) {
-      Ok(t) => Ok(t),
-      Err(m) => Err(AppError(Other, m)),
-    }
+    let body = ResultOps.map_err(read_file(path), AppErrors.from_io)?
+    Ok(body)
   }
-}""", note="Draft")
+}""")
 st("r044", "RFC-044", "Early return", "lang", 26, "Guards instead of a pyramid of else",
    "<code>if cond { return value }</code> stops the function early and the rest of the block is its <code>else</code>. An <code>if</code> without <code>else</code> runs for its effect. Both are rewritten into the plain <code>if</code>/<code>else</code> expression before checking, so a built binary behaves like <code>nerva run</code>.",
    """class Grade {

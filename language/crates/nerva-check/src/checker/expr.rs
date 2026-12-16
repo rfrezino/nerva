@@ -128,7 +128,7 @@ impl Ck {
                 match t {
                     Ty::Res(ok, err) => {
                         if !matches!(&ret, Some(Ty::Res(_, e2)) if compat(&err, e2)) {
-                            self.push(self.d("E0205", e.pos, format!("`?` needs the enclosing fn to return Result<_, {err}>")).fix("match the Err and wrap it by hand"));
+                            self.push(self.d("E0205", e.pos, format!("`?` needs the enclosing fn to return Result<_, {err}>")).fix("convert the error first: `ResultOps.map_err(<expr>, AppErrors.from_text)?`, or match the Err and wrap it by hand"));
                         }
                         *ok
                     }

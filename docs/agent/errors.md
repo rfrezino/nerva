@@ -2,7 +2,7 @@
 
 ## Two kinds of error
 
-- **Your program's errors are values.** A function that can fail returns `Result<T, E>` (usually `E = text`). There are no exceptions. Handle a `Result` with `match`, or propagate with `?` (only on a `Result`; E0205 otherwise). Ignoring one is E0204.
+- **Your program's errors are values.** A function that can fail returns `Result<T, E>` (usually `E = text`). There are no exceptions. Handle a `Result` with `match`, or propagate with `?` (only on a `Result`; E0205 otherwise). Ignoring one is E0204. To return a typed error from a call that fails with `text`, convert it before `?`: `ResultOps.map_err(read_file(p), AppErrors.from_io)?`, where `from_io(m: text) -> AppError` is a function name (`?` itself never converts).
 - **A runtime error** (overflow, no matching arm, recursion too deep) stops the program: `runtime error[<kind>]: <message>` on stderr, exit 1. `main` returning an `Err` exits 1 too. In a test it fails that test with the same kind.
 
 ```text
@@ -81,7 +81,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0202 | wrong number of arguments | match the signature |
 | E0203 | `match` not exhaustive; for an enum the message lists the missing variants | add the missing arms or `_` |
 | E0204 | a `Result` is ignored | `match` it or `?` it |
-| E0205 | `?` misused: applied to a non-`Result` (such as an `Option`), or the enclosing fn returns a different error type (`?` never converts) | `match` the `Option`; use `?` only on a `Result` with the same error type; otherwise match the `Err` and wrap it by hand |
+| E0205 | `?` misused: applied to a non-`Result` (such as an `Option`), or the enclosing fn returns a different error type (`?` never converts) | `match` the `Option`; use `?` only on a `Result` with the same error type; otherwise `ResultOps.map_err(r, AppErrors.from_text)?` converts the error first, or match the `Err` and wrap it by hand |
 | E0206 | malformed enum: fewer than two variants, a lowercase, repeated or value-carrying variant | write `type K = A \| B` with two or more distinct uppercase names |
 | E0301 | call needs a capability the fn does not declare | add `needs X` |
 | E0302 | ambient authority access | use the built-in, declare the capability |

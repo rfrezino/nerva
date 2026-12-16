@@ -14,7 +14,20 @@ impl Ck {
         let ci = fn_arg_index(full).unwrap_or(1);
         let want_params = ci;
         let list = &ats[0];
+        let mut ok = Ty::Any;
         let elem = match list {
+            Ty::Res(o, e) if name == "map_err" => {
+                ok = (**o).clone();
+                (**e).clone()
+            }
+            Ty::List(_) if name == "map_err" => {
+                self.push(self.d("E0201", args[0].pos, "`map_err` takes a Result, found a list"));
+                Ty::Any
+            }
+            _ if name == "map_err" && !matches!(list, Ty::Any) => {
+                self.push(self.d("E0201", args[0].pos, format!("`map_err` takes a Result, found {list}")));
+                Ty::Any
+            }
             Ty::List(e) => (**e).clone(),
             Ty::Any => Ty::Any,
             t => {
@@ -23,7 +36,7 @@ impl Ck {
             }
         };
         let at = args[ci].pos;
-        let example = if name == "fold" { "fold(xs, 0, Sum.add)".to_string() } else if arity3(name) { format!("{name}(xs, Task.id_of, 7)") } else { format!("{name}(xs, Words.upper)") };
+        let example = if name == "map_err" { "ResultOps.map_err(read_file(p), AppErrors.from_io)".to_string() } else if name == "fold" { "fold(xs, 0, Sum.add)".to_string() } else if arity3(name) { format!("{name}(xs, Task.id_of, 7)") } else { format!("{name}(xs, Words.upper)") };
         let hint = format!("pass a function name, e.g. `{example}`; Nerva has no lambdas");
         if matches!(args[ci].kind, ExprKind::Str { .. }) {
             self.push(self.d("E0201", at, format!("`{name}` needs a function name, not a string literal")).fix(format!("drop the quotes: `{name}(xs, Validate.is_string)`")));
@@ -71,6 +84,9 @@ impl Ck {
             return sig.ret;
         }
         self.want(&elem, &sig.params[0], at);
+        if name == "map_err" {
+            return Ty::Res(Box::new(ok), Box::new(sig.ret));
+        }
         if matches!(name, "group_by" | "count_by") {
             // key(elem) -> a Map key; the result groups the elements (or counts them) by it
             let key = sig.ret.clone();

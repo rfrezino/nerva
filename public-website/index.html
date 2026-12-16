@@ -564,16 +564,18 @@ ERR duplicate key `id` at line 1 column 15</code></pre><div class="why2"><p><b>F
     &quot;positive&quot;
   }
 }</code></pre><div class="why2"><p><b>For people</b>Check and leave at the top; the rest of the function reads straight down.</p><p><b>For agents</b>The error paths come first and the code that does the work stays flat, which is also easier for a model to extend without breaking the nesting.</p></div></div></details>
-<details class="stop" id="r045" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-045</span><h4>Do you skip typed errors because wrapping every builtin failure takes four lines? <span class="note">Draft</span></h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Programs stay on text errors and branch on message wording, so rewording a message changes behaviour.</p><p><b>With Nerva: One visible conversion from text to a typed error.</b> Typed errors already exist (an enum kind in a record). The draft adds <code>ResultOps.map_err</code> so the conversion from a builtin's text error is one call before <code>?</code>, instead of the four-line <code>match</code> shown here, which is what you write today.</p><pre><code>type IoKind = NotFound | Other
+<details class="stop" id="r045" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-045</span><h4>Do you skip typed errors because wrapping every builtin failure takes four lines?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Programs stay on text errors and branch on message wording, so rewording a message changes behaviour.</p><p><b>With Nerva: One visible conversion from text to a typed error.</b> Typed errors already exist (an enum kind in a record). <code>ResultOps.map_err</code> turns a builtin's text error into one in a single call before <code>?</code>, and <code>?</code> itself still never converts, so the change is on the line you read.</p><pre><code>type IoKind = NotFound | Other
 
 type AppError { kind: IoKind, detail: text }
 
+class AppErrors {
+  fn from_io(m: text) -&gt; AppError { AppError(Other, m) }
+}
+
 class Loader {
   fn load(path: text) -&gt; Result&lt;text, AppError&gt; needs Filesystem {
-    match read_file(path) {
-      Ok(t) =&gt; Ok(t),
-      Err(m) =&gt; Err(AppError(Other, m)),
-    }
+    let body = ResultOps.map_err(read_file(path), AppErrors.from_io)?
+    Ok(body)
   }
 }</code></pre><div class="why2"><p><b>For people</b>Convert the error where it happens, in one call you can read.</p><p><b>For agents</b>The kind is chosen on the line that can fail, so the caller matches on a name and the toolchain tells it when a case is missing.</p></div></div></details>
 <details class="stop" id="r039" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-039 · ADR 0008</span><h4>Can you find what handles a request by searching for one name?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Routes hidden in decorators and closures make a handler invisible to search, to callers and to coverage.</p><p><b>With Nerva: Servers take a function reference.</b> <code>http_serve(port, Class.fn, limit)</code> and <code>tcp_serve</code> take the handler by name. It is not a value: no closure, no passing it around, which keeps what handles a request easy to find.</p><pre><code>host Api &quot;Loads the configuration, then serves the items API over HTTP on the configured port, one request at a time&quot; {
