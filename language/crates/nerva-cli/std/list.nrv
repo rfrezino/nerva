@@ -8,6 +8,10 @@ contract ListOps {
   // `sort_by` and `sort_by_desc` also take a decimal key.
   fn sort_by_desc(items: Any, key: text) -> Any
   fn find_by(items: Any, key: text, value: Any) -> Any
+  // `try_fold(items, init, Class.step)`: a left fold whose step returns a `Result` of the new accumulator; the first `Err` stops the fold and is the result, otherwise `Ok(final)` (an empty list gives `Ok(init)`). The loop that stops at the first bad row.
+  fn try_fold(items: Any, init: Any, step: text) -> Any
+  // `map_with(items, context, Class.f)`: `map` where `f(context, item)` also receives a value, since a function name cannot capture one.
+  fn map_with(items: Any, context: Any, f: text) -> Any
   fn filter_by(items: Any, key: text, value: Any) -> Any
   fn remove_by(items: Any, key: text, value: Any) -> Any
   fn replace_by(items: Any, key: text, item: Any) -> Any

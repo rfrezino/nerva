@@ -11,6 +11,23 @@ impl<'a> Interp<'a> {
             };
             return items.iter().try_fold(args[1].clone(), |acc, item| self.call(f, vec![acc, item.clone()]));
         }
+        if matches!(name, "std_try_fold" | "std_map_with") {
+            let (Value::List(items), Value::Str(f)) = (&args[0], &args[2]) else {
+                return Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs a list and a function name")));
+            };
+            if name == "std_map_with" {
+                let out = items.iter().map(|item| self.call(f, vec![args[1].clone(), item.clone()])).collect::<Result<Vec<_>, _>>()?;
+                return Ok(Value::list(out));
+            }
+            let mut acc = args[1].clone();
+            for item in items.iter() {
+                match self.call(f, vec![acc, item.clone()])? {
+                    Value::OkV(v) => acc = *v,
+                    other => return Ok(other),
+                }
+            }
+            return Ok(Value::OkV(Box::new(acc)));
+        }
         if name == "std_result_map_err" {
             let Value::Str(f) = &args[1] else { return Err(Ctl::Fail(ErrorKind::Internal, "map_err needs a function name".into())) };
             return match &args[0] {

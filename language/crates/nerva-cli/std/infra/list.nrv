@@ -6,6 +6,8 @@ infra StdListOps satisfies ListOps {
   fn sort_by(items: Any, key: text) -> Any { std_sort_by(items, key) }
   fn sort_by_desc(items: Any, key: text) -> Any { std_sort_by_desc(items, key) }
   fn find_by(items: Any, key: text, value: Any) -> Any { std_find_by(items, key, value) }
+  fn try_fold(items: Any, init: Any, step: text) -> Any { std_try_fold(items, init, step) }
+  fn map_with(items: Any, context: Any, f: text) -> Any { std_map_with(items, context, f) }
   fn filter_by(items: Any, key: text, value: Any) -> Any { std_filter_by(items, key, value) }
   fn remove_by(items: Any, key: text, value: Any) -> Any { std_remove_by(items, key, value) }
   fn replace_by(items: Any, key: text, item: Any) -> Any { std_replace_by(items, key, item) }

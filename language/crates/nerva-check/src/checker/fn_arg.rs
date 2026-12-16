@@ -36,7 +36,7 @@ impl Ck {
             }
         };
         let at = args[ci].pos;
-        let example = if name == "map_err" { "ResultOps.map_err(read_file(p), AppErrors.from_io)".to_string() } else if name == "fold" { "fold(xs, 0, Sum.add)".to_string() } else if arity3(name) { format!("{name}(xs, Task.id_of, 7)") } else { format!("{name}(xs, Words.upper)") };
+        let example = if name == "try_fold" { "ListOps.try_fold(rows, [], Rows.add)".to_string() } else if name == "map_with" { "ListOps.map_with(keys, totals, Report.line)".to_string() } else if name == "map_err" { "ResultOps.map_err(read_file(p), AppErrors.from_io)".to_string() } else if name == "fold" { "fold(xs, 0, Sum.add)".to_string() } else if arity3(name) { format!("{name}(xs, Task.id_of, 7)") } else { format!("{name}(xs, Words.upper)") };
         let hint = format!("pass a function name, e.g. `{example}`; Nerva has no lambdas");
         if matches!(args[ci].kind, ExprKind::Str { .. }) {
             self.push(self.d("E0201", at, format!("`{name}` needs a function name, not a string literal")).fix(format!("drop the quotes: `{name}(xs, Validate.is_string)`")));
@@ -75,6 +75,25 @@ impl Ck {
         if sig.params.len() != want_params {
             self.push(self.d("E0202", at, format!("`{f}` takes {} parameter(s), a callback takes {want_params}", sig.params.len())).symbol(f).fix(format!("the function must take {want_params} parameter(s)")));
             return Ty::Any;
+        }
+        if name == "try_fold" {
+            // step(acc, elem) -> Result<acc, E>; the whole call is that Result
+            self.want(&ats[1], &sig.params[0], at);
+            self.want(&elem, &sig.params[1], at);
+            match &sig.ret {
+                Ty::Res(a, _) => {
+                    self.want(a, &sig.params[0], at);
+                }
+                Ty::Any => {}
+                r => self.push(self.d("E0201", at, format!("`try_fold` needs a function returning a Result, `{f}` returns {r}")).symbol(f)),
+            }
+            return sig.ret;
+        }
+        if name == "map_with" {
+            // f(context, elem) -> U
+            self.want(&ats[1], &sig.params[0], at);
+            self.want(&elem, &sig.params[1], at);
+            return Ty::List(Box::new(sig.ret));
         }
         if name == "fold" {
             // callback(acc, elem) -> acc

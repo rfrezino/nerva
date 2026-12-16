@@ -15,8 +15,9 @@ impl P {
             if self.kw("let") {
                 self.bump();
                 let (name, npos) = self.name()?;
+                let ty = if self.eat(":") { Some(self.type_ref()?) } else { None };
                 self.want("=")?;
-                stmts.push(Stmt::Let { name, pos: npos, value: self.expr()? });
+                stmts.push(Stmt::Let { name, pos: npos, ty, value: self.expr()? });
             } else if self.kw("return") {
                 let at = self.cur().clone();
                 self.bump();

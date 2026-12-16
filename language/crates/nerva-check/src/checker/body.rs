@@ -59,8 +59,14 @@ impl Ck {
             }
             // `lower` rewrites it before a program is checked
             Stmt::When { .. } => {}
-            Stmt::Let { name, pos, value } => {
-                let t = self.expr(value);
+            Stmt::Let { name, pos, ty, value } => {
+                let mut t = self.expr(value);
+                if let Some(r) = ty {
+                    // the annotation types an empty list or `MapOps.new()` and is checked against the value
+                    let want = self.resolve(r);
+                    self.want(&t, &want, value.pos);
+                    t = want;
+                }
                 self.decl_local(name, *pos, "local");
                 self.bind(name, t);
             }

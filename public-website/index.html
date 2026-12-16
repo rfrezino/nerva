@@ -203,7 +203,7 @@ footer{padding:36px 0 56px;color:var(--mute);font-size:15px;display:flex;justify
       <p><b>With Nerva.</b> What if the language guided design the way Rust guides memory, and was built around how agents work rather than adapted to them afterwards? That is the aim: the first language designed for agents to develop in. Where business logic lives, how it reaches a database, where a test goes and what a function may touch are part of the language. When code drifts, the compiler says where and how to fix it. Because it knows the structure, it also answers questions about it, the same way every time.</p>
       <p class="bet"><b>Our bet.</b> With the design in the compiler instead of in the prompt, any model, even a smaller, cheaper one, can write code a senior would accept. Nerva is the experiment to find out, and this page will show numbers only once they are measured.</p>
       <div class="cta"><a class="btn solid" href="#try">Try it</a><a class="btn ghost" href="#agents">What agents get</a></div>
-      <p class="fine">Nerva is an experiment, not a product. The code and the command output on this page were run, and the 46 stations cover every RFC and decision record in the repository.</p>
+      <p class="fine">Nerva is an experiment, not a product. The code and the command output on this page were run, and the 47 stations cover every RFC and decision record in the repository.</p>
     </div>
   </section>
 
@@ -586,6 +586,18 @@ class Loader {
     Ok(())
   }
 }</code></pre><div class="why2"><p><b>For people</b>Search for one name to find what handles a request.</p><p><b>For agents</b>The handler is a plain <code>Class.fn</code>, so <code>explain</code> shows its callers and tests.</p></div></div></details>
+<details class="stop" id="r046" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-046</span><h4>Do you hand-write a recursive function every time a loop must stop at the first bad row?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> The error type and the stop condition are buried in recursion that a reviewer, or a model, has to read line by line.</p><p><b>With Nerva: A loop that stops at the first bad row.</b> <code>let</code> is immutable and a callback cannot capture, so a loop that must stop at the first error used to be a hand-written recursion. <code>ListOps.try_fold</code> is that loop (the first <code>Err</code> is the result), <code>ListOps.map_with</code> passes the one value a callback needs, and <code>let xs: List&lt;integer&gt; = []</code> says what an empty value holds.</p><pre><code>import std.list
+
+class Rows {
+  fn step(sum: integer, n: integer) -&gt; Result&lt;integer, text&gt; {
+    if n &lt; 0 {
+      return Err(&quot;negative: &quot; + to_text(n))
+    }
+    Ok(sum + n)
+  }
+
+  fn total(xs: List&lt;integer&gt;) -&gt; Result&lt;integer, text&gt; { ListOps.try_fold(xs, 0, Rows.step) }
+}</code></pre><div class="why2"><p><b>For people</b>The step says what it can fail with; the fold stops at the first Err.</p><p><b>For agents</b>A validation loop is one call over a typed step, so an agent writes it the same way every time.</p></div></div></details>
 <details class="stop" id="r024" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-024</span><h4>How do you test a command-line tool without starting a process?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Arguments and streams read straight from the OS mean tests that spawn processes, or no tests at all.</p><p><b>With Nerva: argv, stdin, stdout and exit status.</b> Programs get arguments, standard streams and an exit status through capabilities (<code>Args</code> has its own). The set of built-ins was found by rewriting a subset of the coreutils in Nerva (<code>examples/coreutils</code>).</p><pre><code>host Cli &quot;Greets the first argument&quot; {
   fn run() needs Console, Args {
     match get(args(), 0) {

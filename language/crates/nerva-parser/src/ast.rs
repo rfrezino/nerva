@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 19;
+pub const AST_VERSION: u32 = 20;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -393,7 +393,7 @@ pub struct Block {
 #[derive(Serialize, Clone, Debug)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Stmt {
-    Let { name: String, pos: Pos, value: Expr },
+    Let { name: String, pos: Pos, ty: Option<TypeRef>, value: Expr },
     Expr { expr: Expr },
     Assert { pos: Pos, expr: Expr, msg: Option<String> },
     For { pos: Pos, var: String, #[serde(skip)] var_pos: Pos, iter: Expr, body: Block },

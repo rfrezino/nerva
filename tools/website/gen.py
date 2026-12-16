@@ -79,6 +79,20 @@ st("r042", "RFC-042", "Hygiene", "lang", 23, "Warnings for what a review would s
    """$ nerva check .
 api.nrv:4:6: warning[W0715]: `Api.archive_old` is never called
 main.nrv:4:26: warning[W0713]: the project serves HTTP but has no layer folders: every file is at the top level""")
+st("r046", "RFC-046", "Accumulating loops", "lang", 28, "A loop that stops at the first bad row",
+   "<code>let</code> is immutable and a callback cannot capture, so a loop that must stop at the first error used to be a hand-written recursion. <code>ListOps.try_fold</code> is that loop (the first <code>Err</code> is the result), <code>ListOps.map_with</code> passes the one value a callback needs, and <code>let xs: List&lt;integer&gt; = []</code> says what an empty value holds.",
+   """import std.list
+
+class Rows {
+  fn step(sum: integer, n: integer) -> Result<integer, text> {
+    if n < 0 {
+      return Err("negative: " + to_text(n))
+    }
+    Ok(sum + n)
+  }
+
+  fn total(xs: List<integer>) -> Result<integer, text> { ListOps.try_fold(xs, 0, Rows.step) }
+}""")
 st("r045", "RFC-045", "Typed errors", "lang", 27, "One visible conversion from text to a typed error",
    "Typed errors already exist (an enum kind in a record). <code>ResultOps.map_err</code> turns a builtin's text error into one in a single call before <code>?</code>, and <code>?</code> itself still never converts, so the change is on the line you read.",
    """type IoKind = NotFound | Other
@@ -410,6 +424,7 @@ SPIN = {
 "r001": ("Which of your functions touch the disk, the network or the clock?", "Side effects hide inside helpers, so a test that looked pure is flaky and a refactor changes behaviour."),
 "r012": ("Has one async call spread through half of your signatures?", "Async colours every caller, and a background task nobody joined is a bug you find late."),
 "r011": ("Has a list ever changed under you after you passed it to a function?", "Shared mutable data means every call site has to be read to know what a value is now."),
+"r046": ("Do you hand-write a recursive function every time a loop must stop at the first bad row?", "The error type and the stop condition are buried in recursion that a reviewer, or a model, has to read line by line."),
 "r045": ("Do you skip typed errors because wrapping every builtin failure takes four lines?", "Programs stay on text errors and branch on message wording, so rewording a message changes behaviour."),
 "r044": ("Is the happy path of your function buried four else-blocks deep?", "Every error check pushes the rest one level in, so the logic that matters sits at the bottom of a pyramid and a review has to climb it."),
 "r043": ("Do you rewrite the same JSON codec, date parser and URL decoder in every program?", "Each copy costs tokens and can be wrong, and none of them can be replaced in a test."),
@@ -465,6 +480,7 @@ WHY = {
 "r001": ("A signature says what a function can touch, so you know before opening it.", "An agent sees the needed capabilities in the signature and cannot reach the outside world by accident."),
 "r012": ("Tasks cannot outlive their scope, so there are no stray background tasks to hunt for.", "One concurrency shape instead of a choice between threads, async and callbacks."),
 "r011": ("A list passed to a function is not changed behind your back.", "No aliasing for an agent to reason about when it edits a call site."),
+"r046": ("The step says what it can fail with; the fold stops at the first Err.", "A validation loop is one call over a typed step, so an agent writes it the same way every time."),
 "r045": ("Convert the error where it happens, in one call you can read.", "The kind is chosen on the line that can fail, so the caller matches on a name and the toolchain tells it when a case is missing."),
 "r044": ("Check and leave at the top; the rest of the function reads straight down.", "The error paths come first and the code that does the work stays flat, which is also easier for a model to extend without breaking the nesting."),
 "r043": ("Standard modules are contracts with a base implementation, so a test swaps them like any other dependency.", "An agent imports a module and calls it instead of writing a codec, and the toolchain explains the contract."),

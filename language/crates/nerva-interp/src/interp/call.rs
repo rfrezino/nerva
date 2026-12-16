@@ -71,7 +71,7 @@ impl<'a> Interp<'a> {
 
     fn dispatch(&mut self, name: &str, mut args: Vec<Value>, tail: bool) -> R {
         match name {
-            "map" | "filter" | "all" | "any" | "fold" | "std_group_by" | "std_count_by" | "std_sort_by" | "std_sort_by_desc" | "std_find_by" | "std_filter_by" | "std_remove_by" | "std_replace_by" | "std_result_map_err" if !self.fns.contains_key(name) => return self.hof(name, &args),
+            "map" | "filter" | "all" | "any" | "fold" | "std_group_by" | "std_count_by" | "std_sort_by" | "std_sort_by_desc" | "std_find_by" | "std_filter_by" | "std_remove_by" | "std_replace_by" | "std_result_map_err" | "std_try_fold" | "std_map_with" if !self.fns.contains_key(name) => return self.hof(name, &args),
             "std_list_get_or" if !self.fns.contains_key(name) => {
                 let (Value::List(xs), Value::Int(i)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "get_or needs a list and an index".into())) };
                 return Ok(usize::try_from(*i).ok().and_then(|i| xs.get(i)).cloned().unwrap_or_else(|| args[2].clone()));

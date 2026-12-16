@@ -62,8 +62,11 @@ impl Printer {
         self.flush(line, ind);
         self.pad(ind);
         match s {
-            Stmt::Let { name, value, .. } => {
-                self.out.push_str(&format!("let {name} = "));
+            Stmt::Let { name, ty, value, .. } => {
+                match ty {
+                    Some(t) => self.out.push_str(&format!("let {name}: {} = ", crate::helpers::ty(t))),
+                    None => self.out.push_str(&format!("let {name} = ")),
+                }
                 self.expr(value, 0, ind);
             }
             Stmt::Expr { expr } => self.expr(expr, 0, ind),

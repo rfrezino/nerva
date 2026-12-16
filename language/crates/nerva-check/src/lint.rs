@@ -138,6 +138,11 @@ fn file_refs(f: &SourceFile) -> HashSet<String> {
                     stmt_found.push(cap.clone());
                     stmt_found.push(provider.clone());
                 }
+                if let Stmt::Let { ty: Some(t), .. } = s {
+                    let mut names = HashSet::new();
+                    type_refs(t, &mut names);
+                    stmt_found.extend(names);
+                }
             },
         );
         refs.extend(found);

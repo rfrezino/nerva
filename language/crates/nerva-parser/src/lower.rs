@@ -180,7 +180,7 @@ fn expand(t: &TestDecl, setup: Option<&Block>, target: Option<(&String, Pos)>) -
             .iter()
             .enumerate()
             .map(|(i, row)| {
-                let lets = e.names.iter().zip(row).map(|(n, v)| Stmt::Let { name: n.clone(), pos: t.pos, value: v.clone() }).collect();
+                let lets = e.names.iter().zip(row).map(|(n, v)| Stmt::Let { name: n.clone(), pos: t.pos, ty: None, value: v.clone() }).collect();
                 with(format!("{} [row {}]", t.name, i + 1), Some(RowInfo { index: i + 1, names: e.names.clone() }), lets)
             })
             .collect(),
