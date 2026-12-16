@@ -112,6 +112,7 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "now" => (vec![], Ty::Int, &["Clock"]),
         "monotonic_ms" => (vec![], Ty::Int, &["Clock"]),
         "print" => (vec![Ty::Text], Ty::Unit, &["Console"]),
+        "read_lines" => (vec![Ty::Text, Ty::Int, Ty::Int], Ty::Res(Box::new(Ty::List(Box::new(Ty::Text))), Box::new(Ty::Text)), &["Filesystem"]),
         "read_file" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["Filesystem"]),
         "to_text" => (vec![Ty::Int], Ty::Text, &[]),
         "to_decimal" => (vec![Ty::Int], Ty::Dec, &[]),

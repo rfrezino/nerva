@@ -411,6 +411,21 @@ impl<'a> Interp<'a> {
                     _ => Err(Ctl::Fail(ErrorKind::Capability, "Filesystem is not available".into())),
                 };
             }
+            "read_lines" => {
+                let (Value::Str(path), Value::Int(offset), Value::Int(count)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail(ErrorKind::Internal, "read_lines needs a path, an offset and a count".into())) };
+                let res = match (&self.caps.fs, self.caps.host) {
+                    (Some(m), _) => match m.lock().unwrap_or_else(|e| e.into_inner()).get(path) {
+                        Some(c) => fs::lines_from(std::io::Cursor::new(c.clone().into_bytes()), *offset, *count),
+                        None => Err(format!("{path}: not found")),
+                    },
+                    (None, true) => std::fs::File::open(path).map_err(fs::oserr).and_then(|f| fs::lines_from(std::io::BufReader::new(f), *offset, *count)),
+                    _ => return Err(Ctl::Fail(ErrorKind::Capability, "Filesystem is not available".into())),
+                };
+                return Ok(match res {
+                    Ok(v) => Value::OkV(Box::new(v)),
+                    Err(e) => Value::ErrV(Box::new(Value::Str(e))),
+                });
+            }
             "read_file" | "write_file" => {
                 let Value::Str(path) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "bad path".into())) };
                 let content = if let Some(Value::Str(c)) = args.get(1) { Some(c.clone()) } else { None };

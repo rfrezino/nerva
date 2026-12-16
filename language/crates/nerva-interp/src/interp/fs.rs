@@ -233,3 +233,21 @@ impl Interp<'_> {
         })
     }
 }
+
+/// `read_lines(path, offset, count)`: up to `count` lines from byte `offset`, each with its terminator, so the next offset is
+/// `offset` plus the byte length of what was returned. Strict UTF-8; an offset at or past the end gives an empty list.
+pub(super) fn lines_from(mut src: impl std::io::BufRead + std::io::Seek, offset: i64, count: i64) -> Result<Value, String> {
+    if offset < 0 || count < 1 {
+        return Err("offset must be 0 or more and count at least 1".into());
+    }
+    src.seek(std::io::SeekFrom::Start(offset as u64)).map_err(oserr)?;
+    let mut out = Vec::new();
+    for _ in 0..count {
+        let mut buf = Vec::new();
+        if src.read_until(b'\n', &mut buf).map_err(oserr)? == 0 {
+            break;
+        }
+        out.push(Value::Str(String::from_utf8(buf).map_err(|_| "the lines are not valid UTF-8 at that offset".to_string())?));
+    }
+    Ok(Value::list(out))
+}

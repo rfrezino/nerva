@@ -30,7 +30,7 @@ fn read_config() -> Result<text, text> needs Filesystem, Console
 | Capability | Functions | Double in a test |
 |---|---|---|
 | `Console` | `print`, `out`, `err`, `read_stdin` | `MemConsole`, `FixedStdin("text")` |
-| `Filesystem` | `read_file`, `write_file`, `append_file`, `list_dir`, `create_dir`, `remove_file`, `temp_path`, ... | `MemFs` (empty in-memory files) |
+| `Filesystem` | `read_file`, `read_lines(path, offset, count)` (`Result<List<text>, text>`: up to `count` lines from byte `offset`, each with its newline, so the next offset is `offset` plus their byte lengths; an empty list is the end; read a big JSON-lines file in chunks and `Json.decode` each line), `write_file`, `append_file`, `list_dir`, `create_dir`, `remove_file`, `temp_path`, ... | `MemFs` (empty in-memory files) |
 | `Clock` | `now`, `pause`, `monotonic_ms` (milliseconds that never go back, for elapsed time; origin unspecified; `FixedClock(n)` gives `n * 1000`) | `FixedClock(100)` (integer time) |
 | `Env` | `env_or`, `env_get`, `env_list` | `FixedEnv("A=1 HOME=/h")` |
 | `Args` | `args()`: `List<text>` of the arguments after `--` (no program name); `get(args(), 0)` is an `Option` | `FixedArgs("a b")`; `FixedArgs("")` is no arguments |
