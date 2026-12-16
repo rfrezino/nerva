@@ -11,5 +11,6 @@ infra StdListOps satisfies ListOps {
   fn replace_by(items: Any, key: text, item: Any) -> Any { std_replace_by(items, key, item) }
   fn group_by(items: Any, key: text) -> Any { std_group_by(items, key) }
   fn count_by(items: Any, key: text) -> Any { std_count_by(items, key) }
+  fn get_or(items: Any, index: integer, fallback: Any) -> Any { std_list_get_or(items, index, fallback) }
   fn index_of(items: Any, value: Any) -> Option<integer> { std_index_of(items, value) }
 }

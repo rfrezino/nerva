@@ -314,6 +314,7 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "std_sort_by" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any], Ty::List(Box::new(Ty::Any)), &[]),
         "std_find_by" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any, Ty::Any], Ty::Opt(Box::new(Ty::Any)), &[]),
         "std_filter_by" | "std_remove_by" | "std_replace_by" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any, Ty::Any], Ty::List(Box::new(Ty::Any)), &[]),
+        "std_list_get_or" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Int, Ty::Any], Ty::Any, &[]),
         "std_index_of" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any], Ty::Opt(Box::new(Ty::Int)), &[]),
         "fold" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any, Ty::Any], Ty::Any, &[]),
         "all" | "any" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any], Ty::Bool, &[]),

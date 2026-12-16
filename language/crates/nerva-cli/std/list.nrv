@@ -1,6 +1,8 @@
 contract ListOps {
   // Keyed helpers over a list. `key` is a function name (`Task.id_of`, no lambdas) that takes one element and returns
   // an integer, text, bool or domain value; the checker types the call from it, so `items` and the results are `Any` here.
+  // The element at `index` (from 0), or `fallback` when the list is shorter or the index is negative: `get` without the `Option`.
+  fn get_or(items: Any, index: integer, fallback: Any) -> Any
   fn sort_by(items: Any, key: text) -> Any
   // Descending; equal keys keep their input order (stable), so a sort by two keys is the sort by the second, then by the first.
   // `sort_by` and `sort_by_desc` also take a decimal key.

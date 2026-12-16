@@ -69,6 +69,19 @@ impl Ck {
                 if matches!((head, ci.module.as_str()), ("MapOps", "std.map") | ("SetOps", "std.set")) {
                     return self.collection_op(name, head, op, args, &ats, pos);
                 }
+                if (head, op, ci.module.as_str()) == ("ListOps", "get_or", "std.list") && self.arity(name, args, 3, pos) {
+                    let elem = match &ats[0] {
+                        Ty::List(t) => (**t).clone(),
+                        Ty::Any => Ty::Any,
+                        t => {
+                            self.push(self.d("E0201", args[0].pos, format!("`{name}` takes a list, found {t}")).symbol(name));
+                            return Ty::Any;
+                        }
+                    };
+                    self.want(&ats[1], &Ty::Int, args[1].pos);
+                    self.want(&ats[2], &elem, args[2].pos);
+                    return join(elem, ats[2].clone());
+                }
                 if matches!((head, ci.module.as_str()), ("OptionOps", "std.option") | ("ResultOps", "std.result")) {
                     return self.wrapper_op(name, head == "OptionOps", op, args, &ats, pos);
                 }

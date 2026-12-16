@@ -181,6 +181,10 @@ fn a_misplaced_or_mistyped_return_is_refused() {
     assert!(in_loop_wrong.contains("E02"), "{in_loop_wrong}");
     let no_value = check("none", "  fn f(n: integer) -> integer {\n    for x in [n] {\n      return\n    }\n    0\n  }");
     assert!(no_value.contains("E02"), "{no_value}");
+    let dead = check("dead", "  fn f(n: integer) -> integer {\n    return 1\n    n\n  }");
+    assert!(dead.contains("W0716"), "{dead}");
+    let no_value = check("novalue", "  fn f(xs: List<integer>) -> integer {\n    for x in xs {\n      return x\n    }\n  }");
+    assert!(no_value.contains("not a value") && no_value.contains("E0201"), "{no_value}");
     let ok = check("ok", "  fn f(n: integer) -> integer {\n    if n > 0 {\n      return 1\n    }\n    2\n  }");
     assert!(!ok.contains("\"E0"), "{ok}");
 }

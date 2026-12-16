@@ -98,7 +98,7 @@ class Square extends Shape {
 | `let x = e` | immutable; an unused `let` is W0705 |
 | `for x in xs { ... }` | over a `List<T>`; the only loop. For anything else recurse |
 | `if c { a } else { b }` | an expression; `else if` chains |
-| `if c { ...; return v }` | `return v` (or `return` in a `unit` fn) leaves the function from anywhere in it: a guard at the top, a `for` body, a `match` arm block. The value is typed against the return type; a function that ends in a `for` still needs its own final value. `if c { ... }` with no `else` runs for its effect, its block is `unit`. `return` in a test is E0714 |
+| `if c { ...; return v }` | `return v` (or `return` in a `unit` fn) leaves the function from anywhere in it: a guard at the top, a `for` body, a `match` arm block. The value is typed against the return type; a function that ends in a `for` still needs its own final value (E0201 says so). Code after a `return` is W0716. `if c { ... }` with no `else` runs for its effect, its block is `unit`. `return` in a test is E0714 |
 | `match e { P => x, ... }` | exhaustive; arms separated by commas; nested patterns and literals. An arm body may be a block `{ stmt; stmt; value }`: statements first, the last expression is the arm's value |
 | `e?` | on a `Result`: yield the `Ok` value or return the `Err` |
 | `assert e` / `assert e "why"` | tests only |

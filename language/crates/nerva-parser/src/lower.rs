@@ -117,8 +117,8 @@ fn fold(stmts: Vec<Stmt>, guard: Vec<bool>, tail: Option<Box<Expr>>, end: Pos, t
     let mut it = stmts.into_iter().zip(guard);
     while let Some((s, g)) = it.next() {
         match s {
-            // at the top of the function a `return` is the block's value; what follows it can never run
-            Stmt::Return { value, .. } if top => return (out, value.map(Box::new)),
+            // at the top of the function a `return` that ends the block is its value; one with code after it stays a statement (the checker warns)
+            Stmt::Return { value, .. } if top && it.len() == 0 && tail.is_none() => return (out, value.map(Box::new)),
             Stmt::When { pos, cond, then } if g => {
                 let (rest, flags): (Vec<Stmt>, Vec<bool>) = it.collect::<Vec<_>>().into_iter().unzip();
                 let (rs, rt) = fold(rest, flags, tail, end, top);

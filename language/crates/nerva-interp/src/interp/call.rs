@@ -72,6 +72,10 @@ impl<'a> Interp<'a> {
     fn dispatch(&mut self, name: &str, mut args: Vec<Value>, tail: bool) -> R {
         match name {
             "map" | "filter" | "all" | "any" | "fold" | "std_group_by" | "std_count_by" | "std_sort_by" | "std_sort_by_desc" | "std_find_by" | "std_filter_by" | "std_remove_by" | "std_replace_by" if !self.fns.contains_key(name) => return self.hof(name, &args),
+            "std_list_get_or" if !self.fns.contains_key(name) => {
+                let (Value::List(xs), Value::Int(i)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "get_or needs a list and an index".into())) };
+                return Ok(usize::try_from(*i).ok().and_then(|i| xs.get(i)).cloned().unwrap_or_else(|| args[2].clone()));
+            }
             "std_index_of" if !self.fns.contains_key(name) => return self.index_of(&args),
             "Some" => return Ok(Value::SomeV(Box::new(args.remove(0)))),
             "Ok" => return Ok(Value::OkV(Box::new(args.remove(0)))),

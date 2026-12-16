@@ -21,14 +21,24 @@ impl Ck {
         }
         self.scopes = vec![scope];
         let got = self.block(&d.body);
+        if d.body.tail.is_none() && got == Ty::Unit && !matches!(sig.ret, Ty::Unit | Ty::Any) {
+            let msg = format!("fn `{}` returns {} but its body ends with a statement, not a value", d.name, sig.ret);
+            self.push(self.d("E0201", d.body.end, msg).fix("the last line of the body is the value: after a `for` loop or an `if` with no `else`, write the result on its own last line"));
+            return;
+        }
         let pos = d.body.tail.as_ref().map_or(d.pos, |t| t.pos);
         self.want(&got, &sig.ret, pos);
     }
 
     pub(super) fn block(&mut self, b: &Block) -> Ty {
         self.scopes.push(HashMap::new());
-        for s in &b.stmts {
+        for (i, s) in b.stmts.iter().enumerate() {
             self.stmt(s);
+            if let Stmt::Return { pos, .. } = s {
+                if i + 1 < b.stmts.len() || b.tail.is_some() {
+                    self.push(Diagnostic::warning("W0716", &self.file, pos.line, pos.col, "the code after this `return` never runs").fix("remove it, or move the `return` below it"));
+                }
+            }
         }
         // a block that ends in `return` never yields a value of its own, so it fits any branch type
         let ends_in_return = b.tail.is_none() && matches!(b.stmts.last(), Some(Stmt::Return { .. }));

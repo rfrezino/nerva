@@ -49,5 +49,5 @@ None: the result is the same AST as the nested form.
 `nerva-cli` test `early_return`: guards, nested guards, a unit `if`, `return` alone, `return` in a `for` body and in `match` arm blocks, a 50000-deep self call after a guard, `nerva run` equal to a built binary, E0714 in a test and E0201 for a wrong return type.
 
 ## Unresolved
-Dead code after a `return` is not reported. The `get(xs, i)` returning `Option` stays: `OptionOps.unwrap_or(get(xs, i), d)` is the idiom.
+None. Code after a `return` is W0716 (the `return` then stays a run-time statement). A function body that ends in a statement where a value is due gets E0201 with a hint to write the result on the last line. `get(xs, i)` keeps its `Option`; `ListOps.get_or(xs, i, d)` is the shorter form when a default is enough.
 
