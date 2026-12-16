@@ -1,0 +1,12 @@
+contract ErrorOps {
+  // An error is text, and a chain is its rendering `context: cause: root cause` (the `fmt.Errorf("%w")` form): each layer of a program adds what it was doing.
+  // The parts are split at `: `, so a cause that itself contains `: ` reads as more layers.
+  // `wrap("load config", "file not found")` is `load config: file not found`; an empty side is dropped.
+  fn wrap(context: text, cause: text) -> text
+  // Every layer, outermost first (`[]` for an empty error); `outer` and `root` are its first and last layer ("" when empty).
+  fn chain(error: text) -> List<text>
+  fn outer(error: text) -> text
+  fn root(error: text) -> text
+  // The error without its outermost layer, or `None` when it has a single layer.
+  fn unwrap(error: text) -> Option<text>
+}

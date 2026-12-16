@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex, RwLock};
 mod call;
 mod chars;
 mod durations;
+mod errorops;
 mod hashops;
 mod regexops;
 mod jsonpath;

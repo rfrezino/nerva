@@ -1,7 +1,7 @@
 use super::*;
 
 /// Standard modules whose contracts are pure and ambient (RFC-043); the older `std.money`, `std.http` and `std.config` still need a `needs`.
-const PURE_STD: [&str; 16] = ["std.regex", "std.char", "std.duration", "std.hash", "std.map", "std.set", "std.json", "std.datetime", "std.url", "std.encoding", "std.list", "std.text", "std.num", "std.path", "std.fmt", "std.csv"];
+const PURE_STD: [&str; 17] = ["std.error", "std.regex", "std.char", "std.duration", "std.hash", "std.map", "std.set", "std.json", "std.datetime", "std.url", "std.encoding", "std.list", "std.text", "std.num", "std.path", "std.fmt", "std.csv"];
 
 impl Ck {
     pub(super) fn set_file(&mut self, f: &SourceFile) {
