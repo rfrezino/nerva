@@ -44,3 +44,18 @@ Single runs, direction only. Raw runs were deleted. tokens = output tokens, cycl
 | haiku-after-hof-json | nerva | build | 257 | 56835 | 2036169 | 20 | 11 | 13/13 |
 | haiku-after-hof-json | nerva | change | 73 | 14694 | 805799 | 12 | 3 | 14/14 |
 | haiku-after-hof-json | nerva | refactor | 35 | 4608 | 613886 | 10 | 4 | 16/17 |
+| haiku-gates-after-rfc046 | nerva | build | 260 | 56700 | 2737593 | 24 | 12 | 13/13 |
+| haiku-gates-after-rfc046 | nerva | change | 95 | 15073 | 1292124 | 18 | 5 | 14/14 |
+| haiku-gates-after-rfc046 | nerva | refactor | 39 | 4475 | 680897 | 11 | 3 | 17/17 |
+| haiku-gates-after-rfc046 | go | build | 106 | 21315 | 514429 | 9 | 6 | 13/13 |
+| haiku-gates-after-rfc046 | go | change | 66 | 8924 | 845905 | 14 | 2 | 14/14 |
+| haiku-gates-after-rfc046 | go | refactor | 52 | 5876 | 599133 | 11 | 4 | 17/17 |
+| haiku-gates-after-rfc046 | python | build | 152 | 22785 | 755498 | 12 | 4 | 13/13 |
+| haiku-gates-after-rfc046 | python | change | 100 | 8623 | 773213 | 13 | 4 | 14/14 |
+| haiku-gates-after-rfc046 | python | refactor | 92 | 4812 | 744194 | 13 | 5 | 17/17 |
+| haiku-after-docs-split-1 (run.sh not executable, behaviour 14/14) | nerva | build | 214 | 43780 | 2902829 | 27 | 6 | 0/13 (run.sh mode) |
+| haiku-after-docs-split-1 (run.sh not executable, behaviour 14/14) | nerva | change | 95 | 14726 | 1534759 | 21 | 6 | 0/14 (run.sh mode; 14/14 with +x) |
+| haiku-after-docs-split-1 (run.sh not executable, behaviour 14/14) | nerva | refactor | 49 | 5650 | 590808 | 10 | 4 | static 3/3, suite not run |
+| haiku-after-docs-split-2 | nerva | build | 216 | 46145 | 2766842 | 25 | 13 | 13/13 |
+| haiku-after-docs-split-2 | nerva | change | 88 | 13212 | 1100826 | 16 | 5 | 14/14 |
+| haiku-after-docs-split-2 | nerva | refactor | 36 | 4712 | 550427 | 9 | 3 | 17/17 |
