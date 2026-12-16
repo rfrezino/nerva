@@ -15,6 +15,11 @@ fn dec_align(a: (i128, u32), b: (i128, u32)) -> Option<(i128, i128, u32)> {
     Some((a.0.checked_mul(10i128.checked_pow(s - a.1)?)?, b.0.checked_mul(10i128.checked_pow(s - b.1)?)?, s))
 }
 
+/// Orders two decimals of any scale; None when aligning them would overflow.
+pub(crate) fn dec_cmp(a: (i128, u32), b: (i128, u32)) -> Option<std::cmp::Ordering> {
+    dec_align(a, b).map(|(x, y, _)| x.cmp(&y))
+}
+
 fn dec_op(op: BinOp, a: (i128, u32), b: (i128, u32)) -> R {
     let ovf = || Ctl::Fail(ErrorKind::Overflow, "decimal overflow".into());
     Ok(match op {

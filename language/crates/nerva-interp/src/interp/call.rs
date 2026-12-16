@@ -71,7 +71,7 @@ impl<'a> Interp<'a> {
 
     fn dispatch(&mut self, name: &str, mut args: Vec<Value>, tail: bool) -> R {
         match name {
-            "map" | "filter" | "all" | "any" | "fold" | "std_group_by" | "std_count_by" | "std_sort_by" | "std_find_by" | "std_filter_by" | "std_remove_by" | "std_replace_by" if !self.fns.contains_key(name) => return self.hof(name, &args),
+            "map" | "filter" | "all" | "any" | "fold" | "std_group_by" | "std_count_by" | "std_sort_by" | "std_sort_by_desc" | "std_find_by" | "std_filter_by" | "std_remove_by" | "std_replace_by" if !self.fns.contains_key(name) => return self.hof(name, &args),
             "std_index_of" if !self.fns.contains_key(name) => return self.index_of(&args),
             "Some" => return Ok(Value::SomeV(Box::new(args.remove(0)))),
             "Ok" => return Ok(Value::OkV(Box::new(args.remove(0)))),

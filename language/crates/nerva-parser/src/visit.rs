@@ -88,7 +88,7 @@ pub fn walk_expr<V: Visit + ?Sized>(v: &mut V, e: &Expr) {
 }
 
 /// Built-ins that take a function name (`map(xs, Words.upper)`, `fold(xs, 0, Sum.add)`, `ListOps.find_by(xs, Task.id_of, 7)`), not a value.
-pub const FN_ARG_BUILTINS: [&str; 12] = ["map", "filter", "all", "any", "fold", "ListOps.group_by", "ListOps.count_by", "ListOps.sort_by", "ListOps.find_by", "ListOps.filter_by", "ListOps.remove_by", "ListOps.replace_by"];
+pub const FN_ARG_BUILTINS: [&str; 13] = ["map", "filter", "all", "any", "fold", "ListOps.group_by", "ListOps.count_by", "ListOps.sort_by", "ListOps.sort_by_desc", "ListOps.find_by", "ListOps.filter_by", "ListOps.remove_by", "ListOps.replace_by"];
 
 /// Position of the function-name argument: 1 for `map|filter|all|any`, 2 for `fold`; None for any other name.
 pub fn fn_arg_index(name: &str) -> Option<usize> {

@@ -4,6 +4,7 @@ infra StdListOps satisfies ListOps {
   // The default implementation of `Lists`: the toolchain binds it unless the composition or a test binds another.
 
   fn sort_by(items: Any, key: text) -> Any { std_sort_by(items, key) }
+  fn sort_by_desc(items: Any, key: text) -> Any { std_sort_by_desc(items, key) }
   fn find_by(items: Any, key: text, value: Any) -> Any { std_find_by(items, key, value) }
   fn filter_by(items: Any, key: text, value: Any) -> Any { std_filter_by(items, key, value) }
   fn remove_by(items: Any, key: text, value: Any) -> Any { std_remove_by(items, key, value) }

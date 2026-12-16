@@ -14,7 +14,7 @@ impl<'a> Interp<'a> {
         let (Value::List(items), Value::Str(f)) = (&args[0], &args[1]) else {
             return Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs a list and a function name")));
         };
-        if matches!(name, "std_group_by" | "std_count_by" | "std_sort_by" | "std_find_by" | "std_filter_by" | "std_remove_by" | "std_replace_by") {
+        if matches!(name, "std_group_by" | "std_count_by" | "std_sort_by" | "std_sort_by_desc" | "std_find_by" | "std_filter_by" | "std_remove_by" | "std_replace_by") {
             return self.keyed(name, items, f, args.get(2));
         }
         let mut out = vec![];
@@ -51,12 +51,18 @@ impl<'a> Interp<'a> {
                 let by_count = name == "std_count_by";
                 Value::Map(Arc::new(groups.into_iter().map(|(k, v)| (k, if by_count { Value::Int(v.len() as i64) } else { Value::list(v) })).collect()))
             }
-            ("std_sort_by", _) => {
+            ("std_sort_by" | "std_sort_by_desc", _) => {
                 let mut v: Vec<_> = pairs.collect();
-                v.sort_by(|a, b| match (&a.0, &b.0) {
-                    (Value::Int(x), Value::Int(y)) => x.cmp(y),
-                    (Value::Str(x), Value::Str(y)) => x.cmp(y),
-                    _ => std::cmp::Ordering::Equal,
+                let desc = name == "std_sort_by_desc";
+                // stable either way: equal keys keep their input order, so sorting by the last key first, then the first, sorts by both
+                v.sort_by(|a, b| {
+                    let o = match (&a.0, &b.0) {
+                        (Value::Int(x), Value::Int(y)) => x.cmp(y),
+                        (Value::Str(x), Value::Str(y)) => x.cmp(y),
+                        (Value::Dec(m, s), Value::Dec(n, t)) => crate::ops::dec_cmp((*m, *s), (*n, *t)).unwrap_or(std::cmp::Ordering::Equal),
+                        _ => std::cmp::Ordering::Equal,
+                    };
+                    if desc { o.reverse() } else { o }
                 });
                 Value::list(v.into_iter().map(|p| p.1).collect())
             }

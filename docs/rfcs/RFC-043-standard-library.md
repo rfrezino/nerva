@@ -91,7 +91,7 @@ The owner decides each row; this is a starting point. "Built-in" means it stays 
 ### 6. Order
 The benchmark evidence, not the tier order, picks the first modules. Typed JSON is built. Then:
 
-1. **List helpers** (built: `sort_by`, `find_by`, `filter_by`, `remove_by`, `replace_by`, `index_of`): keyed by a bare function name like `map`, so no language change. `group_by` waits for `Map`.
+1. **List helpers** (built: `sort_by`, `sort_by_desc`, `find_by`, `filter_by`, `remove_by`, `replace_by`, `index_of`): keyed by a bare function name like `map`, so no language change. `group_by` waits for `Map`.
 2. **`Map<K, V>` and `Set<T>`**: two more built-in generic type constructors beside `List` and `Option` (not user-defined generics). Keys are `integer`, `text`, `bool`, enums and aliases of those. They are ordered by key, so iteration is deterministic and the same in `nerva run` and the binary (no hash order, so no hash-flooding surface). They are immutable: `map_set(m, k, v)` returns a new map. Builtins, no literal syntax: `map_new()`, `map_of(pairs)`, `map_get` (`Option`), `map_set`, `map_remove`, `map_keys`, `map_values`, `map_count`; likewise `set_*`. Typed JSON maps a `Map<text, V>` to an object. First version copies on write (O(n) per update); upgrade to a persistent structure when a benchmark shows it matters. This is a type-system addition and is recorded here as decided by the owner's instruction to implement it.
 3. **`std.datetime`.**
 4. **`std.url`.**

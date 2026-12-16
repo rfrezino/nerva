@@ -2,6 +2,9 @@ contract ListOps {
   // Keyed helpers over a list. `key` is a function name (`Task.id_of`, no lambdas) that takes one element and returns
   // an integer, text, bool or domain value; the checker types the call from it, so `items` and the results are `Any` here.
   fn sort_by(items: Any, key: text) -> Any
+  // Descending; equal keys keep their input order (stable), so a sort by two keys is the sort by the second, then by the first.
+  // `sort_by` and `sort_by_desc` also take a decimal key.
+  fn sort_by_desc(items: Any, key: text) -> Any
   fn find_by(items: Any, key: text, value: Any) -> Any
   fn filter_by(items: Any, key: text, value: Any) -> Any
   fn remove_by(items: Any, key: text, value: Any) -> Any

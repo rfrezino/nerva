@@ -72,12 +72,13 @@ impl Ck {
             }
             return Ty::Map(Box::new(key), Box::new(if name == "group_by" { Ty::List(Box::new(elem)) } else { Ty::Int }));
         }
-        if matches!(name, "sort_by" | "find_by" | "filter_by" | "remove_by" | "replace_by") {
+        if matches!(name, "sort_by" | "sort_by_desc" | "find_by" | "filter_by" | "remove_by" | "replace_by") {
             // key(elem) -> an integer, text, bool or domain type; the third argument is a key to compare, or the replacing element
             let key = sig.ret.clone();
-            let ordered = matches!(&key, Ty::Int | Ty::Text | Ty::Any) || matches!(&key, Ty::Named(n) if self.types.contains_key(n));
-            if !ordered && (name == "sort_by" || !matches!(&key, Ty::Bool | Ty::Named(_))) {
-                self.push(self.d("E0201", at, format!("`{name}` needs a function returning integer or text{}, `{f}` returns {key}", if name == "sort_by" { "" } else { " (or bool, a domain type)" })).symbol(f));
+            let sorts = name.starts_with("sort_by");
+            let ordered = matches!(&key, Ty::Int | Ty::Text | Ty::Any) || (sorts && matches!(&key, Ty::Dec)) || matches!(&key, Ty::Named(n) if self.types.contains_key(n));
+            if !ordered && (sorts || !matches!(&key, Ty::Bool | Ty::Named(_))) {
+                self.push(self.d("E0201", at, format!("`{name}` needs a function returning integer or text{}, `{f}` returns {key}", if sorts { " (or decimal)" } else { " (or bool, a domain type)" })).symbol(f));
                 return Ty::Any;
             }
             match name {
