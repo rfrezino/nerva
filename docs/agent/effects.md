@@ -73,37 +73,108 @@ test for Registry {
 
 `http_serve(port, Class.fn, 0)` (capability `Http`) serves on `127.0.0.1` until stopped, one request at a time; `0` means no request limit. The handler is a function reference (no parentheses, no quotes): the compiler checks that it exists, is visible, and takes 3, 4 or 5 `text` parameters returning `HttpResponse`, in this order: `method`, `path`, `body`, then optionally `auth` (the `Authorization` header, `""` when absent) and `query` (the raw query string without `?`, still percent-encoded, `""` when absent). `path` never contains the query. Declare 5 parameters to read filters such as `?done=true`. It returns `HttpResponse(status, body)`, which needs `import std.http`; the body is sent as `application/json`, except 204 and 304, which carry no `Content-Type`. Read the port with `env_or("PORT", "8080")` and `to_integer`. Parse JSON bodies with `Json.get`, and build replies with `+`.
 
-```nrv api.nrv
-import std.http
+A service is laid out in layers from its first file (W0713 otherwise; `nerva new <dir>` creates the folders): the handler is a `usecase`, what it stores goes behind a contract in `usecase/` with an `infra` in `infra/` (`State` keeps text across requests), the `http_serve` call is a `host`, and `composition/` binds and starts it. The port comes from `PORT`, read only in the host. `HttpResponse` needs `import std.http`.
 
-class Api {
-  fn handle(method: text, path: text, body: text, auth: text, query: text) -> HttpResponse {
-    if method == "GET" && query == "done=true" {
-      HttpResponse(200, "[]")
-    } else {
-      HttpResponse(404, "{\"error\": \"not found\"}")
+```nrv usecase/hit_store.nrv
+type Hits = integer
+
+contract HitStore {
+  fn load() -> Hits
+  fn save(hits: Hits)
+}
+```
+
+```nrv usecase/hit_api.nrv
+import std.http
+import usecase.hit_store
+
+usecase HitApi "Counts POST /hit and reports the count on GET /hits" needs HitStore {
+  fn run(method: text, path: text, body: text) -> HttpResponse {
+    if method == "POST" && path == "/hit" {
+      let hits = Hits(raw(HitStore.load()) + 1)
+      HitStore.save(hits)
+      return HttpResponse(201, to_text(raw(hits)))
+    }
+    if method == "GET" && path == "/hits" {
+      return HttpResponse(200, to_text(raw(HitStore.load())))
+    }
+    HttpResponse(404, "{\"error\": \"not found\"}")
+  }
+}
+```
+
+```nrv infra/state_hit_store.nrv
+import usecase.hit_store
+
+infra StateHitStore "Keeps the count in State, as text" satisfies HitStore {
+  fn load() -> Hits needs State {
+    match to_integer(state_get("hits", "0")) {
+      Some(n) => Hits(n),
+      None => Hits(0),
+    }
+  }
+
+  fn save(hits: Hits) needs State { state_set("hits", to_text(raw(hits))) }
+}
+```
+
+```nrv host/server.nrv
+import usecase.hit_api
+import usecase.hit_store
+
+host Server "Serves the hit counter on 127.0.0.1, on the port in PORT (8080 when unset)" needs HitStore {
+  fn run() needs Http, Env { http_serve(Server.port(), HitApi.run, 0) }
+
+  private fn port() -> integer needs Env {
+    match to_integer(env_or("PORT", "8080")) {
+      Some(n) => n,
+      None => 8080,
     }
   }
 }
 ```
 
-```nrv server.nrv
-import api
+```nrv composition/main.nrv
+import host.server
+import infra.state_hit_store
+import usecase.hit_store
 
-class Server {
-  fn serve(port: integer) needs Http { http_serve(port, Api.handle, 0) }
+composition Counter {
+  bind HitStore to StateHitStore
+  start Server
 }
 ```
 
-```nrv tests/server.nrvt
-import api
-import server
+```nrv tests/usecase/hit_api.nrvt
+import infra.state_hit_store
+import usecase.hit_api
+import usecase.hit_store
+
+test for HitApi {
+  test "counts hits and reports them" {
+    bind State to MemState
+    bind HitStore to StateHitStore
+    assert HitApi.run("POST", "/hit", "").status == 201
+    assert HitApi.run("POST", "/hit", "").body == "2"
+    assert HitApi.run("GET", "/hits", "").body == "2"
+    assert HitApi.run("GET", "/nope", "").status == 404
+  }
+}
+```
+
+```nrv tests/host/server.nrvt
+import host.server
+import infra.state_hit_store
+import usecase.hit_store
 
 test for Server {
-  test "serve wires the handler" {
+  test "run serves the handler on the port from PORT" {
     bind Http to MemHttp
-    Server.serve(8080)
-    assert Api.handle("GET", "/x", "", "", "").status == 404
+    bind Env to FixedEnv("PORT=9000")
+    bind State to MemState
+    bind HitStore to StateHitStore
+    Server.run()
+    assert Server.port() == 9000
   }
 }
 ```

@@ -307,7 +307,7 @@ fn usecase_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
 
 /// A lock or a task handle: shared between tasks by design, so not a plain field (RFC-035 D2.6).
 fn forbidden_field_type(t: &TypeRef) -> Option<&str> {
-    if ["Mutex", "RwLock", "Task"].contains(&t.name.as_str()) {
+    if ["Mutex", "RwLock", "Handle"].contains(&t.name.as_str()) {
         return Some(&t.name);
     }
     t.args.iter().find_map(forbidden_field_type)

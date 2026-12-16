@@ -8,7 +8,7 @@ Programs that read and write one external resource from several tasks need a way
 
 ## Design
 - **`scope { ... }`**: tasks started inside finish before the scope ends. The scope reports a task that failed, and a task that returned `Err` that nobody joined. There are no tasks that outlive their scope.
-- **`spawn Class.fn(args)`**: starts the function as a task and yields a `Task<T>`. It is only legal inside a `scope` (E0801). The spawned function's `needs` are checked like any call, so the spawner must hold them (E0301), and a test must bind them (E0401). A task sees the same bindings and the same filesystem as its spawner.
+- **`spawn Class.fn(args)`**: starts the function as a task and yields a `Handle<T>`. It is only legal inside a `scope` (E0801). The spawned function's `needs` are checked like any call, so the spawner must hold them (E0301), and a test must bind them (E0401). A task sees the same bindings and the same filesystem as its spawner.
 - **`join(task)`**: waits and yields what the function returned. A task can be joined once.
 - **`mutex()` and `with lock { ... }`**: `Mutex` is a value that tasks share. `with` holds it for the block and releases it on every way out, including `?`. There is no separate lock and unlock, so a lock cannot be forgotten. Locking the same mutex again inside its own `with` blocks forever.
 - **`rwlock()`, `with read lock { ... }` and `with write lock { ... }`**: a `RwLock` allows any number of readers at once, or one writer and no readers. Use it when reads far outnumber writes. `with read` and `with write` need a `RwLock`, and plain `with` needs a `Mutex` (E0201 otherwise). Inside a `with read` block, a direct call to `write_file` is E0802; a function called from the block that writes is not caught.

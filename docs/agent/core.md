@@ -12,6 +12,10 @@ nerva run <path>                   # run the program (the `start` function, or t
 
 `<path>` is a project directory (or one file). `check` and `build` rewrite every own file into the canonical format before analysing (it prints `formatted: <files>`; `--format=json` has `result.formatted`), so write code in any layout. `check` also moves a file holding a `usecase` or `infra` into `usecase/` or `infra/` and fixes its importers (`nerva docs commands`). CI uses `nerva check <path> --read-only`: no writes, E0901 for a file not canonical. A diagnostic has a `code`, `file`, `line`, `col`, `message` and often a `suggested_fix`. Explain any symbol with `nerva explain <path> Class.fn`.
 
+## Starting a service
+
+A program that serves HTTP is layered from its first file, not restructured later (W0713): `nerva new <dir>` creates `usecase/`, `infra/`, `host/`, `composition/` and `tests/`. The handler is a `usecase`, storage is a contract in `usecase/` with an `infra` over `State`, the `http_serve` call is a `host`, and `composition/` binds and starts it. A complete working service, with its tests, is in `nerva docs effects` under "Serving HTTP". Name your own types freely: the only reserved names are the built-ins (`Handle`, `List`, `Option`, ...).
+
 ## A minimal project
 
 A module is a file; its name is its path (`main.nrv` is module `main`, `usecase/invoice.nrv` is `usecase.invoice`). Every `fn` lives in a `class`. Calls are always qualified: `Main.greet("x")`. Tests live in the mirrored path under `tests/`.
@@ -121,7 +125,7 @@ tests/reply.nrvt:3:8: warning[W0706]: import `std.http` is never used
 | Comments | `// to end of line` |
 | Files | `.nrv`, UTF-8, 2-space indent, no tabs. The last expression of a block is its value |
 
-A file holds one class (W0707). A function that returns something ends with its value expression; `return v` is for an early exit (guards at the top). Text helpers are the `TextOps` contract (`import std.text`: `TextOps.trim`, `TextOps.words`, `TextOps.split`, `TextOps.join`, `TextOps.replace`, `TextOps.substring` and more). List helpers are plain functions: `count`, `get(xs, i)` (an `Option`; `ListOps.get_or(xs, i, d)` takes a default), `append`, `concat`, `slice`, `reverse`, `range(n)`, `length(t)`, `to_text(n)`, `to_integer(t)` (an `Option`), and `map`, `filter`, `all`, `any` (the second argument is a function name, no lambdas). Argument order, clamping and sign rules (`slice`, `TextOps.substring`, `to_integer`) and the reserved-word list (E0001) are in `nerva docs syntax`; the standard library contracts (text, lists, dates, JSON, regex and more) are in `nerva docs std`.
+A file holds one class (W0707). A function that returns something ends with its value expression; `return v` is for an early exit (guards at the top). Text helpers are the `TextOps` contract (`import std.text`: `TextOps.trim`, `TextOps.words`, `TextOps.split`, `TextOps.join`, `TextOps.replace`, `TextOps.substring` and more). List helpers are plain functions: `count`, `get(xs, i)` (an `Option`; `ListOps.get_or(xs, i, d)` takes a default), `append`, `concat`, `slice`, `reverse`, `range(n)`, `length(t)`, `to_text(n)`, `to_integer(t)` (an `Option`), and `map`, `filter`, `all`, `any` (the second argument is a function name, no lambdas). Argument order, clamping and sign rules (`slice`, `TextOps.substring`, `to_integer`) and the reserved-word list (E0001) are in `nerva docs syntax`; the standard library contracts (text, lists, dates, JSON, regex and more) are in `nerva docs std`, an index with every operation name; `nerva docs std json` prints one library's details.
 
 ## Effects: `needs`
 

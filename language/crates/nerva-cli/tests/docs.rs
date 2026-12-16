@@ -56,7 +56,8 @@ fn list_names_every_topic() {
 #[test]
 fn each_topic_prints_its_file() {
     for t in TOPICS {
-        let text = stdout(&["docs", t]);
+        // `std` prints an index; its full text is `std all` (below)
+        let text = if t == "std" { stdout(&["docs", "std", "all"]) } else { stdout(&["docs", t]) };
         let file = std::fs::read_to_string(format!("{DOCS}/{t}.md")).unwrap();
         assert_eq!(text, file, "topic {t} must print docs/agent/{t}.md unchanged");
         assert!(text.starts_with("# "), "topic {t} must start with a title");
@@ -68,7 +69,8 @@ fn all_prints_every_page() {
     let text = stdout(&["docs", "all"]);
     assert!(text.starts_with(&stdout(&["docs"])), "all must start with core");
     for t in TOPICS {
-        assert!(text.contains(&stdout(&["docs", t])), "all is missing topic {t}");
+        let page = if t == "std" { stdout(&["docs", "std", "all"]) } else { stdout(&["docs", t]) };
+        assert!(text.contains(&page), "all is missing topic {t}");
     }
 }
 
@@ -260,4 +262,22 @@ fn every_std_operation_is_documented() {
         }
     }
     assert!(missing.is_empty(), "documented nowhere in docs/agent: {missing:?}");
+}
+
+/// `nerva docs std` is an index an agent reads in one go; one library's details are one more call away.
+#[test]
+fn std_is_an_index_with_a_page_per_library() {
+    let index = stdout(&["docs", "std"]);
+    let full = stdout(&["docs", "std", "all"]);
+    assert!(index.len() * 3 < full.len(), "the index ({} bytes) must be far smaller than the full text ({})", index.len(), full.len());
+    for want in ["`import std.json`: `Json`", "`import std.list`: `ListOps`: get_or", "try_fold", "`import std.log`: `LogOps`", "nerva docs std json"] {
+        assert!(index.contains(want), "missing `{want}` in\n{index}");
+    }
+    let json = stdout(&["docs", "std", "json"]);
+    assert!(json.contains("Json.encode") && !json.contains("ListOps.get_or"), "{json}");
+    let list = stdout(&["docs", "std", "list"]);
+    assert!(list.contains("ListOps.try_fold") && !list.contains("Json.encode"), "{list}");
+    let out = run(&["docs", "std", "nope"]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("modules:"));
 }

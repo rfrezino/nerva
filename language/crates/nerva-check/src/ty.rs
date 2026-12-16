@@ -39,7 +39,7 @@ impl fmt::Display for Ty {
             Ty::List(t) => write!(f, "List<{t}>"),
             Ty::Res(t, e) => write!(f, "Result<{t}, {e}>"),
             Ty::Named(n) => write!(f, "{n}"),
-            Ty::Task(t) => write!(f, "Task<{t}>"),
+            Ty::Task(t) => write!(f, "Handle<{t}>"),
             Ty::Mutex => write!(f, "Mutex"),
             Ty::RwLock => write!(f, "RwLock"),
             Ty::Any => write!(f, "_"),

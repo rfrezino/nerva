@@ -95,7 +95,7 @@ impl Ck {
                 want(1, self);
                 Ty::Set(Box::new(t.args.first().map_or(Ty::Any, |a| self.resolve(a))))
             }
-            "Task" => {
+            "Handle" => {
                 want(1, self);
                 Ty::Task(Box::new(t.args.first().map_or(Ty::Any, |a| self.resolve(a))))
             }

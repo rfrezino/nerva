@@ -101,7 +101,7 @@ mysql = "../../packages/mysql"
 | `fetch <path>` | install dependencies listed in `nerva.toml` into `.nerva/deps` and write `nerva.lock` |
 | `package <path>`, `publish <path>` | build and upload a package to the registry |
 | `toolchain list`, `toolchain fetch [<version>]` | installed toolchains; download one |
-| `docs [<topic>\|--list]` | this documentation |
+| `docs [<topic>\|--list]` | this documentation; `docs std` is an index of the standard library, `docs std <name>` (for example `json`) one library in full, `docs std all` every library |
 | `--version` | the toolchain version |
 
 ## Review a diff

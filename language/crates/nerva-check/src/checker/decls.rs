@@ -2,7 +2,7 @@ use super::*;
 
 impl Ck {
     pub(super) fn declare(&mut self, p: &Program) {
-        let reserved = ["integer", "decimal", "text", "bool", "unit", "Secret", "Option", "List", "Result", "Map", "Set", "Mutex", "RwLock", "Task", "Some", "None", "Ok", "Err"];
+        let reserved = ["integer", "decimal", "text", "bool", "unit", "Secret", "Option", "List", "Result", "Map", "Set", "Mutex", "RwLock", "Handle", "Some", "None", "Ok", "Err"];
         // types first (fns refer to them)
         for f in &p.files {
             self.set_file(f);
@@ -274,8 +274,9 @@ impl Ck {
             return;
         }
         let n = name.to_lowercase();
-        let money = ["price", "amount", "total", "cost", "balance", "fee", "tax", "salary"].iter().any(|k| n == *k || n.ends_with(&format!("_{k}")));
-        let id = n == "id" || n.ends_with("_id");
+        // an integer `total` is usually a count, and `next_id` a counter, not an identifier of an entity
+        let money = ["price", "amount", "total", "cost", "balance", "fee", "tax", "salary"].iter().any(|k| (n == *k || n.ends_with(&format!("_{k}"))) && !(*k == "total" && matches!(ty, Ty::Int)));
+        let id = (n == "id" || n.ends_with("_id")) && !["next_id", "last_id", "max_id"].contains(&n.as_str());
         let advice = if money && matches!(ty, Ty::Int | Ty::Dec) { "Money (std.money)".to_string() } else if id { format!("a domain type such as `type CustomerId = {ty}`: build one with `CustomerId(x)`, unwrap it with `raw(id)`") } else { return };
         let msg = format!("`{name}` is {ty}; consider {advice}");
         self.push(Diagnostic::recommendation("R0701", &self.file, pos.line, pos.col, msg).symbol(name));
