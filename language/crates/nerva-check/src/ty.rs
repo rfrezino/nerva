@@ -187,6 +187,7 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "std_path_join" => (vec![Ty::Text, Ty::Text], Ty::Text, &[]),
         "std_hex_encode" | "std_base64_encode" | "std_base64url_encode" => (vec![Ty::Text], Ty::Text, &[]),
         "std_hex_decode" | "std_base64_decode" | "std_base64url_decode" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),
+        "std_process_run" => (vec![Ty::Text, Ty::List(Box::new(Ty::Text))], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["Process"]),
         "std_log_write" => (vec![Ty::Text, Ty::Text], Ty::Unit, &["Logging"]),
         "std_log_lines" => (vec![], Ty::List(Box::new(Ty::Text)), &["Logging"]),
         "std_random_uuid" => (vec![], Ty::Text, &["Crypto"]),
@@ -336,6 +337,7 @@ pub fn provider(name: &str) -> Option<(&'static str, Vec<Ty>)> {
         "FixedStdin" => Some(("Console", vec![Ty::Text])),
         "MemConsole" => Some(("Console", vec![])),
         "MemLog" => Some(("Logging", vec![])),
+        "FixedProcess" => Some(("Process", vec![Ty::Text])),
         "MemState" => Some(("State", vec![])),
         "MemFs" => Some(("Filesystem", vec![])),
         "MemHttp" => Some(("Http", vec![])),
@@ -348,7 +350,7 @@ pub fn provider(name: &str) -> Option<(&'static str, Vec<Ty>)> {
 
 /// True when some test double provides `cap` (drives the coverage "no test double" label).
 pub fn has_double(cap: &str) -> bool {
-    ["FixedClock", "FixedConfig", "MemConfig", "FixedEnv", "FixedArgs", "FixedRandom", "FixedToken", "FixedStdin", "MemConsole", "MemLog", "MemState", "MemFs", "MemHttp", "MemNet", "RealNative", "RealDatabase"]
+    ["FixedClock", "FixedConfig", "MemConfig", "FixedEnv", "FixedArgs", "FixedRandom", "FixedToken", "FixedStdin", "MemConsole", "MemLog", "FixedProcess", "MemState", "MemFs", "MemHttp", "MemNet", "RealNative", "RealDatabase"]
         .iter()
         .any(|p| provider(p).is_some_and(|(c, _)| c == cap))
 }

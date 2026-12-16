@@ -116,11 +116,13 @@ fn a_test_subset_covers_less() {
 }
 
 #[test]
-fn uncovered_fn_needing_a_capability_without_a_double_is_labelled() {
+fn uncovered_fn_needing_a_capability_with_a_double_is_not_labelled() {
     let d = project();
     std::fs::write(d.join("wire.nrv"), "class Wire {\n  fn net() needs Process { }\n  fn say() needs Console { }\n}\n").unwrap();
     let s = out(&Command::new(BIN).arg("test").arg(&d).arg("--coverage").output().unwrap());
-    assert!(s.contains("wire.nrv:2 fn Wire.net (needs Process, no test double)"), "{s}");
+    // every built-in capability has a double now (`FixedProcess` was the last), so the label stays only for a future one
+    assert!(s.contains("wire.nrv:2 fn Wire.net"), "{s}");
+    assert!(!s.contains("no test double"), "{s}");
     assert!(s.contains("wire.nrv:3 fn Wire.say,") || s.contains("wire.nrv:3 fn Wire.say\n") || s.ends_with("wire.nrv:3 fn Wire.say\n"), "{s}");
 }
 

@@ -1,0 +1,7 @@
+import std.process
+
+infra StdProcessOps satisfies ProcessOps {
+  // The default implementation of `ProcessOps`: the toolchain binds it unless the composition or a test binds another.
+
+  fn run(program: text, args: List<text>) -> Result<text, text> needs Process { std_process_run(program, args) }
+}

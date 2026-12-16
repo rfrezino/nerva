@@ -132,6 +132,26 @@ impl<'a> Interp<'a> {
                     _ => Err(Ctl::Fail(ErrorKind::Capability, "Clock is not available".into())),
                 };
             }
+            "std_process_run" if !self.fns.contains_key(name) => {
+                let (Value::Str(prog), Value::List(xs)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "process run needs a program and a list of text".into())) };
+                let argv = xs.iter().map(|v| if let Value::Str(s) = v { Ok(s.clone()) } else { Err(Ctl::Fail(ErrorKind::Internal, "process arguments are text".into())) }).collect::<Result<Vec<_>, _>>()?;
+                let res = match (&self.caps.process, self.caps.host) {
+                    (Some(m), _) => m.get(prog).cloned().ok_or_else(|| format!("{prog}: no such program")),
+                    (None, true) => match std::process::Command::new(prog).args(&argv).stdin(std::process::Stdio::null()).output() {
+                        Err(e) => Err(format!("{prog}: {e}")),
+                        Ok(o) if o.status.success() => Ok(String::from_utf8_lossy(&o.stdout).into_owned()),
+                        Ok(o) => {
+                            let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
+                            Err(if err.is_empty() { format!("{prog}: {}", o.status) } else { err })
+                        }
+                    },
+                    _ => return Err(Ctl::Fail(ErrorKind::Capability, "Process is not available".into())),
+                };
+                return Ok(match res {
+                    Ok(s) => Value::OkV(Box::new(Value::Str(s))),
+                    Err(e) => Value::ErrV(Box::new(Value::Str(e))),
+                });
+            }
             "std_log_write" if !self.fns.contains_key(name) => {
                 let (Value::Str(level), Value::Str(msg)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "log needs a level and a message".into())) };
                 match &self.caps.logs {
