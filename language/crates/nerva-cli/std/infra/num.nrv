@@ -15,6 +15,9 @@ infra StdNumOps satisfies NumOps {
   fn rem_euclid(first: integer, second: integer) -> Result<integer, text> { std_rem_euclid(first, second) }
   fn gcd(first: integer, second: integer) -> Result<integer, text> { std_gcd(first, second) }
   fn sum(items: List<integer>) -> Result<integer, text> { std_sum(items) }
+  fn sum_decimal(items: List<decimal>) -> Result<decimal, text> { std_sum_decimal(items) }
+  fn min_decimal(items: List<decimal>) -> Option<decimal> { std_min_decimal(items) }
+  fn max_decimal(items: List<decimal>) -> Option<decimal> { std_max_decimal(items) }
   fn min_of(items: List<integer>) -> Option<integer> { std_min_of(items) }
   fn max_of(items: List<integer>) -> Option<integer> { std_max_of(items) }
   fn sign(value: integer) -> integer { std_sign(value) }

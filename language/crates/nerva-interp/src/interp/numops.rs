@@ -48,6 +48,26 @@ impl<'a> Interp<'a> {
                 }),
                 None => return Err(bad()),
             },
+            ("std_sum_decimal" | "std_min_decimal" | "std_max_decimal", [Value::List(xs)]) => {
+                let mut acc: Option<Value> = if name == "std_sum_decimal" { Some(Value::Dec(0, 0)) } else { None };
+                for x in xs.iter() {
+                    let Value::Dec(m, sc) = x else { return Err(bad()) };
+                    acc = Some(match (&acc, name) {
+                        (None, _) => x.clone(),
+                        (Some(a), "std_sum_decimal") => match crate::ops::binary(BinOp::Add, a.clone(), x.clone()) {
+                            Ok(v) => v,
+                            Err(_) => return err("decimal overflow"),
+                        },
+                        (Some(Value::Dec(am, asc)), _) => {
+                            let o = crate::ops::dec_cmp((*m, *sc), (*am, *asc)).ok_or_else(|| Ctl::Fail(ErrorKind::Overflow, "decimal overflow".into()))?;
+                            let take = if name == "std_min_decimal" { o.is_lt() } else { o.is_gt() };
+                            if take { x.clone() } else { Value::Dec(*am, *asc) }
+                        }
+                        _ => return Err(bad()),
+                    });
+                }
+                if name == "std_sum_decimal" { ok(acc.unwrap_or(Value::Dec(0, 0))) } else { Ok(acc.map_or(Value::NoneV, |v| Value::SomeV(Box::new(v)))) }
+            }
             ("std_sign", [Value::Int(x)]) => Ok(Value::Int(x.signum())),
             ("std_isqrt", [Value::Int(x)]) if *x < 0 => err("the square root of a negative number"),
             ("std_isqrt", [Value::Int(x)]) => {

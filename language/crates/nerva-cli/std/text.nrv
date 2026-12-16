@@ -48,6 +48,8 @@ contract TextOps {
   // The lines that do not start with `prefix`.
   fn reject_prefix(lines: List<text>, prefix: text) -> List<text>
   fn sort(items: List<text>) -> List<text>
+  // `true` or `false`, any case, nothing else (no `1`, `yes` or spaces).
+  fn parse_bool(text: text) -> Result<bool, text>
   fn is_blank(text: text) -> bool
   fn eq_ignore_case(first: text, second: text) -> bool
   fn last_index_of(text: text, needle: text) -> Option<integer>

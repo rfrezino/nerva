@@ -156,6 +156,11 @@ pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
             let (t, from, to) = (s(&a[0], name)?, s(&a[1], name)?, s(&a[2], name)?);
             st(if from.is_empty() { t.to_string() } else { t.replacen(from, to, 1) })
         })(),
+        "std_text_parse_bool" => s(&a[0], name).map(|t| match t.to_ascii_lowercase().as_str() {
+            "true" => Value::OkV(Box::new(Value::Bool(true))),
+            "false" => Value::OkV(Box::new(Value::Bool(false))),
+            _ => Value::ErrV(Box::new(Value::Str(format!("`{t}` is not true or false")))),
+        }),
         "std_text_is_blank" => (|| Ok(Value::Bool(s(&a[0], name)?.chars().all(char::is_whitespace))))(),
         "std_path_join" => (|| {
             let (x, y) = (s(&a[0], name)?, s(&a[1], name)?);

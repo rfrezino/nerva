@@ -17,6 +17,10 @@ contract NumOps {
   fn gcd(first: integer, second: integer) -> Result<integer, text>
   // Over a `List<integer>`: `sum` of an empty list is 0 and an overflow is an `Err`; `min_of` and `max_of` of an empty list are `None`.
   fn sum(items: List<integer>) -> Result<integer, text>
+  // The same over a `List<decimal>`: `sum_decimal` is `Err` on overflow.
+  fn sum_decimal(items: List<decimal>) -> Result<decimal, text>
+  fn min_decimal(items: List<decimal>) -> Option<decimal>
+  fn max_decimal(items: List<decimal>) -> Option<decimal>
   fn min_of(items: List<integer>) -> Option<integer>
   fn max_of(items: List<integer>) -> Option<integer>
   // `sign` is -1, 0 or 1. `isqrt` is the integer square root, rounded down (a negative argument is an `Err`). `lcm` is 0 when either side is 0; an overflow is an `Err`.

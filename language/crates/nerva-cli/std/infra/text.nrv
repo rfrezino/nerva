@@ -38,6 +38,7 @@ infra StdTextOps satisfies TextOps {
   fn sort_lines(lines: List<text>, numeric: bool, fold: bool, unique: bool) -> List<text> { std_sort_lines(lines, numeric, fold, unique) }
   fn reject_prefix(lines: List<text>, prefix: text) -> List<text> { std_reject_prefix(lines, prefix) }
   fn sort(items: List<text>) -> List<text> { std_sort_text(items) }
+  fn parse_bool(text: text) -> Result<bool, text> { std_text_parse_bool(text) }
   fn is_blank(text: text) -> bool { std_text_is_blank(text) }
   fn eq_ignore_case(first: text, second: text) -> bool { std_eq_ignore_case(first, second) }
   fn last_index_of(text: text, needle: text) -> Option<integer> { std_last_index_of(text, needle) }
