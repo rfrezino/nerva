@@ -14,6 +14,7 @@ mod chars;
 mod durations;
 mod errorops;
 mod hashops;
+mod jsonlines;
 mod regexops;
 mod jsonpath;
 mod numops;

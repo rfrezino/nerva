@@ -1,0 +1,10 @@
+import std.jsonlines
+
+infra StdJsonLines satisfies JsonLines {
+  // The default implementation of `JsonLines`: the toolchain binds it unless the composition or a test binds another.
+
+  fn parse(raw: text) -> Result<List<text>, text> { std_jsonl_parse(raw) }
+  fn write(documents: List<text>) -> Result<text, text> { std_jsonl_write(documents) }
+  fn to_array(raw: text) -> Result<text, text> { std_jsonl_to_array(raw) }
+  fn from_array(array: text) -> Result<text, text> { std_jsonl_from_array(array) }
+}

@@ -4,7 +4,7 @@ use std::process::{Command, Output};
 
 const BIN: &str = env!("CARGO_BIN_EXE_nerva");
 const DOCS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../docs/agent");
-const TOPICS: [&str; 7] = ["syntax", "types", "effects", "layers", "tests", "errors", "commands"];
+const TOPICS: [&str; 8] = ["syntax", "std", "types", "effects", "layers", "tests", "errors", "commands"];
 /// Bytes of printed output (about 4 characters per token). Raising one is a deliberate edit reviewed with RFC-017.
 const CORE_BUDGET: usize = 16_000;
 const TOPIC_BUDGET: usize = 24_000;
@@ -47,7 +47,7 @@ fn core_first_line_has_version() {
 fn list_names_every_topic() {
     let text = stdout(&["docs", "--list"]);
     let names: Vec<&str> = text.lines().map(|l| l.split_whitespace().next().unwrap()).collect();
-    assert_eq!(names.len(), 9, "{text}");
+    assert_eq!(names.len(), 10, "{text}");
     for want in std::iter::once("core").chain(TOPICS).chain(["all"]) {
         assert!(names.contains(&want), "missing {want} in\n{text}");
     }

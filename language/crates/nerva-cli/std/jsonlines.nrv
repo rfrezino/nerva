@@ -1,0 +1,9 @@
+contract JsonLines {
+  // Newline-delimited JSON: one document per line. Documents are parsed strictly and written compact with keys sorted.
+  // `parse` lists the documents (blank lines are skipped; an invalid line is an `Err` naming its line number); `write` is the inverse (one `\n` after each document, "" for an empty list).
+  fn parse(raw: text) -> Result<List<text>, text>
+  fn write(documents: List<text>) -> Result<text, text>
+  // Between lines and one JSON array: `to_array(lines)` then `Json.decode_list(array, Card)` reads typed records, and `from_array(Json.encode(cards))` writes them.
+  fn to_array(raw: text) -> Result<text, text>
+  fn from_array(array: text) -> Result<text, text>
+}

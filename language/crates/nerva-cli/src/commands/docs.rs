@@ -5,6 +5,7 @@
 const TOPICS: &[(&str, &str, &str)] = &[
     ("core", "the language in one page (default)", include_str!("../../../../../docs/agent/core.md")),
     ("syntax", "every declaration, statement, expression and built-in function", include_str!("../../../../../docs/agent/syntax.md")),
+    ("std", "the standard library: text, lists, dates, URLs, JSON, regex, hashing and more", include_str!("../../../../../docs/agent/std.md")),
     ("types", "types, records, aliases, Option, Result, matching", include_str!("../../../../../docs/agent/types.md")),
     ("effects", "needs, capabilities and their test doubles", include_str!("../../../../../docs/agent/effects.md")),
     ("layers", "layers, contracts, satisfies and composition", include_str!("../../../../../docs/agent/layers.md")),

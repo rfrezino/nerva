@@ -74,7 +74,7 @@ Copy `std_batch1.rs` or `json_typed.rs`:
 
 ## 6. Docs, RFC, website (same change; CLAUDE.md requires it)
 
-- `docs/agent/syntax.md` builtin table: a row `<name> (import std.<name>)` with the contract, default class and every operation; keep it short, the size limits in `nerva-cli/tests/docs.rs` are enforced. Update `layers.md` (std classes list) and `core.md`/`effects.md` for a capability. Every `nrv` example must pass `nerva check` and `nerva test`.
+- `docs/agent/std.md` (the `nerva docs std` topic, moved out of `syntax.md` when that hit its 24000-byte budget): a row `<name> (import std.<name>)` with the contract, default class and every operation; keep it short, the size limits in `nerva-cli/tests/docs.rs` are enforced. Update `layers.md` (std classes list) and `core.md`/`effects.md` for a capability. Every `nrv` example must pass `nerva check` and `nerva test`.
 - `docs/rfcs/RFC-043-standard-library.md`: update "Built so far" and add a decision if you chose something. A new RFC needs its station in `tools/website/gen.py` (`st(...)`, a `SPIN` entry and a `WHY` entry), then `python3 tools/website/gen.py`. Website code and output must have been run; no benchmark or saving numbers until measured; do not say "enforce".
 - After editing the RFC, check its headings (`grep '^## '`): a scripted edit once deleted sections.
 - Keep this skill current when the recipe changes.
