@@ -15,6 +15,10 @@ contract NumOps {
   fn div_euclid(first: integer, second: integer) -> Result<integer, text>
   fn rem_euclid(first: integer, second: integer) -> Result<integer, text>
   fn gcd(first: integer, second: integer) -> Result<integer, text>
+  // Over a `List<integer>`: `sum` of an empty list is 0 and an overflow is an `Err`; `min_of` and `max_of` of an empty list are `None`.
+  fn sum(items: List<integer>) -> Result<integer, text>
+  fn min_of(items: List<integer>) -> Option<integer>
+  fn max_of(items: List<integer>) -> Option<integer>
   fn pow(base: integer, exponent: integer) -> Result<integer, text>
   fn saturating_add(first: integer, second: integer) -> integer
   fn saturating_sub(first: integer, second: integer) -> integer

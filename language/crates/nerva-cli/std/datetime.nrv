@@ -13,6 +13,12 @@ contract DateTime {
   // A timestamp is `YYYY-MM-DDTHH:MM:SSZ`: UTC only, no offset, no fraction, no leap second.
   fn format_timestamp(seconds: integer) -> Result<text, text>
   fn parse_timestamp(timestamp: text) -> Result<integer, text>
+  fn day_of_year(date: text) -> Result<integer, text>
+  // 1 to 4.
+  fn quarter(date: text) -> Result<integer, text>
+  fn start_of_month(date: text) -> Result<text, text>
+  // Complete months from `first` to `last` (negative when `last` is earlier): `2024-01-31` to `2024-02-29` is 0, to `2024-03-31` is 2.
+  fn months_between(first: text, last: text) -> Result<integer, text>
   fn is_leap_year(year: integer) -> bool
   fn days_in_month(year: integer, month: integer) -> Result<integer, text>
   fn end_of_month(date: text) -> Result<text, text>

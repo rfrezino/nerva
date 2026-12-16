@@ -14,6 +14,9 @@ infra StdNumOps satisfies NumOps {
   fn div_euclid(first: integer, second: integer) -> Result<integer, text> { std_div_euclid(first, second) }
   fn rem_euclid(first: integer, second: integer) -> Result<integer, text> { std_rem_euclid(first, second) }
   fn gcd(first: integer, second: integer) -> Result<integer, text> { std_gcd(first, second) }
+  fn sum(items: List<integer>) -> Result<integer, text> { std_sum(items) }
+  fn min_of(items: List<integer>) -> Option<integer> { std_min_of(items) }
+  fn max_of(items: List<integer>) -> Option<integer> { std_max_of(items) }
   fn pow(base: integer, exponent: integer) -> Result<integer, text> { std_pow(base, exponent) }
   fn saturating_add(first: integer, second: integer) -> integer { std_saturating_add(first, second) }
   fn saturating_sub(first: integer, second: integer) -> integer { std_saturating_sub(first, second) }

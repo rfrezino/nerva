@@ -3,4 +3,12 @@ contract Url {
   fn percent_decode(text: text) -> Result<text, text>
   fn query_get(query: text, key: text) -> Result<Option<text>, text>
   fn query_keys(query: text) -> Result<List<text>, text>
+  // Parts of `scheme://[user@]host[:port][/path][?query][#fragment]`. The scheme and host come back lowercase, user information is dropped,
+  // a missing path, query or fragment is "" (the query has no `?`, the fragment no `#`); a relative reference or bad port is an `Err`.
+  fn scheme(url: text) -> Result<text, text>
+  fn host(url: text) -> Result<text, text>
+  fn port(url: text) -> Result<Option<integer>, text>
+  fn path(url: text) -> Result<text, text>
+  fn query(url: text) -> Result<text, text>
+  fn fragment(url: text) -> Result<text, text>
 }

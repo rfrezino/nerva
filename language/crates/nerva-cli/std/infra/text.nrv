@@ -11,6 +11,8 @@ infra StdTextOps satisfies TextOps {
   fn strip_prefix(text: text, prefix: text) -> Option<text> { std_text_strip_prefix(text, prefix) }
   fn strip_suffix(text: text, suffix: text) -> Option<text> { std_text_strip_suffix(text, suffix) }
   fn count(text: text, needle: text) -> integer { std_text_count(text, needle) }
+  fn lines(text: text) -> List<text> { std_text_lines(text) }
+  fn words(text: text) -> List<text> { std_text_words(text) }
   fn is_blank(text: text) -> bool { std_text_is_blank(text) }
   fn eq_ignore_case(first: text, second: text) -> bool { std_eq_ignore_case(first, second) }
   fn last_index_of(text: text, needle: text) -> Option<integer> { std_last_index_of(text, needle) }

@@ -1,5 +1,10 @@
 contract FmtOps {
   // `fixed(1.255, 2)` is `1.26` (half away from zero; `places` 0 to 18); `thousands(1234567, ",")` is `1,234,567`.
   fn fixed(value: decimal, places: integer) -> Result<text, text>
+  // `bytes(1536)` is `1.5 KiB` (IEC, one decimal; under 1024 it is `512 B`); `ordinal(22)` is `22nd`.
+  fn bytes(count: integer) -> text
+  fn ordinal(value: integer) -> text
+  // `percent(1, 8, 1)` is `12.5%`: `places` 0 to 6, half away from zero; a zero `whole` is an `Err`.
+  fn percent(part: integer, whole: integer, places: integer) -> Result<text, text>
   fn thousands(value: integer, separator: text) -> text
 }

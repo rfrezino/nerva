@@ -15,6 +15,10 @@ infra StdDateTime satisfies DateTime {
   fn to_unix(date: text) -> Result<integer, text> { std_date_to_unix(date) }
   fn format_timestamp(seconds: integer) -> Result<text, text> { std_date_format_timestamp(seconds) }
   fn parse_timestamp(timestamp: text) -> Result<integer, text> { std_date_parse_timestamp(timestamp) }
+  fn day_of_year(date: text) -> Result<integer, text> { std_date_day_of_year(date) }
+  fn quarter(date: text) -> Result<integer, text> { std_date_quarter(date) }
+  fn start_of_month(date: text) -> Result<text, text> { std_date_start_of_month(date) }
+  fn months_between(first: text, last: text) -> Result<integer, text> { std_date_months_between(first, last) }
   fn is_leap_year(year: integer) -> bool { std_date_is_leap(year) }
   fn days_in_month(year: integer, month: integer) -> Result<integer, text> { std_date_days_in_month(year, month) }
   fn end_of_month(date: text) -> Result<text, text> { std_date_end_of_month(date) }

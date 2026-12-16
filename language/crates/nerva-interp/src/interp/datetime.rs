@@ -136,6 +136,19 @@ impl<'a> Interp<'a> {
                     _ => err(format!("date out of range: {} plus {} months", text(0)?, int(1)?)),
                 }
             }
+            "std_date_day_of_year" | "std_date_quarter" | "std_date_start_of_month" | "std_date_months_between" => {
+                let Some((y, m, d)) = parse(text(0)?) else { return err(bad(text(0)?)) };
+                match name {
+                    "std_date_day_of_year" => ok(Value::Int(to_days(y, m, d) - to_days(y, 1, 1) + 1)),
+                    "std_date_quarter" => ok(Value::Int((m - 1) / 3 + 1)),
+                    "std_date_start_of_month" => ok(Value::Str(fmt(y, m, 1))),
+                    _ => {
+                        let Some((y2, m2, d2)) = parse(text(1)?) else { return err(bad(text(1)?)) };
+                        let n = (y2 - y) * 12 + (m2 - m);
+                        ok(Value::Int(if n > 0 && d2 < d { n - 1 } else if n < 0 && d2 > d { n + 1 } else { n }))
+                    }
+                }
+            }
             "std_date_to_unix" => match parse(text(0)?) {
                 Some((y, m, d)) => ok(Value::Int(to_days(y, m, d) * 86400)),
                 None => err(bad(text(0)?)),

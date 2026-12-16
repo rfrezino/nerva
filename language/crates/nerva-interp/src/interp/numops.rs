@@ -8,6 +8,10 @@ fn err(msg: &str) -> R {
     Ok(Value::ErrV(Box::new(Value::Str(msg.into()))))
 }
 
+fn ints(xs: &[Value]) -> Option<Vec<i64>> {
+    xs.iter().map(|v| if let Value::Int(n) = v { Some(*n) } else { None }).collect()
+}
+
 impl<'a> Interp<'a> {
     pub(super) fn numops(&self, name: &str, a: &[Value]) -> R {
         let bad = || Ctl::Fail(ErrorKind::Internal, format!("{name}: wrong arguments"));
@@ -33,6 +37,17 @@ impl<'a> Interp<'a> {
                 }
                 checked(i64::try_from(p).ok())
             }
+            ("std_sum", [Value::List(xs)]) => match ints(xs) {
+                Some(v) => checked(v.iter().try_fold(0i64, |acc, n| acc.checked_add(*n))),
+                None => return Err(bad()),
+            },
+            ("std_min_of" | "std_max_of", [Value::List(xs)]) => match ints(xs) {
+                Some(v) => Ok(match if name == "std_min_of" { v.iter().min() } else { v.iter().max() } {
+                    Some(n) => Value::SomeV(Box::new(Value::Int(*n))),
+                    None => Value::NoneV,
+                }),
+                None => return Err(bad()),
+            },
             ("std_checked_mul", [Value::Int(x), Value::Int(y)]) => checked(x.checked_mul(*y)),
             ("std_pow", [Value::Int(x), Value::Int(e)]) => match u32::try_from(*e) {
                 Ok(e) => checked(x.checked_pow(e)),

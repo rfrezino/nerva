@@ -4,5 +4,8 @@ infra StdFmtOps satisfies FmtOps {
   // The default implementation of `FmtOps`: the toolchain binds it unless the composition or a test binds another.
 
   fn fixed(value: decimal, places: integer) -> Result<text, text> { std_fixed(value, places) }
+  fn bytes(count: integer) -> text { std_bytes(count) }
+  fn ordinal(value: integer) -> text { std_ordinal(value) }
+  fn percent(part: integer, whole: integer, places: integer) -> Result<text, text> { std_percent(part, whole, places) }
   fn thousands(value: integer, separator: text) -> text { std_thousands(value, separator) }
 }

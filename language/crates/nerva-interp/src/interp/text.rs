@@ -136,6 +136,11 @@ pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
             let (t, x) = (s(&a[0], name)?, s(&a[1], name)?);
             Ok(Value::Int(if x.is_empty() { 0 } else { t.matches(x).count() as i64 }))
         })(),
+        "std_text_lines" => (|| {
+            let t = s(&a[0], name)?;
+            Ok(Value::list(t.lines().map(|l| Value::Str(l.into())).collect()))
+        })(),
+        "std_text_words" => (|| Ok(Value::list(s(&a[0], name)?.split_whitespace().map(|w| Value::Str(w.into())).collect())))(),
         "std_text_is_blank" => (|| Ok(Value::Bool(s(&a[0], name)?.chars().all(char::is_whitespace))))(),
         "std_path_join" => (|| {
             let (x, y) = (s(&a[0], name)?, s(&a[1], name)?);
