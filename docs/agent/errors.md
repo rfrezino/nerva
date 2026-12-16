@@ -52,6 +52,45 @@ test for Codec {
 }
 ```
 
+### A cause chain
+
+A typed error keeps what caused it in an `Option` field of its own type, the way Rust's `source()` does. `Some(cause)` wraps the lower layer, `None` ends the chain, and a recursive function walks it. For a `text` cause use a `cause: text` field and `ErrorOps.wrap`.
+
+```nrv chain.nrv
+type Layer = Io | Parse
+
+type AppError { kind: Layer, detail: text, cause: Option<AppError> }
+
+class Chain {
+  fn depth(e: AppError) -> integer {
+    match e.cause {
+      Some(c) => 1 + Chain.depth(c),
+      None => 0,
+    }
+  }
+
+  fn root(e: AppError) -> AppError {
+    match e.cause {
+      Some(c) => Chain.root(c),
+      None => e,
+    }
+  }
+}
+```
+
+```nrv tests/chain.nrvt
+import chain
+
+test for Chain {
+  test "the root is the lowest layer" {
+    let low = AppError(Io, "disk", None)
+    let top = AppError(Parse, "load", Some(low))
+    assert Chain.depth(top) == 1
+    assert Chain.root(top).detail == "disk"
+  }
+}
+```
+
 ## Reading a diagnostic
 
 `nerva check <path>` prints `file:line:col: error[CODE]: message`, the source line and a `fix:` line. `--format=json` gives `{"schema_version": 1, "diagnostics": [{code, severity, file, line, col, message, symbol?, suggested_fix?}], "result": ...}`, sorted by file, line, column, code. Only the code, file, line and column are stable; messages may be reworded. Fix the first error first: later ones often disappear. Exit code 0 means no errors; warnings (`W07xx`) do not fail a build.

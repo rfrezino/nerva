@@ -1,7 +1,7 @@
 # RFC-045: Typed errors, Rust style: `map_err` at the `?` site
 
 ## Status
-Phase 1 built (2026-12-16): `ResultOps.map_err` and the E0205 hint. Phase 2 (the cause chain) is not built. Owner direction: "choose the rust behavior" for the typed error model.
+Phase 1 built (2026-12-16): `ResultOps.map_err` and the E0205 hint. Phase 2 built: the cause chain needed no compiler change. Owner direction: "choose the rust behavior" for the typed error model.
 
 ## Summary
 RFC-036 already gives Nerva typed errors: a fieldless enum for the kind, a record for the context, `Result<T, CodecError>`, and an exhaustive `match` on the kind. What Rust has on top is the conversion at `?` (`From`), the `source()` chain and payload variants. This RFC adopts the first as an **explicit** call, `ResultOps.map_err(result, Class.convert)`, so a program writes `ResultOps.map_err(read_file(p), AppError.from_io)?`. It keeps `?` itself conversion-free and defers payload variants.
@@ -45,7 +45,7 @@ The checker types `map_err` from its arguments, the same way `ResultOps.unwrap_o
 Rust's `?` calls `From::from` implicitly. Nerva keeps `?` as is, for the reason RFC-036 gave (alternative 5): an implicit conversion is control flow an agent must infer from a trait impl elsewhere, and an explicit one is visible on the line. The E0205 hint gains the new route: `fix: ResultOps.map_err(<expr>, <converter>) before ?`.
 
 ### D3. The cause chain
-A typed error keeps its cause as a record field. For a text cause, `cause: text` and the existing `ErrorOps.wrap` give the `context: cause` rendering. For a typed cause, `cause: Option<AppError>` works only if a record may refer to itself; checking that is the first task of phase 2 and, if it is refused, the phase adds recursion for `Option` fields only. `ErrorOps` is not changed.
+A typed error keeps its cause as a record field. For a text cause, `cause: text` and the existing `ErrorOps.wrap` give the `context: cause` rendering. For a typed cause, `cause: Option<AppError>` works only if a record may refer to itself; it is (checked 2026-12-16), so phase 2 is the documented pattern and a test, with no compiler change. `ErrorOps` is not changed.
 
 ### D4. What stays out
 - **Implicit `From` and `Box<dyn Error>`.** Both rely on traits and dynamic dispatch the language does not have.
@@ -74,9 +74,8 @@ No new authority. `map_err` is one callback call on the `Err` path and nothing o
 
 ## Phased build plan
 1. **`map_err`** plus the E0205 hint, tests and docs.
-2. **Cause chain**: the self-reference check, one `errors.md` example.
+2. **Cause chain** (built): one `errors.md` example and a test; no compiler change.
 3. **Later, not planned here**: payload variants, a readable print for a record returned from `main`.
 
 ## Unresolved
-- Whether a recursive `Option<AppError>` field is accepted today.
 - Whether `map_err` is enough in practice, or whether alternative 2 is worth a grammar change after a real program uses it.

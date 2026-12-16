@@ -97,3 +97,18 @@ fn question_mark_without_conversion_points_at_map_err() {
     let out = check(src, "hint");
     assert!(out.contains("E0205") && out.contains("map_err"), "{out}");
 }
+
+#[test]
+fn an_error_can_hold_its_cause() {
+    let src = "type Kind = Io | Parse\n\ntype AppError { kind: Kind, detail: text, cause: Option<AppError> }\n\nclass Lab {\n  fn depth(e: AppError) -> integer {\n    match e.cause {\n      Some(c) => 1 + Lab.depth(c),\n      None => 0,\n    }\n  }\n\n  fn main() needs Console {\n    print(to_text(Lab.depth(AppError(Parse, \"load\", Some(AppError(Io, \"disk\", None))))))\n  }\n}\n";
+    let dir = std::env::temp_dir().join("nerva-std-batch25-cause");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("main.nrv"), src).unwrap();
+    let out = run(Command::new(BIN).arg("run").arg(&dir));
+    let bin = dir.join("app");
+    run(Command::new(BIN).arg("build").arg(&dir).arg(format!("--out={}", bin.display())));
+    assert_eq!(run(&mut Command::new(Path::new(&bin))), out);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(out, "1\n");
+}
