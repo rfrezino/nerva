@@ -1,11 +1,11 @@
-//! `json_kind` reports the JSON type of a top-level field, which `json_get` erases.
+//! `Json.kind` reports the JSON type of a top-level field, which `Json.get` erases.
 use std::process::Command;
 
-const MAIN: &str = "class Main {\n  fn kind(doc: text, key: text) -> text {\n    match json_kind(doc, key) { Some(k) => k, None => \"absent\" }\n  }\n}\n";
+const MAIN: &str = "import std.json\n\nclass Main {\n  fn kind(doc: text, key: text) -> text {\n    match Json.kind(doc, key) { Some(k) => k, None => \"absent\" }\n  }\n}\n";
 const TESTS: &str = r#"import main
 
 test for Main {
-  test "Reports the type json_get erases" {
+  test "Reports the type Json.get erases" {
     assert Main.kind("{\"a\":5}", "a") == "number"
     assert Main.kind("{\"a\":\"5\"}", "a") == "string"
     assert Main.kind("{\"a\":true}", "a") == "boolean"

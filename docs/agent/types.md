@@ -111,7 +111,7 @@ Text and integer literals are patterns (`"cat" => ...`, `0 => ...`) but cover no
 
 - There is no bool-to-text builtin: `to_text` takes an integer only and `print` takes text only. Write the `if`.
 - An `Option` is never a plain value: consume it with `match`. Passing an `Option<text>` where `text` is expected is E0201 (its fix names `match`).
-- `get(xs, i)` is the way to an item (`Option<T>`); there is no `xs[0]` (E0001). `json_items(doc)` is a `List<text>`, so `get(json_items(doc), 0)` is the first array element; `slice(xs, 1, count(xs) - 1)` is the rest.
+- `get(xs, i)` is the way to an item (`Option<T>`); there is no `xs[0]` (E0001). `Json.items(doc)` is a `List<text>`, so `get(Json.items(doc), 0)` is the first array element; `slice(xs, 1, count(xs) - 1)` is the rest.
 - `to_integer(t)` is an `Option` too: parse with a fallback as below.
 
 ```nrv picks.nrv
@@ -138,6 +138,7 @@ class Picks {
 
 ```nrv tests/picks.nrvt
 import picks
+import std.json
 
 test for Picks {
   test "Bool becomes text with an if" {
@@ -148,9 +149,9 @@ test for Picks {
   test "First item or a default" {
     assert Picks.first_or(split_words("a b"), "-") == "a"
     assert Picks.first_or(split_words(""), "-") == "-"
-    assert Picks.first_or(json_items("[{\"a\":1},2]"), "-") == "{\"a\":1}"
-    assert json_array(json_items("[\"a\",\"b\"]")) == "[\"a\",\"b\"]"
-    assert get(json_kinds("[5,\"5\"]"), 0) == Some("number")
+    assert Picks.first_or(Json.items("[{\"a\":1},2]"), "-") == "{\"a\":1}"
+    assert Json.array(Json.items("[\"a\",\"b\"]")) == "[\"a\",\"b\"]"
+    assert get(Json.kinds("[5,\"5\"]"), 0) == Some("number")
   }
 
   test "Parse with a fallback" {

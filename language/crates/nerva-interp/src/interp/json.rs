@@ -57,7 +57,7 @@ impl<'de> Deserialize<'de> for Strict {
     }
 }
 
-fn parse(raw: &str) -> Result<J, String> {
+pub(super) fn parse(raw: &str) -> Result<J, String> {
     serde_json::from_str::<Strict>(raw).map(|s| s.0).map_err(|e| e.to_string())
 }
 
@@ -84,6 +84,7 @@ fn key_text(k: &Key) -> String {
         Key::Int(n) => n.to_string(),
         Key::Bool(b) => b.to_string(),
         Key::Str(s) | Key::Variant(s) => s.clone(),
+        Key::Rec(n, _) => n.clone(), // the checker refuses a Map keyed by a record in JSON
     }
 }
 
@@ -269,7 +270,7 @@ fn pretty(raw: &str) -> String {
     out
 }
 
-fn kind(j: &J) -> &'static str {
+pub(super) fn kind(j: &J) -> &'static str {
     match j {
         J::Null => "null",
         J::Bool(_) => "bool",

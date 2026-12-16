@@ -12,6 +12,25 @@ contract Json {
   fn kinds(doc: text) -> List<text>
   fn array(items: List<text>) -> text
   fn valid(doc: text) -> bool
+  // A document read and edited by path (`a.b[0].c`, a leading `$` is allowed, `["a.b"]` quotes a key, `""` or `$` is the whole document).
+  // `at` gives the node as compact JSON text (a string keeps its quotes). The typed readers give `None` when the path is absent or the node is `null`,
+  // and an `Err` naming the path when the node has another type; `decimal_at` also reads a number written as a string.
+  // `length_at` counts a list, an object's keys or a text's characters; `keys_at` lists an object's keys (sorted).
+  fn at(doc: text, path: text) -> Result<Option<text>, text>
+  fn text_at(doc: text, path: text) -> Result<Option<text>, text>
+  fn integer_at(doc: text, path: text) -> Result<Option<integer>, text>
+  fn decimal_at(doc: text, path: text) -> Result<Option<decimal>, text>
+  fn bool_at(doc: text, path: text) -> Result<Option<bool>, text>
+  fn length_at(doc: text, path: text) -> Result<Option<integer>, text>
+  fn keys_at(doc: text, path: text) -> Result<Option<List<text>>, text>
+  // `value` is JSON text. Missing objects and lists on the path are created; a list index may be the current length (append) but not beyond it.
+  fn set_at(doc: text, path: text, value: text) -> Result<text, text>
+  // Removing an absent path changes nothing; removing the whole document is an `Err`.
+  fn remove_at(doc: text, path: text) -> Result<text, text>
+  // RFC 7396 merge patch: objects merge key by key, `null` removes a key, anything else replaces.
+  fn merge(doc: text, patch: text) -> Result<text, text>
+  // The same document with no spaces and keys sorted.
+  fn compact(doc: text) -> Result<text, text>
   fn pretty(doc: text) -> Result<text, text>
   fn set(doc: text, key: text, value: text) -> text
 }

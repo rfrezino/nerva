@@ -4,7 +4,7 @@ use super::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn key(v: &Value, name: &str) -> Result<Key, Ctl> {
-    Key::of(v).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("{name}: a key is an integer, text, bool or enum variant")))
+    Key::of(v).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("{name}: a key is an integer, text, bool, a record of those or enum variant")))
 }
 
 impl<'a> Interp<'a> {
@@ -58,7 +58,13 @@ mod tests {
         for v in [Value::Int(-3), Value::Str("a".into()), Value::Bool(true), Value::Rec("Open".into(), vec![])] {
             assert_eq!(Key::of(&v).unwrap().value(), v);
         }
-        assert!(Key::of(&Value::Rec("P".into(), vec![("x".into(), Value::Int(1))])).is_none());
+        let p = Value::Rec("P".into(), vec![("x".into(), Value::Int(1)), ("y".into(), Value::Str("a".into()))]);
+        assert_eq!(Key::of(&p).unwrap().value(), p);
+        assert!(Key::of(&Value::Rec("P".into(), vec![("x".into(), Value::Dec(15, 1))])).is_none());
+        assert!(Key::of(&Value::list(vec![])).is_none());
+        let lo = Key::of(&Value::Rec("P".into(), vec![("x".into(), Value::Int(1))])).unwrap();
+        let hi = Key::of(&Value::Rec("P".into(), vec![("x".into(), Value::Int(2))])).unwrap();
+        assert!(lo < hi);
         assert!(Key::Int(-1) < Key::Int(2) && Key::Str("a".into()) < Key::Str("b".into()));
     }
 }

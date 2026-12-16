@@ -343,6 +343,7 @@ impl Ck {
         match t {
             Ty::Int | Ty::Dec | Ty::Text | Ty::Bool | Ty::Any => None,
             Ty::List(e) | Ty::Opt(e) | Ty::Set(e) => self.json_blocker(e, seen),
+            Ty::Map(k, _) if self.record_key(k) => Some("a Map keyed by a record (a JSON object key is text: use a Set of records, or key the Map by an id)".into()),
             Ty::Map(k, v) => self.json_blocker(k, seen).or_else(|| self.json_blocker(v, seen)),
             Ty::Named(n) if seen.contains(n) || self.enums.contains_key(n) => None,
             Ty::Named(n) => {
@@ -361,11 +362,31 @@ impl Ck {
         }
     }
 
-    /// A `Map` key or `Set` item: integer, text, bool, an enum, or an alias of one of those.
+    /// A `Map` key or `Set` item: integer, text, bool, an enum, a record whose fields are all keys, or an alias of one of those.
     pub(super) fn key_type(&self, t: &Ty) -> bool {
+        self.key_type_in(t, &mut vec![])
+    }
+
+    fn key_type_in(&self, t: &Ty, seen: &mut Vec<String>) -> bool {
         match t {
             Ty::Int | Ty::Text | Ty::Bool | Ty::Any => true,
-            Ty::Named(n) => self.enums.contains_key(n) || self.types.get(n).is_some_and(|inner| self.key_type(inner)),
+            Ty::Named(n) if seen.contains(n) => false,
+            Ty::Named(n) => {
+                seen.push(n.clone());
+                let ok = self.enums.contains_key(n)
+                    || self.types.get(n).is_some_and(|inner| self.key_type_in(inner, seen))
+                    || self.records.get(n).is_some_and(|fs| !fs.is_empty() && fs.iter().all(|(_, ft)| self.key_type_in(ft, seen)));
+                seen.pop();
+                ok
+            }
+            _ => false,
+        }
+    }
+
+    /// A key that is a record (directly or through an alias): it has no JSON object-key form.
+    fn record_key(&self, t: &Ty) -> bool {
+        match t {
+            Ty::Named(n) => self.records.contains_key(n) || self.types.get(n).is_some_and(|inner| self.record_key(inner)),
             _ => false,
         }
     }
@@ -395,7 +416,7 @@ impl Ck {
         };
         if let Some(item) = ats.get(1).filter(|_| matches!(op, "set" | "get" | "has" | "remove" | "add")) {
             if !self.key_type(item) {
-                self.push(self.d("E0201", args[1].pos, format!("a {kind} key must be integer, text, bool, an enum or an alias of one, found {item}")).symbol(name));
+                self.push(self.d("E0201", args[1].pos, format!("a {kind} key must be integer, text, bool, an enum, a record of those or an alias of one, found {item}")).symbol(name));
                 return Ty::Any;
             }
             self.want(item, &k, args[1].pos);

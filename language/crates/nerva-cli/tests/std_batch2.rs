@@ -121,7 +121,9 @@ fn check_json(tag: &str, body: &str) -> String {
 
 #[test]
 fn a_bad_key_or_a_non_collection_is_refused() {
-    let key = check_json("key", "fn f() -> integer { MapOps.count(MapOps.set(MapOps.new(), P(1), 1)) }");
+    let key = check_json("key", "fn f() -> integer { MapOps.count(MapOps.set(MapOps.new(), [1], 1)) }");
+    let rec = check_json("rec", "fn f() -> integer { MapOps.count(MapOps.set(MapOps.new(), P(1), 1)) }");
+    assert!(!rec.contains("\"E02"), "a record of keys is a key: {rec}");
     assert!(key.contains("E0201"), "{key}");
     let not_map = check_json("notmap", "fn f() -> integer { MapOps.count(5) }");
     assert!(not_map.contains("E0201"), "{not_map}");

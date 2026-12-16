@@ -25,14 +25,16 @@ pub enum Value {
     Set(Arc<std::collections::BTreeSet<Key>>),
 }
 
-/// A key of a `Map` or an item of a `Set`: integer, text, bool, or a fieldless enum variant (by name). A newtype is
-/// transparent, so it keys as its inner type. Order is by variant of `Key`, then value; one map holds one key type.
+/// A key of a `Map` or an item of a `Set`: integer, text, bool, a fieldless enum variant (by name), or a record whose
+/// fields are all keys (ordered by field, in declaration order). A newtype is transparent, so it keys as its inner type.
+/// Order is by variant of `Key`, then value; one map holds one key type.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Key {
     Bool(bool),
     Int(i64),
     Str(String),
     Variant(String),
+    Rec(String, Vec<(String, Key)>),
 }
 
 impl Key {
@@ -42,6 +44,7 @@ impl Key {
             Value::Str(s) => Key::Str(s.clone()),
             Value::Bool(b) => Key::Bool(*b),
             Value::Rec(n, f) if f.is_empty() => Key::Variant(n.clone()),
+            Value::Rec(n, f) => Key::Rec(n.clone(), f.iter().map(|(k, x)| Key::of(x).map(|x| (k.clone(), x))).collect::<Option<Vec<_>>>()?),
             _ => return None,
         })
     }
@@ -51,6 +54,7 @@ impl Key {
             Key::Str(s) => Value::Str(s.clone()),
             Key::Bool(b) => Value::Bool(*b),
             Key::Variant(n) => Value::Rec(n.clone(), vec![]),
+            Key::Rec(n, f) => Value::Rec(n.clone(), f.iter().map(|(k, x)| (k.clone(), x.value())).collect()),
         }
     }
 }

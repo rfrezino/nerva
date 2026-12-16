@@ -13,6 +13,7 @@ mod call;
 mod chars;
 mod durations;
 mod hashops;
+mod jsonpath;
 mod numops;
 mod collections;
 mod csv;
