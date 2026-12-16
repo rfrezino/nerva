@@ -124,7 +124,7 @@ impl Ck {
             Ty::Any => Ty::Any,
             Ty::Named(c) if self.class_fields.contains_key(c) => self.method_on(&rt, f, args, &ats, pos, f_at, "call"),
             other => {
-                self.push(self.d("E0101", pos, format!("`{other}` has no function `{f}`: only class instances have functions called with `.`")).symbol(f).fix(format!("Nerva has no methods on values; call a plain function, e.g. `unwrap_or(x, d)` instead of `x.unwrap_or(d)`; write `{f}(x, ...)`")));
+                self.push(self.d("E0101", pos, format!("`{other}` has no function `{f}`: only class instances have functions called with `.`")).symbol(f).fix(format!("Nerva has no methods on values; call a plain function or a std contract op, e.g. `OptionOps.unwrap_or(x, d)` instead of `x.unwrap_or(d)`")));
                 Ty::Any
             }
         }

@@ -1,0 +1,6 @@
+contract OptionOps {
+  // Helpers for `Option<T>`; the result types come from the argument types, like `MapOps`.
+  fn unwrap_or(value: Any, fallback: Any) -> Any
+  fn is_some(value: Any) -> bool
+  fn is_none(value: Any) -> bool
+}

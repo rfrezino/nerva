@@ -69,6 +69,9 @@ impl Ck {
                 if matches!((head, ci.module.as_str()), ("MapOps", "std.map") | ("SetOps", "std.set")) {
                     return self.collection_op(name, head, op, args, &ats, pos);
                 }
+                if matches!((head, ci.module.as_str()), ("OptionOps", "std.option") | ("ResultOps", "std.result")) {
+                    return self.wrapper_op(name, head == "OptionOps", op, args, &ats, pos);
+                }
                 // the type-directed operations of the standard `Json` contract (RFC-043): the result type comes from a bare type name
                 if head == "Json" && ci.module == "std.json" {
                     match op {
@@ -96,7 +99,7 @@ impl Ck {
                 None => {
                     let mut d = self.d("E0101", pos, format!("unknown name `{name}`")).symbol(name);
                     if self.lookup(head).is_some() {
-                        d = d.fix(format!("Nerva has no methods; call a plain function, e.g. `unwrap_or({head}, d)` instead of `{name}(...)`"));
+                        d = d.fix(format!("Nerva has no methods; call a plain function or a std contract op, e.g. `OptionOps.unwrap_or({head}, d)` instead of `{head}.unwrap_or(d)`"));
                     }
                     self.push(d);
                 }
@@ -392,6 +395,33 @@ impl Ck {
     }
 
     /// `MapOps.*` and `SetOps.*`: typed from the arguments, since a contract operation cannot be generic.
+    /// `OptionOps` and `ResultOps`: the result types come from the argument types (RFC-043).
+    fn wrapper_op(&mut self, name: &str, is_opt: bool, op: &str, args: &[Expr], ats: &[Ty], pos: Pos) -> Ty {
+        let n = if op == "unwrap_or" { 2 } else { 1 };
+        if !self.arity(name, args, n, pos) {
+            return Ty::Any;
+        }
+        let (ok, err) = match (&ats[0], is_opt) {
+            (Ty::Opt(t), true) => ((**t).clone(), Ty::Any),
+            (Ty::Res(t, e), false) => ((**t).clone(), (**e).clone()),
+            (Ty::Any, _) => (Ty::Any, Ty::Any),
+            (t, _) => {
+                let want = if is_opt { "an Option" } else { "a Result" };
+                self.push(self.d("E0201", args[0].pos, format!("`{name}` takes {want}, found {t}")).symbol(name));
+                return Ty::Any;
+            }
+        };
+        match op {
+            "unwrap_or" => {
+                self.want(&ats[1], &ok, args[1].pos);
+                join(ok, ats[1].clone())
+            }
+            "ok" => Ty::Opt(Box::new(ok)),
+            "error" => Ty::Opt(Box::new(err)),
+            _ => Ty::Bool,
+        }
+    }
+
     fn collection_op(&mut self, name: &str, head: &str, op: &str, args: &[Expr], ats: &[Ty], pos: Pos) -> Ty {
         let is_map = head == "MapOps";
         let n = match (is_map, op) {

@@ -1,0 +1,9 @@
+import std.option
+
+infra StdOptionOps satisfies OptionOps {
+  // The default implementation of `OptionOps`: the toolchain binds it unless the composition or a test binds another.
+
+  fn unwrap_or(value: Any, fallback: Any) -> Any { std_option_unwrap_or(value, fallback) }
+  fn is_some(value: Any) -> bool { std_option_is_some(value) }
+  fn is_none(value: Any) -> bool { std_option_is_none(value) }
+}

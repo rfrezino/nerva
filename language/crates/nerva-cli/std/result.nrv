@@ -1,0 +1,8 @@
+contract ResultOps {
+  // Helpers for `Result<T, E>`; the result types come from the argument types, like `MapOps`.
+  fn unwrap_or(value: Any, fallback: Any) -> Any
+  fn is_ok(value: Any) -> bool
+  fn is_err(value: Any) -> bool
+  fn ok(value: Any) -> Any
+  fn error(value: Any) -> Any
+}
