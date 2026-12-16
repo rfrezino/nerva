@@ -35,5 +35,6 @@ A loop is a call whose step has a typed signature; the early exit is the `Err` t
 `nerva run` and a built binary agree on `try_fold` over success, failure and an empty list, on `map_with`, and on a typed empty `List` and `Map` (`std_batch26`); a wrong annotation, a non-`Result` step and a context of the wrong type are E0201.
 
 ## Unresolved
-- `let` with a type but a pattern or several names is not supported.
-- `try_fold` over a `Map` or a range needs `MapOps.keys` or `range(n)` first.
+- `let` has no destructuring in Nerva, so there is no typed form of it; `let a, b = 1` and `let (a, b) = 1` are E0001 as before.
+- `try_fold` takes a list; `range(n)` is already one, and a `Map` goes through `MapOps.keys(m)`.
+- `rename` of a type also renames it inside a `let` annotation (checked).
