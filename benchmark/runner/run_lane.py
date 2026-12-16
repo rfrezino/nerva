@@ -13,7 +13,9 @@ CYCLE = re.compile(r"\b(go (test|vet|build)|pytest|python3? -m (pytest|unittest)
 LANE_NOTE = {
     "go": "Use Go (standard library only).",
     "python": "Use Python 3 (standard library only).",
-    "nerva": ("Use Nerva, a new programming language you do not know. The `nerva` CLI is installed; use `nerva check` and `nerva test` as you work. Do not read the repository's docs/ folder."),
+    "nerva": ("Use Nerva, a new programming language you do not know and that is not in your training data. The `nerva` CLI is installed and carries the language reference. "
+              "Before you write any code, run `nerva docs all` and read all of its output: it is the whole language reference (syntax, types, effects, layers, tests, errors). "
+              "Use `nerva check` and `nerva test` as you work. Do not read the repository's docs/ folder."),
 }
 HARNESS = ("\n\nAlso create an executable `./run.sh` in the project root that starts the server (building first if needed) "
            "on the port in $PORT and keeps running in the foreground. Work only inside the current directory.")
@@ -110,10 +112,22 @@ def claude(prompt, a, cwd, session, raw_path):
                  "toolCalls": tools, "checkTestCycles": cycles, "permissionDenials": len(res.get("permission_denials") or []), "finalText": (res.get("result") or "")[:500]}
 
 def repo_state():
-    """git status of the repository: a change during a phase means the agent wrote outside its folder."""
+    """What the repository holds: each changed path with a hash of its content. A phase that changes this wrote
+    outside the agent's folder; staging or committing by the user does not, and uncommitted work of the user
+    that was there before the phase is the same before and after."""
     try:
-        return subprocess.run(["git", "-c", "safe.directory=*", "-C", REPO, "status", "--porcelain", "--untracked-files=all"],
-                              capture_output=True, text=True, timeout=60).stdout
+        out = subprocess.run(["git", "-c", "safe.directory=*", "-C", REPO, "status", "--porcelain", "--untracked-files=all"],
+                             capture_output=True, text=True, timeout=60).stdout
+        lines = []
+        for l in out.splitlines():
+            path = l[3:].split(" -> ")[-1]
+            try:
+                with open(os.path.join(REPO, path), "rb") as f:
+                    h = hashlib.sha1(f.read()).hexdigest()[:12]
+            except OSError:
+                h = "gone"
+            lines.append(f"{path} {h}")
+        return "\n".join(sorted(lines))
     except Exception:
         return None
 
@@ -223,6 +237,9 @@ def run_quality(a):
             if before is not None and after != before:
                 result.update(valid=False, invalidReason=f"{phase}: the agent changed the repository outside its work folder",
                               repoChanges=sorted(set(after.splitlines()) - set(before.splitlines()))[:50])
+                break
+            if phases[phase]["isError"] and not phases[phase]["turns"]:  # the agent never started (e.g. its server did not come up): a harness fault, not a result
+                result.update(valid=False, invalidReason=f"{phase}: the agent did not start (no turns ran); run the cell again")
                 break
             if phases[phase]["permissionDenials"]:  # the agent cannot act; stop before the next phase spends more
                 break
