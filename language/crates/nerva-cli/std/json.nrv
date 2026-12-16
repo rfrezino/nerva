@@ -1,0 +1,17 @@
+contract Json {
+  // Typed: `encode(v)` turns a record, enum, alias, List, Option, integer, decimal, text or bool into JSON text;
+  // `decode(raw, Card)` and `decode_list(raw, Card)` take the type as a bare name (the `ty` parameter here is its name).
+  fn encode(value: Any) -> text
+  fn decode(raw: text, ty: text) -> Result<Any, text>
+  fn decode_list(raw: text, ty: text) -> Result<Any, text>
+
+  // Untyped: read and build a JSON document held as text.
+  fn get(doc: text, key: text) -> Option<text>
+  fn kind(doc: text, key: text) -> Option<text>
+  fn items(doc: text) -> List<text>
+  fn kinds(doc: text) -> List<text>
+  fn array(items: List<text>) -> text
+  fn valid(doc: text) -> bool
+  fn pretty(doc: text) -> Result<text, text>
+  fn set(doc: text, key: text, value: text) -> text
+}

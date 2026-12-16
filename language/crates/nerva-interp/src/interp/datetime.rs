@@ -1,0 +1,137 @@
+//! Calendar dates (RFC-043): a date is ISO text `YYYY-MM-DD` (years 1 to 9999, proleptic Gregorian, UTC).
+//! Text compares in date order, so `compare(a, b)` orders dates. Days are counted from 1970-01-01.
+use super::*;
+
+fn ok(v: Value) -> R {
+    Ok(Value::OkV(Box::new(v)))
+}
+fn err(msg: String) -> R {
+    Ok(Value::ErrV(Box::new(Value::Str(msg))))
+}
+
+fn leap(y: i64) -> bool {
+    y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)
+}
+fn month_days(y: i64, m: i64) -> i64 {
+    match m {
+        2 if leap(y) => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    }
+}
+fn valid(y: i64, m: i64, d: i64) -> bool {
+    (1..=9999).contains(&y) && (1..=12).contains(&m) && d >= 1 && d <= month_days(y, m)
+}
+
+/// Days since 1970-01-01 (Howard Hinnant's civil-from-days, inverted).
+fn to_days(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe - 719468
+}
+
+fn from_days(z: i64) -> (i64, i64, i64) {
+    let z = z + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    (yoe + era * 400 + i64::from(m <= 2), m, d)
+}
+
+fn parse(t: &str) -> Option<(i64, i64, i64)> {
+    let b = t.as_bytes();
+    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' || !b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit()) {
+        return None;
+    }
+    let (y, m, d) = (t[0..4].parse().ok()?, t[5..7].parse().ok()?, t[8..10].parse().ok()?);
+    valid(y, m, d).then_some((y, m, d))
+}
+
+fn fmt(y: i64, m: i64, d: i64) -> String {
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+fn bad(t: &str) -> String {
+    format!("invalid date `{t}`: expected a real calendar date as YYYY-MM-DD")
+}
+
+impl<'a> Interp<'a> {
+    pub(super) fn datetime(&self, name: &str, args: &[Value]) -> R {
+        let int = |i: usize| if let Some(Value::Int(n)) = args.get(i) { Ok(*n) } else { Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs an integer"))) };
+        let text = |i: usize| if let Some(Value::Str(s)) = args.get(i) { Ok(s.as_str()) } else { Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs text"))) };
+        match name {
+            "std_date_valid" => Ok(Value::Bool(parse(text(0)?).is_some())),
+            "std_date_make" => {
+                let (y, m, d) = (int(0)?, int(1)?, int(2)?);
+                if valid(y, m, d) { ok(Value::Str(fmt(y, m, d))) } else { err(format!("invalid date {y}-{m}-{d}")) }
+            }
+            "std_date_year" | "std_date_month" | "std_date_day" | "std_date_weekday" => {
+                let Some((y, m, d)) = parse(text(0)?) else { return err(bad(text(0)?)) };
+                ok(Value::Int(match name {
+                    "std_date_year" => y,
+                    "std_date_month" => m,
+                    "std_date_day" => d,
+                    _ => (to_days(y, m, d) + 3).rem_euclid(7) + 1, // 1970-01-01 was a Thursday; 1 is Monday, 7 is Sunday
+                }))
+            }
+            "std_date_add_days" => {
+                let Some((y, m, d)) = parse(text(0)?) else { return err(bad(text(0)?)) };
+                let days = to_days(y, m, d).checked_add(int(1)?);
+                match days.map(from_days) {
+                    Some((y, m, d)) if valid(y, m, d) => ok(Value::Str(fmt(y, m, d))),
+                    _ => err(format!("date out of range: {} plus {} days", text(0)?, int(1)?)),
+                }
+            }
+            "std_date_diff_days" => match (parse(text(0)?), parse(text(1)?)) {
+                (Some(a), Some(b)) => ok(Value::Int(to_days(b.0, b.1, b.2) - to_days(a.0, a.1, a.2))),
+                (None, _) => err(bad(text(0)?)),
+                _ => err(bad(text(1)?)),
+            },
+            "std_date_from_unix" => {
+                let (y, m, d) = from_days(int(0)?.div_euclid(86400));
+                if valid(y, m, d) { ok(Value::Str(fmt(y, m, d))) } else { err(format!("timestamp {} is out of range", int(0)?)) }
+            }
+            "std_date_to_unix" => match parse(text(0)?) {
+                Some((y, m, d)) => ok(Value::Int(to_days(y, m, d) * 86400)),
+                None => err(bad(text(0)?)),
+            },
+            _ => Err(Ctl::Fail(ErrorKind::Internal, format!("unknown date function {name}"))),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn epoch_and_round_trip() {
+        assert_eq!(to_days(1970, 1, 1), 0);
+        assert_eq!(from_days(0), (1970, 1, 1));
+        assert_eq!(to_days(2000, 3, 1) - to_days(2000, 2, 28), 2); // 2000 is a leap year
+        assert_eq!(to_days(1900, 3, 1) - to_days(1900, 2, 28), 1); // 1900 is not
+        for z in [-719162, -1, 0, 19000, 2932896] {
+            let (y, m, d) = from_days(z);
+            assert_eq!(to_days(y, m, d), z);
+        }
+    }
+
+    #[test]
+    fn parse_is_strict() {
+        assert!(parse("2024-02-29").is_some());
+        assert!(parse("2023-02-29").is_none());
+        assert!(parse("2024-2-29").is_none());
+        assert!(parse("2024-13-01").is_none());
+        assert!(parse("0000-01-01").is_none());
+        assert!(parse("+024-01-01").is_none());
+        assert!(parse("2024-01-01 ").is_none());
+    }
+}

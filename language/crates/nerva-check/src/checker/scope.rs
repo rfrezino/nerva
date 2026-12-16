@@ -1,5 +1,8 @@
 use super::*;
 
+/// Standard modules whose contracts are pure and ambient (RFC-043); the older `std.money`, `std.http` and `std.config` still need a `needs`.
+const PURE_STD: [&str; 12] = ["std.map", "std.set", "std.json", "std.datetime", "std.url", "std.encoding", "std.list", "std.text", "std.num", "std.path", "std.fmt", "std.csv"];
+
 impl Ck {
     pub(super) fn set_file(&mut self, f: &SourceFile) {
         self.file = f.name.clone();
@@ -74,6 +77,7 @@ impl Ck {
             "text" => Ty::Text,
             "bool" => Ty::Bool,
             "unit" => Ty::Unit,
+            "Any" if self.module.starts_with("std.") => Ty::Any, // the type-directed std operations (`Json.encode`)
             "Secret" => Ty::Secret,
             "Mutex" => {
                 want(0, self);
@@ -82,6 +86,14 @@ impl Ck {
             "RwLock" => {
                 want(0, self);
                 Ty::RwLock
+            }
+            "Map" => {
+                want(2, self);
+                Ty::Map(Box::new(t.args.first().map_or(Ty::Any, |a| self.resolve(a))), Box::new(t.args.get(1).map_or(Ty::Any, |a| self.resolve(a))))
+            }
+            "Set" => {
+                want(1, self);
+                Ty::Set(Box::new(t.args.first().map_or(Ty::Any, |a| self.resolve(a))))
             }
             "Task" => {
                 want(1, self);
@@ -141,6 +153,10 @@ impl Ck {
     }
 
     pub(super) fn need(&mut self, cap: &str, callee: &str, pos: Pos) {
+        // a pure standard contract (no operation has a `needs`) is ambient: `Json.decode` needs no declaration (RFC-043)
+        if self.contracts.get(cap).is_some_and(|c| PURE_STD.contains(&c.module.as_str()) && c.ops.values().all(|s| s.needs.is_empty())) {
+            return;
+        }
         match self.ctx.clone() {
             Ctx::Fn { name, needs, .. } if !needs.iter().any(|n| n == cap) => {
                 let msg = format!("`{callee}` needs {cap}, but fn `{name}` does not declare it");

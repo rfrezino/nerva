@@ -1,0 +1,4 @@
+contract TokenOps {
+  // `bytes` (1 to 1024) random bytes from the operating system as `2 * bytes` hex characters: for tokens and ids.
+  fn random(bytes: integer) -> text needs Crypto
+}

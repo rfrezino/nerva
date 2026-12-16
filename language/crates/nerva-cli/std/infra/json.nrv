@@ -1,0 +1,17 @@
+import std.json
+
+infra StdJson satisfies Json {
+  // The default implementation of `Json`: the toolchain binds it unless the composition or a test binds another.
+
+  fn encode(value: Any) -> text { std_to_json(value) }
+  fn decode(raw: text, ty: text) -> Result<Any, text> { std_from_json(raw, ty) }
+  fn decode_list(raw: text, ty: text) -> Result<Any, text> { std_from_json_list(raw, ty) }
+  fn get(doc: text, key: text) -> Option<text> { json_get(doc, key) }
+  fn kind(doc: text, key: text) -> Option<text> { json_kind(doc, key) }
+  fn items(doc: text) -> List<text> { json_items(doc) }
+  fn kinds(doc: text) -> List<text> { json_kinds(doc) }
+  fn array(items: List<text>) -> text { json_array(items) }
+  fn valid(doc: text) -> bool { json_valid(doc) }
+  fn pretty(doc: text) -> Result<text, text> { std_json_pretty(doc) }
+  fn set(doc: text, key: text, value: text) -> text { json_set(doc, key, value) }
+}

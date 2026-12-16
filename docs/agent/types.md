@@ -12,6 +12,7 @@
 | `List<T>` | `[1, 2]`, `range(3)` | immutable; `append` and `concat` return new lists |
 | `Option<T>` | `Some(x)`, `None` | `get`, `find`, `to_integer` return one |
 | `Result<T, E>` | `Ok(x)`, `Err(e)` | the only error mechanism; see `nerva docs errors` |
+| `Map<K, V>`, `Set<T>` | `MapOps.new()`, `SetOps.new()` | immutable, ordered; built with `MapOps` and `SetOps` (`nerva docs syntax`) |
 | `Secret` | from `config_secret` | prints as `<secret>`; `reveal(s)` is the only way to the text |
 | `Task<T>`, `Mutex`, `RwLock` | | concurrency (`scope`, `spawn`, `join`) |
 
@@ -59,7 +60,7 @@ test for Prices {
 - An alias is a distinct type: `CustomerId(7)` builds one, `raw(id)` unwraps it, and passing a bare `7` where `CustomerId` is expected is E0201.
 - An enum is `type Kind = A | B | C` (two or more bare uppercase variants, no values; a single name after `=` is an alias). A variant is written bare as a value (`Open`) and as a pattern (`Open => ...`); `==` and `!=` work, and the variant names share the program-wide namespace of types and fns (E0103). A malformed one is E0206.
 - A class with fields is a type named like the class, but unlike a record it is a shared reference (see `nerva docs syntax`, "Classes with fields"): `List<Counter>`, `Option<Counter>` and `Result<Counter, text>` hold references, and the instance is never copied.
-- Records and aliases are declared at the top of a file next to its class and used by name from any module that imports it. Type, class and test names are unique program-wide (E0103), and a name of a built-in (`Task`, `List`, `Option`, `Result`, `Mutex`, `RwLock`, `Secret`, `integer`, `decimal`, `text`, `bool`, `unit`, `Some`, `None`, `Ok`, `Err`) is refused with the same code, including the standard modules `std.money`, `std.http`, `std.config` (which define `Money`, `Currency`, the contracts `MoneyOps`, `HttpReply`, `ConfigSources` and their default infra `StdMoneyOps`, `StdHttpReply`, `StdConfigSources`): pick another name.
+- Records and aliases are declared at the top of a file next to its class and used by name from any module that imports it. Type, class and test names are unique program-wide (E0103), and a name of a built-in (`Task`, `List`, `Map`, `Set`, `Option`, `Result`, `Mutex`, `RwLock`, `Secret`, `integer`, `decimal`, `text`, `bool`, `unit`, `Some`, `None`, `Ok`, `Err`) is refused with the same code, including the standard modules `std.money`, `std.http`, `std.config` (which define `Money`, `Currency`, the contracts `MoneyOps`, `HttpReply`, `ConfigSources` and their default infra `StdMoneyOps`, `StdHttpReply`, `StdConfigSources`): pick another name.
 - `==` works on every type including records, lists and `Result`. Tests compare whole values: `assert f() == Err("why")`.
 
 ## List literals

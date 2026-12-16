@@ -35,6 +35,7 @@ fn read_config() -> Result<text, text> needs Filesystem, Console
 | `Env` | `env_or`, `env_get`, `env_list` | `FixedEnv("A=1 HOME=/h")` |
 | `Args` | `args()`: `List<text>` of the arguments after `--` (no program name); `get(args(), 0)` is an `Option` | `FixedArgs("a b")`; `FixedArgs("")` is no arguments |
 | `Random` | `random_int` | `FixedRandom("3 5")` |
+| `Crypto` | `import std.tokens`: `TokenOps.random(n)` (declare `needs TokenOps`; default `StdTokenOps` needs `Crypto`): `n` OS-random bytes as `2n` hex characters (1 to 1024); use it for tokens and ids, never `random_int` | `FixedToken("aa bb")`: the tokens in order, the last repeating |
 | `Config` | `config_text`, `config_integer`, `config_bool`, `config_secret` | `FixedConfig("HOST=db\nPORT=3307")`, `MemConfig` |
 | `Native`, `Database` | foreign calls, SQL | `RealNative`, `RealDatabase` |
 | `State` | `state_get(key, default)`, `state_set(key, value)`, `state_delete(key)` (absent key: no-op), `state_keys()` (`List<text>`, sorted) | `MemState` (empty store; bind it in each test) |

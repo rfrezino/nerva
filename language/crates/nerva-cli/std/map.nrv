@@ -1,0 +1,12 @@
+contract MapOps {
+  // `Map<K, V>`: immutable, ordered by key (an enum by variant name); every change returns a new map.
+  // A key is integer, text, bool, an enum or an alias of one. The checker types each call from its arguments.
+  fn new() -> Any
+  fn set(map: Any, key: Any, value: Any) -> Any
+  fn get(map: Any, key: Any) -> Any
+  fn has(map: Any, key: Any) -> bool
+  fn remove(map: Any, key: Any) -> Any
+  fn keys(map: Any) -> Any
+  fn values(map: Any) -> Any
+  fn count(map: Any) -> integer
+}

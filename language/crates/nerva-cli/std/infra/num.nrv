@@ -1,0 +1,7 @@
+import std.num
+
+infra StdNumOps satisfies NumOps {
+  // The default implementation of `Num`: the toolchain binds it unless the composition or a test binds another.
+
+  fn parse_int(text: text, low: integer, high: integer) -> Result<integer, text> { std_parse_int(text, low, high) }
+}

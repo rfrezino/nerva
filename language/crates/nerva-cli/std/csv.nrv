@@ -1,0 +1,6 @@
+contract CsvOps {
+  // RFC 4180: comma separated, `"` quoting with `""`, fields may hold newlines, LF or CRLF rows, empty lines skipped.
+  // `parse` is strict (an unterminated quote or text after a closing quote is an `Err` with the line); `write` quotes only when needed.
+  fn parse(text: text) -> Result<List<List<text>>, text>
+  fn write(rows: List<List<text>>) -> text
+}

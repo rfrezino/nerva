@@ -10,11 +10,18 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, RwLock};
 
 mod call;
+mod collections;
+mod csv;
+mod fmtops;
+mod datetime;
+mod encoding;
 mod eval;
 mod fs;
 mod hof;
+mod json;
 pub(crate) mod io;
 mod serve;
+mod url;
 mod text;
 
 #[derive(Default, Clone)]
@@ -23,6 +30,7 @@ struct Caps {
     fs: Option<Arc<Mutex<HashMap<String, String>>>>, // in-memory filesystem when a test binds MemFs; shared by tasks
     args: Option<Vec<String>>, // FixedArgs
     stdin: Option<String>,     // FixedStdin
+    tokens: Option<Arc<Mutex<(Vec<String>, usize)>>>, // FixedToken: the tokens and how many were used
     random: Option<Arc<Mutex<(Vec<i64>, usize)>>>, // FixedRandom: the values and how many were used; shared by tasks
     env: Option<HashMap<String, String>>, // FixedEnv
     config: Arc<Mutex<Option<ConfigStore>>>, // the application config, loaded once; shared by tasks and served requests
@@ -37,6 +45,8 @@ pub(crate) struct Interp<'a> {
     pub(crate) fns: HashMap<&'a str, &'a FnDecl>,
     newtypes: HashSet<&'a str>,
     variants: HashSet<&'a str>, // fieldless enum variants (RFC-036)
+    aliases: HashMap<&'a str, &'a TypeRef>, // newtype -> inner type (typed JSON)
+    enums: HashMap<&'a str, Vec<&'a str>>,  // fieldless enum -> variants in declaration order (typed JSON)
     impls: HashMap<&'a str, &'a ImplDecl>,
     records: HashMap<&'a str, &'a RecordDecl>,
     pub(crate) bindings: HashMap<String, String>, // contract -> implementation, from `bind` in a test or application
@@ -133,6 +143,8 @@ impl<'a> Interp<'a> {
         let mut fns = HashMap::new();
         let mut newtypes = HashSet::new();
         let mut variants = HashSet::new();
+        let mut aliases = HashMap::new();
+        let mut enums = HashMap::new();
         let mut impls = HashMap::new();
         let mut records = HashMap::new();
         for i in items(p) {
@@ -144,8 +156,11 @@ impl<'a> Interp<'a> {
                     fns.insert(f.name.as_str(), f);
                 }
                 Item::Type(t) => {
-                    if t.alias().is_some() {
+                    if let Some(inner) = t.alias() {
                         newtypes.insert(t.name.as_str());
+                        aliases.insert(t.name.as_str(), inner);
+                    } else {
+                        enums.insert(t.name.as_str(), t.variants().iter().map(|v| v.name.as_str()).collect());
                     }
                     variants.extend(t.variants().iter().map(|v| v.name.as_str()));
                 }
@@ -157,7 +172,7 @@ impl<'a> Interp<'a> {
         }
         // the prelude's default implementations; a `bind` in the composition or a test replaces them
         let bindings = p.files.iter().filter(|f| f.name.starts_with("std/")).flat_map(|f| &f.items).filter_map(|i| if let Item::Implementation(m) = i { Some(m) } else { None }).flat_map(|m| m.contracts.iter().map(|c| (c.name.clone(), m.name.clone()))).collect();
-        Interp { fns, newtypes, variants, impls, records, bindings, env: vec![HashMap::new()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![], row_names: vec![], failure: None, stmt_pos: None, trace: vec![], trail: None, frames: vec![], files: &p.files }
+        Interp { fns, newtypes, variants, aliases, enums, impls, records, bindings, env: vec![HashMap::new()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![], row_names: vec![], failure: None, stmt_pos: None, trace: vec![], trail: None, frames: vec![], files: &p.files }
     }
 
     pub(crate) fn set_cov(&mut self, c: Option<Arc<Mutex<HashSet<usize>>>>) {
@@ -264,6 +279,7 @@ impl<'a> Interp<'a> {
                     ("FixedRandom", Some(Value::Str(t))) => {
                         self.caps.random = Some(Arc::new(Mutex::new((t.split_whitespace().filter_map(|w| w.parse().ok()).collect(), 0))))
                     }
+                    ("FixedToken", Some(Value::Str(t))) => self.caps.tokens = Some(Arc::new(Mutex::new((t.split_whitespace().map(String::from).collect(), 0)))),
                     ("FixedStdin", Some(Value::Str(t))) => self.caps.stdin = Some(t.clone()),
                     ("FixedConfig", Some(Value::Str(t))) => *self.caps.config.lock().unwrap_or_else(|e| e.into_inner()) = Some(ConfigStore::fixed(t)),
                     ("FixedEnv", Some(Value::Str(t))) => {

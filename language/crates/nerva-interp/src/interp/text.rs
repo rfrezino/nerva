@@ -58,6 +58,38 @@ pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
         "replace" => (|| st(s(&a[0], name)?.replace(s(&a[1], name)?, s(&a[2], name)?)))(),
         "chars" => s(&a[0], name).map(|t| Value::list(t.chars().map(|c| Value::Str(c.to_string())).collect())),
         "repeat" => (|| st(s(&a[0], name)?.repeat(n(&a[1], name)?.max(0) as usize)))(),
+        "std_parse_int" => (|| {
+            let (t, lo, hi) = (s(&a[0], name)?, n(&a[1], name)?, n(&a[2], name)?);
+            let digits = t.strip_prefix(['-', '+']).unwrap_or(t);
+            let v = if digits.is_empty() || !digits.bytes().all(|c| c.is_ascii_digit()) { None } else { t.parse::<i64>().ok() };
+            Ok(match v {
+                Some(v) if (lo..=hi).contains(&v) => Value::OkV(Box::new(Value::Int(v))),
+                Some(_) => Value::ErrV(Box::new(Value::Str(format!("`{t}` is out of range {lo} to {hi}")))),
+                None => Value::ErrV(Box::new(Value::Str(format!("`{t}` is not an integer")))),
+            })
+        })(),
+        "std_text_before" | "std_text_after" => (|| {
+            let (t, p) = (s(&a[0], name)?, s(&a[1], name)?);
+            Ok(match t.split_once(p) {
+                Some((b, r)) if !p.is_empty() => Value::SomeV(Box::new(Value::Str(if name == "std_text_before" { b } else { r }.into()))),
+                _ => Value::NoneV,
+            })
+        })(),
+        "std_pad_left" => (|| {
+            let (t, w, f) = (s(&a[0], name)?, n(&a[1], name)?, s(&a[2], name)?);
+            let fill = f.chars().next().unwrap_or(' ');
+            let missing = (w.max(0) as usize).saturating_sub(t.chars().count());
+            st(format!("{}{t}", std::iter::repeat(fill).take(missing).collect::<String>()))
+        })(),
+        "std_eq_ignore_case" => (|| Ok(Value::Bool(s(&a[0], name)?.to_lowercase() == s(&a[1], name)?.to_lowercase())))(),
+        "std_last_index_of" => (|| {
+            let (t, p) = (s(&a[0], name)?, s(&a[1], name)?);
+            Ok(t.rfind(p).map_or(Value::NoneV, |b| Value::SomeV(Box::new(Value::Int(t[..b].chars().count() as i64)))))
+        })(),
+        "std_path_join" => (|| {
+            let (x, y) = (s(&a[0], name)?, s(&a[1], name)?);
+            st(if y.starts_with('/') { y.to_string() } else if x.is_empty() { y.to_string() } else { format!("{}/{y}", x.trim_end_matches('/')) })
+        })(),
         "crc32" => s(&a[0], name).map(|t| Value::Int(i64::from(crc32fast::hash(t.as_bytes())))),
         "bit_and" => (|| Ok(Value::Int(n(&a[0], name)? & n(&a[1], name)?)))(),
         "bit_or" => (|| Ok(Value::Int(n(&a[0], name)? | n(&a[1], name)?)))(),

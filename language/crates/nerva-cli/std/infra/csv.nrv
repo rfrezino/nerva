@@ -1,0 +1,8 @@
+import std.csv
+
+infra StdCsvOps satisfies CsvOps {
+  // The default implementation of `CsvOps`: the toolchain binds it unless the composition or a test binds another.
+
+  fn parse(text: text) -> Result<List<List<text>>, text> { std_csv_parse(text) }
+  fn write(rows: List<List<text>>) -> text { std_csv_write(rows) }
+}

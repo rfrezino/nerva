@@ -14,6 +14,9 @@ impl<'a> Interp<'a> {
         let (Value::List(items), Value::Str(f)) = (&args[0], &args[1]) else {
             return Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs a list and a function name")));
         };
+        if matches!(name, "std_sort_by" | "std_find_by" | "std_filter_by" | "std_remove_by" | "std_replace_by") {
+            return self.keyed(name, items, f, args.get(2));
+        }
         let mut out = vec![];
         for item in items.iter() {
             let r = self.call(f, vec![item.clone()])?;
@@ -31,5 +34,37 @@ impl<'a> Interp<'a> {
             "any" => Value::Bool(false),
             _ => Value::list(out),
         })
+    }
+
+    /// `sort_by(xs, key)` (stable, ascending by an integer or text key) and `find_by|filter_by|remove_by(xs, key, v)`,
+    /// `replace_by(xs, key, item)`: the key function is called once per element.
+    fn keyed(&mut self, name: &str, items: &[Value], f: &str, third: Option<&Value>) -> R {
+        let keys = items.iter().map(|i| self.call(f, vec![i.clone()])).collect::<Result<Vec<_>, _>>()?;
+        let pairs = keys.into_iter().zip(items.iter().cloned());
+        Ok(match (name, third) {
+            ("std_sort_by", _) => {
+                let mut v: Vec<_> = pairs.collect();
+                v.sort_by(|a, b| match (&a.0, &b.0) {
+                    (Value::Int(x), Value::Int(y)) => x.cmp(y),
+                    (Value::Str(x), Value::Str(y)) => x.cmp(y),
+                    _ => std::cmp::Ordering::Equal,
+                });
+                Value::list(v.into_iter().map(|p| p.1).collect())
+            }
+            ("std_find_by", Some(k)) => pairs.into_iter().find(|p| &p.0 == k).map_or(Value::NoneV, |p| Value::SomeV(Box::new(p.1))),
+            ("std_filter_by", Some(k)) => Value::list(pairs.filter(|p| &p.0 == k).map(|p| p.1).collect()),
+            ("std_remove_by", Some(k)) => Value::list(pairs.filter(|p| &p.0 != k).map(|p| p.1).collect()),
+            ("std_replace_by", Some(item)) => {
+                let k = self.call(f, vec![item.clone()])?;
+                Value::list(pairs.map(|p| if p.0 == k { item.clone() } else { p.1 }).collect())
+            }
+            _ => return Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs a key to compare"))),
+        })
+    }
+
+    /// `index_of(xs, v)`: the position of the first element equal to `v`.
+    pub(super) fn index_of(&self, args: &[Value]) -> R {
+        let Value::List(items) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "index_of needs a list".into())) };
+        Ok(items.iter().position(|x| x == &args[1]).map_or(Value::NoneV, |i| Value::SomeV(Box::new(Value::Int(i as i64)))))
     }
 }

@@ -79,6 +79,12 @@ st("r042", "RFC-042", "Hygiene", "lang", 23, "Warnings for what a review would s
    """$ nerva check .
 api.nrv:4:6: warning[W0715]: `Api.archive_old` is never called
 main.nrv:4:26: warning[W0713]: the project serves HTTP but has no layer folders: every file is at the top level""")
+st("r043", "RFC-043", "Std library", "lang", 25, "A standard library of contracts",
+   "JSON, dates, URLs and encodings are standard contracts (<code>Json</code>, <code>DateTime</code>, <code>Url</code>, <code>Encoding</code>), each with a default implementation over Rust host primitives, so a test can bind its own, and a built binary behaves like <code>nerva run</code>. Typed JSON is the first slice: <code>Json.encode</code>, <code>Json.decode</code> and <code>Json.decode_list</code> take a record, enum or alias by name and are strict about duplicate keys, unknown fields and wrong types. The first batch also adds keyed list helpers (<code>ListOps.find_by(tasks, Task.id_of, 7)</code>), calendar dates as checked ISO text, strict URL and query decoding, text, number and path helpers, hex and base64, secure tokens (<code>TokenOps.random</code>), number formatting, CSV, <code>Json.pretty</code> and immutable ordered <code>Map</code> and <code>Set</code>, every one a contract with a default implementation.",
+   """$ nerva run .
+{"id":1,"title":"a \\"q\\"","kind":"Open","due":null,"tags":["x"],"price":1.5}
+ERR $.id: expected integer, found text
+ERR duplicate key `id` at line 1 column 15""", note="Draft")
 st("r022", "RFC-022", "Philosophy", "lang", 24, "Fewer decisions to make",
    "It removes decisions: one canonical way, explicit behaviour, and a stated list of what the language refuses to include. RFC-000 holds the 38 decisions behind every station, each with its rationale.")
 st("r039", "RFC-039 · ADR 0008", "Handlers", "lang", 27, "Servers take a function reference",
@@ -374,6 +380,7 @@ SPIN = {
 "r001": ("Which of your functions touch the disk, the network or the clock?", "Side effects hide inside helpers, so a test that looked pure is flaky and a refactor changes behaviour."),
 "r012": ("Has one async call spread through half of your signatures?", "Async colours every caller, and a background task nobody joined is a bug you find late."),
 "r011": ("Has a list ever changed under you after you passed it to a function?", "Shared mutable data means every call site has to be read to know what a value is now."),
+"r043": ("Do you rewrite the same JSON codec, date parser and URL decoder in every program?", "Each copy costs tokens and can be wrong, and none of them can be replaced in a test."),
 "r042": ("Does your reviewer still find the dead function and the copied body that the compiler could have flagged?", "Dead code, copy-pasted bodies and a flat service layout reach review, where a person spends attention on what a tool can name."),
 "r041": ("How many comments in your codebase still describe what the code does?", "A comment above a declaration goes stale the first time the code below it changes, and an agent believes it anyway."),
 "r022": ("How many decisions does a new joiner make before their first feature lands?", "Every open choice is a review comment, a style debate, or an agent guessing which convention wins."),
@@ -426,6 +433,7 @@ WHY = {
 "r001": ("A signature says what a function can touch, so you know before opening it.", "An agent sees the needed capabilities in the signature and cannot reach the outside world by accident."),
 "r012": ("Tasks cannot outlive their scope, so there are no stray background tasks to hunt for.", "One concurrency shape instead of a choice between threads, async and callbacks."),
 "r011": ("A list passed to a function is not changed behind your back.", "No aliasing for an agent to reason about when it edits a call site."),
+"r043": ("Standard modules are contracts with a base implementation, so a test swaps them like any other dependency.", "An agent imports a module and calls it instead of writing a codec, and the toolchain explains the contract."),
 "r042": ("The checker says it while you write: delete the unused function, share the copied body, put files in layers.", "Review time goes to design, and the same mistake is not made again by the next author or model."),
 "r041": ("The name, the description and the types carry the meaning; comments are for the why, inside the code.", "No stale comment above a declaration to contradict it, and the compiler says where a comment belongs."),
 "r022": ("Fewer decisions means fewer style debates and a smaller gap between juniors and seniors.", "The rules are written down, including what the language refuses, so an agent does not infer them from the codebase."),

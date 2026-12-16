@@ -30,7 +30,8 @@ impl Ck {
     /// A type that holds a class instance with a field that can change: it cannot cross a task boundary (E0712).
     fn holds_mutable_instance(&self, t: &Ty, seen: &mut Vec<String>) -> bool {
         match t {
-            Ty::Opt(x) | Ty::List(x) | Ty::Task(x) => self.holds_mutable_instance(x, seen),
+            Ty::Opt(x) | Ty::List(x) | Ty::Task(x) | Ty::Set(x) => self.holds_mutable_instance(x, seen),
+            Ty::Map(a, b) => self.holds_mutable_instance(a, seen) || self.holds_mutable_instance(b, seen),
             Ty::Res(a, b) => self.holds_mutable_instance(a, seen) || self.holds_mutable_instance(b, seen),
             Ty::Named(n) if !seen.contains(n) => {
                 seen.push(n.clone());

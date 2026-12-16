@@ -1,0 +1,5 @@
+contract FmtOps {
+  // `fixed(1.255, 2)` is `1.26` (half away from zero; `places` 0 to 18); `thousands(1234567, ",")` is `1,234,567`.
+  fn fixed(value: decimal, places: integer) -> Result<text, text>
+  fn thousands(value: integer, separator: text) -> text
+}

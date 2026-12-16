@@ -1,0 +1,10 @@
+import std.encoding
+
+infra StdEncoding satisfies Encoding {
+  // The default implementation of `Encoding`: the toolchain binds it unless the composition or a test binds another.
+
+  fn hex_encode(text: text) -> text { std_hex_encode(text) }
+  fn hex_decode(hex: text) -> Result<text, text> { std_hex_decode(hex) }
+  fn base64_encode(text: text) -> text { std_base64_encode(text) }
+  fn base64_decode(base64: text) -> Result<text, text> { std_base64_decode(base64) }
+}

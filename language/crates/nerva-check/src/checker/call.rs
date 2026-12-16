@@ -12,6 +12,11 @@ impl Ck {
     pub(super) fn call(&mut self, name: &str, args: &[Expr], pos: Pos) -> Ty {
         // `Child.f(...)` where an ancestor defines `f`: check against that definition, spell sites as written
         let written = name;
+        // the `std_*` host primitives belong to the standard classes: a program reaches them through a contract (RFC-043)
+        if name.starts_with("std_") && !self.module.starts_with("std.") {
+            self.push(self.d("E0101", pos, format!("unknown function `{name}`")).symbol(name).fix("call the standard class instead, e.g. `Json.encode(v)`, `DateTime.add_days(d, 1)`; see `nerva docs syntax`"));
+            return Ty::Any;
+        }
         let resolved = self.inherited_name(name);
         let name = resolved.as_deref().unwrap_or(name);
         let (at, kind) = self.callee_at.take().map_or((pos, "call"), |p| (p, "spawn"));
@@ -20,15 +25,23 @@ impl Ck {
         let cb = fn_arg_index(name);
         // the handler of tcp_serve/http_serve may be `Class.fn` (RFC-039): a name, not a field path
         let serve = handler_arg_index(name, args.len()).filter(|_| !self.fns.contains_key(name));
+        let ty_arg = type_arg_index(name).filter(|_| !self.fns.contains_key(name) && args.len() == 2);
         let ats: Vec<Ty> = args
             .iter()
             .enumerate()
             .map(|(i, a)| {
                 let is_ref = matches!(&a.kind, ExprKind::Var { name: n } if n.contains('.') && self.lookup(n.split('.').next().unwrap_or(n)).is_none());
-                if (hof && Some(i) == cb) || (Some(i) == serve && is_ref) { Ty::Any } else { self.expr(a) }
+                if (hof && Some(i) == cb) || (Some(i) == serve && is_ref) || Some(i) == ty_arg { Ty::Any } else { self.expr(a) }
             })
             .collect();
         if hof {
+            // `Lists.sort_by` and the other keyed helpers are operations of the standard `Lists` contract (RFC-043)
+            if let Some((head, op)) = name.split_once('.') {
+                if let Some(ci) = self.contracts.get(head).cloned() {
+                    self.visible(head, &ci.module, pos);
+                    self.use_op(head, op, at, kind);
+                }
+            }
             return self.fn_arg(name, args, &ats);
         }
         if kind == "spawn" {
@@ -52,6 +65,21 @@ impl Ck {
                     self.push(self.d("E0101", pos, format!("`{head}` has no operation `{op}`")).symbol(name));
                     return Ty::Any;
                 };
+                // `MapOps` and `SetOps`: the result types come from the argument types (RFC-043)
+                if matches!((head, ci.module.as_str()), ("MapOps", "std.map") | ("SetOps", "std.set")) {
+                    return self.collection_op(name, head, op, args, &ats, pos);
+                }
+                // the type-directed operations of the standard `Json` contract (RFC-043): the result type comes from a bare type name
+                if head == "Json" && ci.module == "std.json" {
+                    match op {
+                        "encode" if self.arity(name, args, 1, pos) => {
+                            self.json_form(&ats[0], args[0].pos);
+                            return Ty::Text;
+                        }
+                        "decode" | "decode_list" if ty_arg.is_some() => return self.from_json(op, args, &ats),
+                        _ => {}
+                    }
+                }
                 if self.arity(name, args, sig.params.len(), pos) {
                     for ((a, t), p) in args.iter().zip(&ats).zip(&sig.params) {
                         self.want(t, p, a.pos);
@@ -281,6 +309,118 @@ impl Ck {
             } else {
                 self.push(self.d("E0609", pos, format!("`{name}` is {v} to class `{c}`")).symbol(name).fix(format!("make `{name}` public by removing `{v}`, or call it from `{c}` or its `test for {c}`")));
             }
+        }
+    }
+
+    /// `Json.decode(raw, T)` and `Json.decode_list(raw, T)`: `T` is a type name written bare (RFC-043); the result is `Result<T, text>`.
+    fn from_json(&mut self, name: &str, args: &[Expr], ats: &[Ty]) -> Ty {
+        self.want(&ats[0], &Ty::Text, args[0].pos);
+        let ExprKind::Var { name: tn } = &args[1].kind else {
+            self.push(self.d("E0201", args[1].pos, format!("`{name}` takes a type name as its second argument, e.g. `{name}(raw, Task)`")).symbol(name));
+            return Ty::Any;
+        };
+        if !(self.records.contains_key(tn) || self.types.contains_key(tn) || self.enums.contains_key(tn)) {
+            self.push(self.d("E0102", args[1].pos, format!("unknown type `{tn}`")).symbol(tn));
+            return Ty::Any;
+        }
+        let m = self.type_module[tn].clone();
+        self.visible(tn, &m, args[1].pos);
+        self.use_type(tn, args[1].pos, "type");
+        let t = Ty::Named(tn.clone());
+        self.json_form(&t, args[1].pos);
+        let t = if name == "decode_list" { Ty::List(Box::new(t)) } else { t };
+        Ty::Res(Box::new(t), Box::new(Ty::Text))
+    }
+
+    /// E0201 when a value of this type has no JSON form: a class instance, a `Secret`, a lock, a task or a `Result`.
+    fn json_form(&mut self, t: &Ty, pos: Pos) {
+        if let Some(bad) = self.json_blocker(t, &mut vec![]) {
+            self.push(self.d("E0201", pos, format!("{bad} has no JSON form")).fix("JSON covers integer, decimal, text, bool, List, Option, records, enums and aliases of those"));
+        }
+    }
+
+    fn json_blocker(&self, t: &Ty, seen: &mut Vec<String>) -> Option<String> {
+        match t {
+            Ty::Int | Ty::Dec | Ty::Text | Ty::Bool | Ty::Any => None,
+            Ty::List(e) | Ty::Opt(e) | Ty::Set(e) => self.json_blocker(e, seen),
+            Ty::Map(k, v) => self.json_blocker(k, seen).or_else(|| self.json_blocker(v, seen)),
+            Ty::Named(n) if seen.contains(n) || self.enums.contains_key(n) => None,
+            Ty::Named(n) => {
+                seen.push(n.clone());
+                if self.class_fields.contains_key(n) {
+                    Some(format!("`{n}` (a class)"))
+                } else if let Some(inner) = self.types.get(n) {
+                    self.json_blocker(inner, seen)
+                } else if let Some(fs) = self.records.get(n) {
+                    fs.iter().find_map(|(_, ft)| self.json_blocker(ft, seen))
+                } else {
+                    Some(format!("`{n}`"))
+                }
+            }
+            other => Some(format!("`{other}`")),
+        }
+    }
+
+    /// A `Map` key or `Set` item: integer, text, bool, an enum, or an alias of one of those.
+    fn key_type(&self, t: &Ty) -> bool {
+        match t {
+            Ty::Int | Ty::Text | Ty::Bool | Ty::Any => true,
+            Ty::Named(n) => self.enums.contains_key(n) || self.types.get(n).is_some_and(|inner| self.key_type(inner)),
+            _ => false,
+        }
+    }
+
+    /// `MapOps.*` and `SetOps.*`: typed from the arguments, since a contract operation cannot be generic.
+    fn collection_op(&mut self, name: &str, head: &str, op: &str, args: &[Expr], ats: &[Ty], pos: Pos) -> Ty {
+        let is_map = head == "MapOps";
+        let n = match (is_map, op) {
+            (_, "new") => 0,
+            (true, "set") => 3,
+            (_, "get" | "has" | "remove" | "add" | "union" | "difference") => 2,
+            _ => 1,
+        };
+        if !self.arity(name, args, n, pos) {
+            return Ty::Any;
+        }
+        let kind = if is_map { "Map" } else { "Set" };
+        let (k, v) = match ats.first() {
+            None => (Ty::Any, Ty::Any),
+            Some(Ty::Map(k, v)) if is_map => ((**k).clone(), (**v).clone()),
+            Some(Ty::Set(t)) if !is_map => ((**t).clone(), Ty::Any),
+            Some(Ty::Any) => (Ty::Any, Ty::Any),
+            Some(t) => {
+                self.push(self.d("E0201", args[0].pos, format!("`{name}` takes a {kind}, found {t}")).symbol(name));
+                return Ty::Any;
+            }
+        };
+        if let Some(item) = ats.get(1).filter(|_| matches!(op, "set" | "get" | "has" | "remove" | "add")) {
+            if !self.key_type(item) {
+                self.push(self.d("E0201", args[1].pos, format!("a {kind} key must be integer, text, bool, an enum or an alias of one, found {item}")).symbol(name));
+                return Ty::Any;
+            }
+            self.want(item, &k, args[1].pos);
+        }
+        let key = ats.get(1).map_or(k.clone(), |i| join(k.clone(), i.clone()));
+        match (is_map, op) {
+            (true, "new") => Ty::Map(Box::new(Ty::Any), Box::new(Ty::Any)),
+            (true, "set") => {
+                self.want(&ats[2], &v, args[2].pos);
+                Ty::Map(Box::new(key), Box::new(join(v, ats[2].clone())))
+            }
+            (true, "get") => Ty::Opt(Box::new(v)),
+            (true, "remove") => Ty::Map(Box::new(k), Box::new(v)),
+            (true, "keys") => Ty::List(Box::new(k)),
+            (true, "values") => Ty::List(Box::new(v)),
+            (false, "new") => Ty::Set(Box::new(Ty::Any)),
+            (false, "add") => Ty::Set(Box::new(key)),
+            (false, "remove") => Ty::Set(Box::new(k)),
+            (false, "items") => Ty::List(Box::new(k)),
+            (false, "union" | "difference") => {
+                self.want(&ats[1], &Ty::Set(Box::new(k.clone())), args[1].pos);
+                Ty::Set(Box::new(k))
+            }
+            (_, "has") => Ty::Bool,
+            _ => Ty::Int, // count
         }
     }
 }

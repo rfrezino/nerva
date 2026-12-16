@@ -1,0 +1,10 @@
+import std.url
+
+infra StdUrl satisfies Url {
+  // The default implementation of `Url`: the toolchain binds it unless the composition or a test binds another.
+
+  fn percent_encode(text: text) -> text { std_percent_encode(text) }
+  fn percent_decode(text: text) -> Result<text, text> { std_percent_decode(text) }
+  fn query_get(query: text, key: text) -> Result<Option<text>, text> { std_query_get(query, key) }
+  fn query_keys(query: text) -> Result<List<text>, text> { std_query_keys(query) }
+}

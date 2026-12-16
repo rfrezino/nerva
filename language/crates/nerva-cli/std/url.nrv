@@ -1,0 +1,6 @@
+contract Url {
+  fn percent_encode(text: text) -> text
+  fn percent_decode(text: text) -> Result<text, text>
+  fn query_get(query: text, key: text) -> Result<Option<text>, text>
+  fn query_keys(query: text) -> Result<List<text>, text>
+}

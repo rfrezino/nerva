@@ -1,0 +1,16 @@
+import std.datetime
+
+infra StdDateTime satisfies DateTime {
+  // The default implementation of `DateTime`: the toolchain binds it unless the composition or a test binds another.
+
+  fn valid(date: text) -> bool { std_date_valid(date) }
+  fn make(year: integer, month: integer, day: integer) -> Result<text, text> { std_date_make(year, month, day) }
+  fn add_days(date: text, days: integer) -> Result<text, text> { std_date_add_days(date, days) }
+  fn diff_days(first: text, last: text) -> Result<integer, text> { std_date_diff_days(first, last) }
+  fn weekday(date: text) -> Result<integer, text> { std_date_weekday(date) }
+  fn year(date: text) -> Result<integer, text> { std_date_year(date) }
+  fn month(date: text) -> Result<integer, text> { std_date_month(date) }
+  fn day(date: text) -> Result<integer, text> { std_date_day(date) }
+  fn from_unix(seconds: integer) -> Result<text, text> { std_date_from_unix(seconds) }
+  fn to_unix(date: text) -> Result<integer, text> { std_date_to_unix(date) }
+}

@@ -2,7 +2,7 @@ use super::*;
 
 impl Ck {
     pub(super) fn declare(&mut self, p: &Program) {
-        let reserved = ["integer", "decimal", "text", "bool", "unit", "Secret", "Option", "List", "Result", "Mutex", "RwLock", "Task", "Some", "None", "Ok", "Err"];
+        let reserved = ["integer", "decimal", "text", "bool", "unit", "Secret", "Option", "List", "Result", "Map", "Set", "Mutex", "RwLock", "Task", "Some", "None", "Ok", "Err"];
         // types first (fns refer to them)
         for f in &p.files {
             self.set_file(f);

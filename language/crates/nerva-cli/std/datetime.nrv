@@ -1,0 +1,13 @@
+contract DateTime {
+  // A date is ISO text `YYYY-MM-DD` (years 1 to 9999, no time zone); `compare(a, b)` orders dates.
+  fn valid(date: text) -> bool
+  fn make(year: integer, month: integer, day: integer) -> Result<text, text>
+  fn add_days(date: text, days: integer) -> Result<text, text>
+  fn diff_days(first: text, last: text) -> Result<integer, text>
+  fn weekday(date: text) -> Result<integer, text>
+  fn year(date: text) -> Result<integer, text>
+  fn month(date: text) -> Result<integer, text>
+  fn day(date: text) -> Result<integer, text>
+  fn from_unix(seconds: integer) -> Result<text, text>
+  fn to_unix(date: text) -> Result<integer, text>
+}

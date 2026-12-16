@@ -1,0 +1,11 @@
+contract SetOps {
+  // `Set<T>`: immutable, ordered, no duplicates; every change returns a new set. `T` is integer, text, bool, an enum or an alias of one.
+  fn new() -> Any
+  fn add(set: Any, item: Any) -> Any
+  fn has(set: Any, item: Any) -> bool
+  fn remove(set: Any, item: Any) -> Any
+  fn items(set: Any) -> Any
+  fn count(set: Any) -> integer
+  fn union(first: Any, second: Any) -> Any
+  fn difference(first: Any, second: Any) -> Any
+}

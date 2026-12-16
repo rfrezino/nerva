@@ -16,6 +16,8 @@ pub enum Ty {
     List(Box<Ty>),
     Res(Box<Ty>, Box<Ty>),
     Named(String),
+    Map(Box<Ty>, Box<Ty>), // `Map<K, V>`: immutable, ordered by key (RFC-043)
+    Set(Box<Ty>),          // `Set<T>`
     Task(Box<Ty>), // handle of a spawned task (RFC-012)
     Mutex,         // a lock shared between tasks
     RwLock,        // a read/write lock shared between tasks
@@ -32,6 +34,8 @@ impl fmt::Display for Ty {
             Ty::Unit => write!(f, "unit"),
             Ty::Secret => write!(f, "Secret"),
             Ty::Opt(t) => write!(f, "Option<{t}>"),
+            Ty::Map(k, v) => write!(f, "Map<{k}, {v}>"),
+            Ty::Set(t) => write!(f, "Set<{t}>"),
             Ty::List(t) => write!(f, "List<{t}>"),
             Ty::Res(t, e) => write!(f, "Result<{t}, {e}>"),
             Ty::Named(n) => write!(f, "{n}"),
@@ -74,7 +78,8 @@ pub(crate) fn compat(a: &Ty, b: &Ty) -> bool {
         (Ty::Any, _) | (_, Ty::Any) => true,
         (Ty::Named(x), Ty::Named(y)) => x == y || is_subclass(x, y),
         (Ty::Opt(x), Ty::Opt(y)) | (Ty::List(x), Ty::List(y)) | (Ty::Task(x), Ty::Task(y)) => compat(x, y),
-        (Ty::Res(a1, b1), Ty::Res(a2, b2)) => compat(a1, a2) && compat(b1, b2),
+        (Ty::Res(a1, b1), Ty::Res(a2, b2)) | (Ty::Map(a1, b1), Ty::Map(a2, b2)) => compat(a1, a2) && compat(b1, b2),
+        (Ty::Set(x), Ty::Set(y)) => compat(x, y),
         _ => a == b,
     }
 }
@@ -84,6 +89,8 @@ pub(crate) fn join(a: Ty, b: Ty) -> Ty {
         (Ty::Any, x) | (x, Ty::Any) => x,
         (Ty::Opt(x), Ty::Opt(y)) => Ty::Opt(Box::new(join(*x, *y))),
         (Ty::List(x), Ty::List(y)) => Ty::List(Box::new(join(*x, *y))),
+        (Ty::Map(k1, v1), Ty::Map(k2, v2)) => Ty::Map(Box::new(join(*k1, *k2)), Box::new(join(*v1, *v2))),
+        (Ty::Set(x), Ty::Set(y)) => Ty::Set(Box::new(join(*x, *y))),
         (Ty::Res(a1, b1), Ty::Res(a2, b2)) => Ty::Res(Box::new(join(*a1, *a2)), Box::new(join(*b1, *b2))),
         (Ty::Named(x), Ty::Named(y)) if is_subclass(&x, &y) => Ty::Named(y),
         (a, _) => a,
@@ -139,6 +146,38 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "json_items" => (vec![Ty::Text], Ty::List(Box::new(Ty::Text)), &[]),
         "json_kinds" => (vec![Ty::Text], Ty::List(Box::new(Ty::Text)), &[]),
         "json_array" => (vec![Ty::List(Box::new(Ty::Text))], Ty::Text, &[]),
+        "std_date_valid" => (vec![Ty::Text], Ty::Bool, &[]),
+        "std_date_make" => (vec![Ty::Int, Ty::Int, Ty::Int], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),
+        "std_date_year" | "std_date_month" | "std_date_day" | "std_date_weekday" | "std_date_to_unix" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Int), Box::new(Ty::Text)), &[]),
+        "std_date_add_days" => (vec![Ty::Text, Ty::Int], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),
+        "std_date_diff_days" => (vec![Ty::Text, Ty::Text], Ty::Res(Box::new(Ty::Int), Box::new(Ty::Text)), &[]),
+        "std_date_from_unix" => (vec![Ty::Int], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),
+        "std_percent_encode" => (vec![Ty::Text], Ty::Text, &[]),
+        "std_percent_decode" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),
+        "std_query_get" => (vec![Ty::Text, Ty::Text], Ty::Res(Box::new(Ty::Opt(Box::new(Ty::Text))), Box::new(Ty::Text)), &[]),
+        "std_query_keys" => (vec![Ty::Text], Ty::Res(Box::new(Ty::List(Box::new(Ty::Text))), Box::new(Ty::Text)), &[]),
+        "std_parse_int" => (vec![Ty::Text, Ty::Int, Ty::Int], Ty::Res(Box::new(Ty::Int), Box::new(Ty::Text)), &[]),
+        "std_text_before" | "std_text_after" => (vec![Ty::Text, Ty::Text], Ty::Opt(Box::new(Ty::Text)), &[]),
+        "std_pad_left" => (vec![Ty::Text, Ty::Int, Ty::Text], Ty::Text, &[]),
+        "std_eq_ignore_case" => (vec![Ty::Text, Ty::Text], Ty::Bool, &[]),
+        "std_last_index_of" => (vec![Ty::Text, Ty::Text], Ty::Opt(Box::new(Ty::Int)), &[]),
+        "std_path_join" => (vec![Ty::Text, Ty::Text], Ty::Text, &[]),
+        "std_hex_encode" | "std_base64_encode" => (vec![Ty::Text], Ty::Text, &[]),
+        "std_hex_decode" | "std_base64_decode" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),
+        "std_random_token" => (vec![Ty::Int], Ty::Text, &["Crypto"]),
+        "std_map_new" | "std_set_new" => (vec![], Ty::Any, &[]),
+        "std_map_set" => (vec![Ty::Any, Ty::Any, Ty::Any], Ty::Any, &[]),
+        "std_map_get" | "std_map_remove" | "std_set_add" | "std_set_remove" | "std_set_union" | "std_set_difference" => (vec![Ty::Any, Ty::Any], Ty::Any, &[]),
+        "std_map_has" | "std_set_has" => (vec![Ty::Any, Ty::Any], Ty::Bool, &[]),
+        "std_map_keys" | "std_map_values" | "std_set_items" => (vec![Ty::Any], Ty::Any, &[]),
+        "std_map_count" | "std_set_count" => (vec![Ty::Any], Ty::Int, &[]),
+        "std_fixed" => (vec![Ty::Dec, Ty::Int], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),
+        "std_thousands" => (vec![Ty::Int, Ty::Text], Ty::Text, &[]),
+        "std_csv_parse" => (vec![Ty::Text], Ty::Res(Box::new(Ty::List(Box::new(Ty::List(Box::new(Ty::Text))))), Box::new(Ty::Text)), &[]),
+        "std_csv_write" => (vec![Ty::List(Box::new(Ty::List(Box::new(Ty::Text))))], Ty::Text, &[]),
+        "std_json_pretty" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),
+        "std_to_json" => (vec![Ty::Any], Ty::Text, &[]),
+        "std_from_json" | "std_from_json_list" => (vec![Ty::Text, Ty::Any], Ty::Res(Box::new(Ty::Any), Box::new(Ty::Text)), &[]),
         "json_valid" => (vec![Ty::Text], Ty::Bool, &[]),
         "json_set" => (vec![Ty::Text, Ty::Text, Ty::Text], Ty::Text, &[]),
         "s3_presign" => (vec![Ty::Text, Ty::Text, Ty::Int], Ty::Text, &["Env", "Clock"]),
@@ -182,6 +221,10 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         // the callback is a function name, typed in `Ck::fn_arg`
         "map" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any], Ty::List(Box::new(Ty::Any)), &[]),
         "filter" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any], Ty::List(Box::new(Ty::Any)), &[]),
+        "std_sort_by" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any], Ty::List(Box::new(Ty::Any)), &[]),
+        "std_find_by" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any, Ty::Any], Ty::Opt(Box::new(Ty::Any)), &[]),
+        "std_filter_by" | "std_remove_by" | "std_replace_by" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any, Ty::Any], Ty::List(Box::new(Ty::Any)), &[]),
+        "std_index_of" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any], Ty::Opt(Box::new(Ty::Int)), &[]),
         "fold" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any, Ty::Any], Ty::Any, &[]),
         "all" | "any" => (vec![Ty::List(Box::new(Ty::Any)), Ty::Any], Ty::Bool, &[]),
         "sort_text" => (vec![Ty::List(Box::new(Ty::Text))], Ty::List(Box::new(Ty::Text)), &[]),
@@ -208,6 +251,7 @@ pub fn provider(name: &str) -> Option<(&'static str, Vec<Ty>)> {
         "FixedEnv" => Some(("Env", vec![Ty::Text])),
         "FixedArgs" => Some(("Args", vec![Ty::Text])),
         "FixedRandom" => Some(("Random", vec![Ty::Text])),
+        "FixedToken" => Some(("Crypto", vec![Ty::Text])),
         "FixedStdin" => Some(("Console", vec![Ty::Text])),
         "MemConsole" => Some(("Console", vec![])),
         "MemState" => Some(("State", vec![])),
@@ -222,7 +266,7 @@ pub fn provider(name: &str) -> Option<(&'static str, Vec<Ty>)> {
 
 /// True when some test double provides `cap` (drives the coverage "no test double" label).
 pub fn has_double(cap: &str) -> bool {
-    ["FixedClock", "FixedConfig", "MemConfig", "FixedEnv", "FixedArgs", "FixedRandom", "FixedStdin", "MemConsole", "MemState", "MemFs", "MemHttp", "MemNet", "RealNative", "RealDatabase"]
+    ["FixedClock", "FixedConfig", "MemConfig", "FixedEnv", "FixedArgs", "FixedRandom", "FixedToken", "FixedStdin", "MemConsole", "MemState", "MemFs", "MemHttp", "MemNet", "RealNative", "RealDatabase"]
         .iter()
         .any(|p| provider(p).is_some_and(|(c, _)| c == cap))
 }

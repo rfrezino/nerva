@@ -20,6 +20,39 @@ pub enum Value {
     Lock(LockRef),
     RwLock(RwLockRef),
     Task(TaskRef),
+    /// `Map<K, V>` and `Set<T>` (RFC-043): immutable, ordered by key, copied on every change.
+    Map(Arc<std::collections::BTreeMap<Key, Value>>),
+    Set(Arc<std::collections::BTreeSet<Key>>),
+}
+
+/// A key of a `Map` or an item of a `Set`: integer, text, bool, or a fieldless enum variant (by name). A newtype is
+/// transparent, so it keys as its inner type. Order is by variant of `Key`, then value; one map holds one key type.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Key {
+    Bool(bool),
+    Int(i64),
+    Str(String),
+    Variant(String),
+}
+
+impl Key {
+    pub(crate) fn of(v: &Value) -> Option<Key> {
+        Some(match v {
+            Value::Int(n) => Key::Int(*n),
+            Value::Str(s) => Key::Str(s.clone()),
+            Value::Bool(b) => Key::Bool(*b),
+            Value::Rec(n, f) if f.is_empty() => Key::Variant(n.clone()),
+            _ => return None,
+        })
+    }
+    pub(crate) fn value(&self) -> Value {
+        match self {
+            Key::Int(n) => Value::Int(*n),
+            Key::Str(s) => Value::Str(s.clone()),
+            Key::Bool(b) => Value::Bool(*b),
+            Key::Variant(n) => Value::Rec(n.clone(), vec![]),
+        }
+    }
 }
 
 /// The text of a config secret. `Debug` prints `<secret>` and there is no `Display`, so no `{:?}` or `{}` of a
@@ -183,6 +216,8 @@ fn show_at(v: &Value, depth: usize) -> String {
         Value::ErrV(x) => format!("Err({})", show(x)),
         Value::Lock(_) | Value::RwLock(_) => "<lock>".into(),
         Value::Task(_) => "<task>".into(),
+        Value::Map(m) => format!("Map({})", m.iter().map(|(k, x)| format!("{}: {}", show(&k.value()), show(x))).collect::<Vec<_>>().join(", ")),
+        Value::Set(s) => format!("Set({})", s.iter().map(|k| show(&k.value())).collect::<Vec<_>>().join(", ")),
     }
 }
 

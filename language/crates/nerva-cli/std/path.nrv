@@ -1,0 +1,4 @@
+contract PathOps {
+  // One `/` between the parts; an absolute `second` wins.
+  fn join(first: text, second: text) -> text
+}

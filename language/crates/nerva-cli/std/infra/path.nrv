@@ -1,0 +1,7 @@
+import std.path
+
+infra StdPathOps satisfies PathOps {
+  // The default implementation of `Path`: the toolchain binds it unless the composition or a test binds another.
+
+  fn join(first: text, second: text) -> text { std_path_join(first, second) }
+}

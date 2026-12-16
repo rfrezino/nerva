@@ -1,0 +1,7 @@
+contract TextOps {
+  fn before(text: text, separator: text) -> Option<text>
+  fn after(text: text, separator: text) -> Option<text>
+  fn pad_left(text: text, width: integer, fill: text) -> text
+  fn eq_ignore_case(first: text, second: text) -> bool
+  fn last_index_of(text: text, needle: text) -> Option<integer>
+}

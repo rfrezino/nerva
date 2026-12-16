@@ -1,0 +1,4 @@
+contract NumOps {
+  // Digits with an optional sign, no spaces, inside `low` to `high`; anything else is an `Err` that says why.
+  fn parse_int(text: text, low: integer, high: integer) -> Result<integer, text>
+}

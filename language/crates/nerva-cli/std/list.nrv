@@ -1,0 +1,10 @@
+contract ListOps {
+  // Keyed helpers over a list. `key` is a function name (`Task.id_of`, no lambdas) that takes one element and returns
+  // an integer, text, bool or domain value; the checker types the call from it, so `items` and the results are `Any` here.
+  fn sort_by(items: Any, key: text) -> Any
+  fn find_by(items: Any, key: text, value: Any) -> Any
+  fn filter_by(items: Any, key: text, value: Any) -> Any
+  fn remove_by(items: Any, key: text, value: Any) -> Any
+  fn replace_by(items: Any, key: text, item: Any) -> Any
+  fn index_of(items: Any, value: Any) -> Option<integer>
+}

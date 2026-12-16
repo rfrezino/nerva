@@ -1,11 +1,17 @@
 use super::*;
 
+fn arity3(name: &str) -> bool {
+    matches!(name, "find_by" | "filter_by" | "remove_by" | "replace_by")
+}
+
 impl Ck {
     /// `map|filter|all|any(xs, Class.fn)` and `fold(xs, init, Class.fn)`: the callback is a function name, typed against
     /// the list's element type (and the accumulator for `fold`). Its `needs` are charged to the caller, so effects
     /// stay sound without effect polymorphism.
     pub(super) fn fn_arg(&mut self, name: &str, args: &[Expr], ats: &[Ty]) -> Ty {
-        let ci = fn_arg_index(name).unwrap_or(1);
+        let full = name;
+        let name = name.rsplit('.').next().unwrap_or(name); // `Lists.sort_by` is checked as `sort_by`
+        let ci = fn_arg_index(full).unwrap_or(1);
         let want_params = ci;
         let list = &ats[0];
         let elem = match list {
@@ -17,7 +23,7 @@ impl Ck {
             }
         };
         let at = args[ci].pos;
-        let example = if name == "fold" { "fold(xs, 0, Sum.add)".to_string() } else { format!("{name}(xs, Words.upper)") };
+        let example = if name == "fold" { "fold(xs, 0, Sum.add)".to_string() } else if arity3(name) { format!("{name}(xs, Task.id_of, 7)") } else { format!("{name}(xs, Words.upper)") };
         let hint = format!("pass a function name, e.g. `{example}`; Nerva has no lambdas");
         if matches!(args[ci].kind, ExprKind::Str { .. }) {
             self.push(self.d("E0201", at, format!("`{name}` needs a function name, not a string literal")).fix(format!("drop the quotes: `{name}(xs, Validate.is_string)`")));
@@ -57,6 +63,28 @@ impl Ck {
             return sig.ret;
         }
         self.want(&elem, &sig.params[0], at);
+        if matches!(name, "sort_by" | "find_by" | "filter_by" | "remove_by" | "replace_by") {
+            // key(elem) -> an integer, text, bool or domain type; the third argument is a key to compare, or the replacing element
+            let key = sig.ret.clone();
+            let ordered = matches!(&key, Ty::Int | Ty::Text | Ty::Any) || matches!(&key, Ty::Named(n) if self.types.contains_key(n));
+            if !ordered && (name == "sort_by" || !matches!(&key, Ty::Bool | Ty::Named(_))) {
+                self.push(self.d("E0201", at, format!("`{name}` needs a function returning integer or text{}, `{f}` returns {key}", if name == "sort_by" { "" } else { " (or bool, a domain type)" })).symbol(f));
+                return Ty::Any;
+            }
+            match name {
+                "find_by" | "filter_by" | "remove_by" => {
+                    self.want(&ats[2], &key, args[2].pos);
+                }
+                "replace_by" => {
+                    self.want(&ats[2], &elem, args[2].pos);
+                }
+                _ => {}
+            }
+            return match name {
+                "find_by" => Ty::Opt(Box::new(elem)),
+                _ => Ty::List(Box::new(elem)),
+            };
+        }
         if name != "map" && !compat(&sig.ret, &Ty::Bool) {
             self.push(self.d("E0201", at, format!("`{name}` needs a function returning bool, `{f}` returns {}", sig.ret)).symbol(f));
         }
