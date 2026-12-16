@@ -1,4 +1,5 @@
 import utils.mktemp
+import std.text
 
 test for Mktemp {
   test fn xs "Mktemp counts trailing X" each (template, want) {
@@ -20,11 +21,11 @@ test for Mktemp {
     bind Filesystem to MemFs
     bind Console to MemConsole
     bind Random to FixedRandom("0 1 2")
-    assert Mktemp.run(split_words("/mem/aXXX")) == 0
+    assert Mktemp.run(TextOps.words("/mem/aXXX")) == 0
     assert path_kind("/mem/aABC") == "file"
-    assert Mktemp.run(split_words("-d /mem/dXXX")) == 0
+    assert Mktemp.run(TextOps.words("-d /mem/dXXX")) == 0
     assert path_kind("/mem/dCCC") == "dir"
-    assert Mktemp.run(split_words("-u /mem/uXXX")) == 0
+    assert Mktemp.run(TextOps.words("-u /mem/uXXX")) == 0
     assert path_kind("/mem/uCCC") == "none"
   }
 
@@ -33,18 +34,18 @@ test for Mktemp {
     bind Console to MemConsole
     bind Random to FixedRandom("0 0 0 1 1 1")
     assert touch("/mem/aAAA") == Ok(())
-    assert Mktemp.run(split_words("/mem/aXXX")) == 0
+    assert Mktemp.run(TextOps.words("/mem/aXXX")) == 0
     assert path_kind("/mem/aBBB") == "file"
-    assert Mktemp.run(split_words("/mem/aXXX")) == 1
+    assert Mktemp.run(TextOps.words("/mem/aXXX")) == 1
   }
 
   test fn run "Mktemp refuses bad templates and options" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     bind Random to FixedRandom("0")
-    assert Mktemp.run(split_words("/mem/aXX")) == 1
-    assert Mktemp.run(split_words("/mem/aXXX /mem/bXXX")) == 1
-    assert Mktemp.run(split_words("--bad")) == 1
-    assert Mktemp.run(split_words("/nonexistent/dir/aXXX")) == 0
+    assert Mktemp.run(TextOps.words("/mem/aXX")) == 1
+    assert Mktemp.run(TextOps.words("/mem/aXXX /mem/bXXX")) == 1
+    assert Mktemp.run(TextOps.words("--bad")) == 1
+    assert Mktemp.run(TextOps.words("/nonexistent/dir/aXXX")) == 0
   }
 }

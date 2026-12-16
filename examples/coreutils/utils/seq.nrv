@@ -1,6 +1,7 @@
 import utils.flags
 import utils.inputs
 import utils.lines
+import std.text
 
 class Seq {
   fn run(args: List<text>) -> integer needs Console {
@@ -12,7 +13,7 @@ class Seq {
     } else if n == 0 {
       Inputs.failed("seq", "missing operand")
     } else if n > 3 {
-      Inputs.failed("seq", "extra operand '" + join_text(slice(p.operands, 3, 1), "") + "'")
+      Inputs.failed("seq", "extra operand '" + TextOps.join(slice(p.operands, 3, 1), "") + "'")
     } else {
       Seq.numbers(p, Seq.parse_all(p.operands, 0, range(0)))
     }
@@ -62,7 +63,7 @@ class Seq {
   private fn parse_next(operands: List<text>, i: integer, done: List<integer>, n: Option<integer>) -> Result<List<integer>, text> {
     match n {
       Some(v) => Seq.parse_all(operands, i + 1, append(done, v)),
-      None => Err(join_text(slice(operands, i, 1), "")),
+      None => Err(TextOps.join(slice(operands, i, 1), "")),
     }
   }
 

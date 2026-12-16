@@ -1,4 +1,5 @@
 import utils.sleep
+import std.text
 
 test for Sleep {
   test fn millis "Durations are read in milliseconds" each (input, want) {
@@ -24,15 +25,15 @@ test for Sleep {
   }
 
   test "Several durations add up" {
-    assert Sleep.total(split_words("1 2s"), 0, 0) == Ok(3000)
-    assert Sleep.total(split_words("1 x"), 0, 0) == Err("x")
+    assert Sleep.total(TextOps.words("1 2s"), 0, 0) == Ok(3000)
+    assert Sleep.total(TextOps.words("1 x"), 0, 0) == Err("x")
   }
 
   test "Sleeping in a test is instant" {
     bind Console to MemConsole
     bind Clock to FixedClock(0)
-    assert Sleep.run(split_words("100")) == 0
-    assert Sleep.run(split_words("")) == 1
-    assert Sleep.run(split_words("oops")) == 1
+    assert Sleep.run(TextOps.words("100")) == 0
+    assert Sleep.run(TextOps.words("")) == 1
+    assert Sleep.run(TextOps.words("oops")) == 1
   }
 }

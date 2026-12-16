@@ -1,8 +1,9 @@
 import utils.true
+import std.text
 
 test for True {
   test "Succeeds whatever it is given" {
-    assert True.run(split_words("")) == 0
-    assert True.run(split_words("a b")) == 0
+    assert True.run(TextOps.words("")) == 0
+    assert True.run(TextOps.words("a b")) == 0
   }
 }

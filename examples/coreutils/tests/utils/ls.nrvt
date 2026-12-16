@@ -1,16 +1,17 @@
 import utils.ls
+import std.text
 
 test for Ls {
   test "Hidden entries" {
     let plain = LsOpts(false, false, false)
-    assert Ls.visible(split_words(".a b c"), plain) == split_words("b c")
-    assert Ls.visible(split_words(".a b"), LsOpts(true, false, false)) == split_words(". .. .a b")
-    assert Ls.visible(split_words(".a b"), LsOpts(false, true, false)) == split_words(".a b")
+    assert Ls.visible(TextOps.words(".a b c"), plain) == TextOps.words("b c")
+    assert Ls.visible(TextOps.words(".a b"), LsOpts(true, false, false)) == TextOps.words(". .. .a b")
+    assert Ls.visible(TextOps.words(".a b"), LsOpts(false, true, false)) == TextOps.words(".a b")
   }
 
   test "Order" {
-    assert Ls.arrange(split_words("a b"), LsOpts(false, false, true)) == split_words("b a")
-    assert Ls.arrange(split_words("a b"), LsOpts(false, false, false)) == split_words("a b")
+    assert Ls.arrange(TextOps.words("a b"), LsOpts(false, false, true)) == TextOps.words("b a")
+    assert Ls.arrange(TextOps.words("a b"), LsOpts(false, false, false)) == TextOps.words("a b")
   }
 
   test "Headings" {
@@ -27,12 +28,12 @@ test for Ls {
     assert write_file("/mem/d/a", "") == Ok(())
     assert write_file("/mem/d/.h", "") == Ok(())
     assert write_file("/mem/f", "") == Ok(())
-    assert Ls.run(split_words("/mem/d")) == 0
-    assert Ls.run(split_words("-a -r /mem/d")) == 0
-    assert Ls.run(split_words("/mem/f /mem/d")) == 0
-    assert Ls.run(split_words("-1 -A /mem/d /mem/d")) == 0
-    assert Ls.run(split_words("/mem/none")) == 2
-    assert Ls.run(split_words("-l /mem/d")) == 1
+    assert Ls.run(TextOps.words("/mem/d")) == 0
+    assert Ls.run(TextOps.words("-a -r /mem/d")) == 0
+    assert Ls.run(TextOps.words("/mem/f /mem/d")) == 0
+    assert Ls.run(TextOps.words("-1 -A /mem/d /mem/d")) == 0
+    assert Ls.run(TextOps.words("/mem/none")) == 2
+    assert Ls.run(TextOps.words("-l /mem/d")) == 1
   }
 
   test "Sorts operands" {
@@ -40,9 +41,9 @@ test for Ls {
     bind Console to MemConsole
     assert create_dir("/mem/d") == Ok(())
     assert write_file("/mem/f", "") == Ok(())
-    let s = Ls.classify(split_words("/mem/f /mem/d /mem/none"), 0, Sorted(split_words(""), split_words(""), 0))
-    assert s.files == split_words("/mem/f")
-    assert s.dirs == split_words("/mem/d")
+    let s = Ls.classify(TextOps.words("/mem/f /mem/d /mem/none"), 0, Sorted(TextOps.words(""), TextOps.words(""), 0))
+    assert s.files == TextOps.words("/mem/f")
+    assert s.dirs == TextOps.words("/mem/d")
     assert s.status == 2
   }
 }

@@ -1,5 +1,6 @@
 import utils.flags
 import utils.wc
+import std.text
 
 test for Wc {
   test "Wc counts" {
@@ -20,28 +21,28 @@ test for Wc {
   }
 
   test "Selected columns" {
-    assert Wc.columns(Flags.parse(split_words(""), "", "", "")) == "lwc"
-    assert Wc.columns(Flags.parse(split_words("-cl"), "", "", "")) == "lc"
-    assert Wc.columns(Flags.parse(split_words("--words -m"), "", "", "")) == "wm"
+    assert Wc.columns(Flags.parse(TextOps.words(""), "", "", "")) == "lwc"
+    assert Wc.columns(Flags.parse(TextOps.words("-cl"), "", "", "")) == "lc"
+    assert Wc.columns(Flags.parse(TextOps.words("--words -m"), "", "", "")) == "wm"
   }
 
   test "Field width" {
     bind Filesystem to MemFs
     assert write_file("/mem/a", "0123456789") == Ok(())
-    assert Wc.width(split_words("/mem/a /mem/a"), 3, false) == 2
-    assert Wc.width(split_words("/mem/a"), 1, false) == 1
-    assert Wc.width(split_words("-"), 3, true) == 7
-    assert Wc.width(split_words("/mem/none"), 3, false) == 1
+    assert Wc.width(TextOps.words("/mem/a /mem/a"), 3, false) == 2
+    assert Wc.width(TextOps.words("/mem/a"), 1, false) == 1
+    assert Wc.width(TextOps.words("-"), 3, true) == 7
+    assert Wc.width(TextOps.words("/mem/none"), 3, false) == 1
   }
 
   test "Wc command line" {
     bind Filesystem to MemFs
     bind Console to FixedStdin("a b\n")
     assert write_file("/mem/a", "x y z\n") == Ok(())
-    assert Wc.run(split_words("/mem/a")) == 0
-    assert Wc.run(split_words("-l /mem/a /mem/a")) == 0
-    assert Wc.run(split_words("")) == 0
-    assert Wc.run(split_words("/mem/none")) == 1
-    assert Wc.run(split_words("-z")) == 1
+    assert Wc.run(TextOps.words("/mem/a")) == 0
+    assert Wc.run(TextOps.words("-l /mem/a /mem/a")) == 0
+    assert Wc.run(TextOps.words("")) == 0
+    assert Wc.run(TextOps.words("/mem/none")) == 1
+    assert Wc.run(TextOps.words("-z")) == 1
   }
 }

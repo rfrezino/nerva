@@ -1,6 +1,7 @@
 import utils.flags
 import utils.inputs
 import utils.lines
+import std.text
 
 class Shuf {
   // `shuf`: the lines of a file (or `-e` operands, or the numbers of `-i LO-HI`) in random order. `-n N` writes at
@@ -67,9 +68,9 @@ class Shuf {
 
   private fn range_of(spec: text) -> Option<List<text>> {
     // "LO-HI" as the numbers LO..HI, None when it is not a range.
-    let parts = split_text(spec, "-")
-    match to_integer(join_text(slice(parts, 0, 1), "")) {
-      Some(lo) => Shuf.upto(lo, to_integer(join_text(slice(parts, 1, 1), "")), count(parts)),
+    let parts = TextOps.split(spec, "-")
+    match to_integer(TextOps.join(slice(parts, 0, 1), "")) {
+      Some(lo) => Shuf.upto(lo, to_integer(TextOps.join(slice(parts, 1, 1), "")), count(parts)),
       None => None,
     }
   }
@@ -85,20 +86,20 @@ class Shuf {
     } else if Flags.has(p, "e echo") {
       Shuf.pick(p, p.operands)
     } else if count(p.operands) > 1 {
-      Inputs.failed("shuf", "extra operand '" + join_text(slice(p.operands, 1, 1), "") + "'")
+      Inputs.failed("shuf", "extra operand '" + TextOps.join(slice(p.operands, 1, 1), "") + "'")
     } else {
-      Shuf.file(p, join_text(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
+      Shuf.file(p, TextOps.join(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
     }
   }
 
   private fn take(items: List<text>, left: integer, repeat: bool, acc: text, j: integer) -> text needs Random {
-    Shuf.draw(Shuf.pool(items, j, repeat), left - 1, repeat, acc + join_text(slice(items, j, 1), "") + "\n")
+    Shuf.draw(Shuf.pool(items, j, repeat), left - 1, repeat, acc + TextOps.join(slice(items, j, 1), "") + "\n")
   }
 
   private fn upto(lo: integer, hi: Option<integer>, parts: integer) -> Option<List<text>> {
     match hi {
       Some(h) => if parts == 2 && h >= lo - 1 {
-        Some(Shuf.numbered(lo, h, split_words("")))
+        Some(Shuf.numbered(lo, h, TextOps.words("")))
       } else {
         None
       },

@@ -1,4 +1,5 @@
 import utils.basename
+import std.text
 
 test for Basename {
   test "One name with a suffix" {
@@ -7,15 +8,15 @@ test for Basename {
   }
 
   test "Many names" {
-    assert Basename.each(split_words("/a/b.c /d/e.c"), ".c") == "b\ne\n"
+    assert Basename.each(TextOps.words("/a/b.c /d/e.c"), ".c") == "b\ne\n"
   }
 
   test "Basename command line" {
     bind Console to MemConsole
-    assert Basename.run(split_words("/a/b")) == 0
-    assert Basename.run(split_words("-a /a/b /c/d")) == 0
-    assert Basename.run(split_words("a b c")) == 1
-    assert Basename.run(split_words("")) == 1
-    assert Basename.run(split_words("-z a")) == 1
+    assert Basename.run(TextOps.words("/a/b")) == 0
+    assert Basename.run(TextOps.words("-a /a/b /c/d")) == 0
+    assert Basename.run(TextOps.words("a b c")) == 1
+    assert Basename.run(TextOps.words("")) == 1
+    assert Basename.run(TextOps.words("-z a")) == 1
   }
 }

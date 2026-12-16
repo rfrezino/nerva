@@ -1,4 +1,5 @@
 import utils.test
+import std.text
 
 test for Test {
   setup {
@@ -13,12 +14,12 @@ test for Test {
     "a == b", false;
     "a != b", true;
   } {
-    assert Test.expression(split_words(words)).ok == want
+    assert Test.expression(TextOps.words(words)).ok == want
   }
 
   test fn expression "An empty expression is false" {
-    assert Test.expression(split_words("")).ok == false
-    assert Test.expression(split_text("", "x")).ok == false
+    assert Test.expression(TextOps.words("")).ok == false
+    assert Test.expression(TextOps.split("", "x")).ok == false
   }
 
   test fn expression "Integer comparisons" each (words, want) {
@@ -29,29 +30,29 @@ test for Test {
     "3 -le 3", true;
     "3 -ge 4", false;
   } {
-    assert Test.expression(split_words(words)).ok == want
+    assert Test.expression(TextOps.words(words)).ok == want
   }
 
   test fn expression "A non-integer operand is an error" each (words, message) {
     "x -eq 3", "x: integer expression expected";
     "3 -eq y", "y: integer expression expected";
   } {
-    assert Test.expression(split_words(words)).error == message
+    assert Test.expression(TextOps.words(words)).error == message
   }
 
   test "Files" {
     assert write_file("/mem/f", "abc") == Ok(())
     assert write_file("/mem/e", "") == Ok(())
     assert create_dir("/mem/d") == Ok(())
-    assert Test.expression(split_words("-e /mem/f")).ok
-    assert Test.expression(split_words("-f /mem/f")).ok
-    assert Test.expression(split_words("-f /mem/d")).ok == false
-    assert Test.expression(split_words("-d /mem/d")).ok
-    assert Test.expression(split_words("-s /mem/f")).ok
-    assert Test.expression(split_words("-s /mem/e")).ok == false
-    assert Test.expression(split_words("-e /mem/none")).ok == false
-    assert Test.expression(split_words("-L /mem/f")).ok == false
-    assert Test.expression(split_words("-r /mem/f")).ok
+    assert Test.expression(TextOps.words("-e /mem/f")).ok
+    assert Test.expression(TextOps.words("-f /mem/f")).ok
+    assert Test.expression(TextOps.words("-f /mem/d")).ok == false
+    assert Test.expression(TextOps.words("-d /mem/d")).ok
+    assert Test.expression(TextOps.words("-s /mem/f")).ok
+    assert Test.expression(TextOps.words("-s /mem/e")).ok == false
+    assert Test.expression(TextOps.words("-e /mem/none")).ok == false
+    assert Test.expression(TextOps.words("-L /mem/f")).ok == false
+    assert Test.expression(TextOps.words("-r /mem/f")).ok
   }
 
   test fn expression "Connectives and negation" each (words, want) {
@@ -63,23 +64,23 @@ test for Test {
     "( a = b -o b = b ) -a x", true;
     "! ( a = a )", false;
   } {
-    assert Test.expression(split_words(words)).ok == want
+    assert Test.expression(TextOps.words(words)).ok == want
   }
 
   test "Malformed" {
-    assert Test.expression(split_words("a b")).error == "extra argument 'b'"
-    assert Test.expression(split_words("( a")).error == "')' expected"
-    assert Test.expression(split_words("a = a -a")).error == "argument expected"
+    assert Test.expression(TextOps.words("a b")).error == "extra argument 'b'"
+    assert Test.expression(TextOps.words("( a")).error == "')' expected"
+    assert Test.expression(TextOps.words("a = a -a")).error == "argument expected"
   }
 
   test "Statuses" {
     bind Console to MemConsole
-    assert Test.run(split_words("a = a")) == 0
-    assert Test.run(split_words("a = b")) == 1
-    assert Test.run(split_words("x -eq 1")) == 2
-    assert Test.bracket(split_words("a = a ]")) == 0
-    assert Test.bracket(split_words("a = b ]")) == 1
-    assert Test.bracket(split_words("a = a")) == 2
-    assert Test.bracket(split_words("]")) == 1
+    assert Test.run(TextOps.words("a = a")) == 0
+    assert Test.run(TextOps.words("a = b")) == 1
+    assert Test.run(TextOps.words("x -eq 1")) == 2
+    assert Test.bracket(TextOps.words("a = a ]")) == 0
+    assert Test.bracket(TextOps.words("a = b ]")) == 1
+    assert Test.bracket(TextOps.words("a = a")) == 2
+    assert Test.bracket(TextOps.words("]")) == 1
   }
 }

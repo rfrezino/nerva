@@ -4,7 +4,9 @@ use std::process::Command;
 
 const BIN: &str = env!("CARGO_BIN_EXE_nerva");
 
-const MAIN: &str = r#"type Row { id: integer }
+const MAIN: &str = r#"import std.text
+
+type Row { id: integer }
 
 class Rows {
   fn none() -> List<Row> { [] }
@@ -20,7 +22,7 @@ class Main {
     print(to_text(count(Rows.none())))
     print(to_text(count(Rows.three())))
     print(to_text(count(Rows.grow())))
-    print(join_text(["a", "b"], "-"))
+    print(TextOps.join(["a", "b"], "-"))
   }
 }
 "#;

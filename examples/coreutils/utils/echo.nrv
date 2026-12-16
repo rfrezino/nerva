@@ -1,3 +1,6 @@
+import std.char
+import std.text
+
 type EchoOpts { newline: bool, escapes: bool, used: integer }  // How `echo` reads its leading options: -n (no newline), -e (escapes on), -E (escapes off), and how many it used.
 
 type Esc { text: text, stop: bool }  // A piece of output and whether `\c` ended it.
@@ -14,18 +17,18 @@ class Echo {
   }
 
   private fn apply(letters: text, o: EchoOpts, used: integer) -> EchoOpts {
-    EchoOpts(o.newline && !contains_text(letters, "n"), Echo.last_e(letters, o.escapes), used)
+    EchoOpts(o.newline && !TextOps.contains(letters, "n"), Echo.last_e(letters, o.escapes), used)
   }
 
   private fn code_text(code: text) -> text {
     match to_integer(code) {
-      Some(n) => char_from(n),
+      Some(n) => CharOps.from_code(n),
       None => "",
     }
   }
 
   private fn digit(c: text, base: integer) -> Option<integer> {
-    match find("0123456789abcdef", lower(c)) {
+    match TextOps.find("0123456789abcdef", TextOps.lower(c)) {
       Some(v) => if v < base { Some(v) } else { None },
       None => None,
     }
@@ -63,7 +66,7 @@ class Echo {
   }
 
   private fn is_option(a: text) -> bool {
-    starts_with(a, "-") && length(a) > 1 && replace(replace(replace(substring(a, 1, length(a)), "n", ""), "e", ""), "E", "") == ""
+    TextOps.starts_with(a, "-") && length(a) > 1 && TextOps.replace(TextOps.replace(TextOps.replace(TextOps.substring(a, 1, length(a)), "n", ""), "e", ""), "E", "") == ""
   }
 
   private fn last_e(letters: text, before: bool) -> bool {
@@ -74,7 +77,7 @@ class Echo {
   }
 
   private fn last_index(t: text, c: text) -> integer {
-    match find(join_text(reverse(chars(t)), ""), c) {
+    match TextOps.find(TextOps.join(reverse(TextOps.chars(t)), ""), c) {
       Some(i) => length(t) - 1 - i,
       None => 0 - 1,
     }
@@ -89,7 +92,7 @@ class Echo {
     if n.len == 0 && n.base == 16 {
       Echo.unescape(cs, i, acc + "\\x")
     } else {
-      Echo.unescape(cs, i + n.len, acc + char_from(n.value))
+      Echo.unescape(cs, i + n.len, acc + CharOps.from_code(n.value))
     }
   }
 
@@ -98,7 +101,7 @@ class Echo {
     match get(args, i) {
       None => o,
       Some(a) => if Echo.is_option(a) {
-        Echo.options(args, i + 1, Echo.apply(substring(a, 1, length(a)), o, i + 1))
+        Echo.options(args, i + 1, Echo.apply(TextOps.substring(a, 1, length(a)), o, i + 1))
       } else {
         o
       },
@@ -106,13 +109,13 @@ class Echo {
   }
 
   private fn render(rest: List<text>, escapes: bool) -> Esc {
-    let joined = join_text(rest, " ")
-    if escapes { Echo.unescape(chars(joined), 0, "") } else { Esc(joined, false) }
+    let joined = TextOps.join(rest, " ")
+    if escapes { Echo.unescape(TextOps.chars(joined), 0, "") } else { Esc(joined, false) }
   }
 
   private fn simple(c: text) -> text {
-    match find("ntrabefv", c) {
-      Some(k) => Echo.code_text(join_text(slice(split_words("10 9 13 7 8 27 12 11"), k, 1), "")),
+    match TextOps.find("ntrabefv", c) {
+      Some(k) => Echo.code_text(TextOps.join(slice(TextOps.words("10 9 13 7 8 27 12 11"), k, 1), "")),
       None => if c == "\\" { "\\" } else { "\\" + c },
     }
   }

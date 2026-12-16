@@ -6,6 +6,7 @@ import usecase.entry
 import usecase.keydir
 import usecase.tail
 import usecase.wal
+import std.text
 
 test for Recovery {
   test "Rebuilds puts, deletes and TTL entries" {
@@ -39,7 +40,7 @@ test for Recovery {
     bind Wal to FileWal
     bind Clock to FixedClock(100)
     let a = "802008580 0 0 0 1 1\na1\n"
-    let torn = a + substring("1844725468 1 0 0 1 0\na\n", 0, 22)
+    let torn = a + TextOps.substring("1844725468 1 0 0 1 0\na\n", 0, 22)
     assert Wal.append("/mem/log", torn) == Ok(())
     assert Recovery.run("/mem/log") == Ok(Tail(length(a), 0, true))
     assert Wal.read("/mem/log") == Ok(a)

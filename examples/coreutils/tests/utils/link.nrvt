@@ -1,13 +1,14 @@
 import utils.link
+import std.text
 
 test for Link {
   test "Hard links need the real machine" {
     bind Filesystem to MemFs
     bind Console to MemConsole
-    assert Link.run(split_words("/mem/a /mem/b")) == 1
-    assert Link.run(split_words("/mem/a")) == 1
-    assert Link.run(split_words("a b c")) == 1
-    assert Link.run(split_words("-z a b")) == 1
+    assert Link.run(TextOps.words("/mem/a /mem/b")) == 1
+    assert Link.run(TextOps.words("/mem/a")) == 1
+    assert Link.run(TextOps.words("a b c")) == 1
+    assert Link.run(TextOps.words("-z a b")) == 1
     assert Link.usage(1) == "missing operand"
     assert Link.usage(3) == "extra operand"
   }

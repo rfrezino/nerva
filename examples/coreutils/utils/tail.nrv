@@ -1,6 +1,7 @@
 import utils.flags
 import utils.inputs
 import utils.lines
+import std.text
 
 type TailOpts { count: text, chars: bool, header: bool }  // What `tail` shows: a count (`3`, or `+3` to start at line 3), whether it counts characters, and headers.
 
@@ -22,7 +23,7 @@ class Tail {
 
   private fn amount(spec: text) -> Option<integer> {
     // `5`, `-5` and `+5` as an integer (the sign says from-the-start for +, which `from_start` reads).
-    to_integer(strip_prefix(strip_prefix(spec, "+"), "-"))
+    to_integer(TextOps.remove_prefix(TextOps.remove_prefix(spec, "+"), "-"))
   }
 
   private fn files(names: List<text>, i: integer, o: TailOpts, status: integer) -> integer needs Filesystem, Console {
@@ -32,7 +33,7 @@ class Tail {
     }
   }
 
-  private fn from_start(spec: text) -> bool { starts_with(spec, "+") }
+  private fn from_start(spec: text) -> bool { TextOps.starts_with(spec, "+") }
 
   private fn headers(p: Parsed, names: List<text>) -> bool {
     Flags.has(p, "v verbose") || count(names) > 1 && !Flags.has(p, "q quiet silent")
@@ -64,9 +65,9 @@ class Tail {
 
   private fn take_chars(content: text, n: integer, from_start: bool) -> text {
     if from_start {
-      substring(content, max(n - 1, 0), length(content))
+      TextOps.substring(content, max(n - 1, 0), length(content))
     } else {
-      substring(content, max(length(content) - n, 0), n)
+      TextOps.substring(content, max(length(content) - n, 0), n)
     }
   }
 

@@ -1,5 +1,7 @@
+import std.text
+
 class Boot {
-  fn schema() -> List<text> { split_lines("HOST:text\nPORT:integer\nDEBUG:bool\nTOKEN:secret") }
+  fn schema() -> List<text> { TextOps.lines("HOST:text\nPORT:integer\nDEBUG:bool\nTOKEN:secret") }
 
   fn load(entries: List<text>) -> Result<unit, text> { config_load(entries, Boot.schema()) }
 

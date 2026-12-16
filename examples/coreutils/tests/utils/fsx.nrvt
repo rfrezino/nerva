@@ -1,12 +1,13 @@
 import utils.fsx
+import std.text
 
 test for Fsx {
   test "Joins and places" {
     assert Fsx.child("/d", "x") == "/d/x"
     assert Fsx.child("/d/", "x") == "/d/x"
     assert Fsx.into_dir("/d", "a/b.txt") == "/d/b.txt"
-    assert Fsx.sources(split_words("a b c")) == split_words("a b")
-    assert Fsx.last(split_words("a b c")) == "c"
+    assert Fsx.sources(TextOps.words("a b c")) == TextOps.words("a b")
+    assert Fsx.last(TextOps.words("a b c")) == "c"
   }
 
   test "Looks at the filesystem" {
@@ -17,7 +18,7 @@ test for Fsx {
     assert !Fsx.is_dir("/mem/d/f")
     assert Fsx.exists("/mem/d/f")
     assert !Fsx.exists("/mem/none")
-    assert Fsx.entries("/mem/d") == split_words("f")
+    assert Fsx.entries("/mem/d") == TextOps.words("f")
     assert count(Fsx.entries("/mem/none")) == 0
   }
 }

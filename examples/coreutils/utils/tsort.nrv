@@ -1,5 +1,6 @@
 import utils.flags
 import utils.inputs
+import std.text
 
 type TsortOrder { order: List<text>, loops: List<text> }  // The nodes in the order they are written, and the nodes that sat on or behind a loop when one was broken.
 
@@ -21,9 +22,9 @@ class Tsort {
     if bad != 0 {
       bad
     } else if count(p.operands) > 1 {
-      Inputs.failed("tsort", "extra operand '" + join_text(slice(p.operands, 1, 1), "") + "'")
+      Inputs.failed("tsort", "extra operand '" + TextOps.join(slice(p.operands, 1, 1), "") + "'")
     } else {
-      Tsort.input(join_text(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
+      Tsort.input(TextOps.join(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
     }
   }
 
@@ -40,8 +41,8 @@ class Tsort {
   }
 
   private fn begin(ws: List<text>) -> TsortState {
-    let nodes = Tsort.nodes(ws, 0, split_words(""))
-    TsortState(Tsort.pick(nodes, ws, false, 0, split_words("")), Tsort.pick(nodes, ws, true, 0, split_words("")), ws, split_words(""), split_words(""))
+    let nodes = Tsort.nodes(ws, 0, TextOps.words(""))
+    TsortState(Tsort.pick(nodes, ws, false, 0, TextOps.words("")), Tsort.pick(nodes, ws, true, 0, TextOps.words("")), ws, TextOps.words(""), TextOps.words(""))
   }
 
   private fn broken(s: TsortState) -> TsortState {
@@ -54,7 +55,7 @@ class Tsort {
 
   private fn input(path: text) -> integer needs Filesystem, Console {
     match Inputs.read(path) {
-      Ok(t) => Tsort.words(path, split_words(t)),
+      Ok(t) => Tsort.words(path, TextOps.words(t)),
       Err(e) => Inputs.failed_on("tsort", path, e),
     }
   }
@@ -97,8 +98,8 @@ class Tsort {
 
   private fn release(s: TsortState, n: text) -> TsortState {
     // Writes `n`, drops the pairs that start at it, and queues the nodes that are free now.
-    let edges = Tsort.after(s.edges, n, 0, split_words(""))
-    TsortState(Tsort.pick(s.nodes, edges, false, 0, split_words("")), concat(slice(s.ready, 1, count(s.ready)), Tsort.pick(s.nodes, edges, true, 0, split_words(""))), edges, append(s.order, n), s.loops)
+    let edges = Tsort.after(s.edges, n, 0, TextOps.words(""))
+    TsortState(Tsort.pick(s.nodes, edges, false, 0, TextOps.words("")), concat(slice(s.ready, 1, count(s.ready)), Tsort.pick(s.nodes, edges, true, 0, TextOps.words(""))), edges, append(s.order, n), s.loops)
   }
 
   private fn report(path: text, s: TsortOrder) -> integer needs Console {

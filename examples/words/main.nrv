@@ -1,9 +1,11 @@
+import std.text
+
 class Main {
   // Writes a text to a temp file, loads it back, splits it into words and prints one word per line.
 
   fn load_words(path: text) -> Result<List<text>, text> needs Filesystem {
     let content = read_file(path)?
-    Ok(split_words(content))
+    Ok(TextOps.words(content))
   }
 
   fn main() -> Result<unit, text> needs Console, Filesystem {

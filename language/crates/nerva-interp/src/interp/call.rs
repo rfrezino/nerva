@@ -126,15 +126,7 @@ impl<'a> Interp<'a> {
             }
             "args" | "env_get" | "env_list" | "read_stdin" | "out" | "err" | "random_int" => return self.io(name, &args),
             "append_file" | "remove_file" | "remove_dir" | "create_dir" | "create_dir_all" | "rename" | "copy_file" | "list_dir" | "path_kind" | "file_size" | "read_link" | "canonicalize" | "current_dir" | "make_link" | "touch" => return self.fs(name, &args),
-            "split_words" => {
-                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "split_words needs text".into())) };
-                return Ok(Value::list(t.split_whitespace().map(|w| Value::Str(w.into())).collect()));
-            }
-            "split_lines" => {
-                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "split_lines needs text".into())) };
-                return Ok(Value::list(t.lines().map(|l| Value::Str(l.into())).collect()));
-            }
-            "split_text" => {
+            "std_split_text" => {
                 let (Value::Str(t), Value::Str(sep)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "split_text needs text and a separator".into())) };
                 if sep.is_empty() {
                     return Err(Ctl::Fail(ErrorKind::Internal, "split_text needs a non-empty separator".into()));
@@ -153,11 +145,11 @@ impl<'a> Interp<'a> {
                 let Value::Str(t) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "to_integer needs text".into())) };
                 return Ok(t.parse::<i64>().map_or(Value::NoneV, |n| Value::SomeV(Box::new(Value::Int(n)))));
             }
-            "starts_with" => {
+            "std_starts_with" => {
                 let (Value::Str(t), Value::Str(p)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "starts_with needs text".into())) };
                 return Ok(Value::Bool(t.starts_with(p.as_str())));
             }
-            "strip_prefix" => {
+            "std_remove_prefix" => {
                 let (Value::Str(t), Value::Str(p)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "strip_prefix needs text".into())) };
                 return Ok(Value::Str(t.strip_prefix(p.as_str()).unwrap_or(t).to_string()));
             }
@@ -345,7 +337,7 @@ impl<'a> Interp<'a> {
                 let path = format!("/{bucket}/{key}");
                 return Ok(Value::Str(s3::presign(method, scheme, host.trim_end_matches('/'), &path, &creds, (*expires).clamp(1, 604800) as u64, &s3::amz_date(now))));
             }
-            "join_text" => {
+            "std_join_text" => {
                 let (Value::List(l), Value::Str(sep)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "join_text needs a list and text".into())) };
                 // an absent value (SQL NULL) is shown as `NULL`
                 let parts: Vec<String> = l.iter().map(|v| match v {

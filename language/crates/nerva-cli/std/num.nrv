@@ -23,6 +23,7 @@ contract NumOps {
   fn sign(value: integer) -> integer
   fn isqrt(value: integer) -> Result<integer, text>
   fn lcm(first: integer, second: integer) -> Result<integer, text>
+  fn sort(items: List<integer>) -> List<integer>
   fn pow(base: integer, exponent: integer) -> Result<integer, text>
   fn saturating_add(first: integer, second: integer) -> integer
   fn saturating_sub(first: integer, second: integer) -> integer

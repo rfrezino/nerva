@@ -3,6 +3,7 @@ import usecase.serve_line
 import usecase.keydir
 import usecase.log_path
 import usecase.wal
+import std.text
 
 host TcpServer "Recovers the log named by ROSEDB_LOG, then serves GET, SET and DEL over TCP on ROSEDB_PORT one connection at a time" needs Keydir, Wal, LogPath {
   fn run() -> Result<unit, text> needs Clock, Console, Env, Filesystem, Config, Net {
@@ -13,7 +14,7 @@ host TcpServer "Recovers the log named by ROSEDB_LOG, then serves GET, SET and D
   }
 
   private fn serve(port: integer) -> Result<unit, text> needs Clock, Console, Env, Filesystem, Config, Net {
-    config_load(env_list(), split_lines("ROSEDB_LOG:text=" + temp_path("rosedb.log")))?
+    config_load(env_list(), TextOps.lines("ROSEDB_LOG:text=" + temp_path("rosedb.log")))?
     ReportRecovery.run(config_text("ROSEDB_LOG"))?
     tcp_serve(port, ServeLine.run, 0)
     Ok(())

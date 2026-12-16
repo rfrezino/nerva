@@ -1,6 +1,7 @@
 import utils.flags
 import utils.inputs
 import utils.lines
+import std.text
 
 type CatOpts { number: bool, nonblank: bool, squeeze: bool, ends: bool, tabs: bool }  // What `cat` was asked to do to each line.
 
@@ -99,7 +100,7 @@ class Cat {
 
   private fn row(line: text, number: integer, o: CatOpts) -> text {
     // One line as `cat` shows it: numbered when `number` > 0, `$` at the end, tabs as ^I.
-    let body = if o.tabs { replace(line, "\t", "^I") } else { line }
+    let body = if o.tabs { TextOps.replace(line, "\t", "^I") } else { line }
     let tail = if o.ends { body + "$" } else { body }
     if number > 0 { Lines.pad_left(to_text(number), 6) + "\t" + tail } else { tail }
   }

@@ -1,4 +1,5 @@
 import utils.join
+import std.text
 
 test for Join {
   test fn text "Join pairs lines with equal keys" each (a, b, flags, want) {
@@ -12,7 +13,7 @@ test for Join {
     "1 a\n", "", "a1", "1 a\n";
     "k a\n", "k\n", "", "k a\n";
   } {
-    let o = JoinOpts(1, 1, "", contains_text(flags, "a1") || contains_text(flags, "v1"), contains_text(flags, "a2") || contains_text(flags, "v2"), contains_text(flags, "v1"), contains_text(flags, "v2"), "", "")
+    let o = JoinOpts(1, 1, "", TextOps.contains(flags, "a1") || TextOps.contains(flags, "v1"), TextOps.contains(flags, "a2") || TextOps.contains(flags, "v2"), TextOps.contains(flags, "v1"), TextOps.contains(flags, "v2"), "", "")
     assert Join.text(a, b, o) == want
   }
 
@@ -37,22 +38,22 @@ test for Join {
     bind Console to FixedStdin("1 q\n")
     assert write_file("/mem/a", "1 a\n2 b\n") == Ok(())
     assert write_file("/mem/b", "1 x\n") == Ok(())
-    assert Join.run(split_words("/mem/a /mem/b")) == 0
-    assert Join.run(split_words("-a 1 -a 2 /mem/a /mem/b")) == 0
-    assert Join.run(split_words("-1 1 -2 1 /mem/a -")) == 0
-    assert Join.run(split_words("-t , -e x -o 0,1.2 /mem/a /mem/b")) == 0
+    assert Join.run(TextOps.words("/mem/a /mem/b")) == 0
+    assert Join.run(TextOps.words("-a 1 -a 2 /mem/a /mem/b")) == 0
+    assert Join.run(TextOps.words("-1 1 -2 1 /mem/a -")) == 0
+    assert Join.run(TextOps.words("-t , -e x -o 0,1.2 /mem/a /mem/b")) == 0
   }
 
   test fn run "Join refuses bad command lines" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "1 a\n") == Ok(())
-    assert Join.run(split_words("/mem/a")) == 1
-    assert Join.run(split_words("/mem/a /mem/a /mem/a")) == 1
-    assert Join.run(split_words("/mem/a /mem/none")) == 1
-    assert Join.run(split_words("/mem/none /mem/a")) == 1
-    assert Join.run(split_words("-1 x /mem/a /mem/a")) == 1
-    assert Join.run(split_words("-2 0 /mem/a /mem/a")) == 1
-    assert Join.run(split_words("-z /mem/a /mem/a")) == 1
+    assert Join.run(TextOps.words("/mem/a")) == 1
+    assert Join.run(TextOps.words("/mem/a /mem/a /mem/a")) == 1
+    assert Join.run(TextOps.words("/mem/a /mem/none")) == 1
+    assert Join.run(TextOps.words("/mem/none /mem/a")) == 1
+    assert Join.run(TextOps.words("-1 x /mem/a /mem/a")) == 1
+    assert Join.run(TextOps.words("-2 0 /mem/a /mem/a")) == 1
+    assert Join.run(TextOps.words("-z /mem/a /mem/a")) == 1
   }
 }

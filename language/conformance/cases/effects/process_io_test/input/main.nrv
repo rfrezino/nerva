@@ -1,5 +1,7 @@
+import std.text
+
 class Main {
-  fn first() -> text needs Args { join_text(args(), ",") }
+  fn first() -> text needs Args { TextOps.join(args(), ",") }
   fn input() -> text needs Console {
     match read_stdin() {
       Ok(t) => t,

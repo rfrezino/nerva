@@ -1,4 +1,5 @@
 import utils.seq
+import std.text
 
 test for Seq {
   test "How many numbers" {
@@ -18,20 +19,20 @@ test for Seq {
   }
 
   test "Operands" {
-    assert Seq.parse_all(split_words("4 5"), 0, range(0)) == Ok(concat(append(range(0), 4), append(range(0), 5)))
-    assert Seq.parse_all(split_words("4 x"), 0, range(0)) == Err("x")
+    assert Seq.parse_all(TextOps.words("4 5"), 0, range(0)) == Ok(concat(append(range(0), 4), append(range(0), 5)))
+    assert Seq.parse_all(TextOps.words("4 x"), 0, range(0)) == Err("x")
     assert Seq.at(range(3), 1, 9) == 1
     assert Seq.at(range(3), 7, 9) == 9
   }
 
   test "Seq command line" {
     bind Console to MemConsole
-    assert Seq.run(split_words("3")) == 0
-    assert Seq.run(split_words("-s, -w 8 10")) == 0
-    assert Seq.run(split_words("-3 -1")) == 0
-    assert Seq.run(split_words("")) == 1
-    assert Seq.run(split_words("1 0 5")) == 1
-    assert Seq.run(split_words("a")) == 1
-    assert Seq.run(split_words("1 2 3 4")) == 1
+    assert Seq.run(TextOps.words("3")) == 0
+    assert Seq.run(TextOps.words("-s, -w 8 10")) == 0
+    assert Seq.run(TextOps.words("-3 -1")) == 0
+    assert Seq.run(TextOps.words("")) == 1
+    assert Seq.run(TextOps.words("1 0 5")) == 1
+    assert Seq.run(TextOps.words("a")) == 1
+    assert Seq.run(TextOps.words("1 2 3 4")) == 1
   }
 }

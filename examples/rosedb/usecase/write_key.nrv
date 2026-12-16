@@ -3,6 +3,7 @@ import usecase.read_key
 import usecase.record_kind
 import usecase.keydir
 import usecase.log_record
+import std.text
 
 usecase WriteKey """
   Writes and deletes keys in the keydir: a key is non-empty and holds no newline, a TTL is
@@ -14,7 +15,7 @@ usecase WriteKey """
   }
 
   fn check_key(key: text) -> Result<unit, text> {
-    if length(key) == 0 || contains_text(key, "\n") { Err("invalid key") } else { Ok(()) }
+    if length(key) == 0 || TextOps.contains(key, "\n") { Err("invalid key") } else { Ok(()) }
   }
 
   fn check_ttl(ttl: integer) -> Result<unit, text> {

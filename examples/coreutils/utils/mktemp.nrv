@@ -1,6 +1,7 @@
 import utils.flags
 import utils.fsx
 import utils.inputs
+import std.text
 
 type MktempOpts { template: text, suffix: text, dir: bool, dry: bool }  // The template, the suffix, whether to make a directory and whether to only print the name.
 
@@ -15,7 +16,7 @@ class Mktemp {
     let template = if count(p.operands) == 0 {
       "/tmp/tmp.XXXXXXXXXX"
     } else {
-      join_text(slice(p.operands, 0, 1), "")
+      TextOps.join(slice(p.operands, 0, 1), "")
     }
     if bad != 0 {
       bad
@@ -48,12 +49,12 @@ class Mktemp {
     if n == 0 {
       acc
     } else {
-      Mktemp.letters(n - 1, acc + substring("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", random_int(0, 61), 1))
+      Mktemp.letters(n - 1, acc + TextOps.substring("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", random_int(0, 61), 1))
     }
   }
 
   private fn name(template: text, suffix: text) -> text needs Random {
-    substring(template, 0, length(template) - Mktemp.xs(template)) + Mktemp.letters(Mktemp.xs(template), "") + suffix
+    TextOps.substring(template, 0, length(template) - Mktemp.xs(template)) + Mktemp.letters(Mktemp.xs(template), "") + suffix
   }
 
   private fn show(name: text) -> integer needs Console {
@@ -67,6 +68,10 @@ class Mktemp {
 
   private fn xs(t: text) -> integer {
     // How many `X`s end the template.
-    if ends_with(t, "X") { 1 + Mktemp.xs(substring(t, 0, length(t) - 1)) } else { 0 }
+    if TextOps.ends_with(t, "X") {
+      1 + Mktemp.xs(TextOps.substring(t, 0, length(t) - 1))
+    } else {
+      0
+    }
   }
 }

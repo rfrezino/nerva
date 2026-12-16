@@ -2,6 +2,7 @@ import usecase.read_key
 import infra.state_keydir
 import usecase.entry
 import usecase.keydir
+import std.text
 
 test for ReadKey {
   test "Expired entries are hidden" {
@@ -13,6 +14,6 @@ test for ReadKey {
     assert ReadKey.run("a") == Some("1")
     assert ReadKey.run("b") == None
     assert ReadKey.exists("b") == false
-    assert ReadKey.keys() == split_words("a")
+    assert ReadKey.keys() == TextOps.words("a")
   }
 }

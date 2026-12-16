@@ -1,6 +1,7 @@
 import utils.flags
 import utils.inputs
 import utils.lines
+import std.text
 
 type LsOpts { all: bool, almost: bool, reverse: bool }  // What `ls` shows: hidden entries (all with `.` and `..`, or almost all) and the reverse order.
 
@@ -53,9 +54,9 @@ class Ls {
   }
 
   private fn report(operands: List<text>, o: LsOpts) -> integer needs Filesystem, Console {
-    let s = Ls.classify(operands, 0, Sorted(split_words(""), split_words(""), 0))
-    out(Lines.join(Ls.arrange(sort_text(s.files), o), true))
-    Inputs.to_status(Ls.dirs(sort_text(s.dirs), 0, count(operands) > 1, count(s.files) > 0, o), s.status)
+    let s = Ls.classify(operands, 0, Sorted(TextOps.words(""), TextOps.words(""), 0))
+    out(Lines.join(Ls.arrange(TextOps.sort(s.files), o), true))
+    Inputs.to_status(Ls.dirs(TextOps.sort(s.dirs), 0, count(operands) > 1, count(s.files) > 0, o), s.status)
   }
 
   private fn show(t: text) -> integer needs Console {
@@ -66,7 +67,7 @@ class Ls {
   private fn visible(names: List<text>, o: LsOpts) -> List<text> {
     // Hidden names only with -a (plus `.` and `..`) or -A.
     if o.all {
-      concat(split_words(". .."), names)
-    } else if o.almost { names } else { reject_prefix(names, ".") }
+      concat(TextOps.words(". .."), names)
+    } else if o.almost { names } else { TextOps.reject_prefix(names, ".") }
   }
 }

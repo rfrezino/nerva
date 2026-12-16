@@ -1,12 +1,13 @@
 import utils.files
+import std.text
 
 test for Files {
   test "Dispatches to file utilities" {
     bind Filesystem to MemFs
     bind Console to MemConsole
-    assert Files.run("pwd", split_words("")) == 0
-    assert Files.run("test", split_words("a = a")) == 0
-    assert Files.run("[", split_words("a = b ]")) == 1
-    assert Files.run("nothing", split_words("")) == 1
+    assert Files.run("pwd", TextOps.words("")) == 0
+    assert Files.run("test", TextOps.words("a = a")) == 0
+    assert Files.run("[", TextOps.words("a = b ]")) == 1
+    assert Files.run("nothing", TextOps.words("")) == 1
   }
 }

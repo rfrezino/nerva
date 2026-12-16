@@ -20,6 +20,7 @@ infra StdNumOps satisfies NumOps {
   fn sign(value: integer) -> integer { std_sign(value) }
   fn isqrt(value: integer) -> Result<integer, text> { std_isqrt(value) }
   fn lcm(first: integer, second: integer) -> Result<integer, text> { std_lcm(first, second) }
+  fn sort(items: List<integer>) -> List<integer> { std_sort_integer(items) }
   fn pow(base: integer, exponent: integer) -> Result<integer, text> { std_pow(base, exponent) }
   fn saturating_add(first: integer, second: integer) -> integer { std_saturating_add(first, second) }
   fn saturating_sub(first: integer, second: integer) -> integer { std_saturating_sub(first, second) }

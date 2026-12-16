@@ -1,6 +1,7 @@
 import utils.flags
 import utils.inputs
 import utils.lines
+import std.text
 
 type NlOpts { style: text, format: text, width: integer, sep: text, step: integer }  // How `nl` numbers: which lines (a all, t non-empty, n none), the format (ln, rn, rz), field width, separator and the step between numbers.
 
@@ -15,9 +16,9 @@ class Nl {
     let o = NlOpts(Flags.value(p, "b body-numbering", "t"), Flags.value(p, "n number-format", "rn"), Nl.int(p, "w number-width", 6), Flags.value(p, "s number-separator", "\t"), Nl.int(p, "i line-increment", 1))
     if bad != 0 {
       bad
-    } else if !contains(split_words("a t n"), o.style) {
+    } else if !contains(TextOps.words("a t n"), o.style) {
       Inputs.failed("nl", "invalid body numbering style: '" + o.style + "'")
-    } else if !contains(split_words("ln rn rz"), o.format) {
+    } else if !contains(TextOps.words("ln rn rz"), o.format) {
       Inputs.failed("nl", "invalid line numbering format: '" + o.format + "'")
     } else {
       Nl.files(Inputs.files_or_stdin(p.operands), 0, o, NlAcc(Nl.int(p, "v starting-line-number", 1), 0))
@@ -29,13 +30,13 @@ class Nl {
   private fn after(names: List<text>, i: integer, o: NlOpts, acc: NlAcc, read: Result<text, text>) -> integer needs Filesystem, Console {
     match read {
       Ok(t) => Nl.files(names, i + 1, o, NlAcc(Nl.numbered(NlRun(Lines.of(t), o, Lines.terminated(t)), acc.next), acc.status)),
-      Err(e) => Nl.files(names, i + 1, o, NlAcc(acc.next, Inputs.failed_on("nl", join_text(slice(names, i, 1), ""), e))),
+      Err(e) => Nl.files(names, i + 1, o, NlAcc(acc.next, Inputs.failed_on("nl", TextOps.join(slice(names, i, 1), ""), e))),
     }
   }
 
   private fn cell(number: text, format: text, width: integer) -> text {
     match format {
-      "ln" => number + repeat(" ", max(width - length(number), 0)),
+      "ln" => number + TextOps.repeat(" ", max(width - length(number), 0)),
       "rz" => Lines.pad_zero(number, width),
       _ => Lines.pad_left(number, width),
     }
@@ -100,7 +101,7 @@ class Nl {
     if numbered {
       Nl.cell(to_text(num), o.format, o.width) + o.sep + line
     } else {
-      repeat(" ", o.width + length(o.sep)) + line
+      TextOps.repeat(" ", o.width + length(o.sep)) + line
     }
   }
 

@@ -1,12 +1,13 @@
 import main
+import std.text
 
 test for Words {
   test "Higher-order list functions take a function name" {
-    assert join_text(map(split_words("ab cde"), Words.upper), ",") == "AB,CDE"
-    assert join_text(filter(split_words("ab cdef"), Words.long), ",") == "cdef"
-    assert all(split_words("abcd efgh"), Words.long)
-    assert any(split_words("ab cdef"), Words.long)
-    assert !any(split_words(""), Words.long)
-    assert all(split_words(""), Words.long)
+    assert TextOps.join(map(TextOps.words("ab cde"), Words.upper), ",") == "AB,CDE"
+    assert TextOps.join(filter(TextOps.words("ab cdef"), Words.long), ",") == "cdef"
+    assert all(TextOps.words("abcd efgh"), Words.long)
+    assert any(TextOps.words("ab cdef"), Words.long)
+    assert !any(TextOps.words(""), Words.long)
+    assert all(TextOps.words(""), Words.long)
   }
 }

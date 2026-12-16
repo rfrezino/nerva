@@ -1,6 +1,7 @@
 import utils.flags
 import utils.fsx
 import utils.inputs
+import std.text
 
 type CpOpts { recursive: bool, verbose: bool, keep: bool }  // What `cp` was asked: copy directories too, say what it copies, never overwrite.
 
@@ -83,7 +84,7 @@ class Cp {
     if count(operands) == 0 {
       "missing file operand"
     } else {
-      "missing destination file operand after '" + join_text(operands, "") + "'"
+      "missing destination file operand after '" + TextOps.join(operands, "") + "'"
     }
   }
 

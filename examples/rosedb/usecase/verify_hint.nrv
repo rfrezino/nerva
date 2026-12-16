@@ -1,5 +1,6 @@
 import usecase.decode_record
 import usecase.decoded
+import std.text
 
 usecase VerifyHint "Checks a hint against its log and counts its entries; the first entry that does not match the log is refused with its index" {
   // The number of entries, or Err("hint mismatch at <n>: <reason>") for the first entry that does not match the log.
@@ -15,7 +16,7 @@ usecase VerifyHint "Checks a hint against its log and counts its entries; the fi
   }
 
   private fn check_entry(hint: text, log: text, n: integer, d: Decoded) -> Result<integer, text> {
-    let parts = split_text(d.record.value, " ")
+    let parts = TextOps.split(d.record.value, " ")
     match VerifyHint.target(log, parts) {
       Some(t) => if t.record.key == d.record.key && t.next - VerifyHint.offset(parts) == VerifyHint.size(parts) {
         VerifyHint.check(hint, log, d.next, n + 1)

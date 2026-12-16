@@ -1,5 +1,6 @@
 import utils.fsx
 import utils.inputs
+import std.text
 
 type Eval { ok: bool, pos: integer, error: text }  // Where an expression ended (`pos`), whether it was true, and the first problem ("" when there was none).
 
@@ -88,11 +89,11 @@ class Test {
   }
 
   private fn is_binary(op: text) -> bool {
-    contains(split_words("= == != -eq -ne -lt -gt -le -ge"), op)
+    contains(TextOps.words("= == != -eq -ne -lt -gt -le -ge"), op)
   }
 
   private fn is_unary(op: text) -> bool {
-    contains(split_words("-e -f -d -s -z -n -L -h -r -w -x"), op)
+    contains(TextOps.words("-e -f -d -s -z -n -L -h -r -w -x"), op)
   }
 
   private fn negate(e: Eval) -> Eval { Eval(!e.ok, e.pos, e.error) }
@@ -169,5 +170,5 @@ class Test {
     }
   }
 
-  private fn word(args: List<text>, i: integer) -> text { join_text(slice(args, i, 1), "") }
+  private fn word(args: List<text>, i: integer) -> text { TextOps.join(slice(args, i, 1), "") }
 }

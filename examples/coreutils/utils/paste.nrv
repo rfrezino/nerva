@@ -1,6 +1,8 @@
 import utils.flags
 import utils.inputs
 import utils.lines
+import std.char
+import std.text
 
 type PasteOpts { delims: List<text>, serial: bool }  // The delimiters used in turn, and whether files are pasted one after the other instead of side by side.
 
@@ -8,13 +10,13 @@ class Paste {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
     let p = Flags.parse(args, "d", "delimiters", "")
     let bad = Flags.status("paste", p, "d s delimiters serial")
-    let delims = chars(Paste.unescape(Flags.value(p, "d delimiters", "\t")))
+    let delims = TextOps.chars(Paste.unescape(Flags.value(p, "d delimiters", "\t")))
     if bad != 0 {
       bad
     } else if Paste.dangling(Flags.value(p, "d delimiters", "\t")) {
       Inputs.failed("paste", "delimiter list ends with an unescaped backslash: \\")
     } else {
-      Paste.load(Inputs.files_or_stdin(p.operands), 0, split_words(""), PasteOpts(delims, Flags.has(p, "s serial")))
+      Paste.load(Inputs.files_or_stdin(p.operands), 0, TextOps.words(""), PasteOpts(delims, Flags.has(p, "s serial")))
     }
   }
 
@@ -24,19 +26,19 @@ class Paste {
 
   private fn dangling(raw: text) -> bool {
     // A list ending in a lone backslash has nothing to escape.
-    ends_with(replace(raw, "\\\\", ""), "\\")
+    TextOps.ends_with(TextOps.replace(raw, "\\\\", ""), "\\")
   }
 
   private fn delim(delims: List<text>, k: integer) -> text {
     match rem(k, count(delims)) {
-      Ok(r) => join_text(slice(delims, r, 1), ""),
+      Ok(r) => TextOps.join(slice(delims, r, 1), ""),
       Err(_) => "",
     }
   }
 
   private fn join_in_turn(lines: List<text>, delims: List<text>) -> text {
     if count(delims) == 1 {
-      join_text(lines, join_text(delims, ""))
+      TextOps.join(lines, TextOps.join(delims, ""))
     } else {
       Paste.turn(lines, delims, 0)
     }
@@ -53,7 +55,7 @@ class Paste {
   private fn loaded(names: List<text>, i: integer, contents: List<text>, o: PasteOpts, read: Result<text, text>) -> integer needs Filesystem, Console {
     match read {
       Ok(t) => Paste.load(names, i + 1, append(contents, t), o),
-      Err(e) => Inputs.failed_on("paste", join_text(slice(names, i, 1), ""), e),
+      Err(e) => Inputs.failed_on("paste", TextOps.join(slice(names, i, 1), ""), e),
     }
   }
 
@@ -61,7 +63,7 @@ class Paste {
     // Line k of every file joined into one row; `joined` holds the rows of the files before file `i`.
     match get(contents, i) {
       None => joined,
-      Some(t) => Paste.parallel(contents, delims, i + 1, zip_text(joined, Lines.of(t), Paste.delim(delims, i - 1))),
+      Some(t) => Paste.parallel(contents, delims, i + 1, TextOps.zip(joined, Lines.of(t), Paste.delim(delims, i - 1))),
     }
   }
 
@@ -77,7 +79,7 @@ class Paste {
     if o.serial {
       out(Paste.serial(contents, o.delims, 0))
     } else {
-      out(Lines.join(Paste.parallel(contents, o.delims, 1, Lines.of(join_text(slice(contents, 0, 1), ""))), true))
+      out(Lines.join(Paste.parallel(contents, o.delims, 1, Lines.of(TextOps.join(slice(contents, 0, 1), ""))), true))
     }
     0
   }
@@ -90,7 +92,7 @@ class Paste {
   }
 
   private fn unescape(list: text) -> text {
-    let mark = char_from(1)
-    replace(replace(replace(replace(list, "\\\\", mark), "\\t", "\t"), "\\n", "\n"), mark, "\\")
+    let mark = CharOps.from_code(1)
+    TextOps.replace(TextOps.replace(TextOps.replace(TextOps.replace(list, "\\\\", mark), "\\t", "\t"), "\\n", "\n"), mark, "\\")
   }
 }

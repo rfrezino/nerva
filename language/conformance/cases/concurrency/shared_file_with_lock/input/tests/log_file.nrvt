@@ -1,4 +1,5 @@
 import log_file
+import std.text
 
 test for LogFile {
   test "Appends lines in order" {
@@ -7,7 +8,7 @@ test for LogFile {
     let path = temp_path("a.log")
     assert LogFile.append(lock, path, "a") == Ok(())
     assert LogFile.append(lock, path, "b") == Ok(())
-    assert LogFile.read_lines(lock, path) == Ok(split_lines("a\nb"))
+    assert LogFile.read_lines(lock, path) == Ok(TextOps.lines("a\nb"))
   }
 
   test "Reading a missing file is an error" {

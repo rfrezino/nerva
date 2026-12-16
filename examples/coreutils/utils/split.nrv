@@ -1,6 +1,7 @@
 import utils.flags
 import utils.inputs
 import utils.lines
+import std.text
 
 type SplitOpts { size: integer, prefix: text, width: integer, numeric: bool }  // How a file is cut: lines per piece, the output prefix, the suffix length and whether suffixes are numbers.
 
@@ -16,13 +17,15 @@ class Split {
     } else if Flags.has(p, "b bytes C line-bytes") {
       Inputs.failed("split", "splitting by bytes is not supported: Nerva text has no bytes")
     } else if count(p.operands) > 2 {
-      Inputs.failed("split", "extra operand '" + join_text(slice(p.operands, 2, 1), "") + "'")
+      Inputs.failed("split", "extra operand '" + TextOps.join(slice(p.operands, 2, 1), "") + "'")
     } else {
-      Split.sizes(p, join_text(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
+      Split.sizes(p, TextOps.join(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
     }
   }
 
-  private fn char(d: integer) -> text { substring("0123456789abcdefghijklmnopqrstuvwxyz", d, 1) }
+  private fn char(d: integer) -> text {
+    TextOps.substring("0123456789abcdefghijklmnopqrstuvwxyz", d, 1)
+  }
 
   private fn digits(i: integer, base: integer, width: integer, acc: text) -> text {
     // `i` in `base`, zero padded to `width` (longer when it does not fit): "0".."9" as the digit characters.
@@ -45,7 +48,7 @@ class Split {
     if numeric {
       digits
     } else {
-      translate(digits, "0123456789abcdefghijklmnop", "abcdefghijklmnopqrstuvwxyz")
+      TextOps.translate(digits, "0123456789abcdefghijklmnop", "abcdefghijklmnopqrstuvwxyz")
     }
   }
 
@@ -66,7 +69,7 @@ class Split {
   }
 
   private fn prefix(p: Parsed) -> text {
-    if count(p.operands) > 1 { join_text(slice(p.operands, 1, 1), "") } else { "x" }
+    if count(p.operands) > 1 { TextOps.join(slice(p.operands, 1, 1), "") } else { "x" }
   }
 
   private fn quotient(a: integer, b: integer) -> integer {

@@ -1,16 +1,17 @@
 import utils.readlink
+import std.text
 
 test for Readlink {
   test "Links are not modelled in memory" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/f", "") == Ok(())
-    assert Readlink.run(split_words("/mem/f")) == 1
-    assert Readlink.run(split_words("-v /mem/f")) == 1
-    assert Readlink.run(split_words("-f /mem/f")) == 0
-    assert Readlink.run(split_words("-fn /mem/f")) == 0
-    assert Readlink.run(split_words("-f /mem/none")) == 1
-    assert Readlink.run(split_words("")) == 1
-    assert Readlink.run(split_words("-y a")) == 1
+    assert Readlink.run(TextOps.words("/mem/f")) == 1
+    assert Readlink.run(TextOps.words("-v /mem/f")) == 1
+    assert Readlink.run(TextOps.words("-f /mem/f")) == 0
+    assert Readlink.run(TextOps.words("-fn /mem/f")) == 0
+    assert Readlink.run(TextOps.words("-f /mem/none")) == 1
+    assert Readlink.run(TextOps.words("")) == 1
+    assert Readlink.run(TextOps.words("-y a")) == 1
   }
 }

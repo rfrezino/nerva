@@ -7,5 +7,8 @@ contract CharOps {
   fn is_lower(text: text) -> bool
   fn is_space(text: text) -> bool
   fn is_punctuation(text: text) -> bool
+  // The code point of the first character (0 for ""), and the character of a code point ("" when it is not one).
+  fn code(text: text) -> integer
+  fn from_code(code: integer) -> text
   fn digit_value(text: text) -> Option<integer>
 }

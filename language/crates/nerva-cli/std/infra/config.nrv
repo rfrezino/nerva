@@ -8,8 +8,8 @@ infra StdConfigSources satisfies ConfigSources {
   // `#` comments are skipped, a missing or unreadable file is an empty source (an optional file).
   fn from_file(path: text) -> List<text> needs Filesystem {
     match read_file(path) {
-      Ok(t) => reject_prefix(split_lines(t), "#"),
-      Err(_) => split_lines(""),
+      Ok(t) => std_reject_prefix(std_text_lines(t), "#"),
+      Err(_) => std_text_lines(""),
     }
   }
 }

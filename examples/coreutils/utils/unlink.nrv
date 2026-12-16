@@ -1,5 +1,6 @@
 import utils.flags
 import utils.inputs
+import std.text
 
 class Unlink {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
@@ -10,7 +11,7 @@ class Unlink {
     } else if count(p.operands) != 1 {
       Inputs.failed("unlink", Unlink.usage(count(p.operands)))
     } else {
-      Unlink.one(join_text(p.operands, ""))
+      Unlink.one(TextOps.join(p.operands, ""))
     }
   }
 

@@ -1,4 +1,5 @@
 import utils.cat
+import std.text
 
 test for Cat {
   test "Rows are numbered and decorated" {
@@ -24,16 +25,16 @@ test for Cat {
     bind Filesystem to MemFs
     bind Console to FixedStdin("in\n")
     assert write_file("/mem/a", "one\n") == Ok(())
-    assert Cat.slurp(split_words("/mem/a - /mem/a"), 0, Slurp("", 0)) == Slurp("one\nin\none\n", 0)
-    assert Cat.run(split_words("-n /mem/a")) == 0
-    assert Cat.run(split_words("-bs /mem/a")) == 0
+    assert Cat.slurp(TextOps.words("/mem/a - /mem/a"), 0, Slurp("", 0)) == Slurp("one\nin\none\n", 0)
+    assert Cat.run(TextOps.words("-n /mem/a")) == 0
+    assert Cat.run(TextOps.words("-bs /mem/a")) == 0
   }
 
   test "Missing file is reported" {
     bind Filesystem to MemFs
     bind Console to MemConsole
-    assert Cat.run(split_words("/mem/none")) == 1
-    assert Cat.slurp(split_words("/mem/none"), 0, Slurp("", 0)).status == 1
-    assert Cat.run(split_words("-q")) == 1
+    assert Cat.run(TextOps.words("/mem/none")) == 1
+    assert Cat.slurp(TextOps.words("/mem/none"), 0, Slurp("", 0)).status == 1
+    assert Cat.run(TextOps.words("-q")) == 1
   }
 }

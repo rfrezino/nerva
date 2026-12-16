@@ -1,5 +1,6 @@
 import utils.flags
 import utils.head
+import std.text
 
 test for Head {
   test "First lines" {
@@ -28,19 +29,19 @@ test for Head {
   }
 
   test "Headers follow the options" {
-    assert !Head.headers(Flags.parse(split_words("-q"), "", "", ""), split_words("a b"))
-    assert Head.headers(Flags.parse(split_words("-v"), "", "", ""), split_words("a"))
-    assert Head.headers(Flags.parse(split_words(""), "", "", ""), split_words("a b"))
-    assert !Head.headers(Flags.parse(split_words(""), "", "", ""), split_words("a"))
+    assert !Head.headers(Flags.parse(TextOps.words("-q"), "", "", ""), TextOps.words("a b"))
+    assert Head.headers(Flags.parse(TextOps.words("-v"), "", "", ""), TextOps.words("a"))
+    assert Head.headers(Flags.parse(TextOps.words(""), "", "", ""), TextOps.words("a b"))
+    assert !Head.headers(Flags.parse(TextOps.words(""), "", "", ""), TextOps.words("a"))
   }
 
   test "Head command line" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "1\n2\n3\n") == Ok(())
-    assert Head.run(split_words("-n 2 /mem/a")) == 0
-    assert Head.run(split_words("-2 /mem/a /mem/a")) == 0
-    assert Head.run(split_words("-n x /mem/a")) == 1
-    assert Head.run(split_words("/mem/none")) == 1
+    assert Head.run(TextOps.words("-n 2 /mem/a")) == 0
+    assert Head.run(TextOps.words("-2 /mem/a /mem/a")) == 0
+    assert Head.run(TextOps.words("-n x /mem/a")) == 1
+    assert Head.run(TextOps.words("/mem/none")) == 1
   }
 }

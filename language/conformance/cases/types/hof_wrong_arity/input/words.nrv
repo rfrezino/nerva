@@ -1,3 +1,5 @@
+import std.text
+
 class Words {
   fn long(s: text) -> bool { length(s) > 3 }
 
@@ -7,7 +9,7 @@ class Words {
 
   fn two(a: text, b: text) -> text { a }
 
-  fn upper(s: text) -> text { upper(s) }
+  fn upper(s: text) -> text { TextOps.upper(s) }
 
   private fn hid(s: text) -> text { s }
 }

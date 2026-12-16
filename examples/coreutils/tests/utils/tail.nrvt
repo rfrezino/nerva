@@ -1,5 +1,6 @@
 import utils.flags
 import utils.tail
+import std.text
 
 test for Tail {
   test "Last lines" {
@@ -31,16 +32,16 @@ test for Tail {
 
   test "Tail headers" {
     assert Tail.title("a", 1, TailOpts("1", false, true)) == "\n==> a <==\n"
-    assert Tail.headers(Flags.parse(split_words("-v"), "", "", ""), split_words("a"))
+    assert Tail.headers(Flags.parse(TextOps.words("-v"), "", "", ""), TextOps.words("a"))
   }
 
   test "Tail command line" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "1\n2\n3\n") == Ok(())
-    assert Tail.run(split_words("-n 2 /mem/a")) == 0
-    assert Tail.run(split_words("-n +2 /mem/a /mem/a")) == 0
-    assert Tail.run(split_words("-n x /mem/a")) == 1
-    assert Tail.run(split_words("/mem/none")) == 1
+    assert Tail.run(TextOps.words("-n 2 /mem/a")) == 0
+    assert Tail.run(TextOps.words("-n +2 /mem/a /mem/a")) == 0
+    assert Tail.run(TextOps.words("-n x /mem/a")) == 1
+    assert Tail.run(TextOps.words("/mem/none")) == 1
   }
 }

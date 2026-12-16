@@ -1,4 +1,5 @@
 import usecase.invoice
+import std.text
 
 infra FileInvoiceRepository satisfies InvoiceRepository {
   fn save(customer: CustomerId, cents: integer) -> Result<integer, text> needs Filesystem {
@@ -8,7 +9,7 @@ infra FileInvoiceRepository satisfies InvoiceRepository {
 
   fn stored() -> integer needs Filesystem {
     match read_file(temp_path("nerva_invoice.txt")) {
-      Ok(s) => count(split_words(s)),
+      Ok(s) => count(TextOps.words(s)),
       Err(e) => 0,
     }
   }

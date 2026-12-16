@@ -10,6 +10,7 @@ import usecase.entry
 import usecase.keydir
 import usecase.tail
 import usecase.wal
+import std.text
 
 test for Compaction {
   test "Keeps exactly the live keys, drops deleted and expired ones, keeps the live expire" {
@@ -45,7 +46,7 @@ test for Compaction {
       Err(e) => e,
     }, compacted) == Ok(2)
     assert Recovery.run("/mem/x.log") == Ok(Tail(length(compacted), 0, false))
-    assert ReadKey.keys() == split_words("a live")
+    assert ReadKey.keys() == TextOps.words("a live")
     assert Keydir.get("live") == Some(Entry("v", 600))
     assert Keydir.get("a") == Some(Entry("2", 0))
     assert path_kind("/mem/x.log.tmp") == "none"
@@ -92,7 +93,7 @@ test for Compaction {
       Err(_) => true,
     }
     assert torn == false
-    assert ReadKey.keys() == split_words("a b")
+    assert ReadKey.keys() == TextOps.words("a b")
   }
 
   test "A damaged log makes run fail and stays untouched" {

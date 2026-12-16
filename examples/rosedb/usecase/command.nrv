@@ -2,11 +2,12 @@ import usecase.durable_write
 import usecase.read_key
 import usecase.keydir
 import usecase.wal
+import std.text
 
 usecase Command "Answers one protocol line (GET, SET or DEL) with one reply line; a failure never escapes, it becomes ERR and the reason" {
   fn run(path: text, line: text) -> text needs Keydir, Wal, Clock {
-    match find(line, " ") {
-      Some(i) => Command.dispatch(path, substring(line, 0, i), substring(line, i + 1, length(line))),
+    match TextOps.find(line, " ") {
+      Some(i) => Command.dispatch(path, TextOps.substring(line, 0, i), TextOps.substring(line, i + 1, length(line))),
       None => Command.dispatch(path, line, ""),
     }
   }
@@ -51,8 +52,8 @@ usecase Command "Answers one protocol line (GET, SET or DEL) with one reply line
   }
 
   private fn set(path: text, rest: text) -> text needs Keydir, Wal {
-    match find(rest, " ") {
-      Some(i) => Command.put(path, substring(rest, 0, i), substring(rest, i + 1, length(rest))),
+    match TextOps.find(rest, " ") {
+      Some(i) => Command.put(path, TextOps.substring(rest, 0, i), TextOps.substring(rest, i + 1, length(rest))),
       None => Command.put(path, rest, ""),
     }
   }

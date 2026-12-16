@@ -116,9 +116,8 @@ Pure (no `needs`):
 |---|---|
 | numbers | `abs`, `min`, `max`, `div(a, b)` and `rem(a, b)` (`Result<integer, text>`), `to_text(n)`, `to_decimal(n)`, `decimal_to_text(d)`, `bit_and`, `bit_or`, `bit_xor` (integers), `shift_left(n, c)`, `shift_right(n, c)` (`c` is 0 to 62, else an `overflow` failure; `shift_left` also fails when a bit would be lost; `shift_right` keeps the sign) |
 | checksum | `crc32(t)` (`integer`: standard CRC-32 of the UTF-8 bytes, so `crc32("123456789")` is `3421780262`) |
-| text | `length`, `trim`, `upper`, `lower`, `replace(t, from, to)`, `substring(t, start, len)`, `find(t, needle)` (`Option<integer>`), `starts_with(t, prefix)`, `ends_with(t, suffix)`, `contains_text(t, needle)` (true when `t` contains `needle`), `strip_prefix(t, p)` (`text`: `t` unchanged when `p` is not a prefix, not an Option), `repeat(t, n)`, `chars`, `compare(a, b)` (`-1`, `0` or `1`), `char_code(t)` (`integer`: code point of the first character, 0 for empty text), `char_from(n)` (the character with code point `n`, empty text when invalid), `to_integer(t)` (`Option<integer>`: optional leading `-` or `+` then digits; spaces, decimals, empty text and overflow give `None`; the sign is not checked, so test `n >= 0` yourself) |
-| splitting | `split_words`, `split_lines`, `split_text(t, sep)`, `join_text(xs, sep)` |
-| lists | `count`, `get(xs, i)` (`Option`), `append(xs, x)`, `concat(xs, ys)`, `slice(xs, start, len)` (clamps: past the end or `len` 0 gives an empty list, `len` past the end gives the rest, never an error), `reverse`, `range(n)`, `contains(xs, t)`, `sort_text`, `sort_integer` |
+| text (`import std.text`) | `length(t)` and `to_integer(t)` stay plain functions; the rest is the `TextOps` contract (default `StdTextOps`): `trim`, `upper`, `lower`, `replace(t, old, new)`, `substring(t, offset, count)` (characters, clamped), `find(t, part)` (`Option<integer>`, a character index), `starts_with(t, prefix)`, `ends_with(t, suffix)`, `contains(t, part)`, `remove_prefix(t, p)` (`text`: `t` unchanged when `p` is not a prefix; `strip_prefix` is the `Option` form), `repeat(t, n)`, `chars(t)`, `compare(a, b)` (`-1`, `0` or `1`), `byte_length(t)`, `split(t, sep)` (non-empty `sep`), `join(items, sep)` (an absent value shows as `NULL`), `translate(t, from_chars, to_chars)` (like `tr`), `delete_chars(t, chars)`, `squeeze_chars(t, chars)`, `zip(a, b, sep)` (like `paste`), `sort_lines(lines, numeric, fold, unique)` (like `sort`), `reject_prefix(lines, p)`, `sort(items)` (`List<text>`). `import std.char`: `CharOps.code(t)` (`integer`: code point of the first character, 0 for empty text), `from_code(n)` (the character with code point `n`, empty text when invalid). `import std.num`: `NumOps.sort(xs)` (`List<integer>`). `to_integer(t)` (`Option<integer>`: optional leading `-` or `+` then digits; spaces, decimals, empty text and overflow give `None`; the sign is not checked, so test `n >= 0` yourself) |
+| lists | `count`, `get(xs, i)` (`Option`), `append(xs, x)`, `concat(xs, ys)`, `slice(xs, start, len)` (clamps: past the end or `len` 0 gives an empty list, `len` past the end gives the rest, never an error), `reverse`, `range(n)`, `contains(xs, t)` (the sorts are `TextOps.sort` and `NumOps.sort`) |
 | higher-order | `fold(xs, init, Class.fn)` (a left fold: the function takes `(acc, elem)` and returns the new accumulator; the result is that type; an empty list gives `init`), `map(xs, Class.fn)`, `filter`, `all`, `any`: the function-name argument is a function name, unquoted, never a lambda (there are none) or a local. Except in `fold` the function takes one parameter (the element); `filter`, `all` and `any` need it to return `bool`. Its `needs` are charged to the caller. `map` keeps a `Result` result as a list of `Result`s |
 | keyed lists (`import std.list`) | the `ListOps` contract, default `StdListOps`. `ListOps.sort_by(xs, Class.key)` (stable, ascending; `key` returns integer or text), `find_by(xs, Class.key, v)` (`Option`), `filter_by(xs, Class.key, v)`, `remove_by(xs, Class.key, v)`, `replace_by(xs, Class.key, item)` (replaces every element whose key equals `key(item)`), `index_of(xs, v)` (`Option<integer>`, by `==`), `group_by(xs, Class.key)` (`Map<K, List<T>>`, each group in list order) and `count_by(xs, Class.key)` (`Map<K, integer>`); the key is integer, text, bool, an enum or an alias. `key` is a function name taking one element, so a lookup by id needs no recursion and no closure: `ListOps.find_by(tasks, Task.id_of, 7)`. `map`, `filter`, `all`, `any` and `fold` above stay plain built-ins |
 | dates (`import std.datetime`) | the `DateTime` contract, default `StdDateTime`. A date is ISO text `YYYY-MM-DD` (years 1 to 9999, no time zone), so `compare(a, b)` orders dates. `DateTime.valid(t)` (`bool`), `make(y, m, d)`, `add_days(t, n)` (`n` may be negative), `from_unix(secs)` (UTC day) (`Result<text, text>`); `diff_days(a, b)` (`b - a`), `weekday(t)` (1 Monday to 7 Sunday), `year`, `month`, `day`, `to_unix` (`Result<integer, text>`). A real calendar date only: `2023-02-29` is `Err`. Today is `DateTime.from_unix(now())`. A timestamp is `YYYY-MM-DDTHH:MM:SSZ` (UTC only: no offset, fraction or leap second): `DateTime.format_timestamp(secs)` (`Result<text, text>`), `parse_timestamp(t)` (`Result<integer, text>`), `add_seconds(t, n)` (`Result<text, text>`). `add_seconds(t, n)` (`Result<text, text>`). Calendar: `is_weekend(d)` (`Result<bool, text>`), `iso_week(d)`, `add_business_days(d, n)` (Monday to Friday, no holidays, `|n|` at most 100000), `day_of_year(d)`, `quarter(d)`, `months_between(a, b)` (complete months), `start_of_month(d)`. Months: `is_leap_year(y)` (`bool`), `days_in_month(y, m)` (`Result<integer, text>`), `end_of_month(d)`, `add_months(d, n)` (`Result<text, text>`; the day stops at the end of a shorter month, so `2024-01-31` plus 1 is `2024-02-29`), `seconds_between(a, b)` (`b - a`, `Result<integer, text>`) |
@@ -143,12 +142,14 @@ With a capability: `Console` `print` `out` `err` `read_stdin`; `Filesystem` `rea
 Recursion replaces a counting loop; `for` is for side effects over a list.
 
 ```nrv main.nrv
+import std.text
+
 class Words {
   fn is_long(w: text) -> bool { length(w) > 3 }
 
-  fn long_words(input: text) -> List<text> { filter(split_words(input), Words.is_long) }
+  fn long_words(input: text) -> List<text> { filter(TextOps.words(input), Words.is_long) }
 
-  fn longest(input: text) -> integer { Words.longest_of(split_words(input), 0, 0) }
+  fn longest(input: text) -> integer { Words.longest_of(TextOps.words(input), 0, 0) }
 
   fn longest_of(ws: List<text>, i: integer, top: integer) -> integer {
     match get(ws, i) {
@@ -161,7 +162,7 @@ class Words {
 
   fn shout(ws: List<text>) needs Console {
     for w in ws {
-      print(upper(w))
+      print(TextOps.upper(w))
     }
   }
 }
@@ -169,6 +170,8 @@ class Words {
 
 ```nrv tests/main.nrvt
 import main
+import std.char
+import std.text
 
 test for Words {
   test "Longest word length" {
@@ -176,7 +179,7 @@ test for Words {
   }
 
   test "Long words are picked by function name" {
-    assert join_text(Words.long_words("a quick brown fox"), ",") == "quick,brown"
+    assert TextOps.join(Words.long_words("a quick brown fox"), ",") == "quick,brown"
   }
 
   test "Empty text has no words" {
@@ -187,8 +190,8 @@ test for Words {
     assert crc32("123456789") == 3421780262
     assert bit_xor(12, 10) == 6
     assert shift_left(1, 4) == 16
-    assert char_code("A") == 65
-    assert char_from(66) == "B"
+    assert CharOps.code("A") == 65
+    assert CharOps.from_code(66) == "B"
     assert fold(range(5), 0, Words.plus) == 10
   }
 }

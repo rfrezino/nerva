@@ -3,6 +3,7 @@ import usecase.migrate_items
 import usecase.route_item_request
 import usecase.item_store
 import usecase.http_config
+import std.text
 
 host Api "Loads the configuration, then serves the items API over HTTP on the configured port, one request at a time" {
   fn run() -> Result<unit, text> needs ItemStore, HttpConfig, Http, ConfigSources, Config {
@@ -19,6 +20,6 @@ host Api "Loads the configuration, then serves the items API over HTTP on the co
 
   private fn schema() -> List<text> {
     // The one list of everything the app configures, with its defaults. Add a key here, then to a config contract.
-    split_lines("PORT:integer=8080\nDB_HOST:text=127.0.0.1\nDB_PORT:integer=3306\nDB_USER:text=root\nDB_PASSWORD:secret=\nDB_NAME:text=items_api")
+    TextOps.lines("PORT:integer=8080\nDB_HOST:text=127.0.0.1\nDB_PORT:integer=3306\nDB_USER:text=root\nDB_PASSWORD:secret=\nDB_NAME:text=items_api")
   }
 }

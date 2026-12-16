@@ -3,7 +3,7 @@
   "category": "unpure",
   "file": "tests/main.nrvt",
   "id": "tests/main.nrvt::Round trip",
-  "line": 4,
+  "line": 5,
   "name": "Round trip",
   "scope": "unit",
   "status": "pass"
@@ -11,7 +11,7 @@
  {
   "category": "unpure",
   "failure": {
-   "assertion": "Main.load(\"/mem/none\") == Ok(split_words(\"\"))",
+   "assertion": "Main.load(\"/mem/none\") == Ok(TextOps.words(\"\"))",
    "col": 5,
    "file": "tests/main.nrvt",
    "kind": "assertion",
@@ -19,31 +19,31 @@
     "source": "Main.load(\"/mem/none\")",
     "value": "Err(\"/mem/none: not found\")"
    },
-   "line": 13,
+   "line": 14,
    "origin": {
     "col": 19,
     "file": "main.nrv",
     "function": "Main.load",
-    "line": 3
+    "line": 5
    },
    "propagated": [
     {
      "col": 19,
      "file": "main.nrv",
      "function": "Main.load",
-     "line": 3
+     "line": 5
     }
    ],
    "right": {
-    "source": "Ok(split_words(\"\"))",
+    "source": "Ok(TextOps.words(\"\"))",
     "value": "Ok([])"
    },
-   "source": "    assert Main.load(\"/mem/none\") == Ok(split_words(\"\"))"
+   "source": "    assert Main.load(\"/mem/none\") == Ok(TextOps.words(\"\"))"
   },
   "file": "tests/main.nrvt",
   "id": "tests/main.nrvt::Missing file",
-  "line": 11,
-  "message": "assertion failed: tests/main.nrvt:13:5\n  13 |     assert Main.load(\"/mem/none\") == Ok(split_words(\"\"))\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  created at main.nrv:3:19 in Main.load\n  propagated by ? in Main.load (main.nrv:3:19)\n    left : Main.load(\"/mem/none\") = Err(\"/mem/none: not found\")\n    right: Ok(split_words(\"\")) = Ok([])\n  test \"Missing file\"",
+  "line": 12,
+  "message": "assertion failed: tests/main.nrvt:14:5\n  14 |     assert Main.load(\"/mem/none\") == Ok(TextOps.words(\"\"))\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  created at main.nrv:5:19 in Main.load\n  propagated by ? in Main.load (main.nrv:5:19)\n    left : Main.load(\"/mem/none\") = Err(\"/mem/none: not found\")\n    right: Ok(TextOps.words(\"\")) = Ok([])\n  test \"Missing file\"",
   "name": "Missing file",
   "scope": "unit",
   "status": "fail"

@@ -1,6 +1,7 @@
 import utils.flags
 import utils.inputs
 import utils.lines
+import std.text
 
 class Fold {
   // `fold`: wrap lines at a width. Columns are characters (tabs count as one), so `-b` equals the default.
@@ -40,7 +41,11 @@ class Fold {
   }
 
   private fn cut(line: text, width: integer, spaces: bool) -> integer {
-    if spaces { Fold.after_blank(chars(substring(line, 0, width)), 0, width) } else { width }
+    if spaces {
+      Fold.after_blank(TextOps.chars(TextOps.substring(line, 0, width)), 0, width)
+    } else {
+      width
+    }
   }
 
   private fn each(lines: List<text>, i: integer, width: integer, spaces: bool, acc: List<text>) -> List<text> {
@@ -71,17 +76,17 @@ class Fold {
 
   private fn text(content: text, width: integer, spaces: bool) -> text {
     // Every line wrapped; a last line without a newline stays without one.
-    let wrapped = Fold.each(Lines.of(content), 0, width, spaces, split_words(""))
+    let wrapped = Fold.each(Lines.of(content), 0, width, spaces, TextOps.words(""))
     Lines.join(wrapped, Lines.terminated(content))
   }
 
   private fn wrap(line: text, width: integer, spaces: bool) -> List<text> {
     // One line as pieces of at most `width` characters; with `spaces` a piece ends after its last blank.
     if length(line) <= width {
-      append(split_words(""), line)
+      append(TextOps.words(""), line)
     } else {
       let cut = Fold.cut(line, width, spaces)
-      concat(append(split_words(""), substring(line, 0, cut)), Fold.wrap(substring(line, cut, length(line)), width, spaces))
+      concat(append(TextOps.words(""), TextOps.substring(line, 0, cut)), Fold.wrap(TextOps.substring(line, cut, length(line)), width, spaces))
     }
   }
 }

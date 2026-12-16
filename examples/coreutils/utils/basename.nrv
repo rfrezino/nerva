@@ -1,5 +1,6 @@
 import utils.flags
 import utils.paths
+import std.text
 
 class Basename {
   fn run(args: List<text>) -> integer needs Console {
@@ -33,14 +34,14 @@ class Basename {
       out(Basename.each(p.operands, suffix))
       0
     } else if count(p.operands) > 2 {
-      err("basename: extra operand '" + join_text(slice(p.operands, 2, 1), "") + "'\n")
+      err("basename: extra operand '" + TextOps.join(slice(p.operands, 2, 1), "") + "'\n")
       1
     } else {
       let second = match get(p.operands, 1) {
         Some(s) => s,
         None => "",
       }
-      out(Basename.line(join_text(slice(p.operands, 0, 1), ""), second))
+      out(Basename.line(TextOps.join(slice(p.operands, 0, 1), ""), second))
       0
     }
   }

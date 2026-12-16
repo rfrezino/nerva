@@ -15,6 +15,29 @@ infra StdTextOps satisfies TextOps {
   fn words(text: text) -> List<text> { std_text_words(text) }
   fn title_case(text: text) -> text { std_text_title_case(text) }
   fn replace_first(text: text, old: text, new: text) -> text { std_text_replace_first(text, old, new) }
+  fn trim(text: text) -> text { std_trim(text) }
+  fn upper(text: text) -> text { std_upper(text) }
+  fn lower(text: text) -> text { std_lower(text) }
+  fn starts_with(text: text, prefix: text) -> bool { std_starts_with(text, prefix) }
+  fn ends_with(text: text, suffix: text) -> bool { std_ends_with(text, suffix) }
+  fn contains(text: text, part: text) -> bool { std_contains_text(text, part) }
+  fn find(text: text, part: text) -> Option<integer> { std_find(text, part) }
+  fn substring(text: text, offset: integer, count: integer) -> text { std_substring(text, offset, count) }
+  fn replace(text: text, old: text, new: text) -> text { std_replace(text, old, new) }
+  fn chars(text: text) -> List<text> { std_chars(text) }
+  fn repeat(text: text, times: integer) -> text { std_repeat(text, times) }
+  fn compare(first: text, second: text) -> integer { std_compare(first, second) }
+  fn remove_prefix(text: text, prefix: text) -> text { std_remove_prefix(text, prefix) }
+  fn byte_length(text: text) -> integer { std_text_bytes(text) }
+  fn split(text: text, separator: text) -> List<text> { std_split_text(text, separator) }
+  fn join(items: List<Any>, separator: text) -> text { std_join_text(items, separator) }
+  fn translate(text: text, from_chars: text, to_chars: text) -> text { std_translate(text, from_chars, to_chars) }
+  fn delete_chars(text: text, chars: text) -> text { std_delete_chars(text, chars) }
+  fn squeeze_chars(text: text, chars: text) -> text { std_squeeze_chars(text, chars) }
+  fn zip(first: List<text>, second: List<text>, separator: text) -> List<text> { std_zip_text(first, second, separator) }
+  fn sort_lines(lines: List<text>, numeric: bool, fold: bool, unique: bool) -> List<text> { std_sort_lines(lines, numeric, fold, unique) }
+  fn reject_prefix(lines: List<text>, prefix: text) -> List<text> { std_reject_prefix(lines, prefix) }
+  fn sort(items: List<text>) -> List<text> { std_sort_text(items) }
   fn is_blank(text: text) -> bool { std_text_is_blank(text) }
   fn eq_ignore_case(first: text, second: text) -> bool { std_eq_ignore_case(first, second) }
   fn last_index_of(text: text, needle: text) -> Option<integer> { std_last_index_of(text, needle) }

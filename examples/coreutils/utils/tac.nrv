@@ -1,6 +1,7 @@
 import utils.flags
 import utils.inputs
 import utils.lines
+import std.text
 
 class Tac {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
@@ -29,7 +30,7 @@ class Tac {
     if Lines.terminated(content) {
       Lines.join(reverse(lines), true)
     } else {
-      join_text(slice(lines, count(lines) - 1, 1), "") + Lines.join(reverse(slice(lines, 0, count(lines) - 1)), true)
+      TextOps.join(slice(lines, count(lines) - 1, 1), "") + Lines.join(reverse(slice(lines, 0, count(lines) - 1)), true)
     }
   }
 

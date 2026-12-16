@@ -1,6 +1,7 @@
 import utils.flags
 import utils.inputs
 import utils.lines
+import std.text
 
 type CutOpts { ranges: List<text>, fields: bool, delim: text, joiner: text, only_delimited: bool }  // How `cut` selects: the ranges as `lo:hi` texts, by fields or by characters, the field delimiter and the output delimiter, and whether lines without a delimiter are dropped.
 
@@ -67,10 +68,10 @@ class Cut {
   }
 
   private fn field_line(line: text, o: CutOpts) -> text {
-    if !contains_text(line, o.delim) {
+    if !TextOps.contains(line, o.delim) {
       if o.only_delimited { "" } else { line + "\n" }
     } else {
-      join_text(Cut.select(split_text(line, o.delim), o.ranges, 0, split_words("")), o.joiner) + "\n"
+      TextOps.join(Cut.select(TextOps.split(line, o.delim), o.ranges, 0, TextOps.words("")), o.joiner) + "\n"
     }
   }
 
@@ -90,13 +91,13 @@ class Cut {
     if o.fields {
       Cut.field_line(line, o)
     } else {
-      join_text(Cut.select(chars(line), o.ranges, 0, split_words("")), o.joiner) + "\n"
+      TextOps.join(Cut.select(TextOps.chars(line), o.ranges, 0, TextOps.words("")), o.joiner) + "\n"
     }
   }
 
   private fn number(t: text) -> Option<integer> {
     match to_integer(t) {
-      Some(n) => if n >= 1 && !starts_with(t, "+") { Some(n) } else { None },
+      Some(n) => if n >= 1 && !TextOps.starts_with(t, "+") { Some(n) } else { None },
       None => None,
     }
   }
@@ -117,7 +118,7 @@ class Cut {
 
   private fn parse_list(list: text) -> Result<List<text>, text> {
     // `1,3-5,7-,-2` as `lo:hi` texts (open ends are 1 and a huge number).
-    Cut.parse_parts(split_text(list, ","), 0, split_words(""))
+    Cut.parse_parts(TextOps.split(list, ","), 0, TextOps.words(""))
   }
 
   private fn parse_next(parts: List<text>, i: integer, done: List<text>, range: Result<text, text>) -> Result<List<text>, text> {
@@ -135,13 +136,13 @@ class Cut {
   }
 
   private fn parse_range(part: text) -> Result<text, text> {
-    let ends = split_text(part, "-")
+    let ends = TextOps.split(part, "-")
     if part == "" || count(ends) > 2 {
       Err("invalid field range")
     } else if count(ends) == 1 {
       Cut.bounds(Cut.number(part), Cut.number(part))
     } else {
-      Cut.bounds(Cut.edge(join_text(slice(ends, 0, 1), ""), 1), Cut.edge(join_text(slice(ends, 1, 1), ""), 999999999))
+      Cut.bounds(Cut.edge(TextOps.join(slice(ends, 0, 1), ""), 1), Cut.edge(TextOps.join(slice(ends, 1, 1), ""), 999999999))
     }
   }
 
@@ -164,7 +165,7 @@ class Cut {
   }
 
   private fn within(n: integer, r: text) -> bool {
-    let ends = split_text(r, ":")
+    let ends = TextOps.split(r, ":")
     Cut.at(ends, 0) <= n && n <= Cut.at(ends, 1)
   }
 }

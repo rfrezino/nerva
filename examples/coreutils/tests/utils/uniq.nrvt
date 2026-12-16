@@ -1,11 +1,12 @@
 import utils.uniq
+import std.text
 
 test for Uniq {
   test "Run lengths" {
-    let lines = split_words("a a b A")
+    let lines = TextOps.words("a a b A")
     assert Uniq.run_length(lines, 0, false) == 2
     assert Uniq.run_length(lines, 2, false) == 1
-    assert Uniq.run_length(split_words("b A a"), 1, true) == 2
+    assert Uniq.run_length(TextOps.words("b A a"), 1, true) == 2
     assert Uniq.run_length(lines, 9, false) == 0
   }
 
@@ -22,11 +23,11 @@ test for Uniq {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "x\nx\ny\n") == Ok(())
-    assert Uniq.run(split_words("/mem/a")) == 0
-    assert Uniq.run(split_words("-c /mem/a")) == 0
-    assert Uniq.run(split_words("-d -i /mem/a")) == 0
-    assert Uniq.run(split_words("/mem/a /mem/b")) == 1
-    assert Uniq.run(split_words("/mem/none")) == 1
-    assert Uniq.run(split_words("-z")) == 1
+    assert Uniq.run(TextOps.words("/mem/a")) == 0
+    assert Uniq.run(TextOps.words("-c /mem/a")) == 0
+    assert Uniq.run(TextOps.words("-d -i /mem/a")) == 0
+    assert Uniq.run(TextOps.words("/mem/a /mem/b")) == 1
+    assert Uniq.run(TextOps.words("/mem/none")) == 1
+    assert Uniq.run(TextOps.words("-z")) == 1
   }
 }

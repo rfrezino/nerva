@@ -1,10 +1,11 @@
 import utils.readers
+import std.text
 
 test for Readers {
   test "Dispatches to readers" {
     bind Filesystem to MemFs
     bind Console to MemConsole
-    assert Readers.run("tac", split_words("")) == 0
-    assert Readers.run("nothing", split_words("")) == 1
+    assert Readers.run("tac", TextOps.words("")) == 0
+    assert Readers.run("nothing", TextOps.words("")) == 1
   }
 }

@@ -3,7 +3,7 @@
   "category": "unpure",
   "file": "tests/main.nrvt",
   "id": "tests/main.nrvt::delete removes a key and keys are sorted",
-  "line": 4,
+  "line": 5,
   "name": "delete removes a key and keys are sorted",
   "scope": "unit",
   "status": "pass"
@@ -12,7 +12,7 @@
   "category": "unpure",
   "file": "tests/main.nrvt",
   "id": "tests/main.nrvt::state is empty again in the next test",
-  "line": 14,
+  "line": 15,
   "name": "state is empty again in the next test",
   "scope": "unit",
   "status": "pass"

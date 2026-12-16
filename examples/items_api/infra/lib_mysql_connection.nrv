@@ -2,6 +2,7 @@ import usecase.mysql_client
 import usecase.db_config
 import usecase.rows
 import usecase.mysql_connection
+import std.text
 
 infra LibMysqlConnection satisfies MysqlConnection {
   fn exec(handle: integer, sql: text) -> Result<integer, text> needs MysqlClient {
@@ -36,7 +37,7 @@ infra LibMysqlConnection satisfies MysqlConnection {
   }
 
   private fn reason(code: integer) -> text {
-    if contains(split_words("3140 3141 1048 1406"), to_text(code)) {
+    if contains(TextOps.words("3140 3141 1048 1406"), to_text(code)) {
       "bad request: the body must be JSON like {\"name\": \"text up to 100 characters\"}"
     } else {
       "internal error"

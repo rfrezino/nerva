@@ -1,4 +1,5 @@
 import main
+import std.text
 
 test for Reg {
   test "delete removes a key and keys are sorted" {
@@ -7,7 +8,7 @@ test for Reg {
     state_set("a", "2")
     Reg.drop("b")
     Reg.drop("absent")
-    assert Reg.names() == split_words("a")
+    assert Reg.names() == TextOps.words("a")
     assert state_get("b", "d") == "d"
   }
 

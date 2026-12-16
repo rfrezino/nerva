@@ -4,6 +4,7 @@ import usecase.write_key
 import usecase.keydir
 import usecase.log_record
 import usecase.pending
+import std.text
 
 usecase Batch """
   Collects writes and deletes in a pending batch and commits them in order; every key is
@@ -14,7 +15,7 @@ usecase Batch """
     Batch.apply_from(p, 0)
   }
 
-  fn begin() -> Pending { Pending(split_words(""), split_words(""), range(0)) }
+  fn begin() -> Pending { Pending(TextOps.words(""), TextOps.words(""), range(0)) }
 
   fn delete(p: Pending, key: text) -> Pending {
     Pending(append(p.keys, key), append(p.values, ""), append(p.kinds, RecordKind.deleted()))

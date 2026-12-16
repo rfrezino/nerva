@@ -3,7 +3,7 @@
   "category": "pure",
   "file": "tests/main.nrvt",
   "id": "tests/main.nrvt::Files and directories in memory",
-  "line": 4,
+  "line": 5,
   "name": "Files and directories in memory",
   "scope": "unit",
   "status": "pass"

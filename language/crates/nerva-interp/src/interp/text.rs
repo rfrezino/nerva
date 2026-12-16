@@ -40,24 +40,24 @@ fn leading_number(line: &str) -> f64 {
 pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
     Some(match name {
         "length" => s(&a[0], name).and_then(|t| int(t.chars().count())),
-        "text_bytes" => s(&a[0], name).and_then(|t| int(t.len())),
-        "trim" => s(&a[0], name).and_then(|t| st(t.trim())),
-        "upper" => s(&a[0], name).and_then(|t| st(t.to_uppercase())),
-        "lower" => s(&a[0], name).and_then(|t| st(t.to_lowercase())),
-        "ends_with" => (|| Ok(Value::Bool(s(&a[0], name)?.ends_with(s(&a[1], name)?))))(),
-        "contains_text" => (|| Ok(Value::Bool(s(&a[0], name)?.contains(s(&a[1], name)?))))(),
-        "find" => (|| {
+        "std_text_bytes" => s(&a[0], name).and_then(|t| int(t.len())),
+        "std_trim" => s(&a[0], name).and_then(|t| st(t.trim())),
+        "std_upper" => s(&a[0], name).and_then(|t| st(t.to_uppercase())),
+        "std_lower" => s(&a[0], name).and_then(|t| st(t.to_lowercase())),
+        "std_ends_with" => (|| Ok(Value::Bool(s(&a[0], name)?.ends_with(s(&a[1], name)?))))(),
+        "std_contains_text" => (|| Ok(Value::Bool(s(&a[0], name)?.contains(s(&a[1], name)?))))(),
+        "std_find" => (|| {
             let (t, p) = (s(&a[0], name)?, s(&a[1], name)?);
             Ok(t.find(p).map_or(Value::NoneV, |b| Value::SomeV(Box::new(Value::Int(t[..b].chars().count() as i64)))))
         })(),
-        "substring" => (|| {
+        "std_substring" => (|| {
             let t = s(&a[0], name)?;
             let w = window(t.chars().count(), n(&a[1], name)?, n(&a[2], name)?);
             st(t.chars().skip(w.start).take(w.len()).collect::<String>())
         })(),
-        "replace" => (|| st(s(&a[0], name)?.replace(s(&a[1], name)?, s(&a[2], name)?)))(),
-        "chars" => s(&a[0], name).map(|t| Value::list(t.chars().map(|c| Value::Str(c.to_string())).collect())),
-        "repeat" => (|| st(s(&a[0], name)?.repeat(n(&a[1], name)?.max(0) as usize)))(),
+        "std_replace" => (|| st(s(&a[0], name)?.replace(s(&a[1], name)?, s(&a[2], name)?)))(),
+        "std_chars" => s(&a[0], name).map(|t| Value::list(t.chars().map(|c| Value::Str(c.to_string())).collect())),
+        "std_repeat" => (|| st(s(&a[0], name)?.repeat(n(&a[1], name)?.max(0) as usize)))(),
         "std_parse_int" => (|| {
             let (t, lo, hi) = (s(&a[0], name)?, n(&a[1], name)?, n(&a[2], name)?);
             let digits = t.strip_prefix(['-', '+']).unwrap_or(t);
@@ -179,19 +179,19 @@ pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
             }
             Ok(Value::Int(y))
         })(),
-        "char_code" => s(&a[0], name).map(|t| Value::Int(t.chars().next().map_or(0, |c| c as i64))),
-        "char_from" => n(&a[0], name).map(|c| Value::Str(u32::try_from(c).ok().and_then(char::from_u32).map(String::from).unwrap_or_default())),
+        "std_char_code" => s(&a[0], name).map(|t| Value::Int(t.chars().next().map_or(0, |c| c as i64))),
+        "std_char_from" => n(&a[0], name).map(|c| Value::Str(u32::try_from(c).ok().and_then(char::from_u32).map(String::from).unwrap_or_default())),
         // `tr`: `to` is padded with its last character when shorter than `from`
-        "translate" => (|| {
+        "std_translate" => (|| {
             let (t, from, to) = (s(&a[0], name)?, s(&a[1], name)?, s(&a[2], name)?);
             let (from, to): (Vec<char>, Vec<char>) = (from.chars().collect(), to.chars().collect());
             st(t.chars().map(|c| from.iter().rposition(|f| *f == c).map_or(c, |i| to.get(i).or(to.last()).copied().unwrap_or(c))).collect::<String>())
         })(),
-        "delete_chars" => (|| {
+        "std_delete_chars" => (|| {
             let (t, set) = (s(&a[0], name)?, s(&a[1], name)?);
             st(t.chars().filter(|c| !set.contains(*c)).collect::<String>())
         })(),
-        "squeeze_chars" => (|| {
+        "std_squeeze_chars" => (|| {
             let (t, set) = (s(&a[0], name)?, s(&a[1], name)?);
             let mut out = String::new();
             let mut last = None;
@@ -204,13 +204,13 @@ pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
             st(out)
         })(),
         // `paste`: line k of `a` and of `b` joined by `sep`; the shorter list counts as empty lines
-        "zip_text" => (|| {
+        "std_zip_text" => (|| {
             let (x, y, sep) = (l(&a[0], name)?, l(&a[1], name)?, s(&a[2], name)?);
             let at = |v: &Vec<Value>, i: usize| if let Some(Value::Str(t)) = v.get(i) { t.clone() } else { String::new() };
             Ok(Value::list((0..x.len().max(y.len())).map(|i| Value::Str(format!("{}{sep}{}", at(x, i), at(y, i)))).collect()))
         })(),
         // `sort`: stable; ties on the key fall back to the whole line unless `unique`, which keeps the first of equal keys
-        "sort_lines" => (|| {
+        "std_sort_lines" => (|| {
             let (x, flags) = (l(&a[0], name)?, [&a[1], &a[2], &a[3]].map(|v| matches!(v, Value::Bool(true))));
             let [numeric, fold, unique] = flags;
             let mut lines: Vec<String> = x.iter().map(|v| s(v, name).map(String::from)).collect::<Result<_, _>>()?;
@@ -230,11 +230,11 @@ pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
             Ok(Value::list(lines.into_iter().map(Value::Str).collect()))
         })(),
         // `ls`: names without those starting with `prefix` (the hidden files for `.`)
-        "reject_prefix" => (|| {
+        "std_reject_prefix" => (|| {
             let (x, p) = (l(&a[0], name)?, s(&a[1], name)?);
             Ok(Value::list(x.iter().filter(|v| !matches!(v, Value::Str(t) if t.starts_with(p))).cloned().collect()))
         })(),
-        "compare" => (|| Ok(Value::Int(s(&a[0], name)?.cmp(s(&a[1], name)?) as i64)))(),
+        "std_compare" => (|| Ok(Value::Int(s(&a[0], name)?.cmp(s(&a[1], name)?) as i64)))(),
         "div" => (|| checked(n(&a[0], name)?.checked_div(n(&a[1], name)?), "division by zero or overflow"))(),
         "rem" => (|| checked(n(&a[0], name)?.checked_rem(n(&a[1], name)?), "division by zero or overflow"))(),
         "abs" => n(&a[0], name).and_then(|x| x.checked_abs().map(Value::Int).ok_or_else(|| Ctl::Fail(ErrorKind::Overflow, "integer overflow".into()))),
@@ -251,12 +251,12 @@ pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
             Ok(Value::list(x[window(x.len(), n(&a[1], name)?, n(&a[2], name)?)].to_vec()))
         })(),
         "reverse" => l(&a[0], name).map(|x| Value::list(x.iter().rev().cloned().collect())),
-        "sort_text" => (|| {
+        "std_sort_text" => (|| {
             let mut x: Vec<String> = l(&a[0], name)?.iter().map(|v| s(v, name).map(String::from)).collect::<Result<_, _>>()?;
             x.sort();
             Ok(Value::list(x.into_iter().map(Value::Str).collect()))
         })(),
-        "sort_integer" => (|| {
+        "std_sort_integer" => (|| {
             let mut x: Vec<i64> = l(&a[0], name)?.iter().map(|v| n(v, name)).collect::<Result<_, _>>()?;
             x.sort();
             Ok(Value::list(x.into_iter().map(Value::Int).collect()))

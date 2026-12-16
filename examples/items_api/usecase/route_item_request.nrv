@@ -5,6 +5,7 @@ import usecase.list_items
 import usecase.get_item
 import usecase.update_item
 import usecase.delete_item
+import std.text
 
 usecase RouteItemRequest """
   Routes an items HTTP request to the item usecases and gives each outcome a status:
@@ -14,8 +15,8 @@ usecase RouteItemRequest """
   fn run(method: text, path: text, body: text) -> HttpResponse needs ItemStore {
     if path == "/items" {
       RouteItemRequest.collection(method, body)
-    } else if starts_with(path, "/items/") {
-      match to_integer(strip_prefix(path, "/items/")) {
+    } else if TextOps.starts_with(path, "/items/") {
+      match to_integer(TextOps.remove_prefix(path, "/items/")) {
         Some(n) => RouteItemRequest.member(method, ItemId(n), body),
         None => HttpResponse(400, "{\"error\": \"the item id must be an integer\"}"),
       }
@@ -41,7 +42,7 @@ usecase RouteItemRequest """
   }
 
   private fn failure(reason: text) -> HttpResponse {
-    if starts_with(reason, "bad request:") {
+    if TextOps.starts_with(reason, "bad request:") {
       HttpResponse(400, "{\"error\": \"the body must be JSON like {\\\"name\\\": \\\"text up to 100 characters\\\"}\"}")
     } else {
       HttpResponse(500, "{\"error\": \"internal error\"}")

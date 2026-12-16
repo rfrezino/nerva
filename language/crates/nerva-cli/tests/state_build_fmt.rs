@@ -38,7 +38,7 @@ fn state_delete_and_sorted_keys_match_between_run_and_build() {
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(
         dir.join("main.nrv"),
-        "class Main {\n  fn main() needs State, Console {\n    state_set(\"b\", \"1\")\n    state_set(\"a\", \"2\")\n    state_set(\"c\", \"3\")\n    state_delete(\"b\")\n    state_delete(\"zz\")\n    print(join_text(state_keys(), \",\") + \" \" + state_get(\"b\", \"gone\"))\n  }\n}\n",
+        "import std.text\n\nclass Main {\n  fn main() needs State, Console {\n    state_set(\"b\", \"1\")\n    state_set(\"a\", \"2\")\n    state_set(\"c\", \"3\")\n    state_delete(\"b\")\n    state_delete(\"zz\")\n    print(TextOps.join(state_keys(), \",\") + \" \" + state_get(\"b\", \"gone\"))\n  }\n}\n",
     )
     .unwrap();
     let ran = nerva(&["run", dir.to_str().unwrap()]);

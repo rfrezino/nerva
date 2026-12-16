@@ -1,4 +1,5 @@
 import utils.tr
+import std.text
 
 test for Tr {
   test fn expand "Expands sets" each (set, want) {
@@ -38,11 +39,11 @@ test for Tr {
 
   test "Tr command line" {
     bind Console to FixedStdin("abc\n")
-    assert Tr.run(split_words("a-c A-C")) == 0
-    assert Tr.run(split_words("-d a")) == 0
-    assert Tr.run(split_words("")) == 1
-    assert Tr.run(split_words("a")) == 1
-    assert Tr.run(split_words("a b c")) == 1
-    assert Tr.run(split_words("-z a b")) == 1
+    assert Tr.run(TextOps.words("a-c A-C")) == 0
+    assert Tr.run(TextOps.words("-d a")) == 0
+    assert Tr.run(TextOps.words("")) == 1
+    assert Tr.run(TextOps.words("a")) == 1
+    assert Tr.run(TextOps.words("a b c")) == 1
+    assert Tr.run(TextOps.words("-z a b")) == 1
   }
 }

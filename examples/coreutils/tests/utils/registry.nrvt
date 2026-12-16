@@ -1,4 +1,5 @@
 import utils.registry
+import std.text
 
 test for Registry {
   test "Groups" {
@@ -19,6 +20,6 @@ test for Registry {
     assert contains(Registry.all(), "tsort")
     assert contains(Registry.all(), "shuf")
     assert count(Registry.all()) == 47
-    assert Registry.all() == sort_text(Registry.all())
+    assert Registry.all() == TextOps.sort(Registry.all())
   }
 }

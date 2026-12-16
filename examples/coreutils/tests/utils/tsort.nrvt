@@ -1,4 +1,5 @@
 import utils.tsort
+import std.text
 
 test for Tsort {
   test fn sort "Tsort orders pairs" each (pairs, want) {
@@ -9,21 +10,21 @@ test for Tsort {
     "x x", "x";
     "a b c b", "a c b";
   } {
-    let ws = split_words(pairs)
+    let ws = TextOps.words(pairs)
     let got = Tsort.sort(Tsort.begin(ws))
-    assert join_text(got.order, " ") == want
+    assert TextOps.join(got.order, " ") == want
     assert count(got.loops) == 0
   }
 
   test fn sort "Tsort breaks a loop and names its members" {
-    let ws = split_words("a b b a c d")
+    let ws = TextOps.words("a b b a c d")
     let got = Tsort.sort(Tsort.begin(ws))
-    assert join_text(got.order, " ") == "c d a b"
-    assert join_text(got.loops, " ") == "a b"
+    assert TextOps.join(got.order, " ") == "c d a b"
+    assert TextOps.join(got.loops, " ") == "a b"
   }
 
   test fn nodes "Tsort keeps the first appearance order" {
-    assert Tsort.nodes(split_words("b a b c a"), 0, split_words("")) == split_words("b a c")
+    assert Tsort.nodes(TextOps.words("b a b c a"), 0, TextOps.words("")) == TextOps.words("b a c")
   }
 
   test fn run "Tsort reads a file or standard input" {
@@ -32,12 +33,12 @@ test for Tsort {
     assert write_file("/mem/ok", "a b\n") == Ok(())
     assert write_file("/mem/loop", "a b\nb a\n") == Ok(())
     assert write_file("/mem/odd", "a b c\n") == Ok(())
-    assert Tsort.run(split_words("/mem/ok")) == 0
-    assert Tsort.run(split_words("")) == 0
-    assert Tsort.run(split_words("/mem/loop")) == 1
-    assert Tsort.run(split_words("/mem/odd")) == 1
-    assert Tsort.run(split_words("/mem/none")) == 1
-    assert Tsort.run(split_words("/mem/ok /mem/ok")) == 1
-    assert Tsort.run(split_words("--bad")) == 1
+    assert Tsort.run(TextOps.words("/mem/ok")) == 0
+    assert Tsort.run(TextOps.words("")) == 0
+    assert Tsort.run(TextOps.words("/mem/loop")) == 1
+    assert Tsort.run(TextOps.words("/mem/odd")) == 1
+    assert Tsort.run(TextOps.words("/mem/none")) == 1
+    assert Tsort.run(TextOps.words("/mem/ok /mem/ok")) == 1
+    assert Tsort.run(TextOps.words("--bad")) == 1
   }
 }

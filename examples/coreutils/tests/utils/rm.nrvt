@@ -1,16 +1,17 @@
 import utils.rm
+import std.text
 
 test for Rm {
   test "Removes files" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/f", "x") == Ok(())
-    assert Rm.run(split_words("-v /mem/f")) == 0
+    assert Rm.run(TextOps.words("-v /mem/f")) == 0
     assert path_kind("/mem/f") == "none"
-    assert Rm.run(split_words("/mem/f")) == 1
-    assert Rm.run(split_words("-f /mem/f")) == 0
-    assert Rm.run(split_words("")) == 1
-    assert Rm.run(split_words("-f")) == 0
+    assert Rm.run(TextOps.words("/mem/f")) == 1
+    assert Rm.run(TextOps.words("-f /mem/f")) == 0
+    assert Rm.run(TextOps.words("")) == 1
+    assert Rm.run(TextOps.words("-f")) == 0
   }
 
   test "Directories need r" {
@@ -19,8 +20,8 @@ test for Rm {
     assert create_dir_all("/mem/d/e") == Ok(())
     assert write_file("/mem/d/e/f", "x") == Ok(())
     assert write_file("/mem/d/g", "y") == Ok(())
-    assert Rm.run(split_words("/mem/d")) == 1
-    assert Rm.run(split_words("-r /mem/d")) == 0
+    assert Rm.run(TextOps.words("/mem/d")) == 1
+    assert Rm.run(TextOps.words("-r /mem/d")) == 0
     assert path_kind("/mem/d") == "none"
     assert path_kind("/mem/d/e/f") == "none"
   }
@@ -29,17 +30,17 @@ test for Rm {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert create_dir("/mem/d") == Ok(())
-    assert Rm.run(split_words("-d /mem/d")) == 0
+    assert Rm.run(TextOps.words("-d /mem/d")) == 0
     assert create_dir_all("/mem/d2/x") == Ok(())
-    assert Rm.run(split_words("-d /mem/d2")) == 1
+    assert Rm.run(TextOps.words("-d /mem/d2")) == 1
   }
 
   test "Refuses dangerous paths" {
     bind Filesystem to MemFs
     bind Console to MemConsole
-    assert Rm.run(split_words("-r /")) == 1
-    assert Rm.run(split_words("-r .")) == 1
-    assert Rm.run(split_words("-r a/..")) == 1
-    assert Rm.run(split_words("-z x")) == 1
+    assert Rm.run(TextOps.words("-r /")) == 1
+    assert Rm.run(TextOps.words("-r .")) == 1
+    assert Rm.run(TextOps.words("-r a/..")) == 1
+    assert Rm.run(TextOps.words("-z x")) == 1
   }
 }

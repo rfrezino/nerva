@@ -4,8 +4,10 @@ use std::process::Command;
 
 const BIN: &str = env!("CARGO_BIN_EXE_nerva");
 
-const MAIN: &str = r#"class Words {
-  fn upper(s: text) -> text { upper(s) }
+const MAIN: &str = r#"import std.text
+
+class Words {
+  fn upper(s: text) -> text { TextOps.upper(s) }
   fn long(s: text) -> bool { length(s) > 3 }
   fn boom(s: text) -> bool { if s == "boom" { Words.explode(0) } else { true } }
   fn explode(n: integer) -> bool { Words.explode(n - 1) }
@@ -14,48 +16,49 @@ const MAIN: &str = r#"class Words {
   }
   fn twice(s: text) -> text { s + s }
   fn deep(s: text) -> text { if length(s) > 5 { s } else { Words.deep(s + "x") } }
-  fn show(xs: List<text>) -> text { join_text(xs, ",") }
+  fn show(xs: List<text>) -> text { TextOps.join(xs, ",") }
 }
 
 class Main {
   fn main() needs Console {
-    let xs = split_words("ab cdef gh ijklm")
+    let xs = TextOps.words("ab cdef gh ijklm")
     print(Words.show(map(xs, Words.upper)))
     print(Words.show(filter(xs, Words.long)))
     print(Words.show(map(xs, Words.deep)))
-    print(to_text(count(map(split_words("1 x 3"), Words.parse))))
+    print(to_text(count(map(TextOps.words("1 x 3"), Words.parse))))
     print(if all(xs, Words.long) { "all" } else { "not all" })
     print(if any(xs, Words.long) { "any" } else { "none" })
   }
 }
 "#;
 const TESTS: &str = r#"import main
+import std.text
 
 test for Words {
   test "map filter all any" {
-    let xs = split_words("ab cdef gh")
+    let xs = TextOps.words("ab cdef gh")
     assert Words.show(map(xs, Words.twice)) == "abab,cdefcdef,ghgh"
     assert Words.show(filter(xs, Words.long)) == "cdef"
     assert !all(xs, Words.long)
     assert any(xs, Words.long)
-    assert count(map(split_words(""), Words.twice)) == 0
-    assert !any(split_words(""), Words.long)
-    assert all(split_words(""), Words.long)
+    assert count(map(TextOps.words(""), Words.twice)) == 0
+    assert !any(TextOps.words(""), Words.long)
+    assert all(TextOps.words(""), Words.long)
   }
 
   test "any and all stop at the deciding element" {
-    assert any(split_words("x yyyy boom"), Words.long)
-    assert !all(split_words("x boom"), Words.long)
+    assert any(TextOps.words("x yyyy boom"), Words.long)
+    assert !all(TextOps.words("x boom"), Words.long)
   }
 
   test "a Result callback gives a list of Results" {
-    let rs = map(split_words("1 x"), Words.parse)
+    let rs = map(TextOps.words("1 x"), Words.parse)
     assert get(rs, 0) == Some(Ok(1))
     assert get(rs, 1) == Some(Err("bad: x"))
   }
 
   test "a recursive callback" {
-    assert Words.show(map(split_words("a bb"), Words.deep)) == "axxxxx,bbxxxx"
+    assert Words.show(map(TextOps.words("a bb"), Words.deep)) == "axxxxx,bbxxxx"
   }
 }
 "#;

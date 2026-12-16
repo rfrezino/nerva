@@ -1,4 +1,5 @@
 import utils.fold
+import std.text
 
 test for Fold {
   test fn text "Fold breaks at the width" each (input, width, spaces, want) {
@@ -17,12 +18,12 @@ test for Fold {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "abcdef\n") == Ok(())
-    assert Fold.run(split_words("-w 2 /mem/a")) == 0
-    assert Fold.run(split_words("-s -w 2 /mem/a")) == 0
-    assert Fold.run(split_words("/mem/a")) == 0
-    assert Fold.run(split_words("-w 0 /mem/a")) == 1
-    assert Fold.run(split_words("-w x /mem/a")) == 1
-    assert Fold.run(split_words("/mem/none")) == 1
-    assert Fold.run(split_words("--bad")) == 1
+    assert Fold.run(TextOps.words("-w 2 /mem/a")) == 0
+    assert Fold.run(TextOps.words("-s -w 2 /mem/a")) == 0
+    assert Fold.run(TextOps.words("/mem/a")) == 0
+    assert Fold.run(TextOps.words("-w 0 /mem/a")) == 1
+    assert Fold.run(TextOps.words("-w x /mem/a")) == 1
+    assert Fold.run(TextOps.words("/mem/none")) == 1
+    assert Fold.run(TextOps.words("--bad")) == 1
   }
 }

@@ -10,5 +10,7 @@ infra StdCharOps satisfies CharOps {
   fn is_lower(text: text) -> bool { std_is_lower(text) }
   fn is_space(text: text) -> bool { std_is_space(text) }
   fn is_punctuation(text: text) -> bool { std_is_punctuation(text) }
+  fn code(text: text) -> integer { std_char_code(text) }
+  fn from_code(code: integer) -> text { std_char_from(code) }
   fn digit_value(text: text) -> Option<integer> { std_digit_value(text) }
 }

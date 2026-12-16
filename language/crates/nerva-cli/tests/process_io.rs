@@ -1,10 +1,12 @@
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-const MAIN: &str = r#"class Main {
+const MAIN: &str = r#"import std.text
+
+class Main {
   fn main() -> integer needs Args, Console {
     let a = args()
-    out(join_text(a, "+"))
+    out(TextOps.join(a, "+"))
     err("warn")
     match read_stdin() {
       Ok(t) => out("|" + t),

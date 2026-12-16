@@ -1,5 +1,6 @@
 import utils.flags
 import utils.inputs
+import std.text
 
 class Sleep {
   fn run(args: List<text>) -> integer needs Console, Clock {
@@ -18,14 +19,18 @@ class Sleep {
   private fn add(operands: List<text>, i: integer, sum: integer, ms: Option<integer>) -> Result<integer, text> {
     match ms {
       Some(n) => Sleep.total(operands, i + 1, sum + n),
-      None => Err(join_text(slice(operands, i, 1), "")),
+      None => Err(TextOps.join(slice(operands, i, 1), "")),
     }
   }
 
   private fn digits(t: text) -> Option<integer> {
     if t == "" {
       Some(0)
-    } else if starts_with(t, "-") || starts_with(t, "+") { None } else { to_integer(t) }
+    } else if TextOps.starts_with(t, "-") || TextOps.starts_with(t, "+") {
+      None
+    } else {
+      to_integer(t)
+    }
   }
 
   private fn join_parts(whole: Option<integer>, fraction: Option<integer>) -> Option<integer> {
@@ -37,8 +42,8 @@ class Sleep {
 
   private fn millis(t: text) -> Option<integer> {
     // Milliseconds in `5`, `0.5`, `2m`, `1.5h`; suffixes s, m, h, d.
-    let unit = Sleep.unit(substring(t, length(t) - 1, 1))
-    let number = if unit > 0 { substring(t, 0, length(t) - 1) } else { t }
+    let unit = Sleep.unit(TextOps.substring(t, length(t) - 1, 1))
+    let number = if unit > 0 { TextOps.substring(t, 0, length(t) - 1) } else { t }
     match Sleep.thousandths(number) {
       Some(thousandths) => Some(thousandths * Sleep.scale(unit)),
       None => None,
@@ -61,11 +66,11 @@ class Sleep {
 
   private fn thousandths(number: text) -> Option<integer> {
     // The thousandths of a decimal number: `1.5` is 1500.
-    let parts = split_text(number, ".")
+    let parts = TextOps.split(number, ".")
     if count(parts) > 2 || number == "" || number == "." {
       None
     } else {
-      Sleep.join_parts(Sleep.digits(Sleep.part(parts, 0)), Sleep.digits(substring(Sleep.part(parts, 1) + "000", 0, 3)))
+      Sleep.join_parts(Sleep.digits(Sleep.part(parts, 0)), Sleep.digits(TextOps.substring(Sleep.part(parts, 1) + "000", 0, 3)))
     }
   }
 

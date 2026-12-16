@@ -2,6 +2,7 @@ import usecase.decode_record
 import usecase.record_kind
 import usecase.decoded
 import usecase.tail
+import std.text
 
 usecase FindLogTail "Finds the safe end of a log: a truncated last frame is a torn tail to cut, any other corruption is damage and is refused" {
   // Ok(Tail) for a clean or torn-tail log, Err(DecodeRecord.message(e)) for damage.
@@ -28,7 +29,7 @@ usecase FindLogTail "Finds the safe end of a log: a truncated last frame is a to
     // A truncated frame, or a header cut before its newline, is a torn tail; anything else is damage.
     match e.kind {
       Truncated => true,
-      BadHeader => FindLogTail.no_newline(substring(t, e.at, length(t))),
+      BadHeader => FindLogTail.no_newline(TextOps.substring(t, e.at, length(t))),
       BadTerminator => false,
       ChecksumMismatch => false,
     }
@@ -44,7 +45,7 @@ usecase FindLogTail "Finds the safe end of a log: a truncated last frame is a to
   }
 
   private fn no_newline(rest: text) -> bool {
-    match find(rest, "\n") {
+    match TextOps.find(rest, "\n") {
       Some(_) => false,
       None => true,
     }

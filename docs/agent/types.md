@@ -139,6 +139,7 @@ class Picks {
 ```nrv tests/picks.nrvt
 import picks
 import std.json
+import std.text
 
 test for Picks {
   test "Bool becomes text with an if" {
@@ -147,8 +148,8 @@ test for Picks {
   }
 
   test "First item or a default" {
-    assert Picks.first_or(split_words("a b"), "-") == "a"
-    assert Picks.first_or(split_words(""), "-") == "-"
+    assert Picks.first_or(TextOps.words("a b"), "-") == "a"
+    assert Picks.first_or(TextOps.words(""), "-") == "-"
     assert Picks.first_or(Json.items("[{\"a\":1},2]"), "-") == "{\"a\":1}"
     assert Json.array(Json.items("[\"a\",\"b\"]")) == "[\"a\",\"b\"]"
     assert get(Json.kinds("[5,\"5\"]"), 0) == Some("number")
@@ -160,7 +161,7 @@ test for Picks {
   }
 
   test "Rest of a list" {
-    assert count(Picks.rest(split_words("a b c"))) == 2
+    assert count(Picks.rest(TextOps.words("a b c"))) == 2
   }
 }
 ```

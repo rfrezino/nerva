@@ -1,6 +1,7 @@
 import infra.state_keydir
 import usecase.entry
 import usecase.keydir
+import std.text
 
 test for StateKeydir {
   test "Put then get" {
@@ -25,7 +26,7 @@ test for StateKeydir {
     assert Keydir.put("b", Entry("2", 0)) == Ok(())
     assert Keydir.remove("a") == Ok(())
     assert Keydir.get("a") == None
-    assert Keydir.keys() == split_words("b")
+    assert Keydir.keys() == TextOps.words("b")
     assert Keydir.remove("b") == Ok(())
     assert count(Keydir.keys()) == 0
   }
@@ -35,11 +36,11 @@ test for StateKeydir {
     bind Keydir to StateKeydir
     assert Keydir.put("a", Entry("1", 0)) == Ok(())
     assert Keydir.put("a", Entry("2", 0)) == Ok(())
-    assert Keydir.keys() == split_words("a")
+    assert Keydir.keys() == TextOps.words("a")
     assert Keydir.remove("a") == Ok(())
     assert Keydir.put("a", Entry("3", 0)) == Ok(())
     assert Keydir.get("a") == Some(Entry("3", 0))
-    assert Keydir.keys() == split_words("a")
+    assert Keydir.keys() == TextOps.words("a")
   }
 
   test "Keys are sorted and exclude the batch counter" {
@@ -48,7 +49,7 @@ test for StateKeydir {
     assert Keydir.next_batch_id() == Ok(1)
     assert Keydir.put("b", Entry("1", 0)) == Ok(())
     assert Keydir.put("a", Entry("2", 0)) == Ok(())
-    assert Keydir.keys() == split_words("a b")
+    assert Keydir.keys() == TextOps.words("a b")
   }
 
   test "Set batch id raises the counter and never lowers it" {

@@ -3,7 +3,7 @@
   "category": "pure",
   "file": "tests/main.nrvt",
   "id": "tests/main.nrvt::Text functions",
-  "line": 4,
+  "line": 7,
   "name": "Text functions",
   "scope": "unit",
   "status": "pass"
@@ -12,7 +12,7 @@
   "category": "pure",
   "file": "tests/main.nrvt",
   "id": "tests/main.nrvt::Integer functions",
-  "line": 27,
+  "line": 30,
   "name": "Integer functions",
   "scope": "unit",
   "status": "pass"
@@ -21,7 +21,7 @@
   "category": "pure",
   "file": "tests/main.nrvt",
   "id": "tests/main.nrvt::List functions",
-  "line": 37,
+  "line": 40,
   "name": "List functions",
   "scope": "unit",
   "status": "pass"
@@ -30,7 +30,7 @@
   "category": "pure",
   "file": "tests/main.nrvt",
   "id": "tests/main.nrvt::Coreutils helpers",
-  "line": 53,
+  "line": 56,
   "name": "Coreutils helpers",
   "scope": "unit",
   "status": "pass"

@@ -2,6 +2,7 @@ import usecase.checksum
 import usecase.encode_record
 import usecase.decoded
 import usecase.log_record
+import std.text
 
 type CorruptKind = Truncated | BadHeader | BadTerminator | ChecksumMismatch  // What is wrong with a frame. Callers branch on the kind, never on message text.
 
@@ -57,8 +58,8 @@ usecase DecodeRecord """
   }
 
   private fn header(t: text, pos: integer) -> Result<Option<Decoded>, CodecError> {
-    match find(substring(t, pos, 96), "\n") {
-      Some(nl) => DecodeRecord.fields(t, pos, split_text(substring(t, pos, nl), " "), pos + nl + 1),
+    match TextOps.find(TextOps.substring(t, pos, 96), "\n") {
+      Some(nl) => DecodeRecord.fields(t, pos, TextOps.split(TextOps.substring(t, pos, nl), " "), pos + nl + 1),
       None => DecodeRecord.corrupt(pos, BadHeader),
     }
   }
@@ -80,11 +81,11 @@ usecase DecodeRecord """
   private fn sized(t: text, pos: integer, f: List<text>, body_at: integer, end: integer) -> Result<Option<Decoded>, CodecError> {
     if end + 1 > length(t) {
       DecodeRecord.corrupt(pos, Truncated)
-    } else if substring(t, end, 1) != "\n" {
+    } else if TextOps.substring(t, end, 1) != "\n" {
       DecodeRecord.corrupt(pos, BadTerminator)
     } else {
       let klen = DecodeRecord.at(f, 4)
-      DecodeRecord.verify(pos, DecodeRecord.at(f, 0), LogRecord(DecodeRecord.at(f, 1), DecodeRecord.at(f, 2), DecodeRecord.at(f, 3), substring(t, body_at, klen), substring(t, body_at + klen, end - body_at - klen)), end + 1)
+      DecodeRecord.verify(pos, DecodeRecord.at(f, 0), LogRecord(DecodeRecord.at(f, 1), DecodeRecord.at(f, 2), DecodeRecord.at(f, 3), TextOps.substring(t, body_at, klen), TextOps.substring(t, body_at + klen, end - body_at - klen)), end + 1)
     }
   }
 

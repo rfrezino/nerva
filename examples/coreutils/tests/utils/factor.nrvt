@@ -1,4 +1,5 @@
 import utils.factor
+import std.text
 
 test for Factor {
   test fn line "Factor lists prime factors" each (n, want) {
@@ -30,10 +31,10 @@ test for Factor {
   test fn run "Factor reads operands or standard input" {
     bind Filesystem to MemFs
     bind Console to FixedStdin("12 15\n")
-    assert Factor.run(split_words("6 7")) == 0
-    assert Factor.run(split_words("")) == 0
-    assert Factor.run(split_words("6 x")) == 1
-    assert Factor.run(split_words("-5")) == 1
-    assert Factor.run(split_words("--bad")) == 1
+    assert Factor.run(TextOps.words("6 7")) == 0
+    assert Factor.run(TextOps.words("")) == 0
+    assert Factor.run(TextOps.words("6 x")) == 1
+    assert Factor.run(TextOps.words("-5")) == 1
+    assert Factor.run(TextOps.words("--bad")) == 1
   }
 }

@@ -1,10 +1,11 @@
 import utils.filters
+import std.text
 
 test for Filters {
   test "Dispatches to filters" {
     bind Filesystem to MemFs
     bind Console to MemConsole
-    assert Filters.run("uniq", split_words("")) == 0
-    assert Filters.run("nothing", split_words("")) == 1
+    assert Filters.run("uniq", TextOps.words("")) == 0
+    assert Filters.run("nothing", TextOps.words("")) == 1
   }
 }

@@ -3,6 +3,7 @@ import infra.file_wal
 import infra.state_keydir
 import usecase.keydir
 import usecase.wal
+import std.text
 
 test for Command {
   test "GET of a missing key" {
@@ -60,7 +61,7 @@ test for Command {
     bind Filesystem to MemFs
     bind Wal to FileWal
     bind Clock to FixedClock(100)
-    assert starts_with(Command.run("/mem/missing/dir/c.log", "SET a 1"), "ERR ")
+    assert TextOps.starts_with(Command.run("/mem/missing/dir/c.log", "SET a 1"), "ERR ")
     assert Command.run("/mem/missing/dir/c.log", "GET a") == "NOT_FOUND"
   }
 }

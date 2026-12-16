@@ -1,5 +1,6 @@
 import std.http
 import usecase.registry_store
+import std.text
 
 usecase Api "Routes a registry HTTP request to the store and maps its status" {
   // Routing and status mapping only. Data rules (validation, roles, hashing) live in the database functions;
@@ -8,8 +9,8 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
   fn run(method: text, path: text, body: text, auth: text) -> HttpResponse needs RegistryStore, HttpReply {
     if path == "/healthz" {
       HttpResponse(200, "{\"ok\": true}")
-    } else if starts_with(path, "/api/v1/") {
-      Api.route(method, split_text(strip_prefix(path, "/api/v1/"), "/"), body, strip_prefix(auth, "Bearer "))
+    } else if TextOps.starts_with(path, "/api/v1/") {
+      Api.route(method, TextOps.split(TextOps.remove_prefix(path, "/api/v1/"), "/"), body, TextOps.remove_prefix(auth, "Bearer "))
     } else {
       Api.not_found()
     }
@@ -34,7 +35,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
 
   private fn archive_reply(result: Result<text, text>, name: text, version: text) -> HttpResponse needs HttpReply {
     // The archive as bytes; the name and version are echoed into a header, so refuse a quote or newline in them.
-    if count(split_text(name + version, "\"")) > 1 || count(split_text(name + version, "\n")) > 1 {
+    if count(TextOps.split(name + version, "\"")) > 1 || count(TextOps.split(name + version, "\n")) > 1 {
       Api.not_found()
     } else {
       Api.archive_bytes(result, "attachment; filename=\"" + name + "-" + version + ".nrvpkg\"")
@@ -53,16 +54,16 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
 
   private fn escape(message: text) -> text {
     // JSON string escaping for backslash, quote and newline (the messages can echo a few user-supplied characters).
-    join_text(split_text(join_text(split_text(join_text(split_text(message, "\\"), "\\\\"), "\""), "\\\""), "\n"), "\\n")
+    TextOps.join(TextOps.split(TextOps.join(TextOps.split(TextOps.join(TextOps.split(message, "\\"), "\\\\"), "\""), "\\\""), "\n"), "\\n")
   }
 
   private fn failure(reason: text) -> HttpResponse {
     // "<status>:<message>" from the store becomes that status with {"error": message}; anything else is a 500.
-    let parts = split_text(reason, ":")
+    let parts = TextOps.split(reason, ":")
     let code = column(parts, 0)
     match to_integer(code) {
       Some(status) => if Api.known(status) {
-        HttpResponse(status, "{\"error\": \"" + Api.escape(strip_prefix(reason, code + ":")) + "\"}")
+        HttpResponse(status, "{\"error\": \"" + Api.escape(TextOps.remove_prefix(reason, code + ":")) + "\"}")
       } else {
         HttpResponse(500, "{\"error\": \"internal error\"}")
       },
@@ -83,7 +84,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
   }
 
   private fn known(status: integer) -> bool {
-    contains(split_words("400 401 403 404 409 422"), to_text(status))
+    contains(TextOps.words("400 401 403 404 409 422"), to_text(status))
   }
 
   private fn member_op(method: text, n: integer) -> text {

@@ -1,7 +1,8 @@
 import std.config
+import std.text
 
 infra GreedyConfig satisfies ConfigSources {
-  fn from_env() -> List<text> needs Clock { split_lines("") }
+  fn from_env() -> List<text> needs Clock { TextOps.lines("") }
 
-  fn from_file(path: text) -> List<text> needs Filesystem { split_lines("") }
+  fn from_file(path: text) -> List<text> needs Filesystem { TextOps.lines("") }
 }

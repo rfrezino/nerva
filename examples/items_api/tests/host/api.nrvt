@@ -2,6 +2,7 @@ import std.config
 import usecase.db_config
 import infra.app_db_config
 import host.api
+import std.text
 
 test for Api {
   test "Environment overrides the file and defaults fill the rest" {
@@ -29,6 +30,6 @@ test for Api {
 
   test "FixedEnv backs the environment source" {
     bind Env to FixedEnv("HOME=/h")
-    assert ConfigSources.from_env() == split_lines("HOME=/h")
+    assert ConfigSources.from_env() == TextOps.lines("HOME=/h")
   }
 }

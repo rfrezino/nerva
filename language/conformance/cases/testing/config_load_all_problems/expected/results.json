@@ -3,7 +3,7 @@
   "category": "pure",
   "file": "tests/main.nrvt",
   "id": "tests/main.nrvt::One Err lists every problem and hides secrets",
-  "line": 4,
+  "line": 5,
   "name": "One Err lists every problem and hides secrets",
   "scope": "unit",
   "status": "pass"
@@ -12,7 +12,7 @@
   "category": "pure",
   "file": "tests/main.nrvt",
   "id": "tests/main.nrvt::A valid load succeeds once",
-  "line": 13,
+  "line": 14,
   "name": "A valid load succeeds once",
   "scope": "unit",
   "status": "pass"

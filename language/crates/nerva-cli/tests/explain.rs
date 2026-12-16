@@ -11,7 +11,7 @@ fn text_mode_answers_where_who_what_tests_and_what_to_run() {
     let out = explain(&["Cat.run"]);
     assert!(out.status.success());
     let text = String::from_utf8_lossy(&out.stdout);
-    for want in ["Cat.run (function) utils/cat.nrv:12:6", "signature: (args: List<text>) -> integer needs Filesystem, Console", "callers: Readers.run", "tests declared (5):", "run: nerva test <path> --affected --changed=Cat.run"] {
+    for want in ["Cat.run (function) utils/cat.nrv:13:6", "signature: (args: List<text>) -> integer needs Filesystem, Console", "callers: Readers.run", "tests declared (5):", "run: nerva test <path> --affected --changed=Cat.run"] {
         assert!(text.contains(want), "missing `{want}` in\n{text}");
     }
 }

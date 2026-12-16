@@ -1,4 +1,5 @@
 import utils.inputs
+import std.text
 
 type ExprRes { value: text, next: integer, status: integer, error: text }  // A parse step: the value, the index of the next token, and what went wrong (status 0: nothing, 2: syntax, 3: arithmetic).
 
@@ -90,7 +91,7 @@ class Expr {
   }
 
   private fn compare_more(t: List<text>, left: ExprRes) -> ExprRes {
-    if left.status != 0 || !contains(split_words("< <= = == != >= >"), Expr.token(t, left.next)) || left.next >= count(t) {
+    if left.status != 0 || !contains(TextOps.words("< <= = == != >= >"), Expr.token(t, left.next)) || left.next >= count(t) {
       left
     } else {
       Expr.compare_join(t, left, Expr.token(t, left.next), Expr.add(t, left.next + 1))
@@ -143,7 +144,7 @@ class Expr {
 
   private fn index(t: List<text>, i: integer) -> ExprRes {
     // `index STRING CHARS`: the first position in STRING of any of CHARS, 0 if none.
-    Expr.ok(to_text(Expr.first_of(chars(Expr.token(t, i + 1)), chars(Expr.token(t, i + 2)), 0)), i + 3)
+    Expr.ok(to_text(Expr.first_of(TextOps.chars(Expr.token(t, i + 1)), TextOps.chars(Expr.token(t, i + 2)), 0)), i + 3)
   }
 
   private fn keyword(t: List<text>, i: integer, word: text) -> ExprRes {
@@ -206,14 +207,14 @@ class Expr {
   private fn order_of(x: Option<integer>, y: Option<integer>, a: text, b: text) -> integer {
     match x {
       Some(p) => Expr.order_with(p, y, a, b),
-      None => compare(a, b),
+      None => TextOps.compare(a, b),
     }
   }
 
   private fn order_with(p: integer, y: Option<integer>, a: text, b: text) -> integer {
     match y {
       Some(q) => Expr.sign(p - q),
-      None => compare(a, b),
+      None => TextOps.compare(a, b),
     }
   }
 
@@ -251,7 +252,7 @@ class Expr {
         Some(n) => Expr.ok(if p < 1 || n < 1 {
           ""
         } else {
-          substring(Expr.token(t, i + 1), p - 1, n)
+          TextOps.substring(Expr.token(t, i + 1), p - 1, n)
         }, i + 4),
         None => Expr.fail(2, "non-integer argument"),
       },
@@ -259,7 +260,7 @@ class Expr {
     }
   }
 
-  private fn token(t: List<text>, i: integer) -> text { join_text(slice(t, i, 1), "") }
+  private fn token(t: List<text>, i: integer) -> text { TextOps.join(slice(t, i, 1), "") }
 
   private fn trailing(t: List<text>, i: integer) -> text {
     let a = Expr.token(t, i)

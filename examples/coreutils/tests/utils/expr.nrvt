@@ -1,4 +1,5 @@
 import utils.expr
+import std.text
 
 test for Expr {
   test fn run "Expr evaluates" each (args, want) {
@@ -27,10 +28,10 @@ test for Expr {
     "1 + 2 = 3", "1";
     "length", "length";
   } {
-    let r = Expr.or(split_words(args), 0)
+    let r = Expr.or(TextOps.words(args), 0)
     assert r.status == 0
     assert r.value == want
-    assert r.next == count(split_words(args))
+    assert r.next == count(TextOps.words(args))
   }
 
   test fn run "Expr reports errors with the GNU statuses" each (args, status) {
@@ -41,19 +42,19 @@ test for Expr {
     "1 % 0", 3;
     "substr hello x 1", 2;
   } {
-    assert Expr.or(split_words(args), 0).status == status
+    assert Expr.or(TextOps.words(args), 0).status == status
   }
 
   test fn run "Expr exit status" {
     bind Console to MemConsole
-    assert Expr.run(split_words("1 + 1")) == 0
-    assert Expr.run(split_words("1 - 1")) == 1
-    assert Expr.run(split_words("a | b")) == 0
-    assert Expr.run(split_words("1 / 0")) == 3
-    assert Expr.run(split_words("1 2")) == 2
-    assert Expr.run(split_words("a : b")) == 2
-    assert Expr.run(split_words("")) == 2
-    assert Expr.run(split_words("1 +")) == 2
+    assert Expr.run(TextOps.words("1 + 1")) == 0
+    assert Expr.run(TextOps.words("1 - 1")) == 1
+    assert Expr.run(TextOps.words("a | b")) == 0
+    assert Expr.run(TextOps.words("1 / 0")) == 3
+    assert Expr.run(TextOps.words("1 2")) == 2
+    assert Expr.run(TextOps.words("a : b")) == 2
+    assert Expr.run(TextOps.words("")) == 2
+    assert Expr.run(TextOps.words("1 +")) == 2
   }
 
   test fn truthy "Null and zero are false" each (v, want) {

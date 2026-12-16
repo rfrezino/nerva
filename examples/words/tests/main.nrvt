@@ -1,4 +1,5 @@
 import main
+import std.text
 
 test for Main {
   test "Words round trip through a file" {
@@ -6,7 +7,7 @@ test for Main {
     let path = temp_path("t.txt")
     let saved = write_file(path, "one two\nthree")
     assert saved == Ok(())
-    assert Main.load_words(path) == Ok(split_words("one two three"))
+    assert Main.load_words(path) == Ok(TextOps.words("one two three"))
   }
 
   test "Missing file is an error" {
@@ -15,6 +16,6 @@ test for Main {
   }
 
   test "Splits on any whitespace" {
-    assert count(split_words("a  b\n ct d")) == 4
+    assert count(TextOps.words("a  b\n ct d")) == 4
   }
 }

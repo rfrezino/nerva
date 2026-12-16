@@ -1,6 +1,7 @@
 import utils.flags
 import utils.inputs
 import utils.lines
+import std.text
 
 type Counts { lines: integer, words: integer, chars: integer, bytes: integer }
 
@@ -65,7 +66,7 @@ class Wc {
   private fn label(path: text, named: bool) -> text { if named { path } else { "" } }
 
   private fn measure(content: text) -> Counts {
-    Counts(count(split_text(content, "\n")) - 1, count(split_words(content)), length(content), text_bytes(content))
+    Counts(count(TextOps.split(content, "\n")) - 1, count(TextOps.words(content)), length(content), TextOps.byte_length(content))
   }
 
   private fn one(path: text, o: WcOpts, acc: WcAcc) -> WcAcc needs Filesystem, Console {
@@ -81,7 +82,7 @@ class Wc {
 
   private fn row(c: Counts, cols: text, width: integer, label: text) -> text {
     // One output line: the chosen numbers right aligned to `width`, then the name.
-    let cells = Wc.cells(c, chars(cols), 0, width, "")
+    let cells = Wc.cells(c, TextOps.chars(cols), 0, width, "")
     if label == "" { cells + "\n" } else { cells + " " + label + "\n" }
   }
 

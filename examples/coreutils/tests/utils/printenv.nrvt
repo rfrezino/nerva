@@ -1,22 +1,24 @@
 import utils.flags
 import utils.printenv
+import std.char
+import std.text
 
 test for Printenv {
   test "Unset variables make status one" {
     bind Env to FixedEnv("")
     bind Console to MemConsole
-    assert Printenv.names(split_words("NERVA_UNSET_VAR"), 0, "\n", 0) == 1
-    assert Printenv.run(split_words("NERVA_UNSET_VAR")) == 1
+    assert Printenv.names(TextOps.words("NERVA_UNSET_VAR"), 0, "\n", 0) == 1
+    assert Printenv.run(TextOps.words("NERVA_UNSET_VAR")) == 1
   }
 
   test "Lists entries" {
-    assert Printenv.join(split_words("A=1 B=2"), "\n") == "A=1\nB=2\n"
-    assert Printenv.join(split_words(""), "\n") == ""
+    assert Printenv.join(TextOps.words("A=1 B=2"), "\n") == "A=1\nB=2\n"
+    assert Printenv.join(TextOps.words(""), "\n") == ""
   }
 
   test "Terminators" {
     bind Env to FixedEnv("")
-    assert Printenv.end(Flags.parse(split_words("-0"), "", "", "0")) == char_from(0)
-    assert Printenv.end(Flags.parse(split_words("a"), "", "", "")) == "\n"
+    assert Printenv.end(Flags.parse(TextOps.words("-0"), "", "", "0")) == CharOps.from_code(0)
+    assert Printenv.end(Flags.parse(TextOps.words("a"), "", "", "")) == "\n"
   }
 }

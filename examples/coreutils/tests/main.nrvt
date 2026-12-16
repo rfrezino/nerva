@@ -1,4 +1,5 @@
 import main
+import std.text
 
 test for Main {
   test "No utility lists them" {
@@ -18,10 +19,10 @@ test for Main {
     bind Random to FixedRandom("0")
     bind Args to FixedArgs("")
     bind Env to FixedEnv("")
-    assert Main.dispatch("true", split_words("")) == 0
-    assert Main.dispatch("false", split_words("")) == 1
-    assert Main.dispatch("echo", split_words("hi")) == 0
-    assert Main.dispatch("nope", split_words("")) == 1
+    assert Main.dispatch("true", TextOps.words("")) == 0
+    assert Main.dispatch("false", TextOps.words("")) == 1
+    assert Main.dispatch("echo", TextOps.words("hi")) == 0
+    assert Main.dispatch("nope", TextOps.words("")) == 1
   }
 
   test "Arguments come from the environment double" {

@@ -1,5 +1,6 @@
 import utils.flags
 import utils.inputs
+import std.char
 
 class Realpath {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
@@ -21,7 +22,9 @@ class Realpath {
     }
   }
 
-  private fn end(p: Parsed) -> text { if Flags.has(p, "z zero") { char_from(0) } else { "\n" } }
+  private fn end(p: Parsed) -> text {
+    if Flags.has(p, "z zero") { CharOps.from_code(0) } else { "\n" }
+  }
 
   private fn failed(path: text, e: text, quiet: bool) -> integer needs Console {
     if quiet { 1 } else { Inputs.failed("realpath", path + ": " + e) }

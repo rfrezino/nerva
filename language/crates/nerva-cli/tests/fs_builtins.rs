@@ -9,9 +9,11 @@ fn run_uses_the_real_filesystem() {
     let work = root.join("work");
     std::fs::write(
         root.join("proj/main.nrv"),
-        r#"class Main {
+        r#"import std.text
+
+class Main {
   fn main() -> integer needs Args, Filesystem, Console {
-    let d = join_text(args(), "")
+    let d = TextOps.join(args(), "")
     let _r1 = create_dir(d)
     let _r2 = write_file(d + "/b", "bb")
     let _r3 = append_file(d + "/b", "cc")
@@ -26,7 +28,7 @@ fn run_uses_the_real_filesystem() {
 
   fn listing(d: text) -> text needs Filesystem {
     match list_dir(d) {
-      Ok(l) => join_text(l, ","),
+      Ok(l) => TextOps.join(l, ","),
       Err(e) => e,
     }
   }
@@ -55,9 +57,11 @@ fn write_file_replaces_atomically_and_keeps_the_mode() {
     std::fs::set_permissions(work.join("f"), std::fs::Permissions::from_mode(0o640)).unwrap();
     std::fs::write(
         root.join("proj/main.nrv"),
-        r#"class Main {
+        r#"import std.text
+
+class Main {
   fn main() -> integer needs Args, Filesystem {
-    let d = join_text(args(), "")
+    let d = TextOps.join(args(), "")
     let _r = write_file(d + "/f", "new")
     0
   }

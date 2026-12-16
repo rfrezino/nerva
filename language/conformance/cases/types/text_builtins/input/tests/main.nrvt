@@ -1,26 +1,29 @@
 import main
+import std.char
+import std.num
+import std.text
 
 test for Main {
   test "Text functions" {
     assert length("héllo") == 5
-    assert text_bytes("héllo") == 6
-    assert trim("  a b \t") == "a b"
-    assert upper("aé") == "AÉ"
-    assert lower("AB") == "ab"
-    assert ends_with("file.txt", ".txt")
-    assert contains_text("abc", "bc")
-    assert find("héllo", "l") == Some(2)
-    assert find("abc", "z") == None
-    assert substring("héllo", 1, 3) == "éll"
-    assert substring("abc", 5, 2) == ""
-    assert substring("abc", 1, 99) == "bc"
-    assert replace("a-b-c", "-", "+") == "a+b+c"
-    assert count(chars("héy")) == 3
-    assert repeat("ab", 3) == "ababab"
-    assert repeat("ab", 0 - 1) == ""
-    assert compare("a", "b") == 0 - 1
-    assert compare("b", "b") == 0
-    assert compare("c", "b") == 1
+    assert TextOps.byte_length("héllo") == 6
+    assert TextOps.trim("  a b \t") == "a b"
+    assert TextOps.upper("aé") == "AÉ"
+    assert TextOps.lower("AB") == "ab"
+    assert TextOps.ends_with("file.txt", ".txt")
+    assert TextOps.contains("abc", "bc")
+    assert TextOps.find("héllo", "l") == Some(2)
+    assert TextOps.find("abc", "z") == None
+    assert TextOps.substring("héllo", 1, 3) == "éll"
+    assert TextOps.substring("abc", 5, 2) == ""
+    assert TextOps.substring("abc", 1, 99) == "bc"
+    assert TextOps.replace("a-b-c", "-", "+") == "a+b+c"
+    assert count(TextOps.chars("héy")) == 3
+    assert TextOps.repeat("ab", 3) == "ababab"
+    assert TextOps.repeat("ab", 0 - 1) == ""
+    assert TextOps.compare("a", "b") == 0 - 1
+    assert TextOps.compare("b", "b") == 0
+    assert TextOps.compare("c", "b") == 1
     assert "a\tb" == "a" + "\t" + "b"
   }
 
@@ -35,35 +38,35 @@ test for Main {
   }
 
   test "List functions" {
-    let l = split_words("b a c")
-    assert append(l, "d") == split_words("b a c d")
-    assert concat(l, l) == split_words("b a c b a c")
+    let l = TextOps.words("b a c")
+    assert append(l, "d") == TextOps.words("b a c d")
+    assert concat(l, l) == TextOps.words("b a c b a c")
     assert get(l, 1) == Some("a")
     assert get(l, 3) == None
     assert get(l, 0 - 1) == None
-    assert slice(l, 1, 5) == split_words("a c")
-    assert slice(l, 0 - 3, 2) == split_words("b a")
-    assert reverse(l) == split_words("c a b")
-    assert sort_text(split_words("b B a a")) == split_words("B a a b")
-    assert sort_integer(append(range(3), 0)) == concat(range(1), range(3))
+    assert slice(l, 1, 5) == TextOps.words("a c")
+    assert slice(l, 0 - 3, 2) == TextOps.words("b a")
+    assert reverse(l) == TextOps.words("c a b")
+    assert TextOps.sort(TextOps.words("b B a a")) == TextOps.words("B a a b")
+    assert NumOps.sort(append(range(3), 0)) == concat(range(1), range(3))
     assert Main.tag() == "ok"
-    assert count(sort_integer(reverse(range(4)))) == 4
+    assert count(NumOps.sort(reverse(range(4)))) == 4
   }
 
   test "Coreutils helpers" {
     bind Env to FixedEnv("")
-    assert char_code("A") == 65
-    assert char_code("") == 0
-    assert char_from(233) == "é"
-    assert char_from(0 - 1) == ""
-    assert translate("hello", "el", "ip") == "hippo"
-    assert translate("hello", "elo", "x") == "hxxxx"
-    assert delete_chars("hello", "l") == "heo"
-    assert squeeze_chars("aabbcc", "ab") == "abcc"
-    assert zip_text(split_words("1 2 3"), split_words("a b"), "-") == split_words("1-a 2-b 3-")
-    assert sort_lines(split_words("b A a B"), false, true, false) == split_words("A a B b")
-    assert sort_lines(split_words("10 9 x -3"), true, false, false) == split_words("-3 x 9 10")
-    assert sort_lines(split_words("b a b"), false, false, true) == split_words("a b")
+    assert CharOps.code("A") == 65
+    assert CharOps.code("") == 0
+    assert CharOps.from_code(233) == "é"
+    assert CharOps.from_code(0 - 1) == ""
+    assert TextOps.translate("hello", "el", "ip") == "hippo"
+    assert TextOps.translate("hello", "elo", "x") == "hxxxx"
+    assert TextOps.delete_chars("hello", "l") == "heo"
+    assert TextOps.squeeze_chars("aabbcc", "ab") == "abcc"
+    assert TextOps.zip(TextOps.words("1 2 3"), TextOps.words("a b"), "-") == TextOps.words("1-a 2-b 3-")
+    assert TextOps.sort_lines(TextOps.words("b A a B"), false, true, false) == TextOps.words("A a B b")
+    assert TextOps.sort_lines(TextOps.words("10 9 x -3"), true, false, false) == TextOps.words("-3 x 9 10")
+    assert TextOps.sort_lines(TextOps.words("b a b"), false, false, true) == TextOps.words("a b")
     assert env_get("NERVA_NOT_SET") == None
     assert count(env_list()) == 0
   }

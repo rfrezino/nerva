@@ -5,6 +5,7 @@ import usecase.decoded
 import usecase.keydir
 import usecase.tail
 import usecase.wal
+import std.text
 
 usecase Recovery """
   Rebuilds the keydir from the log up to the last complete batch and reseeds the batch
@@ -54,7 +55,7 @@ usecase Recovery """
   private fn cut(path: text, t: text, safe: integer) -> Result<unit, text> needs Wal {
     // The original goes to <log>.torn first; without the cut a later append would land after garbage.
     Wal.replace(path + ".torn", t)?
-    Wal.replace(path, substring(t, 0, safe))
+    Wal.replace(path, TextOps.substring(t, 0, safe))
   }
 
   private fn repair(path: text, t: text, tail: Tail) -> Result<unit, text> needs Wal {

@@ -1,15 +1,16 @@
 import utils.realpath
+import std.text
 
 test for Realpath {
   test "Resolves existing paths" {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/f", "") == Ok(())
-    assert Realpath.run(split_words("/mem/f")) == 0
-    assert Realpath.run(split_words("-z /mem/f /mem/f")) == 0
-    assert Realpath.run(split_words("/mem/none")) == 1
-    assert Realpath.run(split_words("-q /mem/none")) == 1
-    assert Realpath.run(split_words("")) == 1
-    assert Realpath.run(split_words("-y a")) == 1
+    assert Realpath.run(TextOps.words("/mem/f")) == 0
+    assert Realpath.run(TextOps.words("-z /mem/f /mem/f")) == 0
+    assert Realpath.run(TextOps.words("/mem/none")) == 1
+    assert Realpath.run(TextOps.words("-q /mem/none")) == 1
+    assert Realpath.run(TextOps.words("")) == 1
+    assert Realpath.run(TextOps.words("-y a")) == 1
   }
 }

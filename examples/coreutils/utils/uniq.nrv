@@ -1,6 +1,7 @@
 import utils.flags
 import utils.inputs
 import utils.lines
+import std.text
 
 type UniqOpts { counts: bool, repeated: bool, unique: bool, fold: bool }  // What `uniq` shows: counts in front, only repeated groups, only unique lines, and case folding for comparison.
 
@@ -11,9 +12,9 @@ class Uniq {
     if bad != 0 {
       bad
     } else if count(p.operands) > 1 {
-      Inputs.failed("uniq", "extra operand '" + join_text(slice(p.operands, 1, 1), "") + "'")
+      Inputs.failed("uniq", "extra operand '" + TextOps.join(slice(p.operands, 1, 1), "") + "'")
     } else {
-      Uniq.input(UniqOpts(Flags.has(p, "c count"), Flags.has(p, "d repeated"), Flags.has(p, "u unique"), Flags.has(p, "i ignore-case")), join_text(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
+      Uniq.input(UniqOpts(Flags.has(p, "c count"), Flags.has(p, "d repeated"), Flags.has(p, "u unique"), Flags.has(p, "i ignore-case")), TextOps.join(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
     }
   }
 
@@ -31,7 +32,7 @@ class Uniq {
     }
   }
 
-  private fn key(line: text, fold: bool) -> text { if fold { lower(line) } else { line } }
+  private fn key(line: text, fold: bool) -> text { if fold { TextOps.lower(line) } else { line } }
 
   private fn more(lines: List<text>, i: integer, key: text, fold: bool) -> integer {
     match get(lines, i) {

@@ -3,7 +3,7 @@
   "category": "pure",
   "file": "tests/main.nrvt",
   "id": "tests/main.nrvt::Higher-order list functions take a function name",
-  "line": 4,
+  "line": 5,
   "name": "Higher-order list functions take a function name",
   "scope": "unit",
   "status": "pass"

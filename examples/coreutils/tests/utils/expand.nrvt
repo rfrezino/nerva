@@ -1,5 +1,6 @@
 import utils.expand
 import utils.tabs
+import std.text
 
 test for Expand {
   test fn text "Expand turns tabs into spaces" each (input, stops, initial, want) {
@@ -23,12 +24,12 @@ test for Expand {
     bind Filesystem to MemFs
     bind Console to MemConsole
     assert write_file("/mem/a", "a\tb\n") == Ok(())
-    assert Expand.run(split_words("/mem/a")) == 0
-    assert Expand.run(split_words("-t 4 -i /mem/a")) == 0
-    assert Expand.run(split_words("-4 /mem/a")) == 0
-    assert Expand.run(split_words("-t x /mem/a")) == 1
-    assert Expand.run(split_words("-t 8,4 /mem/a")) == 1
-    assert Expand.run(split_words("/mem/none")) == 1
-    assert Expand.run(split_words("--bad")) == 1
+    assert Expand.run(TextOps.words("/mem/a")) == 0
+    assert Expand.run(TextOps.words("-t 4 -i /mem/a")) == 0
+    assert Expand.run(TextOps.words("-4 /mem/a")) == 0
+    assert Expand.run(TextOps.words("-t x /mem/a")) == 1
+    assert Expand.run(TextOps.words("-t 8,4 /mem/a")) == 1
+    assert Expand.run(TextOps.words("/mem/none")) == 1
+    assert Expand.run(TextOps.words("--bad")) == 1
   }
 }

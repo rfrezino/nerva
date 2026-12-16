@@ -1,11 +1,12 @@
 import utils.lines
+import std.text
 
 test for Lines {
   test "Splits without the final newline" {
-    assert Lines.of("a\nb\n") == split_words("a b")
-    assert Lines.of("a\nb") == split_words("a b")
+    assert Lines.of("a\nb\n") == TextOps.words("a b")
+    assert Lines.of("a\nb") == TextOps.words("a b")
     assert count(Lines.of("")) == 0
-    assert Lines.of("\n") == split_text("", "x")
+    assert Lines.of("\n") == TextOps.split("", "x")
   }
 
   test "Knows whether the last line ended" {
@@ -15,8 +16,8 @@ test for Lines {
   }
 
   test "Joins back" {
-    assert Lines.join(split_words("a b"), true) == "a\nb\n"
-    assert Lines.join(split_words("a b"), false) == "a\nb"
+    assert Lines.join(TextOps.words("a b"), true) == "a\nb\n"
+    assert Lines.join(TextOps.words("a b"), false) == "a\nb"
     assert Lines.join(Lines.of(""), true) == ""
   }
 

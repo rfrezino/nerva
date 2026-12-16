@@ -9,6 +9,7 @@ import usecase.verify_hint
 import usecase.verify_log
 import usecase.keydir
 import usecase.wal
+import std.text
 
 usecase RunDemo """
   Runs the fixed demo script of rosedb on a fresh log, or on the existing one when it is
@@ -36,7 +37,7 @@ usecase RunDemo """
 
   private fn restart(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console {
     let again = Recovery.run(path)?
-    print("after restart keys: " + join_text(ReadKey.keys(), ",") + ", torn tail: " + RunDemo.yes_no(again.torn))
+    print("after restart keys: " + TextOps.join(ReadKey.keys(), ",") + ", torn tail: " + RunDemo.yes_no(again.torn))
     print("next batch id: " + to_text(Keydir.next_batch_id()?))
     Ok(())
   }
@@ -49,7 +50,7 @@ usecase RunDemo """
     let p = Batch.put(Batch.put(Batch.begin(), "a", "1"), "b", "2")
     print("pending a: " + RunDemo.show_pending(Batch.lookup(p, "a")))
     DurableCommit.run(path, Batch.delete(p, "a"))?
-    print("keys: " + join_text(ReadKey.keys(), ","))
+    print("keys: " + TextOps.join(ReadKey.keys(), ","))
     print("ttl of b persistent: " + RunDemo.show_ttl(ReadKey.ttl("b")))
     let log = Wal.read(path)?
     print("log records: " + to_text(VerifyLog.run(log)?) + ", log characters: " + to_text(length(log)))

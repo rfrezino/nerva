@@ -1,4 +1,5 @@
 import utils.tee
+import std.text
 
 test for Tee {
   test "Writes and appends" {
@@ -14,10 +15,10 @@ test for Tee {
   test "Tee command line" {
     bind Filesystem to MemFs
     bind Console to FixedStdin("data\n")
-    assert Tee.run(split_words("/mem/x /mem/y")) == 0
+    assert Tee.run(TextOps.words("/mem/x /mem/y")) == 0
     assert read_file("/mem/y") == Ok("data\n")
-    assert Tee.run(split_words("-a /mem/x")) == 0
+    assert Tee.run(TextOps.words("-a /mem/x")) == 0
     assert read_file("/mem/x") == Ok("data\ndata\n")
-    assert Tee.run(split_words("-z")) == 1
+    assert Tee.run(TextOps.words("-z")) == 1
   }
 }

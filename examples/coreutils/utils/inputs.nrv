@@ -1,6 +1,8 @@
+import std.text
+
 class Inputs {
   fn dot_or(operands: List<text>) -> List<text> {
-    if count(operands) == 0 { split_words(".") } else { operands }
+    if count(operands) == 0 { TextOps.words(".") } else { operands }
   }
 
   fn failed(util: text, message: text) -> integer needs Console {
@@ -14,7 +16,7 @@ class Inputs {
 
   fn files_or_stdin(operands: List<text>) -> List<text> {
     // `-` reads standard input when no file is named.
-    if count(operands) == 0 { split_words("-") } else { operands }
+    if count(operands) == 0 { TextOps.words("-") } else { operands }
   }
 
   fn name(path: text) -> text { if path == "-" { "standard input" } else { path } }

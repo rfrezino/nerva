@@ -1,3 +1,5 @@
+import std.text
+
 type Parsed {
   flags: List<text>,
   values: List<text>,
@@ -10,12 +12,12 @@ class Flags {
   // What a command line holds: options (`flags`, plus `values` as `name=value`), operands, and the first problem.
   // Is any of the space separated names among the options?
 
-  fn has(p: Parsed, names: text) -> bool { Flags.any(p.flags, split_words(names), 0) }
+  fn has(p: Parsed, names: text) -> bool { Flags.any(p.flags, TextOps.words(names), 0) }
 
   fn parse(args: List<text>, short: text, long: text, numeric: text) -> Parsed {
     // `short`: letters taking a value ("n" for -n 5, also -n5); `long`: long names taking a value (--name v and
     // --name=v); `numeric`: the letter a bare -5 stands for ("" when -5 is an operand, as in seq).
-    let empty = Parsed(split_words(""), split_words(""), split_words(""), "", 0)
+    let empty = Parsed(TextOps.words(""), TextOps.words(""), TextOps.words(""), "", 0)
     Flags.step(args, 0, short + "|" + long + "|" + numeric, empty)
   }
 
@@ -33,7 +35,7 @@ class Flags {
 
   fn value(p: Parsed, names: text, fallback: text) -> text {
     // The last value given to any of the names, or `fallback`.
-    match Flags.lookup(reverse(p.values), split_words(names), 0) {
+    match Flags.lookup(reverse(p.values), TextOps.words(names), 0) {
       Some(v) => v,
       None => fallback,
     }
@@ -47,7 +49,7 @@ class Flags {
   }
 
   private fn before(t: text, sep: text) -> text {
-    match get(split_text(t, sep), 0) {
+    match get(TextOps.split(t, sep), 0) {
       Some(x) => x,
       None => t,
     }
@@ -56,8 +58,8 @@ class Flags {
   private fn cluster(cs: List<text>, j: integer, next: Option<text>, spec: text, acc: Parsed) -> Parsed {
     match get(cs, j) {
       None => acc,
-      Some(c) => if contains_text(Flags.part(spec, 0), c) {
-        Flags.short_value(c, join_text(slice(cs, j + 1, count(cs)), ""), next, acc)
+      Some(c) => if TextOps.contains(Flags.part(spec, 0), c) {
+        Flags.short_value(c, TextOps.join(slice(cs, j + 1, count(cs)), ""), next, acc)
       } else {
         Flags.cluster(cs, j + 1, next, spec, Flags.with_flag(acc, c))
       },
@@ -66,16 +68,16 @@ class Flags {
 
   private fn is_number(t: text) -> bool {
     match to_integer(t) {
-      Some(_) => !starts_with(t, "+") && !starts_with(t, "-"),
+      Some(_) => !TextOps.starts_with(t, "+") && !TextOps.starts_with(t, "-"),
       None => false,
     }
   }
 
   private fn long_option(body: text, next: Option<text>, spec: text, acc: Parsed) -> Parsed {
     let name = Flags.before(body, "=")
-    if contains_text(body, "=") {
-      Flags.with_value(acc, name, strip_prefix(body, name + "="), 0)
-    } else if contains(split_words(Flags.part(spec, 1)), body) {
+    if TextOps.contains(body, "=") {
+      Flags.with_value(acc, name, TextOps.remove_prefix(body, name + "="), 0)
+    } else if contains(TextOps.words(Flags.part(spec, 1)), body) {
       match next {
         Some(v) => Flags.with_value(acc, body, v, 1),
         None => Flags.with_error(acc, "option '--" + body + "' requires an argument"),
@@ -89,7 +91,7 @@ class Flags {
     match get(values, i) {
       None => None,
       Some(v) => if contains(names, Flags.before(v, "=")) {
-        Some(strip_prefix(v, Flags.before(v, "=") + "="))
+        Some(TextOps.remove_prefix(v, Flags.before(v, "=") + "="))
       } else {
         Flags.lookup(values, names, i + 1)
       },
@@ -97,20 +99,20 @@ class Flags {
   }
 
   private fn option(a: text, next: Option<text>, spec: text, acc: Parsed) -> Parsed {
-    let body = strip_prefix(a, "-")
-    if starts_with(a, "--") {
-      Flags.long_option(strip_prefix(a, "--"), next, spec, acc)
+    let body = TextOps.remove_prefix(a, "-")
+    if TextOps.starts_with(a, "--") {
+      Flags.long_option(TextOps.remove_prefix(a, "--"), next, spec, acc)
     } else if Flags.is_number(body) && Flags.part(spec, 2) != "" {
       Flags.with_value(acc, Flags.part(spec, 2), body, 0)
-    } else if Flags.is_number(body) || starts_with(body, "-") && Flags.is_number(strip_prefix(body, "-")) {
-      Flags.with_operands(acc, split_words(a))
+    } else if Flags.is_number(body) || TextOps.starts_with(body, "-") && Flags.is_number(TextOps.remove_prefix(body, "-")) {
+      Flags.with_operands(acc, TextOps.words(a))
     } else {
-      Flags.cluster(chars(body), 0, next, spec, acc)
+      Flags.cluster(TextOps.chars(body), 0, next, spec, acc)
     }
   }
 
   private fn part(spec: text, index: integer) -> text {
-    match get(split_text(spec, "|"), index) {
+    match get(TextOps.split(spec, "|"), index) {
       Some(t) => t,
       None => "",
     }
@@ -118,7 +120,7 @@ class Flags {
 
   private fn problem(p: Parsed, allowed: text) -> text {
     // "" when the command line is fine, else what went wrong; `allowed` lists every option the utility knows.
-    if p.error != "" { p.error } else { Flags.unknown(p.flags, split_words(allowed), 0) }
+    if p.error != "" { p.error } else { Flags.unknown(p.flags, TextOps.words(allowed), 0) }
   }
 
   private fn short_value(c: text, rest: text, next: Option<text>, acc: Parsed) -> Parsed {
@@ -144,8 +146,8 @@ class Flags {
       acc
     } else if a == "--" {
       Flags.with_operands(acc, slice(args, i + 1, count(args)))
-    } else if a == "-" || !starts_with(a, "-") {
-      Flags.step(args, i + 1, spec, Flags.with_operands(acc, split_words(a)))
+    } else if a == "-" || !TextOps.starts_with(a, "-") {
+      Flags.step(args, i + 1, spec, Flags.with_operands(acc, TextOps.words(a)))
     } else {
       let next = Flags.option(a, get(args, i + 1), spec, acc)
       Flags.step(args, i + 1 + next.skip, spec, Parsed(next.flags, next.values, next.operands, next.error, 0))

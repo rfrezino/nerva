@@ -1,3 +1,5 @@
+import std.text
+
 class Paths {
   // The last component, as `basename` says it (`/` stays `/`, an empty path stays empty).
 
@@ -5,7 +7,7 @@ class Paths {
     if Paths.all_slashes(path) {
       "/"
     } else {
-      match get(reverse(split_text(Paths.trim_slashes(path), "/")), 0) {
+      match get(reverse(TextOps.split(Paths.trim_slashes(path), "/")), 0) {
         Some(last) => last,
         None => "",
       }
@@ -15,25 +17,25 @@ class Paths {
   fn dir(path: text) -> text {
     // Everything but the last component, as `dirname` says it.
     let trimmed = Paths.trim_slashes(path)
-    let parts = split_text(trimmed, "/")
+    let parts = TextOps.split(trimmed, "/")
     if Paths.all_slashes(path) {
       "/"
     } else if count(parts) < 2 {
       "."
     } else {
-      Paths.dir_of(join_text(slice(parts, 0, count(parts) - 1), "/"), starts_with(path, "/"))
+      Paths.dir_of(TextOps.join(slice(parts, 0, count(parts) - 1), "/"), TextOps.starts_with(path, "/"))
     }
   }
 
   fn drop_suffix(name: text, suffix: text) -> text {
-    if suffix != "" && name != suffix && ends_with(name, suffix) {
-      substring(name, 0, length(name) - length(suffix))
+    if suffix != "" && name != suffix && TextOps.ends_with(name, suffix) {
+      TextOps.substring(name, 0, length(name) - length(suffix))
     } else {
       name
     }
   }
 
-  private fn all_slashes(path: text) -> bool { path != "" && replace(path, "/", "") == "" }
+  private fn all_slashes(path: text) -> bool { path != "" && TextOps.replace(path, "/", "") == "" }
 
   private fn dir_of(joined: text, absolute: bool) -> text {
     let head = Paths.trim_slashes(joined)
@@ -42,8 +44,8 @@ class Paths {
 
   private fn trim_slashes(path: text) -> text {
     // Drops trailing slashes but keeps a lone `/`.
-    if length(path) > 1 && ends_with(path, "/") {
-      Paths.trim_slashes(substring(path, 0, length(path) - 1))
+    if length(path) > 1 && TextOps.ends_with(path, "/") {
+      Paths.trim_slashes(TextOps.substring(path, 0, length(path) - 1))
     } else {
       path
     }

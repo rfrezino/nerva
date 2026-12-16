@@ -1,4 +1,5 @@
 import std.config
+import std.text
 
 class AppConfig {
   fn home() -> text needs Env { env_or("HOME", "") }
@@ -7,5 +8,5 @@ class AppConfig {
     config_load(concat(ConfigSources.from_file("app.env"), ConfigSources.from_env()), AppConfig.schema())
   }
 
-  fn schema() -> List<text> { split_lines("PORT:integer=8080") }
+  fn schema() -> List<text> { TextOps.lines("PORT:integer=8080") }
 }

@@ -5,6 +5,7 @@ import infra.file_wal
 import infra.state_keydir
 import usecase.keydir
 import usecase.wal
+import std.text
 
 test for TcpServer {
   test "serve wires the handler" {
@@ -47,6 +48,6 @@ test for TcpServer {
     bind Config to MemConfig
     bind LogPath to AppLogPath
     assert TcpServer.run() == Ok(())
-    assert ends_with(LogPath.path(), "rosedb.log")
+    assert TextOps.ends_with(LogPath.path(), "rosedb.log")
   }
 }

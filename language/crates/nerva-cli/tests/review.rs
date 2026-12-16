@@ -223,7 +223,7 @@ fn review_json_keys_are_stable() {
 }
 
 fn host(body: &str, needs: &str) -> String {
-    format!("host Cli \"Runs the command line\" {{\n  fn run() -> unit needs {needs} {{\n{body}\n  }}\n}}\n")
+    format!("import std.text\n\nhost Cli \"Runs the command line\" {{\n  fn run() -> unit needs {needs} {{\n{body}\n  }}\n}}\n")
 }
 
 /// A project with a host reading `A`; `edit` rewrites the host in the working tree.
@@ -249,7 +249,7 @@ fn a_second_env_read_in_a_host_is_flagged() {
 #[test]
 fn a_config_load_in_a_host_is_flagged() {
     let d = host_project("reads-config", "Console, Env, Config", ONE_READ);
-    put(&d, &[("host/cli.nrv", &host(&format!("{ONE_READ}\n    let c = config_load(split_lines(\"\"), split_lines(\"\"))"), "Console, Env, Config"))]);
+    put(&d, &[("host/cli.nrv", &host(&format!("{ONE_READ}\n    let c = config_load(TextOps.lines(\"\"), TextOps.lines(\"\"))"), "Console, Env, Config"))]);
     let (out, err, _) = review(&d, &[]);
     assert!(section(&out, "NEEDS A HUMAN").contains("gained reads config_load(?)"), "{out}{err}");
 }

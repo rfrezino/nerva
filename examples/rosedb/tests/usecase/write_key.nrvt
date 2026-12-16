@@ -3,6 +3,7 @@ import usecase.write_key
 import infra.state_keydir
 import usecase.entry
 import usecase.keydir
+import std.text
 
 test for WriteKey {
   test "Put, overwrite and get" {
@@ -95,6 +96,6 @@ test for WriteKey {
     assert WriteKey.run("a", "1") == Ok(())
     assert WriteKey.run("b", "2") == Ok(())
     assert WriteKey.delete("a") == Ok(())
-    assert ReadKey.keys() == split_words("b")
+    assert ReadKey.keys() == TextOps.words("b")
   }
 }

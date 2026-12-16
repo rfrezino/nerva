@@ -2,6 +2,7 @@ import utils.flags
 import utils.inputs
 import utils.lines
 import utils.tabs
+import std.text
 
 type ExpandOpts { stops: List<integer>, initial: bool }  // Tab stops, and whether only the leading blanks are converted.
 
@@ -39,11 +40,11 @@ class Expand {
   }
 
   private fn fill(width: integer, convert: bool) -> text {
-    if convert { repeat(" ", width) } else { "\t" }
+    if convert { TextOps.repeat(" ", width) } else { "\t" }
   }
 
   private fn line(line: text, o: ExpandOpts) -> text {
-    Expand.walk(chars(line), 0, ExpandAt(0, "", true), o)
+    Expand.walk(TextOps.chars(line), 0, ExpandAt(0, "", true), o)
   }
 
   private fn one(path: text, o: ExpandOpts) -> integer needs Filesystem, Console {
@@ -64,7 +65,7 @@ class Expand {
   }
 
   private fn text(content: text, o: ExpandOpts) -> text {
-    Lines.join(Expand.each(Lines.of(content), 0, o, split_words("")), Lines.terminated(content))
+    Lines.join(Expand.each(Lines.of(content), 0, o, TextOps.words("")), Lines.terminated(content))
   }
 
   private fn walk(cs: List<text>, i: integer, at: ExpandAt, o: ExpandOpts) -> text {

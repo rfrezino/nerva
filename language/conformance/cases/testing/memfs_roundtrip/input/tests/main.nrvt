@@ -1,15 +1,16 @@
 import main
+import std.text
 
 test for Main {
   test "Round trip" {
     bind Filesystem to MemFs
     let saved = write_file("/mem/a", "one two\nthree")
     assert saved == Ok(())
-    assert Main.load("/mem/a") == Ok(split_words("one two three"))
+    assert Main.load("/mem/a") == Ok(TextOps.words("one two three"))
   }
 
   test "Missing file" {
     bind Filesystem to MemFs
-    assert Main.load("/mem/none") == Ok(split_words(""))
+    assert Main.load("/mem/none") == Ok(TextOps.words(""))
   }
 }

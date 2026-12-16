@@ -56,6 +56,7 @@ class Registry {
 
 ```nrv tests/registry.nrvt
 import registry
+import std.text
 
 test for Registry {
   test "forget drops a key and names are sorted" {
@@ -63,7 +64,7 @@ test for Registry {
     state_set("b", "1")
     state_set("a", "2")
     Registry.forget("b")
-    assert Registry.names() == split_words("a")
+    assert Registry.names() == TextOps.words("a")
   }
 }
 ```

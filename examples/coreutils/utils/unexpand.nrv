@@ -2,6 +2,7 @@ import utils.flags
 import utils.inputs
 import utils.lines
 import utils.tabs
+import std.text
 
 type UnexpandOpts { stops: List<integer>, all: bool }  // Tab stops, and whether blanks after the first word are converted too.
 
@@ -49,12 +50,12 @@ class Unexpand {
     if at.since < 0 {
       at
     } else {
-      UnexpandAt(at.col, -1, at.acc + repeat(" ", at.col - at.since), at.live)
+      UnexpandAt(at.col, -1, at.acc + TextOps.repeat(" ", at.col - at.since), at.live)
     }
   }
 
   private fn line(line: text, o: UnexpandOpts) -> text {
-    Unexpand.walk(chars(line), 0, UnexpandAt(0, -1, "", true), o)
+    Unexpand.walk(TextOps.chars(line), 0, UnexpandAt(0, -1, "", true), o)
   }
 
   private fn one(path: text, o: UnexpandOpts) -> integer needs Filesystem, Console {
@@ -93,7 +94,7 @@ class Unexpand {
   }
 
   private fn text(content: text, o: UnexpandOpts) -> text {
-    Lines.join(Unexpand.each(Lines.of(content), 0, o, split_words("")), Lines.terminated(content))
+    Lines.join(Unexpand.each(Lines.of(content), 0, o, TextOps.words("")), Lines.terminated(content))
   }
 
   private fn walk(cs: List<text>, i: integer, at: UnexpandAt, o: UnexpandOpts) -> text {

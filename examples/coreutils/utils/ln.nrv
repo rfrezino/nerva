@@ -2,6 +2,7 @@ import utils.flags
 import utils.fsx
 import utils.inputs
 import utils.paths
+import std.text
 
 class Ln {
   // `ln`: hard links only (`make_link`). `-s` and `-r` need symbolic links, which the filesystem capability cannot
@@ -61,9 +62,9 @@ class Ln {
   private fn targets(operands: List<text>, force: bool, verbose: bool) -> integer needs Filesystem, Console {
     // One operand links into the current directory; the last of several must be a directory unless there are two.
     if count(operands) == 1 {
-      Ln.one(join_text(operands, ""), Paths.base(join_text(operands, "")), force, verbose)
+      Ln.one(TextOps.join(operands, ""), Paths.base(TextOps.join(operands, "")), force, verbose)
     } else if count(operands) == 2 && !Fsx.is_dir(Fsx.last(operands)) {
-      Ln.one(join_text(slice(operands, 0, 1), ""), Fsx.last(operands), force, verbose)
+      Ln.one(TextOps.join(slice(operands, 0, 1), ""), Fsx.last(operands), force, verbose)
     } else if Fsx.is_dir(Fsx.last(operands)) {
       Ln.into(Fsx.sources(operands), 0, Fsx.last(operands), force, verbose)
     } else {

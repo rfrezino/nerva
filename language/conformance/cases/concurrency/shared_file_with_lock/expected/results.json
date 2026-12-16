@@ -3,7 +3,7 @@
   "category": "unpure",
   "file": "tests/log_file.nrvt",
   "id": "tests/log_file.nrvt::Appends lines in order",
-  "line": 4,
+  "line": 5,
   "name": "Appends lines in order",
   "scope": "unit",
   "status": "pass"
@@ -12,7 +12,7 @@
   "category": "unpure",
   "file": "tests/log_file.nrvt",
   "id": "tests/log_file.nrvt::Reading a missing file is an error",
-  "line": 13,
+  "line": 14,
   "name": "Reading a missing file is an error",
   "scope": "unit",
   "status": "pass"

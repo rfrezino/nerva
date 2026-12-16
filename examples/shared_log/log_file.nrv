@@ -1,3 +1,5 @@
+import std.text
+
 class LogFile {
   fn append(lock: RwLock, path: text, line: text) -> Result<unit, text> needs Filesystem {
     with write lock {
@@ -17,7 +19,7 @@ class LogFile {
   fn read_lines(lock: RwLock, path: text) -> Result<List<text>, text> needs Filesystem {
     with read lock {
       let content = read_file(path)?
-      Ok(split_lines(content))
+      Ok(TextOps.lines(content))
     }
   }
 }
