@@ -39,19 +39,20 @@ Files in `language/crates/nerva-cli/std/`:
 
 - A new file `language/crates/nerva-interp/src/interp/<name>.rs` with `impl Interp { pub(super) fn <name>(&self, name: &str, args: &[Value]) -> R }`, declare `mod <name>;` in `interp.rs`, and add a dispatch arm in `interp/call.rs` (`"std_x" | "std_y" if !self.fns.contains_key(name) => return self.<name>(name, &args)`).
 - `Value`s: `Str`, `Int`, `Bool`, `Dec(mantissa, scale)` (use `ops::dec_norm`), `List`, `SomeV`/`NoneV`, `OkV`/`ErrV`, `Rec(name, fields)` (an enum variant is `Rec(variant, [])`), a newtype is transparent.
+- The dispatch in `call.rs` is an explicit name list: a primitive missing from it fails with "unknown fn" at run time, not at check time. Add each new `std_*` name.
 - Put every pure function in a small free function and unit-test it in a `#[cfg(test)]` module in the same file (edge cases and error paths; port tests from the Rust reference).
 - Register each primitive's signature in `nerva-check/src/ty.rs` `builtin()` under its `std_*` name. A capability goes in the `&[...]` needs slot; a test double goes in `provider()` and `has_double()` and the `Stmt::Bind` match in `interp.rs`.
 
 ## 3. Make the contract ambient if it is pure
 
 If no operation has a `needs`, a caller must not have to write `needs <Name>`:
-- add the module to `PURE_STD` in `nerva-check/src/checker/scope.rs` (e.g. `"std.json"`).
+- add the module to `PURE_STD` in `nerva-check/src/checker/scope.rs` (e.g. `"std.json"`); the array has a fixed length (`[&str; N]`), bump N.
 - callers still write `import std.<name>`; a test may `bind <Name> to MyImpl` with a user `infra` in `infra/`, and its test file must `import infra.<file>`.
 - an impure contract (some op has `needs`) is NOT ambient: callers declare `needs <Name>`, and tests bind or use the std default.
 
 ## 4. Type-directed and function-name operations (only if you cannot type them)
 
-`Json.encode(v: Any)` and `Json.decode(raw, Card)` are special-cased in `nerva-check/src/checker/call.rs` (the contract branch) and `type_arg_index` in `nerva-parser/src/visit.rs` (a bare type name argument, passed to the implementation as text). `ListOps.sort_by(xs, Task.id_of)` takes a function name: add `"<Contract>.<op>"` to `FN_ARG_BUILTINS` (and `fn_arg_arity` if it takes a third argument) in `nerva-parser/src/visit.rs`, and the checker types it through `fn_arg.rs`; the implementation receives the name as text and the primitive calls it with `self.call`. Avoid adding more: prefer ordinary typed operations. If you must, extend those two places and nothing else, and add a negative test (E0201, E0102).
+`Json.encode(v: Any)` and `Json.decode(raw, Card)` are special-cased in `nerva-check/src/checker/call.rs` (the contract branch) and `type_arg_index` in `nerva-parser/src/visit.rs` (a bare type name argument, passed to the implementation as text). `ListOps.sort_by(xs, Task.id_of)` takes a function name: add `"<Contract>.<op>"` to `FN_ARG_BUILTINS` (and `fn_arg_arity` if it takes a third argument) in `nerva-parser/src/visit.rs`, and the checker types it through `fn_arg.rs`; the implementation receives the name as text and the primitive calls it with `self.call`. A new keyed op returning a new shape (e.g. `group_by` returning `Map`) also needs its return type in `fn_arg.rs` and its run in `interp/hof.rs` `keyed()`; reuse `key_type` (`checker/call.rs`) to validate map keys. Avoid adding more: prefer ordinary typed operations. If you must, extend those two places and nothing else, and add a negative test (E0201, E0102).
 
 ## 4b. A new value type (only for a real collection)
 
@@ -63,12 +64,14 @@ Copy `std_batch1.rs` or `json_typed.rs`:
 - a program that calls every operation, run with `nerva run`, then `nerva test`, then `nerva build` and run the binary; all three outputs must match. Assert exact output that you verified by hand against a known answer (RFC vectors, leap days), never output you merely observed.
 - a test that binds a user implementation of the contract (the point of the design).
 - checker negatives (an E-code per refused use).
-- Run `cargo test -q -p nerva-cli --test <yours> --test docs`, then the whole `cargo test` (it takes minutes: run it in the background, do not poll).
+- Run `cargo test -q -p nerva-cli --test <yours> --test docs`, then the whole `cargo test` (it takes minutes: run it in the background and wait on its output file, not on `pgrep`).
+- Avoid reserved words as parameter names (`to`, `start`) and generic nouns as contract names (names clash program-wide, E0103: use an `Ops` suffix).
 
 ## 6. Docs, RFC, website (same change; CLAUDE.md requires it)
 
 - `docs/agent/syntax.md` builtin table: a row `<name> (import std.<name>)` with the contract, default class and every operation; keep it short, the size limits in `nerva-cli/tests/docs.rs` are enforced. Update `layers.md` (std classes list) and `core.md`/`effects.md` for a capability. Every `nrv` example must pass `nerva check` and `nerva test`.
 - `docs/rfcs/RFC-043-standard-library.md`: update "Built so far" and add a decision if you chose something. A new RFC needs its station in `tools/website/gen.py` (`st(...)`, a `SPIN` entry and a `WHY` entry), then `python3 tools/website/gen.py`. Website code and output must have been run; no benchmark or saving numbers until measured; do not say "enforce".
+- After editing the RFC, check its headings (`grep '^## '`): a scripted edit once deleted sections.
 - Keep this skill current when the recipe changes.
 
 ## 7. Checklist before saying done
