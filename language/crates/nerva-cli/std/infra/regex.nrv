@@ -1,0 +1,14 @@
+import std.regex
+
+infra StdRegexOps satisfies RegexOps {
+  // The default implementation of `RegexOps`: the toolchain binds it unless the composition or a test binds another.
+
+  fn valid(pattern: text) -> bool { std_regex_valid(pattern) }
+  fn matches(pattern: text, text: text) -> Result<bool, text> { std_regex_matches(pattern, text) }
+  fn find(pattern: text, text: text) -> Result<Option<text>, text> { std_regex_find(pattern, text) }
+  fn find_all(pattern: text, text: text) -> Result<List<text>, text> { std_regex_find_all(pattern, text) }
+  fn captures(pattern: text, text: text) -> Result<Option<List<text>>, text> { std_regex_captures(pattern, text) }
+  fn replace(pattern: text, text: text, replacement: text) -> Result<text, text> { std_regex_replace(pattern, text, replacement) }
+  fn split(pattern: text, text: text) -> Result<List<text>, text> { std_regex_split(pattern, text) }
+  fn escape(text: text) -> text { std_regex_escape(text) }
+}

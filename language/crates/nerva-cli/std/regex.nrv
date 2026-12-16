@@ -1,0 +1,16 @@
+contract RegexOps {
+  // Patterns use the Rust `regex` syntax (RE2 style: no backreferences or look-around, so matching takes time linear in the text).
+  // A pattern that does not compile is an `Err` that says why. `matches` finds the pattern anywhere: anchor with `^` and `$` for the whole text.
+  fn valid(pattern: text) -> bool
+  fn matches(pattern: text, text: text) -> Result<bool, text>
+  // The text of the first match, or `None`; `find_all` lists every non-overlapping match.
+  fn find(pattern: text, text: text) -> Result<Option<text>, text>
+  fn find_all(pattern: text, text: text) -> Result<List<text>, text>
+  // `None` when there is no match, else the whole match followed by each group in order (a group that did not take part is "").
+  fn captures(pattern: text, text: text) -> Result<Option<List<text>>, text>
+  // Every match is replaced; `$1` or `${name}` in `replacement` is a group, `$$` is a dollar sign.
+  fn replace(pattern: text, text: text, replacement: text) -> Result<text, text>
+  fn split(pattern: text, text: text) -> Result<List<text>, text>
+  // The pattern that matches `text` literally.
+  fn escape(text: text) -> text
+}
