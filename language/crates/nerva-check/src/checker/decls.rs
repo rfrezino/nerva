@@ -110,7 +110,10 @@ impl Ck {
                 for fd in &r.fields {
                     self.decl(format!("field:{}.{}", r.name, fd.name), "field", fd.pos, &fd.name, false);
                     let t = self.resolve(&fd.ty);
-                    self.recommend(&fd.name, fd.pos, &t);
+                    // a record's own `id` is already scoped by the record (`Task.id`); other fields and parameters still ask
+                    if fd.name != "id" {
+                        self.recommend(&fd.name, fd.pos, &t);
+                    }
                     if fields.iter().any(|(n, _)| *n == fd.name) {
                         self.push(self.d("E0103", fd.pos, format!("field `{}` is already defined", fd.name)));
                     }

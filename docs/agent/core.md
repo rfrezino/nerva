@@ -1,6 +1,19 @@
 # Nerva {{version}} agent docs
 
-Nerva is a typed, effect-tracked language for programs written and maintained by agents. One canonical format, one way per construct, errors with stable codes. This page is enough to write, check and test a program. Deeper pages: `nerva docs --list`; `nerva docs all` prints every page at once.
+Nerva is a typed, effect-tracked language for programs written and maintained by agents. One canonical format, one way per construct, errors with stable codes. This page is enough to write, check and test a program. This page is enough to start. Read another page when you reach what it covers, not all of them first:
+
+| You need | Run |
+|---|---|
+| every statement, expression and built-in function | `nerva docs syntax` |
+| a standard library (json, list, text, url, csv, regex, time ...) | `nerva docs std` (an index), then `nerva docs std <name>` |
+| types, records, `Option`, `Result`, `match` | `nerva docs types` |
+| `needs`, capabilities, test doubles, serving HTTP | `nerva docs effects` |
+| layers, contracts, composition | `nerva docs layers` |
+| test files, blocks, coverage | `nerva docs tests` |
+| an error code or the `Result` idiom | `nerva docs errors` |
+| every command and flag | `nerva docs commands` |
+
+`nerva docs all` prints every page at once, for reference rather than for starting.
 
 ## The loop
 
@@ -14,7 +27,7 @@ nerva run <path>                   # run the program (the `start` function, or t
 
 ## Starting a service
 
-A program that serves HTTP is layered from its first file, not restructured later (W0713): `nerva new <dir>` creates `usecase/`, `infra/`, `host/`, `composition/` and `tests/`. The handler is a `usecase`, storage is a contract in `usecase/` with an `infra` over `State`, the `http_serve` call is a `host`, and `composition/` binds and starts it. A complete working service, with its tests, is in `nerva docs effects` under "Serving HTTP". Name your own types freely: the only reserved names are the built-ins (`Handle`, `List`, `Option`, ...).
+A program that serves HTTP is layered from its first file, not restructured later (W0713): `nerva new <dir> --service` creates a working layered service with tests and an executable `run.sh` (a hit counter: keep the layout, replace its types and rules), and `nerva new <dir>` only the folders `usecase/`, `infra/`, `host/`, `composition/` and `tests/`. The handler is a `usecase`, storage is a contract in `usecase/` with an `infra` over `State`, the `http_serve` call is a `host`, and `composition/` binds and starts it. A complete working service, with its tests, is in `nerva docs effects` under "Serving HTTP". Name your own types freely: the only reserved names are the built-ins (`Handle`, `List`, `Option`, ...).
 
 ## A minimal project
 

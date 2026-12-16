@@ -1,0 +1,6 @@
+type Hits = integer
+
+contract HitStore {
+  fn load() -> Hits
+  fn save(hits: Hits)
+}

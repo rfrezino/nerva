@@ -27,6 +27,6 @@ fn handle_is_the_reserved_name() {
 
 #[test]
 fn the_integer_total_and_next_id_do_not_ask_for_a_domain_type() {
-    let out = check("type Stats { total: integer, next_id: integer, id: integer }\n\nclass Lab {\n  fn f() -> integer { 1 }\n}\n", "r0701");
+    let out = check("type Stats { total: integer, next_id: integer }\n\nclass Lab {\n  fn f(id: integer) -> integer { id }\n}\n", "r0701");
     assert!(out.matches("R0701").count() == 1 && out.contains("`id`"), "{out}");
 }

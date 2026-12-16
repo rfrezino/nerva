@@ -97,7 +97,7 @@ mysql = "../../packages/mysql"
 | `impact <path> --changed=<symbol,...>` | which tests a change reaches, as JSON |
 | `review <path> <base-commit>` | what changed since a git commit, as business (in full), plumbing (one line each) and needs a human; see Review a diff |
 | `build <path> --out=<file>` | one self-contained executable; formats own files first like `check` (`--read-only` skips it); behaves exactly like `nerva run`; it has no CLI of its own |
-| `new <path>` | create a project with the layer folders and `composition/main.nrv`; for a small project do not use it: make a directory with `main.nrv` at the root |
+| `new <path> [--service]` | create a project with the layer folders and `composition/main.nrv`; `--service` instead writes a working layered HTTP service (a hit counter) with tests and an executable `run.sh`; for a small project do not use it: make a directory with `main.nrv` at the root |
 | `fetch <path>` | install dependencies listed in `nerva.toml` into `.nerva/deps` and write `nerva.lock` |
 | `package <path>`, `publish <path>` | build and upload a package to the registry |
 | `toolchain list`, `toolchain fetch [<version>]` | installed toolchains; download one |

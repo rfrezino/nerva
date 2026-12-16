@@ -1,0 +1,13 @@
+import usecase.hit_api
+import usecase.hit_store
+
+host Server "Serves the hit counter on 127.0.0.1, on the port in PORT (8080 when unset)" needs HitStore {
+  fn run() needs Http, Env { http_serve(Server.port(), HitApi.run, 0) }
+
+  private fn port() -> integer needs Env {
+    match to_integer(env_or("PORT", "8080")) {
+      Some(n) => n,
+      None => 8080,
+    }
+  }
+}

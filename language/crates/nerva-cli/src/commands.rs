@@ -177,7 +177,7 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         crate::watch::watch(Path::new(path), || run(once.clone()));
     }
     match cmd.as_str() {
-        "new" => return new::run(path),
+        "new" => return new::run(path, args.iter().any(|a| a == "--service")),
         "fetch" => return fetch::run(&args, path),
         _ => {}
     }

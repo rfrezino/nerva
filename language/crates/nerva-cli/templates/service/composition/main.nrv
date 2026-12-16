@@ -1,0 +1,8 @@
+import host.server
+import infra.state_hit_store
+import usecase.hit_store
+
+composition Counter {
+  bind HitStore to StateHitStore
+  start Server
+}

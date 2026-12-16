@@ -1,0 +1,14 @@
+import infra.state_hit_store
+import usecase.hit_api
+import usecase.hit_store
+
+test for HitApi {
+  test "counts hits and reports them" {
+    bind State to MemState
+    bind HitStore to StateHitStore
+    assert HitApi.run("POST", "/hit", "").status == 201
+    assert HitApi.run("POST", "/hit", "").body == "2"
+    assert HitApi.run("GET", "/hits", "").body == "2"
+    assert HitApi.run("GET", "/nope", "").status == 404
+  }
+}

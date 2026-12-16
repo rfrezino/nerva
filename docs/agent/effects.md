@@ -176,6 +176,28 @@ test for Server {
     Server.run()
     assert Server.port() == 9000
   }
+
+  test "the port defaults to 8080 when PORT is unset or not a number" {
+    bind HitStore to StateHitStore
+    bind Env to FixedEnv("HOME=/h")
+    assert Server.port() == 8080
+    bind Env to FixedEnv("PORT=abc")
+    assert Server.port() == 8080
+  }
+}
+```
+
+```nrv tests/infra/state_hit_store.nrvt
+import infra.state_hit_store
+import usecase.hit_store
+
+test for StateHitStore {
+  test "a stored count that is not a number reads as zero" {
+    bind State to MemState
+    bind HitStore to StateHitStore
+    state_set("hits", "x")
+    assert raw(HitStore.load()) == 0
+  }
 }
 ```
 
