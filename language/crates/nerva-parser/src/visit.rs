@@ -157,6 +157,8 @@ mod tests {
                 Stmt::Bind { .. } => "bind".into(),
                 Stmt::Assign { .. } => "assign".into(),
                 Stmt::For { .. } => "for".into(),
+                Stmt::Return { .. } => "return".into(),
+                Stmt::When { .. } => "when".into(),
             });
         }
         fn expr(&mut self, e: &Expr) {

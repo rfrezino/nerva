@@ -52,7 +52,8 @@ class Comm {
     } else if column == 2 {
       if o.hide1 { "" } else { o.delim }
     } else {
-      if o.hide1 { "" } else { o.delim } + if o.hide2 { "" } else { o.delim }
+      let first = if o.hide1 { "" } else { o.delim }
+      first + if o.hide2 { "" } else { o.delim }
     }
   }
 

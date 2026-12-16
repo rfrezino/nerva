@@ -1,6 +1,6 @@
 contract DurationOps {
-  // Whole seconds as text: `1d2h3m4s`, `90s` is `1m30s`, `0` is `0s`, a negative span starts with `-`.
-  fn format(seconds: integer) -> text
-  // The same units back (`d`, `h`, `m`, `s`, in that order, each at most once, no spaces); anything else, or an overflow, is an `Err` that says why.
+  // Nanoseconds (the precision of Rust's `Duration`) as text: `1d2h3m4s500ms`, `90000000000` is `1m30s`, `0` is `0ns`, a negative span starts with `-`.
+  fn format(nanos: integer) -> text
+  // The same units back (`d`, `h`, `m`, `s`, `ms`, `us`, `ns`, in that order, each at most once, no spaces); anything else, or an overflow, is an `Err` that says why.
   fn parse(text: text) -> Result<integer, text>
 }

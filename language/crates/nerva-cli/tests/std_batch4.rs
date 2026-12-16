@@ -38,7 +38,7 @@ class Lab {
   }
 
   fn durations() -> text {
-    DurationOps.format(93784) + " " + DurationOps.format(0) + " " + DurationOps.format(-90) + " " + Lab.i(DurationOps.parse("1h30m")) + Lab.i(DurationOps.parse("30m1h"))
+    DurationOps.format(93784500000000) + " " + DurationOps.format(0) + " " + DurationOps.format(-90000000000) + " " + Lab.i(DurationOps.parse("1h30m")) + Lab.i(DurationOps.parse("30m1h"))
   }
 
   fn main() needs Console {
@@ -72,7 +72,7 @@ fn run_and_build_agree() {
         "ok:2024-03-01T00:00:00Z ok:2024-02-28T23:59:59Z ok:-1 err:invalid timestamp `bad`: expected YYYY-MM-DDTHH:MM:SSZ (UTC) ",
         "ok:3 ok:-3 ok:-1 err:division by zero err:division by zero ",
         "[ab***][hé][][ab]",
-        "1d2h3m4s 0s -1m30s ok:5400 err:`30m1h` is not a duration: expected units d, h, m, s in that order, like 1h30m ",
+        "1d2h3m4s500ms 0ns -1m30s ok:5400000000000 err:`30m1h` is not a duration: expected units d, h, m, s, ms, us, ns in that order, like 1h30m ",
     ]
     .join("\n")
         + "\n";
