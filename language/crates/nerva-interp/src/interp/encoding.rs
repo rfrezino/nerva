@@ -38,6 +38,19 @@ fn base64_decode(s: &str) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+/// URL-safe alphabet (`-` and `_`), no padding.
+fn base64url_encode(b: &[u8]) -> String {
+    base64_encode(b).trim_end_matches('=').replace('+', "-").replace('/', "_")
+}
+
+fn base64url_decode(s: &str) -> Result<Vec<u8>, String> {
+    if s.contains(['+', '/', '=']) {
+        return Err("base64url uses `-` and `_`, with no padding".into());
+    }
+    let std = s.replace('-', "+").replace('_', "/");
+    base64_decode(&format!("{std}{}", "=".repeat((4 - std.len() % 4) % 4)))
+}
+
 fn utf8(b: Vec<u8>) -> Result<Value, String> {
     String::from_utf8(b).map(Value::Str).map_err(|_| "decoded bytes are not valid UTF-8".into())
 }
@@ -56,6 +69,8 @@ impl<'a> Interp<'a> {
             "std_hex_encode" => Value::Str(hex::encode(t)),
             "std_hex_decode" => wrap(hex::decode(t).map_err(|e| e.to_string()).and_then(utf8)),
             "std_base64_encode" => Value::Str(base64_encode(t.as_bytes())),
+            "std_base64url_encode" => Value::Str(base64url_encode(t.as_bytes())),
+            "std_base64url_decode" => wrap(base64url_decode(t).and_then(utf8)),
             _ => wrap(base64_decode(t).and_then(utf8)),
         })
     }
@@ -92,6 +107,17 @@ mod tests {
             assert_eq!(base64_encode(p.as_bytes()), e);
             assert_eq!(base64_decode(e).unwrap(), p.as_bytes());
         }
+    }
+
+    #[test]
+    fn base64url_round_trip() {
+        assert_eq!(base64url_encode(&[0xfb, 0xff, 0xfe]), "-__-");
+        assert_eq!(base64_encode(&[0xfb, 0xff, 0xfe]), "+//+");
+        assert_eq!(base64url_decode("-__-").unwrap(), [0xfb, 0xff, 0xfe]);
+        assert_eq!(base64url_encode(b"f"), "Zg");
+        assert_eq!(base64url_decode("Zg").unwrap(), b"f");
+        assert!(base64url_decode("Zg==").is_err());
+        assert!(base64url_decode("+//+").is_err());
     }
 
     #[test]

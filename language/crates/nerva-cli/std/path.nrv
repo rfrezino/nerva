@@ -1,4 +1,11 @@
 contract PathOps {
   // One `/` between the parts; an absolute `second` wins.
   fn join(first: text, second: text) -> text
+  // `a/b/c` is `a/b`; `a` is empty; `/a` and `/` are `/`. A trailing `/` is ignored.
+  fn parent(path: text) -> text
+  fn file_name(path: text) -> text
+  // The text after the last `.` of the file name; `None` for `.bashrc`, `a.` and no dot.
+  fn extension(path: text) -> Option<text>
+  // Lexical only: drops `//` and `.`, resolves `..` (it never goes above `/`), and an empty result is `.`.
+  fn normalize(path: text) -> text
 }

@@ -11,6 +11,9 @@ infra StdNumOps satisfies NumOps {
   fn checked_mul(first: integer, second: integer) -> Result<integer, text> { std_checked_mul(first, second) }
   fn checked_div(first: integer, second: integer) -> Result<integer, text> { std_checked_div(first, second) }
   fn checked_rem(first: integer, second: integer) -> Result<integer, text> { std_checked_rem(first, second) }
+  fn div_euclid(first: integer, second: integer) -> Result<integer, text> { std_div_euclid(first, second) }
+  fn rem_euclid(first: integer, second: integer) -> Result<integer, text> { std_rem_euclid(first, second) }
+  fn gcd(first: integer, second: integer) -> Result<integer, text> { std_gcd(first, second) }
   fn pow(base: integer, exponent: integer) -> Result<integer, text> { std_pow(base, exponent) }
   fn saturating_add(first: integer, second: integer) -> integer { std_saturating_add(first, second) }
   fn saturating_sub(first: integer, second: integer) -> integer { std_saturating_sub(first, second) }

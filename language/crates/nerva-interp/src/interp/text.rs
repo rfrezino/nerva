@@ -96,6 +96,47 @@ pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
             let (t, p) = (s(&a[0], name)?, s(&a[1], name)?);
             Ok(t.rfind(p).map_or(Value::NoneV, |b| Value::SomeV(Box::new(Value::Int(t[..b].chars().count() as i64)))))
         })(),
+        "std_path_parent" => (|| {
+            let p = s(&a[0], name)?;
+            let t = if p.len() > 1 { p.trim_end_matches('/') } else { p };
+            st(match t.rfind('/') {
+                None => "",
+                Some(0) => "/",
+                Some(i) => t[..i].trim_end_matches('/'),
+            })
+        })(),
+        "std_path_file_name" => (|| st(s(&a[0], name)?.trim_end_matches('/').rsplit('/').next().unwrap_or("")))(),
+        "std_path_extension" => (|| {
+            let f = s(&a[0], name)?.trim_end_matches('/').rsplit('/').next().unwrap_or("");
+            Ok(match f.rfind('.') {
+                Some(i) if i > 0 && i + 1 < f.len() => Value::SomeV(Box::new(Value::Str(f[i + 1..].into()))),
+                _ => Value::NoneV,
+            })
+        })(),
+        "std_path_normalize" => (|| {
+            let p = s(&a[0], name)?;
+            let abs = p.starts_with('/');
+            let mut out: Vec<&str> = vec![];
+            for seg in p.split('/').filter(|x| !x.is_empty() && *x != ".") {
+                if seg == ".." && out.last().is_some_and(|l| *l != "..") {
+                    out.pop();
+                } else if seg != ".." || !abs {
+                    out.push(seg);
+                }
+            }
+            let j = out.join("/");
+            st(if abs { format!("/{j}") } else if j.is_empty() { ".".into() } else { j })
+        })(),
+        "std_text_strip_prefix" | "std_text_strip_suffix" => (|| {
+            let (t, x) = (s(&a[0], name)?, s(&a[1], name)?);
+            let r = if name == "std_text_strip_prefix" { t.strip_prefix(x) } else { t.strip_suffix(x) };
+            Ok(r.map_or(Value::NoneV, |r| Value::SomeV(Box::new(Value::Str(r.into())))))
+        })(),
+        "std_text_count" => (|| {
+            let (t, x) = (s(&a[0], name)?, s(&a[1], name)?);
+            Ok(Value::Int(if x.is_empty() { 0 } else { t.matches(x).count() as i64 }))
+        })(),
+        "std_text_is_blank" => (|| Ok(Value::Bool(s(&a[0], name)?.chars().all(char::is_whitespace))))(),
         "std_path_join" => (|| {
             let (x, y) = (s(&a[0], name)?, s(&a[1], name)?);
             st(if y.starts_with('/') { y.to_string() } else if x.is_empty() { y.to_string() } else { format!("{}/{y}", x.trim_end_matches('/')) })

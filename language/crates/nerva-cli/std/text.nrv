@@ -5,6 +5,11 @@ contract TextOps {
   fn pad_right(text: text, width: integer, fill: text) -> text
   // The first `width` characters (never splits a character); no ellipsis.
   fn truncate(text: text, width: integer) -> text
+  fn strip_prefix(text: text, prefix: text) -> Option<text>
+  fn strip_suffix(text: text, suffix: text) -> Option<text>
+  // Non-overlapping occurrences; an empty `needle` counts 0.
+  fn count(text: text, needle: text) -> integer
+  fn is_blank(text: text) -> bool
   fn eq_ignore_case(first: text, second: text) -> bool
   fn last_index_of(text: text, needle: text) -> Option<integer>
 }

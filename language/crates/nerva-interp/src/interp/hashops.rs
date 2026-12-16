@@ -1,6 +1,6 @@
 //! SHA-256 and HMAC-SHA-256 as lowercase hex of the UTF-8 bytes (RFC-043 `HashOps`).
 use super::*;
-use sha2::{Digest, Sha256};
+use sha2::{Digest, Sha256, Sha512};
 
 fn sha256(data: &[u8]) -> [u8; 32] {
     Sha256::digest(data).into()
@@ -18,6 +18,8 @@ impl<'a> Interp<'a> {
         let bad = || Ctl::Fail(ErrorKind::Internal, format!("{name} needs text"));
         Ok(match (name, a) {
             ("std_sha256", [Value::Str(t)]) => Value::Str(hex::encode(sha256(t.as_bytes()))),
+            ("std_sha512", [Value::Str(t)]) => Value::Str(hex::encode(Sha512::digest(t.as_bytes()))),
+            ("std_crc32", [Value::Str(t)]) => Value::Int(i64::from(crc32fast::hash(t.as_bytes()))),
             ("std_hmac_sha256", [Value::Str(k), Value::Str(m)]) => Value::Str(hex::encode(hmac_sha256(k.as_bytes(), m.as_bytes()))),
             // compares every byte, so the time taken does not say where two secrets first differ
             ("std_secure_equals", [Value::Str(x), Value::Str(y)]) => {

@@ -3,4 +3,7 @@ contract Encoding {
   fn hex_decode(hex: text) -> Result<text, text>
   fn base64_encode(text: text) -> text
   fn base64_decode(base64: text) -> Result<text, text>
+  // The URL-safe alphabet (`-` and `_`) with no `=` padding, as in JWTs and URLs.
+  fn base64url_encode(text: text) -> text
+  fn base64url_decode(base64: text) -> Result<text, text>
 }

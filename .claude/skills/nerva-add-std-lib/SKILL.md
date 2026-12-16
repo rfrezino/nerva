@@ -65,6 +65,10 @@ Copy `std_batch1.rs` or `json_typed.rs`:
 - a test that binds a user implementation of the contract (the point of the design).
 - checker negatives (an E-code per refused use).
 - Run `cargo test -q -p nerva-cli --test <yours> --test docs`, then the whole `cargo test` (it takes minutes: run it in the background and wait on its output file, not on `pgrep`).
+- Edit files with Python or the Edit tool, not `sed -i` (BSD sed on macOS needs a suffix argument and silently breaks `&&` chains).
+- Text/path/number primitives that only take text or integers: text ops fall through a catch-all in `interp/text.rs` (no `call.rs` entry), others need the explicit entry.
+- Adding an operation to an existing contract breaks every user implementation of it (E0603 "does not implement"): grep the tests for `satisfies <Contract>` (e.g. the fakes in `std_batch1.rs`) and add the new methods.
+- Run the full suite with `cargo test --no-fail-fast`; plain `cargo test` stops at the first failing test binary and hides later ones.
 - Avoid reserved words as parameter names (`to`, `start`) and generic nouns as contract names (names clash program-wide, E0103: use an `Ops` suffix).
 
 ## 6. Docs, RFC, website (same change; CLAUDE.md requires it)

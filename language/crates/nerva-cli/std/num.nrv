@@ -11,6 +11,10 @@ contract NumOps {
   // Division truncates toward zero; a zero divisor is an `Err`.
   fn checked_div(first: integer, second: integer) -> Result<integer, text>
   fn checked_rem(first: integer, second: integer) -> Result<integer, text>
+  // The remainder is never negative (`rem_euclid(-7, 2)` is 1, `div_euclid(-7, 2)` is -4). `gcd` is 0 only for `gcd(0, 0)`.
+  fn div_euclid(first: integer, second: integer) -> Result<integer, text>
+  fn rem_euclid(first: integer, second: integer) -> Result<integer, text>
+  fn gcd(first: integer, second: integer) -> Result<integer, text>
   fn pow(base: integer, exponent: integer) -> Result<integer, text>
   fn saturating_add(first: integer, second: integer) -> integer
   fn saturating_sub(first: integer, second: integer) -> integer

@@ -117,6 +117,25 @@ impl<'a> Interp<'a> {
                 let (y, m, d) = from_days(int(0)?.div_euclid(86400));
                 if valid(y, m, d) { ok(Value::Str(fmt(y, m, d))) } else { err(format!("timestamp {} is out of range", int(0)?)) }
             }
+            "std_date_is_leap" => Ok(Value::Bool(leap(int(0)?))),
+            "std_date_days_in_month" => {
+                let (y, m) = (int(0)?, int(1)?);
+                if (1..=9999).contains(&y) && (1..=12).contains(&m) { ok(Value::Int(month_days(y, m))) } else { err(format!("invalid month {y}-{m}")) }
+            }
+            "std_date_end_of_month" => {
+                let Some((y, m, _)) = parse(text(0)?) else { return err(bad(text(0)?)) };
+                ok(Value::Str(fmt(y, m, month_days(y, m))))
+            }
+            // the day stops at the end of a shorter month: January 31 plus one month is February 28 or 29
+            "std_date_add_months" => {
+                let Some((y, m, d)) = parse(text(0)?) else { return err(bad(text(0)?)) };
+                let n = int(1)?;
+                let idx = y.checked_mul(12).and_then(|v| v.checked_add(m - 1)).and_then(|v| v.checked_add(n));
+                match idx.map(|i| (i.div_euclid(12), i.rem_euclid(12) + 1)) {
+                    Some((ny, nm)) if (1..=9999).contains(&ny) => ok(Value::Str(fmt(ny, nm, d.min(month_days(ny, nm))))),
+                    _ => err(format!("date out of range: {} plus {} months", text(0)?, int(1)?)),
+                }
+            }
             "std_date_to_unix" => match parse(text(0)?) {
                 Some((y, m, d)) => ok(Value::Int(to_days(y, m, d) * 86400)),
                 None => err(bad(text(0)?)),
@@ -174,6 +193,13 @@ mod tests {
         for bad in ["2024-02-29T24:00:00Z", "2024-02-29T23:60:00Z", "2024-02-29 23:00:00Z", "2024-02-29T23:00:00", "2024-02-29T23:00:00+00:00", "2023-02-29T00:00:00Z", "2024-02-29T2a:00:00Z"] {
             assert_eq!(parse_timestamp(bad), None, "{bad}");
         }
+    }
+
+    #[test]
+    fn month_math_helpers() {
+        assert!(leap(2024) && !leap(1900) && leap(2000));
+        assert_eq!(month_days(2023, 2), 28);
+        assert_eq!(month_days(2024, 2), 29);
     }
 
     #[test]

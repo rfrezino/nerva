@@ -7,4 +7,6 @@ infra StdEncoding satisfies Encoding {
   fn hex_decode(hex: text) -> Result<text, text> { std_hex_decode(hex) }
   fn base64_encode(text: text) -> text { std_base64_encode(text) }
   fn base64_decode(base64: text) -> Result<text, text> { std_base64_decode(base64) }
+  fn base64url_encode(text: text) -> text { std_base64url_encode(text) }
+  fn base64url_decode(base64: text) -> Result<text, text> { std_base64url_decode(base64) }
 }

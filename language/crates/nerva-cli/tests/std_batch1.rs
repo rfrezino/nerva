@@ -99,6 +99,8 @@ infra FakeEncoding satisfies Encoding {
   fn hex_decode(hex: text) -> Result<text, text> { Err("fake") }
   fn base64_encode(text: text) -> text { "B64" }
   fn base64_decode(base64: text) -> Result<text, text> { Err("fake") }
+  fn base64url_encode(text: text) -> text { "fake" }
+  fn base64url_decode(base64: text) -> Result<text, text> { Err("fake") }
 }
 "#;
 
