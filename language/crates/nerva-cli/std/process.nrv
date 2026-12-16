@@ -1,4 +1,6 @@
 contract ProcessOps {
   // Runs `program` with `args` directly (no shell, so no quoting or expansion) with no standard input. `Ok(stdout)` when it exits with 0; otherwise `Err` with its standard error, or its exit status when that is empty. Output is read as UTF-8.
+  // The same, but the program is killed and the result is `Err("prog: timed out after N seconds")` when it runs longer than `seconds` (at least 1).
+  fn run_within(program: text, args: List<text>, seconds: integer) -> Result<text, text> needs Process
   fn run(program: text, args: List<text>) -> Result<text, text> needs Process
 }

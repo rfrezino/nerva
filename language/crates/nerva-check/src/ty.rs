@@ -189,6 +189,7 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "std_hex_encode" | "std_base64_encode" | "std_base64url_encode" => (vec![Ty::Text], Ty::Text, &[]),
         "std_hex_decode" | "std_base64_decode" | "std_base64url_decode" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),
         "std_process_run" => (vec![Ty::Text, Ty::List(Box::new(Ty::Text))], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["Process"]),
+        "std_process_run_within" => (vec![Ty::Text, Ty::List(Box::new(Ty::Text)), Ty::Int], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["Process"]),
         "std_log_write" => (vec![Ty::Text, Ty::Text], Ty::Unit, &["Logging"]),
         "std_log_lines" => (vec![], Ty::List(Box::new(Ty::Text)), &["Logging"]),
         "std_random_uuid" => (vec![], Ty::Text, &["Crypto"]),

@@ -19,6 +19,7 @@ mod regexops;
 mod jsonpath;
 mod numops;
 mod collections;
+mod process;
 mod csv;
 mod fmtops;
 mod datetime;
