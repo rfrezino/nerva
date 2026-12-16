@@ -29,8 +29,9 @@ import std.process
 
 test for Lab {
   test "a fixed process answers by program name" {
-    bind Process to FixedProcess("git=main\nnode=v20")
+    bind Process to FixedProcess("git=main\ngit status=clean\nnode=v20")
     assert ProcessOps.run("git", ["branch"]) == Ok("main")
+    assert ProcessOps.run("git", ["status"]) == Ok("clean")
     assert ProcessOps.run("make", []) == Err("make: no such program")
     assert ProcessOps.run_within("node", [], 3) == Ok("v20")
   }

@@ -49,7 +49,10 @@ impl<'a> Interp<'a> {
             _ => None,
         };
         let res = match (&self.caps.process, self.caps.host) {
-            (Some(m), _) => m.get(prog).cloned().ok_or_else(|| format!("{prog}: no such program")),
+            (Some(m), _) => {
+                let line = std::iter::once(prog.as_str()).chain(argv.iter().map(String::as_str)).collect::<Vec<_>>().join(" ");
+                m.get(&line).or_else(|| m.get(prog)).cloned().ok_or_else(|| format!("{prog}: no such program"))
+            }
             (None, true) => exec(prog, &argv, limit),
             _ => return Err(Ctl::Fail(ErrorKind::Capability, "Process is not available".into())),
         };
