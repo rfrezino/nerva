@@ -49,7 +49,7 @@ impl<'a> Interp<'a> {
                     groups.entry(key).or_default().push(item);
                 }
                 let by_count = name == "std_count_by";
-                Value::Map(Arc::new(groups.into_iter().map(|(k, v)| (k, if by_count { Value::Int(v.len() as i64) } else { Value::list(v) })).collect()))
+                Value::Map(groups.into_iter().map(|(k, v)| (k, if by_count { Value::Int(v.len() as i64) } else { Value::list(v) })).collect())
             }
             ("std_sort_by" | "std_sort_by_desc", _) => {
                 let mut v: Vec<_> = pairs.collect();

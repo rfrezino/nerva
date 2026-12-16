@@ -178,24 +178,24 @@ impl<'a> Interp<'a> {
             }
             ("Map", [kt, vt]) => {
                 let J::Object(m) = j else { return Err(want("object (Map)")) };
-                let mut out = std::collections::BTreeMap::new();
+                let mut out = im::OrdMap::new();
                 for (k, x) in m {
                     let key = self.decode_key(k, kt).map_err(|e| format!("{path}: {e}"))?;
                     out.insert(key, self.decode(x, vt, &format!("{path}.{k}"))?);
                 }
-                Ok(Value::Map(Arc::new(out)))
+                Ok(Value::Map(out))
             }
             ("Set", [e]) => {
                 let J::Array(xs) = j else { return Err(want("list (Set)")) };
-                let mut out = std::collections::BTreeSet::new();
+                let mut out = im::OrdSet::new();
                 for (i, x) in xs.iter().enumerate() {
                     let at = format!("{path}[{i}]");
                     let v = self.decode(x, e, &at)?;
-                    if !out.insert(Key::of(&v).ok_or_else(|| format!("{at}: not a valid Set item"))?) {
+                    if out.insert(Key::of(&v).ok_or_else(|| format!("{at}: not a valid Set item"))?).is_some() {
                         return Err(format!("{at}: duplicate Set item"));
                     }
                 }
-                Ok(Value::Set(Arc::new(out)))
+                Ok(Value::Set(out))
             }
             ("Option", [e]) => if j.is_null() { Ok(Value::NoneV) } else { self.decode(j, e, path).map(|v| Value::SomeV(Box::new(v))) },
             (n, []) => {

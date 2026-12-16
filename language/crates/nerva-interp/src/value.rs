@@ -20,9 +20,9 @@ pub enum Value {
     Lock(LockRef),
     RwLock(RwLockRef),
     Task(TaskRef),
-    /// `Map<K, V>` and `Set<T>` (RFC-043): immutable, ordered by key, copied on every change.
-    Map(Arc<std::collections::BTreeMap<Key, Value>>),
-    Set(Arc<std::collections::BTreeSet<Key>>),
+    /// `Map<K, V>` and `Set<T>` (RFC-043): immutable, ordered by key; a change shares the unchanged part (persistent trees), so it is O(log n).
+    Map(im::OrdMap<Key, Value>),
+    Set(im::OrdSet<Key>),
 }
 
 /// A key of a `Map` or an item of a `Set`: integer, text, bool, a fieldless enum variant (by name), or a record whose

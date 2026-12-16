@@ -1,7 +1,6 @@
 //! `Map<K, V>` and `Set<T>` host primitives (RFC-043). Ordered by key, immutable: every change returns a new value.
-//! Shortcut: a change copies the whole collection (O(n)); move to a persistent structure when a benchmark needs it.
+//! Persistent `im` trees: a change shares the unchanged part, so it is O(log n).
 use super::*;
-use std::collections::{BTreeMap, BTreeSet};
 
 fn key(v: &Value, name: &str) -> Result<Key, Ctl> {
     Key::of(v).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("{name}: a key is an integer, text, bool, a record of those or enum variant")))
@@ -12,38 +11,22 @@ impl<'a> Interp<'a> {
         let bad = || Ctl::Fail(ErrorKind::Internal, format!("{name}: wrong arguments"));
         let some = |v: Value| Value::SomeV(Box::new(v));
         Ok(match (name, a) {
-            ("std_map_new", []) => Value::Map(Arc::new(BTreeMap::new())),
-            ("std_map_set", [Value::Map(m), k, v]) => {
-                let mut m = (**m).clone();
-                m.insert(key(k, name)?, v.clone());
-                Value::Map(Arc::new(m))
-            }
+            ("std_map_new", []) => Value::Map(im::OrdMap::new()),
+            ("std_map_set", [Value::Map(m), k, v]) => Value::Map(m.update(key(k, name)?, v.clone())),
             ("std_map_get", [Value::Map(m), k]) => m.get(&key(k, name)?).cloned().map_or(Value::NoneV, some),
             ("std_map_has", [Value::Map(m), k]) => Value::Bool(m.contains_key(&key(k, name)?)),
-            ("std_map_remove", [Value::Map(m), k]) => {
-                let mut m = (**m).clone();
-                m.remove(&key(k, name)?);
-                Value::Map(Arc::new(m))
-            }
+            ("std_map_remove", [Value::Map(m), k]) => Value::Map(m.without(&key(k, name)?)),
             ("std_map_keys", [Value::Map(m)]) => Value::list(m.keys().map(Key::value).collect()),
             ("std_map_values", [Value::Map(m)]) => Value::list(m.values().cloned().collect()),
             ("std_map_count", [Value::Map(m)]) => Value::Int(m.len() as i64),
-            ("std_set_new", []) => Value::Set(Arc::new(BTreeSet::new())),
-            ("std_set_add", [Value::Set(s), x]) => {
-                let mut s = (**s).clone();
-                s.insert(key(x, name)?);
-                Value::Set(Arc::new(s))
-            }
+            ("std_set_new", []) => Value::Set(im::OrdSet::new()),
+            ("std_set_add", [Value::Set(s), x]) => Value::Set(s.update(key(x, name)?)),
             ("std_set_has", [Value::Set(s), x]) => Value::Bool(s.contains(&key(x, name)?)),
-            ("std_set_remove", [Value::Set(s), x]) => {
-                let mut s = (**s).clone();
-                s.remove(&key(x, name)?);
-                Value::Set(Arc::new(s))
-            }
+            ("std_set_remove", [Value::Set(s), x]) => Value::Set(s.without(&key(x, name)?)),
             ("std_set_items", [Value::Set(s)]) => Value::list(s.iter().map(Key::value).collect()),
             ("std_set_count", [Value::Set(s)]) => Value::Int(s.len() as i64),
-            ("std_set_union", [Value::Set(x), Value::Set(y)]) => Value::Set(Arc::new(x.union(y).cloned().collect())),
-            ("std_set_difference", [Value::Set(x), Value::Set(y)]) => Value::Set(Arc::new(x.difference(y).cloned().collect())),
+            ("std_set_union", [Value::Set(x), Value::Set(y)]) => Value::Set(x.clone().union(y.clone())),
+            ("std_set_difference", [Value::Set(x), Value::Set(y)]) => Value::Set(x.iter().filter(|k| !y.contains(*k)).cloned().collect()),
             ("std_option_unwrap_or", [Value::SomeV(x), _]) => (**x).clone(),
             ("std_option_unwrap_or", [Value::NoneV, d]) => d.clone(),
             ("std_option_is_some", [Value::SomeV(_)]) => Value::Bool(true),
