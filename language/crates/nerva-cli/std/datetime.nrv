@@ -41,4 +41,8 @@ contract DateTime {
   // `seconds` may be negative; `seconds_between(a, b)` is `b - a`.
   fn add_seconds(timestamp: text, seconds: integer) -> Result<text, text>
   fn seconds_between(first: text, last: text) -> Result<integer, text>
+  // Named IANA zones (`America/Toronto`). `zone_offset` is the offset in seconds east of UTC at that instant (daylight saving included), to use with `local_date`, `local_time` and `format_rfc3339`. `zone_to_unix` reads a local `YYYY-MM-DDTHH:MM:SS`: an ambiguous time (clocks go back) is the earlier instant, a skipped one is `Err`.
+  fn zone_valid(zone: text) -> bool
+  fn zone_offset(zone: text, seconds: integer) -> Result<integer, text>
+  fn zone_to_unix(zone: text, local: text) -> Result<integer, text>
 }

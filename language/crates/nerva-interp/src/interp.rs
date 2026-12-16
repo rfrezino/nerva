@@ -20,6 +20,7 @@ mod jsonpath;
 mod numops;
 mod collections;
 mod process;
+mod zones;
 mod csv;
 mod fmtops;
 mod datetime;

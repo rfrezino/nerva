@@ -132,6 +132,7 @@ impl<'a> Interp<'a> {
                     _ => Err(Ctl::Fail(ErrorKind::Capability, "Clock is not available".into())),
                 };
             }
+            "std_zone_valid" | "std_zone_offset" | "std_zone_to_unix" if !self.fns.contains_key(name) => return self.zones(name, &args),
             "std_process_run" | "std_process_run_within" if !self.fns.contains_key(name) => return self.process(name, &args),
             "std_log_write" if !self.fns.contains_key(name) => {
                 let (Value::Str(level), Value::Str(msg)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "log needs a level and a message".into())) };

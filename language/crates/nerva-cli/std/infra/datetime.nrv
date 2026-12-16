@@ -22,6 +22,9 @@ infra StdDateTime satisfies DateTime {
   fn is_weekend(date: text) -> Result<bool, text> { std_date_is_weekend(date) }
   fn iso_week(date: text) -> Result<integer, text> { std_date_iso_week(date) }
   fn add_business_days(date: text, days: integer) -> Result<text, text> { std_date_add_business_days(date, days) }
+  fn zone_valid(zone: text) -> bool { std_zone_valid(zone) }
+  fn zone_offset(zone: text, seconds: integer) -> Result<integer, text> { std_zone_offset(zone, seconds) }
+  fn zone_to_unix(zone: text, local: text) -> Result<integer, text> { std_zone_to_unix(zone, local) }
   fn parse_offset(offset: text) -> Result<integer, text> { std_offset_parse(offset) }
   fn format_offset(seconds: integer) -> Result<text, text> { std_offset_format(seconds) }
   fn parse_rfc3339(timestamp: text) -> Result<integer, text> { std_rfc3339_parse(timestamp) }
