@@ -2,6 +2,7 @@ use super::*;
 
 impl P {
     pub(super) fn block(&mut self) -> R<Block> {
+        let here = std::mem::take(&mut self.ret_ok);
         let pos = self.want("{")?;
         let (mut stmts, mut tail) = (vec![], None);
         let mut end: Pos;
@@ -17,6 +18,43 @@ impl P {
                 let (name, npos) = self.name()?;
                 self.want("=")?;
                 stmts.push(Stmt::Let { name, pos: npos, value: self.expr()? });
+            } else if self.kw("return") {
+                self.bump();
+                if !here {
+                    return Err(Diagnostic::error("E0714", &self.file, self.toks[self.p - 1].line, self.toks[self.p - 1].col, "`return` is only allowed as the last statement of a function body or of an `if` block there").fix("wrap the rest in `else { ... }`, or put the `if ... { return ... }` at the top of the function"));
+                }
+                let value = if self.sym("}") || self.sym(";") { None } else { Some(self.expr()?) };
+                while self.eat(";") {}
+                end = self.pos();
+                if !self.sym("}") {
+                    return Err(Diagnostic::error("E0714", &self.file, self.cur().line, self.cur().col, "`return` must be the last statement of its block").fix("remove the statements after `return`"));
+                }
+                stmts.push(Stmt::Return { pos: spos, value });
+                self.bump();
+                break;
+            } else if self.kw("if") {
+                self.bump();
+                let cond = self.expr()?;
+                let then_ok = here;
+                self.ret_ok = then_ok;
+                let then = self.block()?;
+                self.ret_ok = false;
+                if self.kw("else") {
+                    if let Some(Stmt::Return { pos, .. }) = then.stmts.last() {
+                        return Err(Diagnostic::error("E0714", &self.file, pos.line, pos.col, "`return` is only allowed in an `if` block that has no `else`").fix("drop the `else` and put its statements after the `if`, or end both branches with a value"));
+                    }
+                    let kind = self.if_else(Box::new(cond), then)?;
+                    let e = Expr { pos: spos, kind };
+                    while self.eat(";") {}
+                    end = self.pos();
+                    if self.eat("}") {
+                        tail = Some(Box::new(e));
+                        break;
+                    }
+                    stmts.push(Stmt::Expr { expr: e });
+                } else {
+                    stmts.push(Stmt::When { pos: spos, cond, then });
+                }
             } else if self.kw("assert") {
                 self.bump();
                 let expr = self.expr()?;

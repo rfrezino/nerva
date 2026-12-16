@@ -9,7 +9,7 @@ mod expr;
 mod pat;
 
 pub const KEYWORDS: &[&str] =
-    &["fn", "type", "test", "let", "bind", "assert", "match", "if", "else", "needs", "to", "true", "false", "for", "in", "import", "contract", "class", "satisfies", "start", "spawn", "scope", "with", "unsafe", "extern"];
+    &["fn", "type", "test", "let", "bind", "assert", "match", "if", "else", "needs", "to", "true", "false", "for", "in", "import", "contract", "class", "satisfies", "start", "spawn", "scope", "with", "unsafe", "extern", "return"];
 
 type R<T> = Result<T, Diagnostic>;
 
@@ -17,6 +17,8 @@ struct P {
     toks: Vec<Token>,
     p: usize,
     file: String,
+    /// True while parsing a block where `return` may end the function: a function body, or the block of a guard `if` inside one.
+    ret_ok: bool,
 }
 
 fn show(t: &Tok) -> String {
@@ -32,7 +34,7 @@ fn show(t: &Tok) -> String {
 
 /// Parses one file. Stops at the first syntax error (E0001): one canonical error beats cascades.
 pub fn parse(file: &str, toks: Vec<Token>) -> R<Vec<Item>> {
-    let mut p = P { toks, p: 0, file: file.into() };
+    let mut p = P { toks, p: 0, file: file.into(), ret_ok: false };
     let mut items = vec![];
     while !matches!(p.cur().tok, Tok::Eof) {
         items.push(if p.kw("import") {

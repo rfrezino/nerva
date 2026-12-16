@@ -37,6 +37,8 @@ impl Ck {
 
     pub(super) fn stmt(&mut self, s: &Stmt) {
         match s {
+            // `lower` rewrites both before a program is checked
+            Stmt::Return { .. } | Stmt::When { .. } => {}
             Stmt::Let { name, pos, value } => {
                 let t = self.expr(value);
                 self.decl_local(name, *pos, "local");

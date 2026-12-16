@@ -235,7 +235,7 @@ impl<'a> Interp<'a> {
         self.hit(s);
         if self.depth == 0 {
             self.stmt_pos = Some(match s {
-                Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } | Stmt::Assign { pos, .. } => *pos,
+                Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } | Stmt::Assign { pos, .. } | Stmt::Return { pos, .. } | Stmt::When { pos, .. } => *pos,
                 Stmt::Expr { expr } => expr.pos,
             });
         }
@@ -247,6 +247,8 @@ impl<'a> Interp<'a> {
             Stmt::Expr { expr } => {
                 self.eval(expr)?;
             }
+            // `lower` rewrites both before a program runs
+            Stmt::Return { .. } | Stmt::When { .. } => {}
             Stmt::Assert { pos, expr, msg } => {
                 // a comparison is evaluated side by side, once, so a failure can show both values
                 let mut trail = None;

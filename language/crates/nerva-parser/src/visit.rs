@@ -44,6 +44,16 @@ pub fn walk_block<V: Visit + ?Sized>(v: &mut V, b: &Block) {
                 walk_expr(v, iter);
                 walk_block(v, body);
             }
+            Stmt::Return { value, .. } => {
+                if let Some(e) = value {
+                    walk_expr(v, e);
+                }
+            }
+            Stmt::When { cond, then, .. } => {
+                walk_expr(v, cond);
+                v.branch(then);
+                walk_block(v, then);
+            }
         }
     }
     if let Some(t) = &b.tail {

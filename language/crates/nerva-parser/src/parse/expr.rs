@@ -143,16 +143,7 @@ impl P {
                 self.bump();
                 let cond = Box::new(self.expr()?);
                 let then = self.block()?;
-                self.want_kw("else")?;
-                // `else if` is sugar for an `else` block holding one `if`
-                let els = if self.kw("if") {
-                    let at = self.pos();
-                    let nested = self.primary()?;
-                    Block { pos: at, end: at, stmts: vec![], tail: Some(Box::new(nested)) }
-                } else {
-                    self.block()?
-                };
-                ExprKind::If { cond, then, els }
+                self.if_else(cond, then)?
             }
             Tok::Ident(s) if s == "scope" => {
                 self.bump();
@@ -215,5 +206,20 @@ impl P {
             _ => return self.fail("an expression"),
         };
         Ok(Expr { pos, kind })
+    }
+}
+
+impl P {
+    /// The `else` part of an `if`: `else if` is sugar for an `else` block holding one `if`.
+    pub(super) fn if_else(&mut self, cond: Box<Expr>, then: Block) -> R<ExprKind> {
+        self.want_kw("else")?;
+        let els = if self.kw("if") {
+            let at = self.pos();
+            let nested = self.primary()?;
+            Block { pos: at, end: at, stmts: vec![], tail: Some(Box::new(nested)) }
+        } else {
+            self.block()?
+        };
+        Ok(ExprKind::If { cond, then, els })
     }
 }

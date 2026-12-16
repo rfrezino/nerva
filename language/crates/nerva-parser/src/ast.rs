@@ -400,6 +400,10 @@ pub enum Stmt {
     /// `obj.field = e`: changes a field of a class instance (RFC-035 D2.1). No value; the target is a field path.
     Assign { pos: Pos, target: Expr, value: Expr },
     Bind { pos: Pos, cap: String, cap_pos: Pos, provider: String, #[serde(skip)] provider_pos: Pos, args: Vec<Expr> },
+    /// `return e` (or `return`): the last statement of a function body or of a guard block; `lower` turns it into the block's value.
+    Return { pos: Pos, value: Option<Expr> },
+    /// `if cond { ... }` with no `else`: a guard when the block ends in `return`, otherwise a statement run for its effect. `lower` gives it an `else`.
+    When { pos: Pos, cond: Expr, then: Block },
 }
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]

@@ -64,10 +64,102 @@ pub fn lower(p: &Program) -> Program {
                     items.push(Item::Implementation(ImplDecl { name: c.name.clone(), pos: c.pos, contracts: c.satisfies.clone(), fns }));
                 }
             }
+            for item in &mut items {
+                match item {
+                    Item::Fn(d) => fix_block(&mut d.body),
+                    Item::Implementation(i) => i.fns.iter_mut().for_each(|d| fix_block(&mut d.body)),
+                    Item::Test(t) => fix_block(&mut t.body),
+                    _ => {}
+                }
+            }
             SourceFile { name: f.name.clone(), items, external: f.external }
         })
         .collect();
     Program { files }
+}
+
+/// `return e` and a guard `if c { ...; return e }` become plain expressions: the guard's `else` holds the rest of the block.
+/// An `if` with no `return` gets an empty `else`. After this no `Stmt::Return` or `Stmt::When` is left.
+fn fix_block(b: &mut Block) {
+    // a guard is decided before its block is rewritten: its last statement is a `return`
+    let guard: Vec<bool> = b.stmts.iter().map(|s| matches!(s, Stmt::When { then, .. } if matches!(then.stmts.last(), Some(Stmt::Return { .. })))).collect();
+    for s in &mut b.stmts {
+        match s {
+            Stmt::Let { value, .. } | Stmt::Assert { expr: value, .. } | Stmt::Assign { value, .. } | Stmt::Expr { expr: value } => fix_expr(value),
+            Stmt::Bind { args, .. } => args.iter_mut().for_each(fix_expr),
+            Stmt::For { iter, body, .. } => {
+                fix_expr(iter);
+                fix_block(body);
+            }
+            Stmt::Return { value, .. } => {
+                if let Some(v) = value {
+                    fix_expr(v);
+                }
+            }
+            Stmt::When { cond, then, .. } => {
+                fix_expr(cond);
+                fix_block(then);
+            }
+        }
+    }
+    if let Some(t) = &mut b.tail {
+        fix_expr(t);
+    }
+    let (stmts, tail) = fold(std::mem::take(&mut b.stmts), guard, b.tail.take(), b.end);
+    b.stmts = stmts;
+    b.tail = tail;
+}
+
+fn fold(stmts: Vec<Stmt>, guard: Vec<bool>, tail: Option<Box<Expr>>, end: Pos) -> (Vec<Stmt>, Option<Box<Expr>>) {
+    let mut out = vec![];
+    let mut it = stmts.into_iter().zip(guard);
+    while let Some((s, g)) = it.next() {
+        match s {
+            Stmt::Return { value, .. } => return (out, value.map(Box::new)),
+            Stmt::When { pos, cond, then } if g => {
+                let (rest, flags): (Vec<Stmt>, Vec<bool>) = it.collect::<Vec<_>>().into_iter().unzip();
+                let (rs, rt) = fold(rest, flags, tail, end);
+                let els = Block { pos, end, stmts: rs, tail: rt };
+                return (out, Some(Box::new(Expr { pos, kind: ExprKind::If { cond: Box::new(cond), then, els } })));
+            }
+            Stmt::When { pos, cond, then } => {
+                let els = Block { pos: then.end, end: then.end, stmts: vec![], tail: None };
+                out.push(Stmt::Expr { expr: Expr { pos, kind: ExprKind::If { cond: Box::new(cond), then, els } } });
+            }
+            s => out.push(s),
+        }
+    }
+    (out, tail)
+}
+
+fn fix_expr(e: &mut Expr) {
+    match &mut e.kind {
+        ExprKind::Unit | ExprKind::Int { .. } | ExprKind::Dec { .. } | ExprKind::Str { .. } | ExprKind::Bool { .. } | ExprKind::Var { .. } => {}
+        ExprKind::Call { args, .. } | ExprKind::Spawn { args, .. } | ExprKind::List { items: args } => args.iter_mut().for_each(fix_expr),
+        ExprKind::MethodCall { recv, args, .. } => {
+            fix_expr(recv);
+            args.iter_mut().for_each(fix_expr);
+        }
+        ExprKind::Binary { left, right, .. } => {
+            fix_expr(left);
+            fix_expr(right);
+        }
+        ExprKind::If { cond, then, els } => {
+            fix_expr(cond);
+            fix_block(then);
+            fix_block(els);
+        }
+        ExprKind::Match { scrutinee, arms } => {
+            fix_expr(scrutinee);
+            arms.iter_mut().for_each(|a| fix_expr(&mut a.body));
+        }
+        ExprKind::Try { operand } | ExprKind::Neg { operand } | ExprKind::Not { operand } | ExprKind::Field { operand, .. } => fix_expr(operand),
+        ExprKind::Scope { body } => fix_block(body),
+        ExprKind::With { lock, body, .. } => {
+            fix_expr(lock);
+            fix_block(body);
+        }
+    }
 }
 
 /// A test with `each` rows becomes one test per row; `setup` statements and the row's `let`s go first.

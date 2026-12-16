@@ -138,6 +138,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0710 | assignment to a `readonly` field | remove `readonly` or build a new instance |
 | E0711 | assignment target is not a field of a class instance | use `let`, or assign a field of an instance |
 | E0712 | instance with a mutable field in a `spawn` argument or task result | make fields `readonly` or use `State` |
+| E0714 | `return` out of place: not the last statement of its block, inside a `for`, a `match` arm or an `if` that has an `else` | put `if c { return v }` at the top of the function and write the rest after it; use `else` branches that each end in a value |
 | E0713 | `.nrv` file under `tests/` (test files use `.nrvt`) | rename it to `.nrvt` |
 | E0801 | `spawn` outside a `scope` | wrap it in `scope { }` |
 | E0802 | `write_file` inside a `with read` block | use `with write` |

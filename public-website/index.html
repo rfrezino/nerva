@@ -203,7 +203,7 @@ footer{padding:36px 0 56px;color:var(--mute);font-size:15px;display:flex;justify
       <p><b>With Nerva.</b> What if the language guided design the way Rust guides memory, and was built around how agents work rather than adapted to them afterwards? That is the aim: the first language designed for agents to develop in. Where business logic lives, how it reaches a database, where a test goes and what a function may touch are part of the language. When code drifts, the compiler says where and how to fix it. Because it knows the structure, it also answers questions about it, the same way every time.</p>
       <p class="bet"><b>Our bet.</b> With the design in the compiler instead of in the prompt, any model, even a smaller, cheaper one, can write code a senior would accept. Nerva is the experiment to find out, and this page will show numbers only once they are measured.</p>
       <div class="cta"><a class="btn solid" href="#try">Try it</a><a class="btn ghost" href="#agents">What agents get</a></div>
-      <p class="fine">Nerva is an experiment, not a product. The code and the command output on this page were run, and the 44 stations cover every RFC and decision record in the repository.</p>
+      <p class="fine">Nerva is an experiment, not a product. The code and the command output on this page were run, and the 45 stations cover every RFC and decision record in the repository.</p>
     </div>
   </section>
 
@@ -553,6 +553,17 @@ after    class Fm {
 {&quot;id&quot;:1,&quot;title&quot;:&quot;a \&quot;q\&quot;&quot;,&quot;kind&quot;:&quot;Open&quot;,&quot;due&quot;:null,&quot;tags&quot;:[&quot;x&quot;],&quot;price&quot;:1.5}
 ERR $.id: expected integer, found text
 ERR duplicate key `id` at line 1 column 15</code></pre><div class="why2"><p><b>For people</b>Standard modules are contracts with a base implementation, so a test swaps them like any other dependency.</p><p><b>For agents</b>An agent imports a module and calls it instead of writing a codec, and the toolchain explains the contract.</p></div></div></details>
+<details class="stop" id="r044" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-044</span><h4>Is the happy path of your function buried four else-blocks deep?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Every error check pushes the rest one level in, so the logic that matters sits at the bottom of a pyramid and a review has to climb it.</p><p><b>With Nerva: Guards instead of a pyramid of else.</b> <code>if cond { return value }</code> stops the function early and the rest of the block is its <code>else</code>. An <code>if</code> without <code>else</code> runs for its effect. Both are rewritten into the plain <code>if</code>/<code>else</code> expression before checking, so a built binary behaves like <code>nerva run</code>.</p><pre><code>class Grade {
+  fn of(n: integer) -&gt; text {
+    if n &lt; 0 {
+      return &quot;negative&quot;
+    }
+    if n == 0 {
+      return &quot;zero&quot;
+    }
+    &quot;positive&quot;
+  }
+}</code></pre><div class="why2"><p><b>For people</b>Check and leave at the top; the rest of the function reads straight down.</p><p><b>For agents</b>The error paths come first and the code that does the work stays flat, which is also easier for a model to extend without breaking the nesting.</p></div></div></details>
 <details class="stop" id="r039" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-039 · ADR 0008</span><h4>Can you find what handles a request by searching for one name?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Routes hidden in decorators and closures make a handler invisible to search, to callers and to coverage.</p><p><b>With Nerva: Servers take a function reference.</b> <code>http_serve(port, Class.fn, limit)</code> and <code>tcp_serve</code> take the handler by name. It is not a value: no closure, no passing it around, which keeps what handles a request easy to find.</p><pre><code>host Api &quot;Loads the configuration, then serves the items API over HTTP on the configured port, one request at a time&quot; {
   fn run() -&gt; Result&lt;unit, text&gt; needs ItemStore, HttpConfig, Http, ConfigSources, Config {
     Api.load()?

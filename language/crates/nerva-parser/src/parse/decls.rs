@@ -162,6 +162,7 @@ impl P {
 
     pub(super) fn fn_decl_inner(&mut self) -> R<FnDecl> {
         let (name, pos, params, ret, needs) = self.fn_header()?;
+        self.ret_ok = true;
         Ok(FnDecl { name, pos, params, ret, needs, body: self.block()?, foreign: None, visibility: Visibility::Public, is_override: false, class_pos: None })
     }
 

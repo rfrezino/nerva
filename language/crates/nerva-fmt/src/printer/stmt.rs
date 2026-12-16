@@ -56,7 +56,7 @@ impl Printer {
 
     pub(super) fn stmt(&mut self, s: &Stmt, ind: usize) {
         let line = match s {
-            Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } | Stmt::Assign { pos, .. } => pos.line,
+            Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } | Stmt::Assign { pos, .. } | Stmt::Return { pos, .. } | Stmt::When { pos, .. } => pos.line,
             Stmt::Expr { expr } => expr.pos.line,
         };
         self.flush(line, ind);
@@ -86,6 +86,19 @@ impl Printer {
                     self.list(args, ind);
                     self.out.push(')');
                 }
+            }
+            Stmt::Return { value, .. } => {
+                self.out.push_str("return");
+                if let Some(v) = value {
+                    self.out.push(' ');
+                    self.expr(v, 0, ind);
+                }
+            }
+            Stmt::When { cond, then, .. } => {
+                self.out.push_str("if ");
+                self.expr(cond, 0, ind);
+                self.out.push(' ');
+                self.block(then, ind, false);
             }
             Stmt::For { var, iter, body, .. } => {
                 self.out.push_str(&format!("for {var} in "));

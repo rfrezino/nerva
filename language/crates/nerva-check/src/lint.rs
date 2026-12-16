@@ -40,6 +40,8 @@ fn depth_block(b: &Block) -> usize {
             Stmt::For { iter, body, .. } => depth_expr(iter).max(1 + depth_block(body)),
             Stmt::Assign { value, .. } => depth_expr(value),
             Stmt::Bind { .. } => 0,
+            Stmt::Return { value, .. } => value.as_ref().map_or(0, depth_expr),
+            Stmt::When { cond, then, .. } => depth_expr(cond).max(1 + depth_block(then)),
         });
     }
     m
@@ -47,7 +49,8 @@ fn depth_block(b: &Block) -> usize {
 
 fn depth_expr(e: &Expr) -> usize {
     match &e.kind {
-        ExprKind::If { cond, then, els } => depth_expr(cond).max(1 + depth_block(then)).max(1 + depth_block(els)),
+        // the rest of a block after a guard is the `else` that `lower` made; it starts where the guard does and adds no level
+        ExprKind::If { cond, then, els } => depth_expr(cond).max(1 + depth_block(then)).max(if els.pos == e.pos { 0 } else { 1 } + depth_block(els)),
         ExprKind::Match { scrutinee, arms } => depth_expr(scrutinee).max(1 + arms.iter().map(|a| depth_expr(&a.body)).max().unwrap_or(0)),
         ExprKind::Call { args, .. } | ExprKind::Spawn { args, .. } | ExprKind::List { items: args } => args.iter().map(depth_expr).max().unwrap_or(0),
         ExprKind::Scope { body } | ExprKind::With { body, .. } => 1 + depth_block(body),
