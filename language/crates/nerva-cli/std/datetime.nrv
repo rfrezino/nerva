@@ -19,6 +19,11 @@ contract DateTime {
   fn start_of_month(date: text) -> Result<text, text>
   // Complete months from `first` to `last` (negative when `last` is earlier): `2024-01-31` to `2024-02-29` is 0, to `2024-03-31` is 2.
   fn months_between(first: text, last: text) -> Result<integer, text>
+  fn is_weekend(date: text) -> Result<bool, text>
+  // ISO 8601: 1 to 53; the days at a year's edge can belong to the neighbouring year's week (`2024-12-30` is week 1).
+  fn iso_week(date: text) -> Result<integer, text>
+  // Monday to Friday count (no holidays); from a weekend, one business day later is the next Monday; 0 returns `date`; `|n|` at most 100000.
+  fn add_business_days(date: text, days: integer) -> Result<text, text>
   fn is_leap_year(year: integer) -> bool
   fn days_in_month(year: integer, month: integer) -> Result<integer, text>
   fn end_of_month(date: text) -> Result<text, text>

@@ -19,6 +19,10 @@ contract NumOps {
   fn sum(items: List<integer>) -> Result<integer, text>
   fn min_of(items: List<integer>) -> Option<integer>
   fn max_of(items: List<integer>) -> Option<integer>
+  // `sign` is -1, 0 or 1. `isqrt` is the integer square root, rounded down (a negative argument is an `Err`). `lcm` is 0 when either side is 0; an overflow is an `Err`.
+  fn sign(value: integer) -> integer
+  fn isqrt(value: integer) -> Result<integer, text>
+  fn lcm(first: integer, second: integer) -> Result<integer, text>
   fn pow(base: integer, exponent: integer) -> Result<integer, text>
   fn saturating_add(first: integer, second: integer) -> integer
   fn saturating_sub(first: integer, second: integer) -> integer

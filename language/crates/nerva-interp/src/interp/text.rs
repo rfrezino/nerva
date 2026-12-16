@@ -141,6 +141,21 @@ pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
             Ok(Value::list(t.lines().map(|l| Value::Str(l.into())).collect()))
         })(),
         "std_text_words" => (|| Ok(Value::list(s(&a[0], name)?.split_whitespace().map(|w| Value::Str(w.into())).collect())))(),
+        "std_text_title_case" => (|| {
+            let mut start = true;
+            st(s(&a[0], name)?
+                .chars()
+                .map(|c| {
+                    let out: String = if start { c.to_uppercase().collect() } else { c.to_lowercase().collect() };
+                    start = c.is_whitespace();
+                    out
+                })
+                .collect::<String>())
+        })(),
+        "std_text_replace_first" => (|| {
+            let (t, from, to) = (s(&a[0], name)?, s(&a[1], name)?, s(&a[2], name)?);
+            st(if from.is_empty() { t.to_string() } else { t.replacen(from, to, 1) })
+        })(),
         "std_text_is_blank" => (|| Ok(Value::Bool(s(&a[0], name)?.chars().all(char::is_whitespace))))(),
         "std_path_join" => (|| {
             let (x, y) = (s(&a[0], name)?, s(&a[1], name)?);

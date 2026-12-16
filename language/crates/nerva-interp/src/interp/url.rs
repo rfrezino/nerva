@@ -100,6 +100,14 @@ impl<'a> Interp<'a> {
         };
         Ok(match name {
             "std_percent_encode" => Value::Str(percent_encode(text(0)?)),
+            "std_query_encode" => match (args.first(), args.get(1)) {
+                (Some(Value::List(k)), Some(Value::List(v))) if k.len() == v.len() => {
+                    let s = |x: &Value| if let Value::Str(s) = x { percent_encode(s) } else { String::new() };
+                    Value::OkV(Box::new(Value::Str(k.iter().zip(v.iter()).map(|(k, v)| format!("{}={}", s(k), s(v))).collect::<Vec<_>>().join("&"))))
+                }
+                (Some(Value::List(_)), Some(Value::List(_))) => Value::ErrV(Box::new(Value::Str("keys and values differ in length".into()))),
+                _ => return Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs two lists"))),
+            },
             "std_percent_decode" => wrap(percent_decode(text(0)?, false).map(Value::Str)),
             "std_query_get" => wrap(pairs(text(0)?).map(|p| p.into_iter().find(|(k, _)| k == text(1).unwrap_or("")).map_or(Value::NoneV, |(_, v)| Value::SomeV(Box::new(Value::Str(v)))))),
             "std_query_keys" => wrap(pairs(text(0)?).map(|p| Value::list(p.into_iter().map(|(k, _)| Value::Str(k)).collect()))),

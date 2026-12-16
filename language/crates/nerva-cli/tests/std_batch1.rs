@@ -108,6 +108,7 @@ const FAKE_TOKENS: &str = r#"import std.tokens
 
 infra FakeTokens satisfies TokenOps {
   fn random(bytes: integer) -> text { "fixed" }
+  fn uuid() -> text { "fixed-uuid" }
 }
 "#;
 

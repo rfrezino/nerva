@@ -1,4 +1,6 @@
 contract TokenOps {
   // `bytes` (1 to 1024) random bytes from the operating system as `2 * bytes` hex characters: for tokens and ids.
   fn random(bytes: integer) -> text needs Crypto
+  // A random (version 4) UUID such as `3b241101-e2bb-4255-8caf-4136c566a962`, lowercase. Under `FixedToken` each token must be 32 hex characters.
+  fn uuid() -> text needs Crypto
 }

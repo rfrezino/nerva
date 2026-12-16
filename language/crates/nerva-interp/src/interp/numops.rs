@@ -48,6 +48,29 @@ impl<'a> Interp<'a> {
                 }),
                 None => return Err(bad()),
             },
+            ("std_sign", [Value::Int(x)]) => Ok(Value::Int(x.signum())),
+            ("std_isqrt", [Value::Int(x)]) if *x < 0 => err("the square root of a negative number"),
+            ("std_isqrt", [Value::Int(x)]) => {
+                let mut r = (*x as f64).sqrt() as i128;
+                while r * r > i128::from(*x) {
+                    r -= 1;
+                }
+                while (r + 1) * (r + 1) <= i128::from(*x) {
+                    r += 1;
+                }
+                ok(Value::Int(r as i64))
+            }
+            ("std_lcm", [Value::Int(x), Value::Int(y)]) => {
+                let (mut p, mut q) = (x.unsigned_abs(), y.unsigned_abs());
+                if p == 0 || q == 0 {
+                    return ok(Value::Int(0));
+                }
+                let (a, b) = (p, q);
+                while q != 0 {
+                    (p, q) = (q, p % q);
+                }
+                checked(i64::try_from(a / p).ok().and_then(|a| a.checked_mul(i64::try_from(b).ok()?)))
+            }
             ("std_checked_mul", [Value::Int(x), Value::Int(y)]) => checked(x.checked_mul(*y)),
             ("std_pow", [Value::Int(x), Value::Int(e)]) => match u32::try_from(*e) {
                 Ok(e) => checked(x.checked_pow(e)),

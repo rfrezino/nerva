@@ -5,6 +5,8 @@ contract Url {
   fn query_keys(query: text) -> Result<List<text>, text>
   // Parts of `scheme://[user@]host[:port][/path][?query][#fragment]`. The scheme and host come back lowercase, user information is dropped,
   // a missing path, query or fragment is "" (the query has no `?`, the fragment no `#`); a relative reference or bad port is an `Err`.
+  // `a=1&b=x%20y`: every key and value is percent-encoded; `keys` and `values` must have the same length, else `Err`.
+  fn query_encode(keys: List<text>, values: List<text>) -> Result<text, text>
   fn scheme(url: text) -> Result<text, text>
   fn host(url: text) -> Result<text, text>
   fn port(url: text) -> Result<Option<integer>, text>

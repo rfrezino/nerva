@@ -19,6 +19,9 @@ infra StdDateTime satisfies DateTime {
   fn quarter(date: text) -> Result<integer, text> { std_date_quarter(date) }
   fn start_of_month(date: text) -> Result<text, text> { std_date_start_of_month(date) }
   fn months_between(first: text, last: text) -> Result<integer, text> { std_date_months_between(first, last) }
+  fn is_weekend(date: text) -> Result<bool, text> { std_date_is_weekend(date) }
+  fn iso_week(date: text) -> Result<integer, text> { std_date_iso_week(date) }
+  fn add_business_days(date: text, days: integer) -> Result<text, text> { std_date_add_business_days(date, days) }
   fn is_leap_year(year: integer) -> bool { std_date_is_leap(year) }
   fn days_in_month(year: integer, month: integer) -> Result<integer, text> { std_date_days_in_month(year, month) }
   fn end_of_month(date: text) -> Result<text, text> { std_date_end_of_month(date) }

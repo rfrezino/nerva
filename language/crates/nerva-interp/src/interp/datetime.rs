@@ -73,6 +73,22 @@ fn format_ts(secs: i64) -> Option<String> {
     valid(y, m, d).then(|| format!("{}T{:02}:{:02}:{:02}Z", fmt(y, m, d), t / 3600, t % 3600 / 60, t % 60))
 }
 
+fn weekday(y: i64, m: i64, d: i64) -> i64 {
+    (to_days(y, m, d) + 3).rem_euclid(7) + 1
+}
+
+fn weeks_in_year(y: i64) -> i64 {
+    let p = |y: i64| (y + y.div_euclid(4) - y.div_euclid(100) + y.div_euclid(400)).rem_euclid(7);
+    if p(y) == 4 || p(y - 1) == 3 { 53 } else { 52 }
+}
+
+/// ISO 8601 week number (the week with the year's first Thursday is week 1).
+fn iso_week(y: i64, m: i64, d: i64) -> i64 {
+    let doy = to_days(y, m, d) - to_days(y, 1, 1) + 1;
+    let w = (doy - weekday(y, m, d) + 10) / 7;
+    if w < 1 { weeks_in_year(y - 1) } else if w > weeks_in_year(y) { 1 } else { w }
+}
+
 fn fmt(y: i64, m: i64, d: i64) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
@@ -149,6 +165,27 @@ impl<'a> Interp<'a> {
                     }
                 }
             }
+            "std_date_is_weekend" | "std_date_iso_week" => {
+                let Some((y, m, d)) = parse(text(0)?) else { return err(bad(text(0)?)) };
+                if name == "std_date_is_weekend" { ok(Value::Bool(weekday(y, m, d) >= 6)) } else { ok(Value::Int(iso_week(y, m, d))) }
+            }
+            // Monday to Friday count; from a weekend, one business day later is the next Monday. 0 gives the date back.
+            "std_date_add_business_days" => {
+                let Some((y, m, d)) = parse(text(0)?) else { return err(bad(text(0)?)) };
+                let n = int(1)?;
+                if n.abs() > 100_000 {
+                    return err(format!("{n} business days is more than 100000"));
+                }
+                let (mut days, mut left, step) = (to_days(y, m, d), n.abs(), n.signum());
+                while left > 0 {
+                    days += step;
+                    if (days + 3).rem_euclid(7) + 1 < 6 {
+                        left -= 1;
+                    }
+                }
+                let (y, m, d) = from_days(days);
+                if valid(y, m, d) { ok(Value::Str(fmt(y, m, d))) } else { err(format!("date out of range: {} plus {n} business days", text(0)?)) }
+            }
             "std_date_to_unix" => match parse(text(0)?) {
                 Some((y, m, d)) => ok(Value::Int(to_days(y, m, d) * 86400)),
                 None => err(bad(text(0)?)),
@@ -206,6 +243,18 @@ mod tests {
         for bad in ["2024-02-29T24:00:00Z", "2024-02-29T23:60:00Z", "2024-02-29 23:00:00Z", "2024-02-29T23:00:00", "2024-02-29T23:00:00+00:00", "2023-02-29T00:00:00Z", "2024-02-29T2a:00:00Z"] {
             assert_eq!(parse_timestamp(bad), None, "{bad}");
         }
+    }
+
+    #[test]
+    fn iso_weeks() {
+        assert_eq!(iso_week(2024, 1, 1), 1);
+        assert_eq!(iso_week(2020, 12, 31), 53);
+        assert_eq!(iso_week(2021, 1, 3), 53); // still 2020's last week
+        assert_eq!(iso_week(2021, 1, 4), 1);
+        assert_eq!(iso_week(2024, 12, 30), 1); // belongs to 2025
+        assert_eq!(iso_week(2015, 12, 31), 53);
+        assert_eq!(iso_week(2016, 1, 1), 53);
+        assert_eq!(iso_week(2023, 1, 1), 52);
     }
 
     #[test]

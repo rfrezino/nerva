@@ -51,6 +51,13 @@ fn base64url_decode(s: &str) -> Result<Vec<u8>, String> {
     base64_decode(&format!("{std}{}", "=".repeat((4 - std.len() % 4) % 4)))
 }
 
+fn uuid_v4(mut b: [u8; 16]) -> String {
+    b[6] = b[6] & 0x0f | 0x40;
+    b[8] = b[8] & 0x3f | 0x80;
+    let h = hex::encode(b);
+    format!("{}-{}-{}-{}-{}", &h[..8], &h[8..12], &h[12..16], &h[16..20], &h[20..])
+}
+
 fn utf8(b: Vec<u8>) -> Result<Value, String> {
     String::from_utf8(b).map(Value::Str).map_err(|_| "decoded bytes are not valid UTF-8".into())
 }
@@ -63,6 +70,9 @@ impl<'a> Interp<'a> {
         };
         if name == "std_random_token" {
             return self.random_token(args);
+        }
+        if name == "std_random_uuid" {
+            return self.random_uuid();
         }
         let Some(Value::Str(t)) = args.first() else { return Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs text"))) };
         Ok(match name {
@@ -82,6 +92,20 @@ impl<'a> Interp<'a> {
         if !(1..=1024).contains(n) {
             return Err(Ctl::Fail(ErrorKind::Internal, "random_token: size must be 1 to 1024 bytes".into()));
         }
+        self.random_hex(*n)
+    }
+
+    /// A version 4 UUID from 16 secure random bytes (`FixedToken` must then give 32 hex characters per token).
+    fn random_uuid(&self) -> R {
+        let Value::Str(h) = self.random_hex(16)? else { unreachable!() };
+        match hex::decode(&h).ok().filter(|b| b.len() == 16) {
+            Some(b) => Ok(Value::Str(uuid_v4(b.try_into().unwrap_or([0; 16])))),
+            None => Err(Ctl::Fail(ErrorKind::Internal, "uuid needs 32 hex characters of randomness (a FixedToken must supply them)".into())),
+        }
+    }
+
+    fn random_hex(&self, n: i64) -> R {
+        let n = &n;
         if let Some(t) = &self.caps.tokens {
             let mut g = t.lock().unwrap_or_else(|e| e.into_inner());
             let v = g.0.get(g.1).or(g.0.last()).cloned().unwrap_or_default();
@@ -107,6 +131,12 @@ mod tests {
             assert_eq!(base64_encode(p.as_bytes()), e);
             assert_eq!(base64_decode(e).unwrap(), p.as_bytes());
         }
+    }
+
+    #[test]
+    fn uuid_has_version_and_variant() {
+        assert_eq!(uuid_v4([0xff; 16]), "ffffffff-ffff-4fff-bfff-ffffffffffff");
+        assert_eq!(uuid_v4([0; 16]), "00000000-0000-4000-8000-000000000000");
     }
 
     #[test]

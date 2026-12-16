@@ -12,6 +12,10 @@ contract TextOps {
   // Split at `\n` or `\r\n`; a final line break adds no empty line. `words` splits on any run of whitespace and drops empty parts.
   fn lines(text: text) -> List<text>
   fn words(text: text) -> List<text>
+  // The first character of every whitespace-separated word upper case, the rest lower case (`hELLO wORLD` is `Hello World`).
+  fn title_case(text: text) -> text
+  // Only the first occurrence; an empty `old` changes nothing.
+  fn replace_first(text: text, old: text, new: text) -> text
   fn is_blank(text: text) -> bool
   fn eq_ignore_case(first: text, second: text) -> bool
   fn last_index_of(text: text, needle: text) -> Option<integer>
