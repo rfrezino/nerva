@@ -79,6 +79,20 @@ st("r042", "RFC-042", "Hygiene", "lang", 23, "Warnings for what a review would s
    """$ nerva check .
 api.nrv:4:6: warning[W0715]: `Api.archive_old` is never called
 main.nrv:4:26: warning[W0713]: the project serves HTTP but has no layer folders: every file is at the top level""")
+st("r045", "RFC-045", "Typed errors", "lang", 27, "One visible conversion from text to a typed error",
+   "Typed errors already exist (an enum kind in a record). The draft adds <code>ResultOps.map_err</code> so the conversion from a builtin's text error is one call before <code>?</code>, instead of the four-line <code>match</code> shown here, which is what you write today.",
+   """type IoKind = NotFound | Other
+
+type AppError { kind: IoKind, detail: text }
+
+class Loader {
+  fn load(path: text) -> Result<text, AppError> needs Filesystem {
+    match read_file(path) {
+      Ok(t) => Ok(t),
+      Err(m) => Err(AppError(Other, m)),
+    }
+  }
+}""", note="Draft")
 st("r044", "RFC-044", "Early return", "lang", 26, "Guards instead of a pyramid of else",
    "<code>if cond { return value }</code> stops the function early and the rest of the block is its <code>else</code>. An <code>if</code> without <code>else</code> runs for its effect. Both are rewritten into the plain <code>if</code>/<code>else</code> expression before checking, so a built binary behaves like <code>nerva run</code>.",
    """class Grade {
@@ -394,6 +408,7 @@ SPIN = {
 "r001": ("Which of your functions touch the disk, the network or the clock?", "Side effects hide inside helpers, so a test that looked pure is flaky and a refactor changes behaviour."),
 "r012": ("Has one async call spread through half of your signatures?", "Async colours every caller, and a background task nobody joined is a bug you find late."),
 "r011": ("Has a list ever changed under you after you passed it to a function?", "Shared mutable data means every call site has to be read to know what a value is now."),
+"r045": ("Do you skip typed errors because wrapping every builtin failure takes four lines?", "Programs stay on text errors and branch on message wording, so rewording a message changes behaviour."),
 "r044": ("Is the happy path of your function buried four else-blocks deep?", "Every error check pushes the rest one level in, so the logic that matters sits at the bottom of a pyramid and a review has to climb it."),
 "r043": ("Do you rewrite the same JSON codec, date parser and URL decoder in every program?", "Each copy costs tokens and can be wrong, and none of them can be replaced in a test."),
 "r042": ("Does your reviewer still find the dead function and the copied body that the compiler could have flagged?", "Dead code, copy-pasted bodies and a flat service layout reach review, where a person spends attention on what a tool can name."),
@@ -448,6 +463,7 @@ WHY = {
 "r001": ("A signature says what a function can touch, so you know before opening it.", "An agent sees the needed capabilities in the signature and cannot reach the outside world by accident."),
 "r012": ("Tasks cannot outlive their scope, so there are no stray background tasks to hunt for.", "One concurrency shape instead of a choice between threads, async and callbacks."),
 "r011": ("A list passed to a function is not changed behind your back.", "No aliasing for an agent to reason about when it edits a call site."),
+"r045": ("Convert the error where it happens, in one call you can read.", "The kind is chosen on the line that can fail, so the caller matches on a name and the toolchain tells it when a case is missing."),
 "r044": ("Check and leave at the top; the rest of the function reads straight down.", "The error paths come first and the code that does the work stays flat, which is also easier for a model to extend without breaking the nesting."),
 "r043": ("Standard modules are contracts with a base implementation, so a test swaps them like any other dependency.", "An agent imports a module and calls it instead of writing a codec, and the toolchain explains the contract."),
 "r042": ("The checker says it while you write: delete the unused function, share the copied body, put files in layers.", "Review time goes to design, and the same mistake is not made again by the next author or model."),
