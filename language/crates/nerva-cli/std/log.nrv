@@ -1,0 +1,8 @@
+contract LogOps {
+  // A log line is `LEVEL message` on stderr (`DEBUG`, `INFO`, `WARN`, `ERROR`). Under `MemLog` nothing is printed and `lines` returns what was logged.
+  fn debug(message: text) -> unit needs Logging
+  fn info(message: text) -> unit needs Logging
+  fn warn(message: text) -> unit needs Logging
+  fn error(message: text) -> unit needs Logging
+  fn lines() -> List<text> needs Logging
+}

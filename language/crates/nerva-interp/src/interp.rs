@@ -44,6 +44,7 @@ struct Caps {
     config: Arc<Mutex<Option<ConfigStore>>>, // the application config, loaded once; shared by tasks and served requests
     state: Arc<Mutex<HashMap<String, String>>>, // State: in-process text values, shared by tasks and served requests; empty at start
     cov: Option<Arc<Mutex<HashSet<usize>>>>, // addresses of the nodes tests reached; set only by `nerva test --coverage`, shared by tasks
+    logs: Option<Arc<Mutex<Vec<String>>>>, // MemLog: the lines logged so far; shared by tasks
     net: bool,  // MemNet: `tcp_serve` validates the handler and returns, no port
     http: bool, // MemHttp: `http_serve` validates the handler and returns, no port
     host: bool, // `run` uses the real machine; tests only see what they bind
@@ -288,6 +289,7 @@ impl<'a> Interp<'a> {
                         self.caps.random = Some(Arc::new(Mutex::new((t.split_whitespace().filter_map(|w| w.parse().ok()).collect(), 0))))
                     }
                     ("FixedToken", Some(Value::Str(t))) => self.caps.tokens = Some(Arc::new(Mutex::new((t.split_whitespace().map(String::from).collect(), 0)))),
+                    ("MemLog", _) => self.caps.logs = Some(Arc::new(Mutex::new(Vec::new()))),
                     ("FixedStdin", Some(Value::Str(t))) => self.caps.stdin = Some(t.clone()),
                     ("FixedConfig", Some(Value::Str(t))) => *self.caps.config.lock().unwrap_or_else(|e| e.into_inner()) = Some(ConfigStore::fixed(t)),
                     ("FixedEnv", Some(Value::Str(t))) => {

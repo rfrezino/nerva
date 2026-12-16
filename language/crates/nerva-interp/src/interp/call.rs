@@ -121,6 +121,19 @@ impl<'a> Interp<'a> {
                     _ => Err(Ctl::Fail(ErrorKind::Capability, "Clock is not available".into())),
                 };
             }
+            "std_log_write" if !self.fns.contains_key(name) => {
+                let (Value::Str(level), Value::Str(msg)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "log needs a level and a message".into())) };
+                match &self.caps.logs {
+                    Some(l) => l.lock().unwrap_or_else(|e| e.into_inner()).push(format!("{level} {msg}")),
+                    None if self.caps.host => eprintln!("{level} {msg}"),
+                    None => {}
+                }
+                return Ok(Value::Unit);
+            }
+            "std_log_lines" if !self.fns.contains_key(name) => {
+                let l = self.caps.logs.as_ref().map(|l| l.lock().unwrap_or_else(|e| e.into_inner()).clone()).unwrap_or_default();
+                return Ok(Value::list(l.into_iter().map(Value::Str).collect()));
+            }
             "print" => {
                 if let (true, Value::Str(s)) = (self.caps.host, &args[0]) {
                     println!("{s}");

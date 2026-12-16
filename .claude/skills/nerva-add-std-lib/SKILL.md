@@ -90,3 +90,4 @@ Copy `std_batch1.rs` or `json_typed.rs`:
 - [ ] said plainly what is not built or not verified
 
 - Generic helpers over `Option`/`Result` (`OptionOps`, `ResultOps`): the contract signatures use `Any`, and the checker types them from the argument types in `wrapper_op` (`checker/call.rs`), like `collection_op`; the primitives share the `collections` dispatch in `interp/collections.rs` (prefix match in `call.rs`). Add the module to `PURE_STD` and fix its length.
+- A contract over a capability (`LogOps` over `Logging`, like `TokenOps` over `Crypto`): ops and the infra carry `needs <Capability>`, callers write `needs <Contract>`, the module is NOT in `PURE_STD`, the double is a provider in `ty.rs` `provider()`/`has_double()` bound in `interp.rs` `Stmt::Bind`, state lives in `Caps`, and a test file needs its own `import std.<name>` to name the contract.
