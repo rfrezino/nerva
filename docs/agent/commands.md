@@ -85,6 +85,7 @@ mysql = "../../packages/mysql"
 
 | Command | Purpose |
 |---|---|
+| `--help`, `-h`, `help` | the readable command list for a person (stdout, exit 0, colour only on a terminal); a call with no command prints the one-line usage on stderr and exits 2 |
 | `check <path>` | parse, type, effect, layer, contract and format checks; rewrites layout into canonical form; `--read-only` writes nothing, moves nothing and fails with E0901 for unformatted files (CI); `--dry-run` writes nothing and prints the planned moves; `--dump=ast` or `--dump=ir` prints the syntax tree or lowered program |
 | `test <path>` | run tests; `--test=<id,...>`, `--affected --changed=<symbol,...>`, `--category=pure\|unpure`, `--scope=unit\|integration\|acceptance`, `--coverage[=<N>]` (see `nerva docs tests`) |
 | `run <path>` | interpret the program; arguments after `--` reach `args()` (needs `needs Args`) |

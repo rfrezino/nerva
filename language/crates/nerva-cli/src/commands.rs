@@ -9,6 +9,7 @@ mod docs;
 mod explain;
 mod fetch;
 mod graph;
+mod help;
 mod impact;
 mod inspect;
 mod new;
@@ -143,6 +144,9 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
     if matches!(args.first().map(String::as_str), Some("--version" | "-V")) {
         println!("nerva {}", crate::toolchain::VERSION);
         return 0;
+    }
+    if help::wanted(&args) {
+        return help::run();
     }
     if args.first().is_some_and(|a| a == "toolchain") {
         return toolchain::run(&args);
