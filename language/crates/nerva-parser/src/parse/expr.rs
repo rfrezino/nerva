@@ -79,6 +79,10 @@ impl P {
                     continue;
                 }
                 e = Expr { pos: e.pos, kind: ExprKind::Field { operand: Box::new(e), name, name_pos } };
+            } else if let Tok::Sym("[") = self.cur().tok {
+                let t = self.cur();
+                return Err(Diagnostic::error("E0001", &self.file, t.line, t.col, "Nerva has no indexing")
+                    .fix("Nerva has no indexing: take an item with `get(xs, i)` (an Option, unwrap with `match`)"));
             } else {
                 return Ok(e);
             }
@@ -108,6 +112,18 @@ impl P {
                 let e = self.expr()?;
                 self.want(")")?;
                 return Ok(e);
+            }
+            Tok::Sym("[") => {
+                self.bump();
+                let mut items = vec![];
+                while !self.sym("]") {
+                    items.push(self.expr()?);
+                    if !self.eat(",") {
+                        break;
+                    }
+                }
+                self.want("]")?;
+                ExprKind::List { items }
             }
             Tok::Sym("-") => {
                 self.bump();

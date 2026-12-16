@@ -6,12 +6,13 @@ Status: Draft
 `nerva test <path> --coverage[=<N>]` reports how much of the program's own code the tests reached: functions, branches and statements. With `=<N>` it fails when any of the three is under N percent.
 
 ## Motivation
-Nerva had no coverage tool, so an agent or a person could only estimate what the tests left untested. A measured number with a list of the missed places gives a concrete next test to write, and a threshold lets CI hold the line.
+Nerva had no coverage tool, so an agent or a person could only estimate what the tests left untested. A measured number with a list of the missed places gives a concrete next test to write, and a threshold lets CI hold the line. A flag nobody knows to pass does not help the author who never asked: an agent built a service whose reviewed code had a spec rule with no test, while coverage listed that very branch, because it never ran `--coverage`. The note is therefore on by default.
 
 ## Design
 - Scope: functions of user files (`user_files`); packages and the standard prelude are excluded.
 - Metrics, each `hit/total (pct%)`, an empty total counting as 100%: **functions** (every function and implementation function entered at least once), **branches** (each `match` arm and each side of every `if`), **statements** (every `let`, expression, `for`, `assert` and `bind` statement in function bodies, nested blocks included; tail expressions are not counted).
-- Mechanism: the interpreter records the address of each node it runs in a set shared by the test's tasks and served requests. The set exists only when `--coverage` is given; every hook is a no-op otherwise. The static universe is walked from the same `Arc<Program>` the tests ran against, so addresses match.
+- Mechanism: the interpreter records the address of each node it runs in a set shared by the test's tasks and served requests. The set exists when `--coverage` is given and for any text-mode run (measuring costs nothing measurable); `--format=json` without the flag records nothing and every hook is a no-op. The static universe is walked from the same `Arc<Program>` the tests ran against, so addresses match.
+- Default note: a plain `nerva test <path>` (text, no filter) also writes the `coverage:` summary and the first 20 `uncovered:` items to **stderr**, so stdout still ends with the `N passed, M failed` line and nobody has to know the flag to learn what no test reached. Filtered runs and `--format=json` print none.
 - Output: a `coverage:` summary line, one line per file, an `uncovered:` list (first 50, then `... and N more`). `--format=json` turns `result` into `{ "tests": [...], "coverage": {...} }`; without the flag `result` is unchanged.
 - Threshold: `--coverage=N` (0 to 100) exits 1 with `coverage: <metric> <pct>% is under <N>%` per metric under N; a non-numeric or out-of-range N exits 2.
 - Filters (`--test`, `--affected`, `--category`, `--scope`) apply first: coverage reflects only the tests that ran.

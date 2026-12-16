@@ -19,7 +19,7 @@ pub struct Token {
 
 // Two-character symbols first so the longest match wins.
 const SYMS: &[&str] = &[
-    "==", "!=", "<=", ">=", "->", "=>", "&&", "||", "|", "!", ".", "(", ")", "{", "}", ",", ":", ";", "=", "<", ">", "+", "-", "*", "?",
+    "==", "!=", "<=", ">=", "->", "=>", "&&", "||", "|", "!", ".", "(", ")", "{", "}", "[", "]", ",", ":", ";", "=", "<", ">", "+", "-", "*", "?",
 ];
 
 #[derive(Debug, Clone)]
@@ -164,11 +164,7 @@ pub fn lex_with_comments(file: &str, src: &str) -> (Vec<Token>, Vec<Diagnostic>,
             }
             push(Tok::Sym(sym));
         } else {
-            let mut d = Diagnostic::error("E0003", file, line, col, format!("unexpected character `{c}`"));
-            if c == '[' || c == ']' {
-                d = d.fix("Nerva has no list literals or `xs[i]`: take an item with `get(xs, i)` (an Option, unwrap with `match`); start a list from `split_words(\"\")` and `append(list, item)`");
-            }
-            errs.push(d);
+            errs.push(Diagnostic::error("E0003", file, line, col, format!("unexpected character `{c}`")));
             cur.bump();
         }
     }

@@ -126,6 +126,13 @@ impl<'a> Interp<'a> {
                 }
                 r
             }
+            ExprKind::List { items } => {
+                let mut vs = Vec::with_capacity(items.len());
+                for it in items {
+                    vs.push(self.eval(it)?);
+                }
+                Ok(Value::list(vs))
+            }
             ExprKind::MethodCall { recv, name, args, .. } => {
                 let Value::Obj(o) = self.eval(recv)? else { return Err(Ctl::Fail(ErrorKind::Internal, format!("`.{name}(...)` on a non-instance"))) };
                 let mut vs = vec![Value::Obj(o.clone())];

@@ -231,3 +231,12 @@ fn a_class_level_needs_prints_back() {
     let src = "usecase Copy \"Copies\" needs Reader, Writer {\n  fn run() -> integer { 1 }\n}\n";
     assert_eq!(fmt(src), src);
 }
+
+#[test]
+fn list_literals_are_canonical() {
+    assert_eq!(fmt("fn f()->List<integer>{[ ]}"), "fn f() -> List<integer> { [] }\n");
+    assert_eq!(fmt("fn f()->List<integer>{[1,2 ,3,]}"), "fn f() -> List<integer> { [1, 2, 3] }\n");
+    let once = fmt("fn f()->integer{count([1+2,g([3])])}");
+    assert_eq!(once, "fn f() -> integer { count([1 + 2, g([3])]) }\n");
+    assert_eq!(fmt(&once), once);
+}

@@ -74,6 +74,11 @@ st("r011", "RFC-011", "Memory", "lang", 20, "Ownership, no garbage collector",
    "Ownership with inferred lifetimes and value semantics, decided before any native backend. Outline only today: the interpreter does not need it yet.", note="Outline")
 st("r041", "RFC-041", "Comments", "lang", 22, "Comments live inside scopes",
    "A comment on its own line goes inside a function, test or the first lines of a block. A comment above a declaration is E0621: the name, description and types say what the declaration is.")
+st("r042", "RFC-042", "Hygiene", "lang", 23, "Warnings for what a review would say",
+   "<code>nerva check</code> warns when an HTTP service keeps every file at the top level (W0713), when two functions have the same body (W0714), and when a function is never called or only its tests call it (W0715). List literals <code>[a, b]</code> and an atomic <code>write_file</code> close two smaller gaps.",
+   """$ nerva check .
+api.nrv:4:6: warning[W0715]: `Api.archive_old` is never called
+main.nrv:4:26: warning[W0713]: the project serves HTTP but has no layer folders: every file is at the top level""")
 st("r022", "RFC-022", "Philosophy", "lang", 24, "Fewer decisions to make",
    "It removes decisions: one canonical way, explicit behaviour, and a stated list of what the language refuses to include. RFC-000 holds the 38 decisions behind every station, each with its rationale.")
 st("r039", "RFC-039 · ADR 0008", "Handlers", "lang", 27, "Servers take a function reference",
@@ -226,7 +231,7 @@ st("a10", "ADR 0010", ".nrvt files", "test", 9, "A suffix that says what the fil
 st("a7", "ADR 0007", "Derived scope", "test", 11, "Unit, integration or acceptance, derived",
    "A test reports its scope from what it reaches, instead of a label someone has to remember to keep true. <code>nerva test --scope=unit|integration|acceptance</code> selects by it.")
 st("r031", "RFC-031", "Coverage", "test", 16, "Coverage of your own code",
-   "<code>nerva test --coverage=80</code> reports functions, branches and statements reached by the tests that ran, with each uncovered site, and fails when any of the three is under the threshold.",
+   "<code>nerva test --coverage=80</code> reports functions, branches and statements reached by the tests that ran, with each uncovered site, and fails when any of the three is under the threshold. A plain <code>nerva test</code> ends with the same totals and the first uncovered sites on stderr, so nobody has to remember the flag.",
    """$ nerva test . --coverage=80
 coverage: functions 66.7% is under 80%
   uncovered: composition/app.nrv:6 fn App.main, composition/app.nrv:7:9 statement, infra/memory_todos.nrv:6 fn complete, usecase/finish_todo.nrv:4 fn FinishTodo.run, usecase/plan_day.nrv:5 fn PlanDay.run""")
@@ -369,6 +374,7 @@ SPIN = {
 "r001": ("Which of your functions touch the disk, the network or the clock?", "Side effects hide inside helpers, so a test that looked pure is flaky and a refactor changes behaviour."),
 "r012": ("Has one async call spread through half of your signatures?", "Async colours every caller, and a background task nobody joined is a bug you find late."),
 "r011": ("Has a list ever changed under you after you passed it to a function?", "Shared mutable data means every call site has to be read to know what a value is now."),
+"r042": ("Does your reviewer still find the dead function and the copied body that the compiler could have flagged?", "Dead code, copy-pasted bodies and a flat service layout reach review, where a person spends attention on what a tool can name."),
 "r041": ("How many comments in your codebase still describe what the code does?", "A comment above a declaration goes stale the first time the code below it changes, and an agent believes it anyway."),
 "r022": ("How many decisions does a new joiner make before their first feature lands?", "Every open choice is a review comment, a style debate, or an agent guessing which convention wins."),
 "r039": ("Can you find what handles a request by searching for one name?", "Routes hidden in decorators and closures make a handler invisible to search, to callers and to coverage."),
@@ -420,6 +426,7 @@ WHY = {
 "r001": ("A signature says what a function can touch, so you know before opening it.", "An agent sees the needed capabilities in the signature and cannot reach the outside world by accident."),
 "r012": ("Tasks cannot outlive their scope, so there are no stray background tasks to hunt for.", "One concurrency shape instead of a choice between threads, async and callbacks."),
 "r011": ("A list passed to a function is not changed behind your back.", "No aliasing for an agent to reason about when it edits a call site."),
+"r042": ("The checker says it while you write: delete the unused function, share the copied body, put files in layers.", "Review time goes to design, and the same mistake is not made again by the next author or model."),
 "r041": ("The name, the description and the types carry the meaning; comments are for the why, inside the code.", "No stale comment above a declaration to contradict it, and the compiler says where a comment belongs."),
 "r022": ("Fewer decisions means fewer style debates and a smaller gap between juniors and seniors.", "The rules are written down, including what the language refuses, so an agent does not infer them from the codebase."),
 "r039": ("Search for one name to find what handles a request.", "The handler is a plain <code>Class.fn</code>, so <code>explain</code> shows its callers and tests."),

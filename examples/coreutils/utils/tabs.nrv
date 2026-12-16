@@ -1,8 +1,6 @@
 class Tabs {
   // Tab stops shared by `expand` and `unexpand`: one size (every N columns) or an ascending list of columns.
 
-  fn default_stops() -> List<integer> { append(range(0), 8) }
-
   fn is_blank(c: text) -> bool { c == " " || c == "\t" }
 
   fn is_stop(col: integer, stops: List<integer>) -> bool {

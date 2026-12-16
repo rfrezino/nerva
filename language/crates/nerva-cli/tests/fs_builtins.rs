@@ -41,3 +41,34 @@ fn run_uses_the_real_filesystem() {
 }
 
 mod common;
+
+/// `write_file` replaces the file whole (temp + rename): the new content is there, the mode is kept, no temp file is left.
+#[test]
+fn write_file_replaces_atomically_and_keeps_the_mode() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = std::env::temp_dir().join("nerva-fs-atomic");
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("proj")).unwrap();
+    let work = root.join("work");
+    std::fs::create_dir_all(&work).unwrap();
+    std::fs::write(work.join("f"), "old old old").unwrap();
+    std::fs::set_permissions(work.join("f"), std::fs::Permissions::from_mode(0o640)).unwrap();
+    std::fs::write(
+        root.join("proj/main.nrv"),
+        r#"class Main {
+  fn main() -> integer needs Args, Filesystem {
+    let d = join_text(args(), "")
+    let _r = write_file(d + "/f", "new")
+    0
+  }
+}
+"#,
+    )
+    .unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_nerva")).arg("run").arg(root.join("proj")).arg("--").arg(&work).output().unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(std::fs::read_to_string(work.join("f")).unwrap(), "new");
+    assert_eq!(std::fs::metadata(work.join("f")).unwrap().permissions().mode() & 0o777, 0o640);
+    assert_eq!(std::fs::read_dir(&work).unwrap().count(), 1, "a temp file was left behind");
+    let _ = std::fs::remove_dir_all(&root);
+}

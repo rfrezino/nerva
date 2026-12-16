@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 18;
+pub const AST_VERSION: u32 = 19;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -436,6 +436,8 @@ pub enum ExprKind {
     Bool { value: bool },
     Var { name: String },
     Call { callee: String, args: Vec<Expr> },
+    /// `[a, b]`: a list literal; `[]` is the empty list.
+    List { items: Vec<Expr> },
     Binary { op: BinOp, left: Box<Expr>, right: Box<Expr> },
     If { cond: Box<Expr>, then: Block, els: Block },
     Match { scrutinee: Box<Expr>, arms: Vec<Arm> },

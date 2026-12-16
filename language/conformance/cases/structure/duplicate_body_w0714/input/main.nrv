@@ -1,0 +1,15 @@
+class Main {
+  fn a(x: integer) -> integer {
+    let y = x + 1
+    let z = y * 2
+    z - x
+  }
+
+  fn b(x: integer) -> integer {
+    let y = x + 1
+    let z = y * 2
+    z - x
+  }
+
+  fn main() -> integer { Main.a(1) + Main.b(1) }
+}

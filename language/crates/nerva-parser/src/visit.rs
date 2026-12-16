@@ -55,7 +55,7 @@ pub fn walk_expr<V: Visit + ?Sized>(v: &mut V, e: &Expr) {
     v.expr(e);
     match &e.kind {
         ExprKind::Unit | ExprKind::Int { .. } | ExprKind::Dec { .. } | ExprKind::Str { .. } | ExprKind::Bool { .. } | ExprKind::Var { .. } => {}
-        ExprKind::Call { args, .. } | ExprKind::Spawn { args, .. } => args.iter().for_each(|a| walk_expr(v, a)),
+        ExprKind::Call { args, .. } | ExprKind::Spawn { args, .. } | ExprKind::List { items: args } => args.iter().for_each(|a| walk_expr(v, a)),
         ExprKind::MethodCall { recv, args, .. } => {
             walk_expr(v, recv);
             args.iter().for_each(|a| walk_expr(v, a));
@@ -158,6 +158,7 @@ mod tests {
                 ExprKind::Not { .. } => "not".into(),
                 ExprKind::Field { name, .. } => format!("field {name}"),
                 ExprKind::Str { .. } => "str".into(),
+                ExprKind::List { .. } => "list".into(),
                 ExprKind::Bool { .. } => "bool".into(),
                 ExprKind::Dec { .. } => "dec".into(),
                 ExprKind::Unit => "unit".into(),

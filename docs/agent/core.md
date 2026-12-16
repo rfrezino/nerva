@@ -6,7 +6,7 @@ Nerva is a typed, effect-tracked language for programs written and maintained by
 
 ```text
 nerva check <path> --format=json   # types, effects, layers; rewrites layout itself. Fix every error, then
-nerva test <path> --coverage[=N]  # run the tests; with --coverage also report functions, branches and statements hit (exit 1 if any is under N%)
+nerva test <path> --coverage[=N]  # run the tests; stderr ends with what no test reached (uncovered branches: untested rules); --coverage lists all (exit 1 if any metric is under N%)
 nerva run <path>                   # run the program (the `start` function, or the one `main`)
 ```
 

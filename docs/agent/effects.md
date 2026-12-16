@@ -41,6 +41,8 @@ fn read_config() -> Result<text, text> needs Filesystem, Console
 | `Net` | `tcp_serve` | `MemNet`: `tcp_serve` checks the handler and returns at once, no port; call the handler directly |
 | `Http` | `http_serve` | `MemHttp`: `http_serve` checks the handler and returns at once, no port; call the handler directly to test responses |
 
+`write_file` replaces the file whole: a crash leaves the old content or the new, never half (it writes a temp file beside it, then renames). `append_file` is not atomic: after a crash the last line of an append-only log may be cut, so a reader of such a log skips a final line that does not parse.
+
 Each test starts with nothing bound: bindings and state never leak between tests.
 
 ```nrv registry.nrv

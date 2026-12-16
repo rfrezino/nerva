@@ -12,8 +12,10 @@ pub(super) fn run(c: Ctx) -> i32 {
         emit(json, diags, None);
         return 1;
     }
-    // `--coverage` alone measures; `--coverage=N` also fails when a metric is under N percent
-    let want_cov = args.iter().any(|a| a == "--coverage" || a.starts_with("--coverage="));
+    // `--coverage` alone measures in full; `--coverage=N` also fails when a metric is under N percent. Without it the text
+    // output still ends with the summary and the first misses (measuring costs nothing), so an untested rule is never hidden.
+    let explicit = args.iter().any(|a| a == "--coverage" || a.starts_with("--coverage="));
+    let want_cov = explicit || !json;
     let min = match flag("--coverage=").map(|n| n.parse::<u32>().ok().filter(|n| *n <= 100)) {
         Some(None) => {
             eprintln!("--coverage=<N> needs a whole number from 0 to 100");
@@ -81,7 +83,12 @@ pub(super) fn run(c: Ctx) -> i32 {
         let failed = results.iter().filter(|r| r.status == "fail").count();
         println!("{} passed, {failed} failed", results.len() - failed);
         if let Some(c) = &cov {
-            print_coverage(c);
+            // a filtered run (`--test`, `--affected`, `--category`, `--scope`) skips tests on purpose: its misses mean nothing
+            if explicit {
+                print_coverage(c, true);
+            } else if only.is_none() {
+                print_coverage(c, false);
+            }
         }
         return bad as i32;
     }
@@ -103,14 +110,18 @@ pub(super) fn run(c: Ctx) -> i32 {
 }
 
 const MAX_LISTED: usize = 50;
+const MAX_LISTED_BRIEF: usize = 20;
 
-fn print_coverage(c: &Coverage) {
+/// `full` (asked for with `--coverage`, on stdout): one line per file and up to 50 misses. Otherwise a note on stderr, so the
+/// summary stays the last line of stdout: the totals and up to 20 misses.
+fn print_coverage(c: &Coverage, full: bool) {
     let m = |m: Metric| format!("{}/{} ({:.1}%)", m.hit, m.total, m.pct());
-    println!("coverage: functions {}, branches {}, statements {}", m(c.functions), m(c.branches), m(c.statements));
     let short = |m: Metric| format!("{}/{}", m.hit, m.total);
-    for f in &c.files {
-        println!("  {}  functions {}, branches {}, statements {}", f.file, short(f.functions), short(f.branches), short(f.statements));
+    let mut lines = vec![format!("coverage: functions {}, branches {}, statements {}", m(c.functions), m(c.branches), m(c.statements))];
+    for f in c.files.iter().filter(|_| full) {
+        lines.push(format!("  {}  functions {}, branches {}, statements {}", f.file, short(f.functions), short(f.branches), short(f.statements)));
     }
+    let listed = if full { MAX_LISTED } else { MAX_LISTED_BRIEF };
     let misses: Vec<String> = c
         .files
         .iter()
@@ -123,8 +134,11 @@ fn print_coverage(c: &Coverage) {
         }))
         .collect();
     if !misses.is_empty() {
-        let more = misses.len().saturating_sub(MAX_LISTED);
-        let tail = if more > 0 { format!(", ... and {more} more") } else { String::new() };
-        println!("  uncovered: {}{tail}", misses.iter().take(MAX_LISTED).cloned().collect::<Vec<_>>().join(", "));
+        let more = misses.len().saturating_sub(listed);
+        let tail = if more > 0 { format!(", ... and {more} more (all of them: `nerva test <path> --coverage`)") } else { String::new() };
+        lines.push(format!("  uncovered: {}{tail}", misses.iter().take(listed).cloned().collect::<Vec<_>>().join(", ")));
+    }
+    for l in lines {
+        if full { println!("{l}") } else { eprintln!("{l}") }
     }
 }

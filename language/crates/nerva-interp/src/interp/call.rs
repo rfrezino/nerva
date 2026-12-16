@@ -387,7 +387,7 @@ impl<'a> Interp<'a> {
                         Ok(ok(Value::Unit))
                     }
                     (Some(m), _, None) => Ok(m.lock().unwrap_or_else(|e| e.into_inner()).get(path).map_or_else(|| err(format!("{path}: not found")), |c| ok(Value::Str(c.clone())))),
-                    (None, true, Some(c)) => Ok(std::fs::write(path, c).map_or_else(|e| err(fs::oserr(e)), |_| ok(Value::Unit))),
+                    (None, true, Some(c)) => Ok(fs::write_atomic(path, &c).map_or_else(|e| err(fs::oserr(e)), |_| ok(Value::Unit))),
                     (None, true, None) => Ok(std::fs::read_to_string(path).map_or_else(|e| err(fs::oserr(e)), |s| ok(Value::Str(s)))),
                     _ => Err(Ctl::Fail(ErrorKind::Capability, "Filesystem is not available".into())),
                 };

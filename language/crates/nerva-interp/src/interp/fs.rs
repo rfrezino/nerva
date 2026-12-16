@@ -18,6 +18,30 @@ pub(super) fn oserr(e: std::io::Error) -> String {
     }
 }
 
+/// `write_file` on the real disk: a crash leaves the old file or the new one, never half of one. The content goes to a
+/// synced temp file in the same folder, which then replaces the target (a symlink is followed, permissions are kept).
+pub(super) fn write_atomic(path: &str, content: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static N: AtomicU64 = AtomicU64::new(0); // tasks may write the same path at once: one temp name each
+    let target = std::fs::canonicalize(path).unwrap_or_else(|_| path.into());
+    let Some(name) = target.file_name() else { return std::fs::write(path, content) };
+    let tmp = target.with_file_name(format!(".{}.tmp{}-{}", name.to_string_lossy(), std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+    let done = (|| {
+        let mut f = std::fs::File::create(&tmp)?;
+        f.write_all(content.as_bytes())?;
+        if let Ok(m) = std::fs::metadata(&target) {
+            f.set_permissions(m.permissions())?;
+        }
+        f.sync_all()?;
+        std::fs::rename(&tmp, &target)
+    })();
+    if done.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    done
+}
+
 fn norm(p: &str) -> &str {
     if p.len() > 1 { p.trim_end_matches('/') } else { p }
 }

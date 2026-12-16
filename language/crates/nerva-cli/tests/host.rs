@@ -92,7 +92,7 @@ fn the_ast_dump_names_a_host_and_its_version() {
     std::fs::create_dir_all(d.join("host")).unwrap();
     std::fs::write(d.join("host/a.nrv"), "host A \"d\" {\n  fn run() -> unit {}\n}\n").unwrap();
     let dump = String::from_utf8_lossy(&nerva(&["check", "--dump=ast", "--read-only", d.to_str().unwrap()]).stdout).into_owned();
-    assert!(dump.contains("\"kind\": \"host\"") && dump.contains("\"description\": \"d\"") && dump.contains("\"ast_version\": 18"), "{dump}");
+    assert!(dump.contains("\"kind\": \"host\"") && dump.contains("\"description\": \"d\"") && dump.contains("\"ast_version\": 19"), "{dump}");
 }
 
 #[test]

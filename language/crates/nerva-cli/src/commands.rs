@@ -57,6 +57,13 @@ fn analyse(path: &str, write_diags: Vec<Diagnostic>) -> Analysed {
         d.source = out.3.iter().find(|(n, _)| *n == d.file).and_then(|(_, t)| t.lines().nth(d.line.saturating_sub(1) as usize)).map(|t| t.trim_end().to_string());
     }
     out.2.extend(exports);
+    if !out.2.iter().any(|d| d.is_error()) {
+        let mut hygiene = nerva_check::hygiene(&out.0, &out.4, own_package);
+        for d in &mut hygiene {
+            d.source = out.3.iter().find(|(n, _)| *n == d.file).and_then(|(_, t)| t.lines().nth(d.line.saturating_sub(1) as usize)).map(|t| t.trim_end().to_string());
+        }
+        out.2.extend(hygiene);
+    }
     out
 }
 

@@ -135,3 +135,25 @@ mod usecase_tests {
         assert_eq!(classes, 1);
     }
 }
+
+#[cfg(test)]
+mod list_tests {
+    fn parse(src: &str) -> Result<Vec<crate::Item>, nerva_diagnostics::Diagnostic> {
+        let (toks, errs) = nerva_lexer::lex("t.nrv", src);
+        assert!(errs.is_empty());
+        crate::parse("t.nrv", toks)
+    }
+
+    #[test]
+    fn list_literals_parse_and_indexing_is_refused() {
+        for ok in ["fn f() -> List<integer> { [] }", "fn f() -> List<integer> { [1] }", "fn f() -> List<integer> { [1, 2 + 3,] }", "fn f() -> integer { count([[1], []]) }"] {
+            assert!(parse(ok).is_ok(), "{ok}");
+        }
+        for bad in ["fn f() -> integer { [1,, 2] }", "fn f() -> integer { [1 2] }", "fn f() -> integer { [1 }"] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
+        let d = parse("fn f(xs: List<integer>) -> integer { xs[0] }").unwrap_err();
+        assert_eq!(d.code, "E0001");
+        assert!(format!("{d:?}").contains("get(xs, i)"), "{d:?}");
+    }
+}

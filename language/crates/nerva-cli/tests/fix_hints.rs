@@ -1,4 +1,4 @@
-//! Type-mismatch and `[` diagnostics name the fix.
+//! Type-mismatch and indexing diagnostics name the fix.
 use std::process::Command;
 
 fn fix_of(tag: &str, body: &str, code: &str) -> String {
@@ -29,8 +29,8 @@ fn bool_for_text_names_if() {
 }
 
 #[test]
-fn bracket_names_get() {
-    let t = fix_of("idx", "fn f(xs: List<text>) -> text { xs[0] }", "E0003");
+fn indexing_names_get() {
+    let t = fix_of("idx", "fn f(xs: List<text>) -> text { xs[0] }", "E0001");
     assert!(t.contains("get(xs, i)"), "{t}");
 }
 

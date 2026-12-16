@@ -22,6 +22,18 @@ impl Ck {
                 }
             },
             ExprKind::Call { callee, args } => self.call(callee, args, e.pos),
+            ExprKind::List { items } => {
+                let mut elem = Ty::Any;
+                for (k, it) in items.iter().enumerate() {
+                    let t = self.expr(it);
+                    if k == 0 {
+                        elem = t;
+                    } else {
+                        self.want(&t, &elem, it.pos);
+                    }
+                }
+                Ty::List(Box::new(elem))
+            }
             ExprKind::MethodCall { recv, name, name_pos, args } => self.method_expr(recv, name, *name_pos, args, e.pos),
             ExprKind::Spawn { callee, callee_pos, args } => {
                 if self.task_scopes == 0 {

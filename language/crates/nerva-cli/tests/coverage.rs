@@ -125,3 +125,17 @@ fn uncovered_fn_needing_a_capability_without_a_double_is_labelled() {
 }
 
 mod common;
+
+#[test]
+fn a_plain_run_ends_with_the_summary_and_notes_the_misses_on_stderr() {
+    let o = run(&[]);
+    let (so, se) = (out(&o), String::from_utf8_lossy(&o.stderr).into_owned());
+    assert!(so.ends_with("3 passed, 0 failed\n"), "{so}");
+    assert!(!so.contains("coverage:"), "stdout is the results only: {so}");
+    assert!(se.contains("coverage: functions 4/5 (80.0%), branches 3/5 (60.0%), statements 1/2 (50.0%)"), "{se}");
+    assert!(se.contains("uncovered: shape.nrv:5:12 branch"), "{se}");
+    assert!(!se.contains("  shape.nrv  functions"), "no per-file lines unless asked: {se}");
+    // a filtered run skips tests on purpose, so its misses say nothing
+    let filtered = run(&["--category=pure"]);
+    assert!(!String::from_utf8_lossy(&filtered.stderr).contains("coverage:"));
+}

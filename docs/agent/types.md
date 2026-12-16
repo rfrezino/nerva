@@ -9,7 +9,7 @@
 | `text` | `"abc"` | UTF-8; `+` joins; `length` counts characters |
 | `bool` | `true`, `false` | |
 | `unit` | `()` | what a function without `->` returns |
-| `List<T>` | `range(3)` | immutable; `append` and `concat` return new lists |
+| `List<T>` | `[1, 2]`, `range(3)` | immutable; `append` and `concat` return new lists |
 | `Option<T>` | `Some(x)`, `None` | `get`, `find`, `to_integer` return one |
 | `Result<T, E>` | `Ok(x)`, `Err(e)` | the only error mechanism; see `nerva docs errors` |
 | `Secret` | from `config_secret` | prints as `<secret>`; `reveal(s)` is the only way to the text |
@@ -62,28 +62,31 @@ test for Prices {
 - Records and aliases are declared at the top of a file next to its class and used by name from any module that imports it. Type, class and test names are unique program-wide (E0103), and a name of a built-in (`Task`, `List`, `Option`, `Result`, `Mutex`, `RwLock`, `Secret`, `integer`, `decimal`, `text`, `bool`, `unit`, `Some`, `None`, `Ok`, `Err`) is refused with the same code, including the standard modules `std.money`, `std.http`, `std.config` (which define `Money`, `Currency`, the contracts `MoneyOps`, `HttpReply`, `ConfigSources` and their default infra `StdMoneyOps`, `StdHttpReply`, `StdConfigSources`): pick another name.
 - `==` works on every type including records, lists and `Result`. Tests compare whole values: `assert f() == Err("why")`.
 
-## Empty list
+## List literals
 
-There is no list literal. An empty `List<T>` of a known element type comes from `slice(xs, 0, 0)` (same element type as `xs`), `range(0)` (`List<integer>`) or `split_words("")` (`List<text>`).
+`[]`, `[a]` and `[a, b, c]` (a trailing comma is allowed) build a `List`. The element type is that of the first item and every other item must match it (E0201); `[]` fits any `List<T>` (a parameter, a return type, a `let` with a type). There is no indexing: `xs[0]` is E0001, use `get(xs, i)`.
 
-```nrv empty_lists.nrv
-class EmptyLists {
-  fn no_numbers() -> List<integer> { range(0) }
+```nrv list_literals.nrv
+type Line { sku: text, qty: integer }
 
-  fn no_words() -> List<text> { split_words("") }
+class Lines {
+  fn add(lines: List<Line>, line: Line) -> List<Line> { append(lines, line) }
 
-  fn none_of(xs: List<text>) -> List<text> { slice(xs, 0, 0) }
+  fn none() -> List<Line> { [] }
+
+  fn two() -> List<Line> { [Line("a", 1), Line("b", 2)] }
 }
 ```
 
-```nrv tests/empty_lists.nrvt
-import empty_lists
+```nrv tests/list_literals.nrvt
+import list_literals
 
-test for EmptyLists {
-  test "Empty lists have no elements" {
-    assert count(EmptyLists.none_of(split_words("a b"))) == 0
-    assert count(EmptyLists.no_numbers()) == 0
-    assert count(EmptyLists.no_words()) == 0
+test for Lines {
+  test "Literals build lists" {
+    assert count(Lines.none()) == 0
+    assert count(Lines.add(Lines.none(), Line("c", 3))) == 1
+    assert get(Lines.two(), 1) == Some(Line("b", 2))
+    assert [1, 2] == append([1], 2)
   }
 }
 ```
@@ -107,7 +110,7 @@ Text and integer literals are patterns (`"cat" => ...`, `0 => ...`) but cover no
 
 - There is no bool-to-text builtin: `to_text` takes an integer only and `print` takes text only. Write the `if`.
 - An `Option` is never a plain value: consume it with `match`. Passing an `Option<text>` where `text` is expected is E0201 (its fix names `match`).
-- `get(xs, i)` is the way to an item (`Option<T>`); there is no `xs[0]` (E0003). `json_items(doc)` is a `List<text>`, so `get(json_items(doc), 0)` is the first array element; `slice(xs, 1, count(xs) - 1)` is the rest.
+- `get(xs, i)` is the way to an item (`Option<T>`); there is no `xs[0]` (E0001). `json_items(doc)` is a `List<text>`, so `get(json_items(doc), 0)` is the first array element; `slice(xs, 1, count(xs) - 1)` is the rest.
 - `to_integer(t)` is an `Option` too: parse with a fallback as below.
 
 ```nrv picks.nrv

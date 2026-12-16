@@ -1,0 +1,5 @@
+import api
+
+class Main {
+  fn main() needs Http { http_serve(8080, Api.handle, 0) }
+}

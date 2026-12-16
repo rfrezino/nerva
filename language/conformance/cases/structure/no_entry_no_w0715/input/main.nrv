@@ -1,0 +1,3 @@
+class Lib {
+  fn helper(a: integer) -> integer { a }
+}

@@ -1,0 +1,7 @@
+class Main {
+  fn main() -> integer { Main.used(1) }
+
+  fn unused(a: integer) -> integer { a }
+
+  fn used(a: integer) -> integer { a }
+}
