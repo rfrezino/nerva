@@ -122,7 +122,7 @@ Pure (no `needs`):
 
 Reserved words, never usable as names (E0001): `fn type test let bind assert match if else needs to true false for in import contract class satisfies start spawn scope with unsafe extern`. `composition`, `usecase`, `infra` and `host` are contextual words, not reserved: they start an item only at the top level (`usecase Name "description" { ... }`, `infra Name satisfies Contract { ... }`, `host Name { fn run() ... }`, see `nerva docs layers`), and stays a legal name elsewhere. List literals are `[]` and `[a, b]`, see `nerva docs types`; there is no indexing (`xs[0]` is E0001), take an item with `get(xs, i)`. A match arm is `pattern => expression`, not a `{ }` block.
 
-With a capability: `Console` `print` `out` `err` `read_stdin`; `Filesystem` `read_file` `write_file` `append_file` `list_dir` `create_dir` `remove_file` `rename` `copy_file` `path_kind` (text: `file`, `dir`, `symlink` or `none`; `MemFs` has no `symlink`) `file_size` `temp_path` `current_dir`; `Clock` `now` `pause`; `Random` `random_int(lo, hi)`; `Args` `args`; `Env` `env_or` `env_get` `env_list`; `Config` `config_text` `config_integer` `config_bool` `config_secret`. `reveal(secret)` unwraps a `Secret`.
+With a capability: `Console` `print` `out` `err` `read_stdin`; `Filesystem` `read_file` `write_file` `append_file` `list_dir` `create_dir` `remove_file` `rename` `copy_file` `path_kind` (text: `file`, `dir`, `symlink` or `none`; `MemFs` has no `symlink`) `file_size` `temp_path` `current_dir`; `Clock` `now` `pause` `monotonic_ms`; `Random` `random_int(lo, hi)`; `Args` `args`; `Env` `env_or` `env_get` `env_list`; `Config` `config_text` `config_integer` `config_bool` `config_secret`. `reveal(secret)` unwraps a `Secret`.
 
 ## Example
 

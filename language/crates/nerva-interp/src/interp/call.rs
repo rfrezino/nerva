@@ -112,6 +112,17 @@ impl<'a> Interp<'a> {
                     _ => Err(Ctl::Fail(ErrorKind::Internal, "to_text needs an integer".into())),
                 };
             }
+            "monotonic_ms" => {
+                // milliseconds on a clock that never goes back, for measuring elapsed time; the origin is unspecified. Under `FixedClock(n)` it is `n * 1000`.
+                return match (self.caps.clock, self.caps.host) {
+                    (Some(n), _) => Ok(Value::Int(n.saturating_mul(1000))),
+                    (None, true) => {
+                        static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+                        Ok(Value::Int(START.get_or_init(std::time::Instant::now).elapsed().as_millis() as i64))
+                    }
+                    _ => Err(Ctl::Fail(ErrorKind::Capability, "Clock is not available".into())),
+                };
+            }
             "now" => {
                 return match (self.caps.clock, self.caps.host) {
                     (Some(n), _) => Ok(Value::Int(n)),

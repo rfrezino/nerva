@@ -110,6 +110,7 @@ pub struct Sig {
 pub(crate) fn builtin(name: &str) -> Option<Sig> {
     let (params, ret, needs): (Vec<Ty>, Ty, &[&str]) = match name {
         "now" => (vec![], Ty::Int, &["Clock"]),
+        "monotonic_ms" => (vec![], Ty::Int, &["Clock"]),
         "print" => (vec![Ty::Text], Ty::Unit, &["Console"]),
         "read_file" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["Filesystem"]),
         "to_text" => (vec![Ty::Int], Ty::Text, &[]),
