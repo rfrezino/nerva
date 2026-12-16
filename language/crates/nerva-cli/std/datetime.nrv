@@ -13,4 +13,7 @@ contract DateTime {
   // A timestamp is `YYYY-MM-DDTHH:MM:SSZ`: UTC only, no offset, no fraction, no leap second.
   fn format_timestamp(seconds: integer) -> Result<text, text>
   fn parse_timestamp(timestamp: text) -> Result<integer, text>
+  // `seconds` may be negative; `seconds_between(a, b)` is `b - a`.
+  fn add_seconds(timestamp: text, seconds: integer) -> Result<text, text>
+  fn seconds_between(first: text, last: text) -> Result<integer, text>
 }

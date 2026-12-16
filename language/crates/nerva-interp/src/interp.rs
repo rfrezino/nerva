@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex, RwLock};
 
 mod call;
 mod chars;
+mod durations;
 mod hashops;
 mod numops;
 mod collections;

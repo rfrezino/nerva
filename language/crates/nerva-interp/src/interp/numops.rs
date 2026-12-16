@@ -20,6 +20,9 @@ impl<'a> Interp<'a> {
             ("std_clamp", [Value::Int(_), Value::Int(_), Value::Int(_)]) => Err(Ctl::Fail(ErrorKind::Internal, "clamp: low is above high".into())),
             ("std_checked_add", [Value::Int(x), Value::Int(y)]) => checked(x.checked_add(*y)),
             ("std_checked_sub", [Value::Int(x), Value::Int(y)]) => checked(x.checked_sub(*y)),
+            ("std_checked_div" | "std_checked_rem", [Value::Int(_), Value::Int(0)]) => err("division by zero"),
+            ("std_checked_div", [Value::Int(x), Value::Int(y)]) => checked(x.checked_div(*y)),
+            ("std_checked_rem", [Value::Int(x), Value::Int(y)]) => checked(x.checked_rem(*y)),
             ("std_checked_mul", [Value::Int(x), Value::Int(y)]) => checked(x.checked_mul(*y)),
             ("std_pow", [Value::Int(x), Value::Int(e)]) => match u32::try_from(*e) {
                 Ok(e) => checked(x.checked_pow(e)),

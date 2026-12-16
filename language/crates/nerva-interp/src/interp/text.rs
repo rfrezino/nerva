@@ -81,6 +81,16 @@ pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
             let missing = (w.max(0) as usize).saturating_sub(t.chars().count());
             st(format!("{}{t}", std::iter::repeat(fill).take(missing).collect::<String>()))
         })(),
+        "std_pad_right" => (|| {
+            let (t, w, f) = (s(&a[0], name)?, n(&a[1], name)?, s(&a[2], name)?);
+            let fill = f.chars().next().unwrap_or(' ');
+            let missing = (w.max(0) as usize).saturating_sub(t.chars().count());
+            st(format!("{t}{}", std::iter::repeat(fill).take(missing).collect::<String>()))
+        })(),
+        "std_truncate" => (|| {
+            let (t, w) = (s(&a[0], name)?, n(&a[1], name)?);
+            st(t.chars().take(w.max(0) as usize).collect::<String>())
+        })(),
         "std_eq_ignore_case" => (|| Ok(Value::Bool(s(&a[0], name)?.to_lowercase() == s(&a[1], name)?.to_lowercase())))(),
         "std_last_index_of" => (|| {
             let (t, p) = (s(&a[0], name)?, s(&a[1], name)?);

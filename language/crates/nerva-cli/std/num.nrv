@@ -8,6 +8,9 @@ contract NumOps {
   fn checked_add(first: integer, second: integer) -> Result<integer, text>
   fn checked_sub(first: integer, second: integer) -> Result<integer, text>
   fn checked_mul(first: integer, second: integer) -> Result<integer, text>
+  // Division truncates toward zero; a zero divisor is an `Err`.
+  fn checked_div(first: integer, second: integer) -> Result<integer, text>
+  fn checked_rem(first: integer, second: integer) -> Result<integer, text>
   fn pow(base: integer, exponent: integer) -> Result<integer, text>
   fn saturating_add(first: integer, second: integer) -> integer
   fn saturating_sub(first: integer, second: integer) -> integer

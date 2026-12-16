@@ -15,4 +15,6 @@ infra StdDateTime satisfies DateTime {
   fn to_unix(date: text) -> Result<integer, text> { std_date_to_unix(date) }
   fn format_timestamp(seconds: integer) -> Result<text, text> { std_date_format_timestamp(seconds) }
   fn parse_timestamp(timestamp: text) -> Result<integer, text> { std_date_parse_timestamp(timestamp) }
+  fn add_seconds(timestamp: text, seconds: integer) -> Result<text, text> { std_timestamp_add(timestamp, seconds) }
+  fn seconds_between(first: text, last: text) -> Result<integer, text> { std_timestamp_diff(first, last) }
 }

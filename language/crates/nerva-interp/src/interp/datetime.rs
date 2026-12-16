@@ -67,6 +67,12 @@ fn parse_timestamp(t: &str) -> Option<i64> {
     (h < 24 && mi < 60 && s < 60).then(|| to_days(y, m, d) * 86400 + h * 3600 + mi * 60 + s)
 }
 
+fn format_ts(secs: i64) -> Option<String> {
+    let (y, m, d) = from_days(secs.div_euclid(86400));
+    let t = secs.rem_euclid(86400);
+    valid(y, m, d).then(|| format!("{}T{:02}:{:02}:{:02}Z", fmt(y, m, d), t / 3600, t % 3600 / 60, t % 60))
+}
+
 fn fmt(y: i64, m: i64, d: i64) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
@@ -115,12 +121,23 @@ impl<'a> Interp<'a> {
                 Some((y, m, d)) => ok(Value::Int(to_days(y, m, d) * 86400)),
                 None => err(bad(text(0)?)),
             },
-            "std_date_format_timestamp" => {
-                let secs = int(0)?;
-                let (y, m, d) = from_days(secs.div_euclid(86400));
-                let t = secs.rem_euclid(86400);
-                if valid(y, m, d) { ok(Value::Str(format!("{}T{:02}:{:02}:{:02}Z", fmt(y, m, d), t / 3600, t % 3600 / 60, t % 60))) } else { err(format!("timestamp {secs} is out of range")) }
+            "std_date_format_timestamp" => match format_ts(int(0)?) {
+                Some(t) => ok(Value::Str(t)),
+                None => err(format!("timestamp {} is out of range", int(0)?)),
+            },
+            "std_timestamp_add" => {
+                let t = text(0)?;
+                let Some(secs) = parse_timestamp(t) else { return err(format!("invalid timestamp `{t}`: expected YYYY-MM-DDTHH:MM:SSZ (UTC)")) };
+                match secs.checked_add(int(1)?).and_then(format_ts) {
+                    Some(t) => ok(Value::Str(t)),
+                    None => err(format!("timestamp out of range: {t} plus {} seconds", int(1)?)),
+                }
             }
+            "std_timestamp_diff" => match (parse_timestamp(text(0)?), parse_timestamp(text(1)?)) {
+                (Some(a), Some(b)) => ok(Value::Int(b - a)),
+                (None, _) => err(format!("invalid timestamp `{}`: expected YYYY-MM-DDTHH:MM:SSZ (UTC)", text(0)?)),
+                _ => err(format!("invalid timestamp `{}`: expected YYYY-MM-DDTHH:MM:SSZ (UTC)", text(1)?)),
+            },
             "std_date_parse_timestamp" => {
                 let t = text(0)?;
                 match parse_timestamp(t) {
@@ -157,6 +174,12 @@ mod tests {
         for bad in ["2024-02-29T24:00:00Z", "2024-02-29T23:60:00Z", "2024-02-29 23:00:00Z", "2024-02-29T23:00:00", "2024-02-29T23:00:00+00:00", "2023-02-29T00:00:00Z", "2024-02-29T2a:00:00Z"] {
             assert_eq!(parse_timestamp(bad), None, "{bad}");
         }
+    }
+
+    #[test]
+    fn timestamp_formats_back() {
+        assert_eq!(format_ts(1709251199).as_deref(), Some("2024-02-29T23:59:59Z"));
+        assert_eq!(format_ts(-1).as_deref(), Some("1969-12-31T23:59:59Z"));
     }
 
     #[test]

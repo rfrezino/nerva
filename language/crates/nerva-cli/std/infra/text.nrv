@@ -6,6 +6,8 @@ infra StdTextOps satisfies TextOps {
   fn before(text: text, separator: text) -> Option<text> { std_text_before(text, separator) }
   fn after(text: text, separator: text) -> Option<text> { std_text_after(text, separator) }
   fn pad_left(text: text, width: integer, fill: text) -> text { std_pad_left(text, width, fill) }
+  fn pad_right(text: text, width: integer, fill: text) -> text { std_pad_right(text, width, fill) }
+  fn truncate(text: text, width: integer) -> text { std_truncate(text, width) }
   fn eq_ignore_case(first: text, second: text) -> bool { std_eq_ignore_case(first, second) }
   fn last_index_of(text: text, needle: text) -> Option<integer> { std_last_index_of(text, needle) }
 }
