@@ -234,3 +234,30 @@ fn launcher_selects_version() {
 }
 
 mod common;
+
+/// A library an agent cannot find in `nerva docs` does not exist for it: every operation of every standard contract is named in some page.
+#[test]
+fn every_std_operation_is_documented() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let pages: String = std::fs::read_dir(root.join("../../../docs/agent")).unwrap().map(|e| std::fs::read_to_string(e.unwrap().path()).unwrap_or_default()).collect();
+    let mut missing = vec![];
+    for entry in std::fs::read_dir(root.join("std")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "nrv") {
+            continue;
+        }
+        let src = std::fs::read_to_string(&path).unwrap();
+        let mut contract = String::new();
+        for line in src.lines() {
+            if let Some(name) = line.strip_prefix("contract ") {
+                contract = name.split_whitespace().next().unwrap_or("").to_string();
+            } else if let Some(op) = line.trim_start().strip_prefix("fn ").filter(|_| !contract.is_empty()) {
+                let op = op.split('(').next().unwrap_or("");
+                if !pages.contains(&format!("{contract}.{op}")) && !pages.contains(&format!("`{op}`")) && !pages.contains(&format!("`{op}(")) {
+                    missing.push(format!("{contract}.{op}"));
+                }
+            }
+        }
+    }
+    assert!(missing.is_empty(), "documented nowhere in docs/agent: {missing:?}");
+}

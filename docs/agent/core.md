@@ -111,17 +111,17 @@ tests/reply.nrvt:3:8: warning[W0706]: import `std.http` is never used
 | Types | `integer` (64 bit), `decimal`, `text`, `bool`, `unit` (value `()`), `List<T>`, `Option<T>` (`Some(x)`, `None`), `Result<T, E>` (`Ok(x)`, `Err(e)`) |
 | Record | `type Point { x: integer, y: integer }`; build `Point(1, 2)`, read `p.x` |
 | Alias | `type CustomerId = integer` (a distinct type; `raw(id)` unwraps it) |
-| Binding | `let n = expr`. No mutation, no `while`: recurse, or `for x in xs { ... }` over a `List` |
-| Conditional | `if c { a } else { b }` is an expression; `else if` chains |
+| Binding | `let n = expr`, or `let xs: List<integer> = []` (the type names an empty `[]` or `MapOps.new()`). No mutation, no `while`, no `continue`: `for x in xs { ... }` runs for effect; build a value with `fold`, stop at the first `Err` with `ListOps.try_fold(xs, init, Class.step)`, or recurse |
+| Conditional | `if c { a } else { b }` is an expression; `else if` chains. `if c { return v }` is a guard that leaves early; an `if` with no `else` runs for effect |
 | Match | `match v { Some(n) => n, None => 0 }`; must be exhaustive (E0203, an enum lists its missing variants); `_` matches anything; patterns nest (`Ok(Some(n))`) and accept text and integer literals |
 | Operators | `+ - *`, `== != < > <= >=`, `&& || !`; `+` joins text. No division operator: `div(a, b)` and `rem(a, b)` return `Result` |
-| Result | `expr?` returns the `Err` early from a function that returns `Result`; an ignored `Result` is E0204 |
+| Result | `expr?` returns the `Err` early from a function that returns `Result`; an ignored `Result` is E0204. `?` never converts the error: `ResultOps.map_err(r, Class.convert)?` turns a `text` error into a typed one |
 | Visibility | no keyword is public; `protected fn` and `private fn` are callable only inside the class and its tests (E0609). The formatter orders class functions public, protected, private, then by name, tests last |
 | Fields | a class may declare `field`s (mutable unless `readonly`); instances are shared references (`t.n = e`, `t.add(1)`); see `nerva docs syntax` |
 | Comments | `// to end of line` |
 | Files | `.nrv`, UTF-8, 2-space indent, no tabs. The last expression of a block is its value |
 
-A file holds one class (W0707). A function that returns something ends with its value expression, with no `return`. Text helpers are the `TextOps` contract (`import std.text`: `TextOps.trim`, `TextOps.words`, `TextOps.split`, `TextOps.join`, `TextOps.replace`, `TextOps.substring` and more). List helpers are plain functions: `count`, `get(xs, i)` (an `Option`), `append`, `concat`, `slice`, `reverse`, `range(n)`, `length(t)`, `to_text(n)`, `to_integer(t)` (an `Option`), and `map`, `filter`, `all`, `any` (the second argument is a function name, no lambdas). Argument order, clamping and sign rules (`slice`, `TextOps.substring`, `to_integer`) and the reserved-word list (E0001) are in `nerva docs syntax`; the standard library contracts (text, lists, dates, JSON, regex and more) are in `nerva docs std`.
+A file holds one class (W0707). A function that returns something ends with its value expression; `return v` is for an early exit (guards at the top). Text helpers are the `TextOps` contract (`import std.text`: `TextOps.trim`, `TextOps.words`, `TextOps.split`, `TextOps.join`, `TextOps.replace`, `TextOps.substring` and more). List helpers are plain functions: `count`, `get(xs, i)` (an `Option`; `ListOps.get_or(xs, i, d)` takes a default), `append`, `concat`, `slice`, `reverse`, `range(n)`, `length(t)`, `to_text(n)`, `to_integer(t)` (an `Option`), and `map`, `filter`, `all`, `any` (the second argument is a function name, no lambdas). Argument order, clamping and sign rules (`slice`, `TextOps.substring`, `to_integer`) and the reserved-word list (E0001) are in `nerva docs syntax`; the standard library contracts (text, lists, dates, JSON, regex and more) are in `nerva docs std`.
 
 ## Effects: `needs`
 
