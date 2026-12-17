@@ -1,5 +1,5 @@
 //! Structural limits (RFC-023). Metrics are warnings with fixed thresholds; module import cycles
-//! are errors. shortcut: thresholds are constants, not configurable; shadowed names are not tracked.
+//! are errors. shortcut: thresholds are constants, not configurable; shadowing is checked only in a function's own block.
 use crate::module_of;
 use nerva_diagnostics::Diagnostic;
 use nerva_parser::*;
@@ -66,11 +66,13 @@ struct Metrics {
     cyclomatic: usize,
     lets: Vec<(String, Pos)>,
     used: HashSet<String>,
+    /// match arms that an earlier arm already covers
+    unreachable: Vec<Pos>,
 }
 
 fn metrics(b: &Block) -> Metrics {
     let (mut stmts, mut cyclomatic) = (0usize, 1usize);
-    let (mut lets, mut used) = (vec![], HashSet::new());
+    let (mut lets, mut used, mut unreachable) = (vec![], HashSet::new(), vec![]);
     let mut fs_closure = |s: &Stmt| {
         stmts += 1;
         match s {
@@ -85,15 +87,51 @@ fn metrics(b: &Block) -> Metrics {
             used.insert(name.split('.').next().unwrap_or("").to_string());
         }
         ExprKind::If { .. } | ExprKind::Try { .. } | ExprKind::Binary { op: BinOp::And | BinOp::Or, .. } => branches += 1,
-        ExprKind::Match { arms, .. } => branches += arms.len().saturating_sub(1),
+        ExprKind::Match { arms, .. } => {
+            branches += arms.len().saturating_sub(1);
+            unreachable.extend(unreachable_arms(arms));
+        }
         _ => {}
     };
     visit_block(b, &mut fe_closure, &mut fs_closure);
     // nested blocks' tail expressions are not counted separately; statements plus one tail is the approximation
-    Metrics { statements: stmts + 1, cyclomatic: cyclomatic + branches, lets, used }
+    Metrics { statements: stmts + 1, cyclomatic: cyclomatic + branches, lets, used, unreachable }
 }
 
-fn check_fn(f: &FnDecl, file: &str, out: &mut Vec<Diagnostic>) {
+/// Arms that can never run: any arm after a catch-all (`_` or a bare name), or a constructor arm after the same
+/// constructor with a catch-all payload (`Some(_)` then `Some(1)`). shortcut: literals and nested patterns are not compared.
+fn unreachable_arms(arms: &[Arm]) -> Vec<Pos> {
+    let catch = |p: &Pat| matches!(p, Pat::Wild | Pat::Var { .. });
+    let mut out = vec![];
+    for (i, arm) in arms.iter().enumerate() {
+        let covered = arms[..i].iter().any(|e| match (&e.pat, &arm.pat) {
+            (p, _) if catch(p) => true,
+            (Pat::Ctor { name: a, binding: b, .. }, Pat::Ctor { name: c, .. }) => a == c && b.as_deref().is_none_or(catch),
+            (Pat::Bool { value: a }, Pat::Bool { value: b }) => a == b,
+            _ => false,
+        });
+        if covered {
+            out.push(arm.pos);
+        }
+    }
+    out
+}
+
+/// A parameter or `let` that an earlier name in the function's own block already uses: the first value is hidden.
+fn shadowed(f: &FnDecl) -> Vec<(String, Pos)> {
+    let mut seen: HashSet<&str> = f.params.iter().map(|p| p.name.as_str()).collect();
+    let mut out = vec![];
+    for s in &f.body.stmts {
+        if let Stmt::Let { name, pos, .. } = s {
+            if !name.starts_with('_') && !seen.insert(name.as_str()) {
+                out.push((name.clone(), *pos));
+            }
+        }
+    }
+    out
+}
+
+fn check_fn(f: &FnDecl, file: &str, signature_fixed: bool, out: &mut Vec<Diagnostic>) {
     let w = |code: &str, msg: String, fix: &str| Diagnostic::warning(code, file, f.pos.line, f.pos.col, msg).symbol(&f.name).fix(fix);
     let depth = depth_block(&f.body);
     if depth > MAX_NESTING {
@@ -112,6 +150,20 @@ fn check_fn(f: &FnDecl, file: &str, out: &mut Vec<Diagnostic>) {
     if m.cyclomatic > MAX_CYCLOMATIC {
         out.push(w("W0704", format!("cyclomatic complexity {} exceeds {MAX_CYCLOMATIC}", m.cyclomatic),
             "keep this function a flat `match` or `if` chain whose branches call one helper each"));
+    }
+    for pos in &m.unreachable {
+        out.push(Diagnostic::warning("W0717", file, pos.line, pos.col, "this match arm can never run: an earlier arm already covers it").symbol(&f.name).fix("remove the arm, or move it before the arm that covers it"));
+    }
+    // shortcut: only private functions; a public one may be a handler, a callback or an override whose signature is fixed from outside
+    if !signature_fixed && matches!(f.visibility, Visibility::Private) && f.foreign.is_none() && !f.is_override {
+        for p in &f.params {
+            if !p.name.starts_with('_') && !m.used.contains(&p.name) {
+                out.push(Diagnostic::warning("W0718", file, p.pos.line, p.pos.col, format!("parameter `{}` is never used", p.name)).symbol(&p.name).fix("remove the parameter and its argument at every call, or prefix it with `_`"));
+            }
+        }
+    }
+    for (name, pos) in shadowed(f) {
+        out.push(Diagnostic::warning("W0719", file, pos.line, pos.col, format!("`{name}` hides an earlier parameter or `let` of the same name")).symbol(&name).fix("give the new value its own name"));
     }
     for (name, pos) in &m.lets {
         if !name.starts_with('_') && !m.used.contains(name) {
@@ -342,8 +394,8 @@ pub fn lint(p: &Program) -> Vec<Diagnostic> {
         let refs = file_refs(f);
         for item in &f.items {
             match item {
-                Item::Fn(d) => check_fn(d, &f.name, &mut out),
-                Item::Implementation(i) => i.fns.iter().for_each(|d| check_fn(d, &f.name, &mut out)),
+                Item::Fn(d) => check_fn(d, &f.name, false, &mut out),
+                Item::Implementation(i) => i.fns.iter().for_each(|d| check_fn(d, &f.name, true, &mut out)),
                 Item::Import(im) => {
                     if defs.get(&im.path).is_some_and(|names| !names.iter().any(|n| refs.contains(n))) {
                         out.push(Diagnostic::warning("W0706", &f.name, im.pos.line, im.pos.col, format!("import `{}` is never used", im.path)).symbol(&im.path).fix("remove the import"));
