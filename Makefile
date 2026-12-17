@@ -1,4 +1,4 @@
-.PHONY: install test build site quality quality-summary quality-image quality-docker
+.PHONY: install test build site friction quality quality-summary quality-image quality-docker
 
 # Rebuild and reinstall the `nerva` CLI (and the agent docs embedded in it) from this checkout.
 # --locked is required: without it dependencies need a newer rustc.
@@ -27,6 +27,13 @@ RUNS ?= 1
 AGENT ?= claude
 quality: install
 	benchmark/runner/quality-cells.sh "$(LANES)" "$(MODELS)" $(RUNS) $(AGENT)
+
+# Quick, cheap feedback loop (about $0.25 and 15-25 minutes): one Nerva run on a cheap model (DeepSeek Flash through
+# opencode), then the diagnostics the agent hit. Change MODEL to use another opencode model; no quality review.
+MODEL ?= deepseek/deepseek-flash
+friction: install
+	benchmark/runner/quality-local.sh "nerva" "$(MODEL)" 1
+	python3 benchmark/runner/friction.py nerva-$$(basename $(MODEL))-1
 
 quality-summary:
 	python3 benchmark/runner/summarise.py quality
