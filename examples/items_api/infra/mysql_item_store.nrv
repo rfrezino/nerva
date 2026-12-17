@@ -1,6 +1,6 @@
-import usecase.item_store
-import usecase.mysql_client
-import usecase.mysql_connection
+import domain.item_store
+import domain.mysql_client
+import domain.mysql_connection
 
 infra MysqlItemStore satisfies ItemStore needs MysqlClient, MysqlConnection {
   fn create(body: text) -> Result<text, text> {

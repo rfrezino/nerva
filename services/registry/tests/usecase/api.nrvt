@@ -1,5 +1,5 @@
 import usecase.api
-import usecase.registry_store
+import domain.registry_store
 import infra.fixed_registry_store
 
 test for Api {

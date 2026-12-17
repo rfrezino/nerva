@@ -1,5 +1,5 @@
 import host.billing_cli
-import usecase.invoice
+import domain.invoice
 import infra.file_repository
 
 composition Billing {

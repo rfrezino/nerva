@@ -1,3 +1,3 @@
-class Other {
-  fn f() -> integer { 1 }
+usecase Other "Occupies the target" {
+  fn run() -> integer { 1 }
 }

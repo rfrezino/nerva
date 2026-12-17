@@ -1,11 +1,11 @@
-import usecase.registry_store
-import usecase.postgres_client
-import usecase.pg_config
+import domain.registry_store
+import domain.postgres_client
+import domain.pg_config
 import infra.app_pg_config
 import infra.libpq
 import infra.postgres_registry_store
-import usecase.pg_connection
-import usecase.rows
+import domain.pg_connection
+import domain.rows
 import infra.lib_pg_connection
 import infra.client_postgres_rows
 

@@ -1,4 +1,4 @@
-import usecase.price
+import domain.price
 
 test for Price {
   test "Cents" {

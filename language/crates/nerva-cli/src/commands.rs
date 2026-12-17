@@ -88,7 +88,7 @@ fn analyse_parsed(raw: Program, mut diags: Vec<Diagnostic>, sources: Vec<(String
     (raw, prog, diags, sources, refs)
 }
 
-const MISPLACED: [&str; 1] = ["E0510"];
+const MISPLACED: [&str; 2] = ["E0510", "E0520"];
 
 /// `check` is the one "make it ready to ship" command: it moves misplaced files (RFC-038 D8) and reloads, or
 /// says in the surviving diagnostics why it did not.
@@ -99,7 +99,7 @@ fn place_files(path: &str, args: &[String], analysed: &mut Analysed, formatted: 
     }
     let dry = args.iter().any(|a| a == "--dry-run");
     let is_dir = Path::new(path).is_dir();
-    let other_errors = diags.iter().any(|d| d.is_error() && d.code != "E0510");
+    let other_errors = diags.iter().any(|d| d.is_error() && !MISPLACED.contains(&d.code.as_str()));
     let mut p = if is_dir {
         place::run(Path::new(path), refs, raw, sources, dry, other_errors.then_some("the project has other errors"), &nerva_check::folder_of)
     } else {

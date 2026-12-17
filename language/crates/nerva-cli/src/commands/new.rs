@@ -2,7 +2,7 @@ use std::path::Path;
 
 /// The files of `nerva new <dir> --service`: the layered service of `nerva docs effects` ("Serving HTTP"), with tests and a `run.sh`.
 const SERVICE: [(&str, &str); 9] = [
-    ("usecase/hit_store.nrv", include_str!("../../templates/service/usecase/hit_store.nrv")),
+    ("domain/hit_store.nrv", include_str!("../../templates/service/domain/hit_store.nrv")),
     ("usecase/hit_api.nrv", include_str!("../../templates/service/usecase/hit_api.nrv")),
     ("infra/state_hit_store.nrv", include_str!("../../templates/service/infra/state_hit_store.nrv")),
     ("host/server.nrv", include_str!("../../templates/service/host/server.nrv")),
@@ -19,7 +19,7 @@ pub(super) fn run(path: &str, service: bool) -> i32 {
         eprintln!("{path} already exists; nerva new needs a path that does not exist yet (create files by hand in an existing folder)");
         return 2;
     }
-    let layers = ["usecase", "infra", "host", "composition", "tests"];
+    let layers = ["domain", "usecase", "infra", "host", "composition", "tests"];
     for l in layers {
         std::fs::create_dir_all(dir.join(l)).unwrap();
     }

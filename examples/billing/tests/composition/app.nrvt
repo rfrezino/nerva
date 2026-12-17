@@ -1,6 +1,6 @@
 import usecase.create_invoice
 import usecase.count_stored_invoices
-import usecase.invoice
+import domain.invoice
 import infra.fixed_repository
 
 test for Billing {

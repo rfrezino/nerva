@@ -1,4 +1,4 @@
-import usecase.fmt
+import domain.fmt
 
 host Http "Serves" {
   fn run() needs Console { print(Fmt.line()) }

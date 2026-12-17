@@ -1,18 +1,20 @@
+import domain.postgres.postgres_client
+import domain.postgres.rows
 import std.config
 import std.http
 import usecase.api
-import usecase.registry_store
-import usecase.postgres_client
-import usecase.pg_config
-import usecase.http_config
+import domain.registry_store
+import domain.postgres_client
+import domain.pg_config
+import domain.http_config
 import composition.app_config
 import infra.app_pg_config
 import infra.app_http_config
 import infra.libpq
 import infra.postgres_registry_store
-import usecase.pg_connection
+import domain.pg_connection
 import infra.lib_pg_connection
-import usecase.rows
+import domain.rows
 import infra.client_postgres_rows
 
 class Main needs RegistryStore, HttpConfig, ConfigSources, HttpReply {

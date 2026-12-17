@@ -1,8 +1,8 @@
 import std.config
 import usecase.migrate_items
 import usecase.route_item_request
-import usecase.item_store
-import usecase.http_config
+import domain.item_store
+import domain.http_config
 import std.text
 
 host Api "Loads the configuration, then serves the items API over HTTP on the configured port, one request at a time" {

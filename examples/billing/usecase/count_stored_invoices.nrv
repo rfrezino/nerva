@@ -1,4 +1,4 @@
-import usecase.invoice
+import domain.invoice
 
 usecase CountStoredInvoices "Reports how many invoices the repository currently holds" needs InvoiceRepository {
   fn run() -> integer { InvoiceRepository.stored() }

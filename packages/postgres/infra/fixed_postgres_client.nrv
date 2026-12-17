@@ -1,4 +1,4 @@
-import usecase.postgres_client
+import domain.postgres_client
 import std.text
 
 class FixedPostgresClient satisfies PostgresClient {
@@ -12,7 +12,9 @@ class FixedPostgresClient satisfies PostgresClient {
   fn PQerrorMessage(conn: integer) -> text { "" }
 
   fn PQexec(conn: integer, sql: text) -> integer {
-    if TextOps.starts_with(sql, "deny") { 2 } else if TextOps.starts_with(sql, "boom") { 3 } else { 1 }
+    if TextOps.starts_with(sql, "deny") {
+      2
+    } else if TextOps.starts_with(sql, "boom") { 3 } else { 1 }
   }
 
   fn PQfinish(conn: integer) -> unit {}

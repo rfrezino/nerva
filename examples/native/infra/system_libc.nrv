@@ -1,4 +1,4 @@
-import usecase.libc
+import domain.libc
 
 infra SystemLibc satisfies Libc {
   unsafe extern "C" fn labs(n: integer) -> integer needs Native

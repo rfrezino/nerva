@@ -1,6 +1,6 @@
-import usecase.rows
+import domain.rows
 import infra.client_postgres_rows
-import usecase.postgres_client
+import domain.postgres_client
 import infra.fixed_postgres_client
 
 test for ClientPostgresRows {

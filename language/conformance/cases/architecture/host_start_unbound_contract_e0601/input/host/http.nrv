@@ -1,4 +1,4 @@
-import usecase.store
+import domain.store
 
 host Http "Serves" {
   fn run() needs Console, Store { print(to_text(Store.get())) }

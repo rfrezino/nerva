@@ -73,7 +73,7 @@ fn layer_rules_name_the_new_folders() {
     let d = tmp("rank-bad", &[("infra/i.nrv", "class I {\n  fn f() -> integer { 1 }\n}\n"), ("usecase/u.nrv", &format!("import infra.i\n\n{class}"))]);
     assert!(out(&nerva(&["check", "--read-only", d.to_str().unwrap()])).contains("E0501"));
     let d = tmp("e0502", &[("host/c.nrv", "contract C {\n  fn f() -> unit\n}\n")]);
-    assert!(out(&nerva(&["check", "--read-only", d.to_str().unwrap()])).contains("contracts belong in usecase, not host"));
+    assert!(out(&nerva(&["check", "--read-only", d.to_str().unwrap()])).contains("contracts belong in domain, not host"));
 }
 
 #[test]
@@ -81,10 +81,10 @@ fn nerva_new_creates_the_new_folders() {
     let d = std::env::temp_dir().join(format!("nerva-new-folders"));
     let _ = std::fs::remove_dir_all(&d);
     assert!(nerva(&["new", d.to_str().unwrap()]).status.success());
-    for f in ["usecase", "infra", "host", "composition", "tests"] {
+    for f in ["domain", "usecase", "infra", "host", "composition", "tests"] {
         assert!(d.join(f).is_dir(), "{f}");
     }
-    assert!(!d.join("domain").exists() && !d.join("application").exists() && !d.join("delivery").exists());
+    assert!(!d.join("application").exists() && !d.join("delivery").exists());
 }
 
 mod common;

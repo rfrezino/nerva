@@ -75,7 +75,7 @@ test for Registry {
 
 A service is laid out in layers from its first file (W0713 otherwise; `nerva new <dir>` creates the folders): the handler is a `usecase`, what it stores goes behind a contract in `usecase/` with an `infra` in `infra/` (`State` keeps text across requests), the `http_serve` call is a `host`, and `composition/` binds and starts it. The port comes from `PORT`, read only in the host. `HttpResponse` needs `import std.http`.
 
-```nrv usecase/hit_store.nrv
+```nrv domain/hit_store.nrv
 type Hits = integer
 
 contract HitStore {
@@ -86,7 +86,7 @@ contract HitStore {
 
 ```nrv usecase/hit_api.nrv
 import std.http
-import usecase.hit_store
+import domain.hit_store
 
 usecase HitApi "Counts POST /hit and reports the count on GET /hits" needs HitStore {
   fn run(method: text, path: text, body: text) -> HttpResponse {
@@ -104,7 +104,7 @@ usecase HitApi "Counts POST /hit and reports the count on GET /hits" needs HitSt
 ```
 
 ```nrv infra/state_hit_store.nrv
-import usecase.hit_store
+import domain.hit_store
 
 infra StateHitStore "Keeps the count in State, as text" satisfies HitStore {
   fn load() -> Hits needs State {
@@ -120,7 +120,7 @@ infra StateHitStore "Keeps the count in State, as text" satisfies HitStore {
 
 ```nrv host/server.nrv
 import usecase.hit_api
-import usecase.hit_store
+import domain.hit_store
 
 host Server "Serves the hit counter on 127.0.0.1, on the port in PORT (8080 when unset)" needs HitStore {
   fn run() needs Http, Env { http_serve(Server.port(), HitApi.run, 0) }
@@ -137,7 +137,7 @@ host Server "Serves the hit counter on 127.0.0.1, on the port in PORT (8080 when
 ```nrv composition/main.nrv
 import host.server
 import infra.state_hit_store
-import usecase.hit_store
+import domain.hit_store
 
 composition Counter {
   bind HitStore to StateHitStore
@@ -148,7 +148,7 @@ composition Counter {
 ```nrv tests/usecase/hit_api.nrvt
 import infra.state_hit_store
 import usecase.hit_api
-import usecase.hit_store
+import domain.hit_store
 
 test for HitApi {
   test "counts hits and reports them" {
@@ -165,7 +165,7 @@ test for HitApi {
 ```nrv tests/host/server.nrvt
 import host.server
 import infra.state_hit_store
-import usecase.hit_store
+import domain.hit_store
 
 test for Server {
   test "run serves the handler on the port from PORT" {
@@ -189,7 +189,7 @@ test for Server {
 
 ```nrv tests/infra/state_hit_store.nrvt
 import infra.state_hit_store
-import usecase.hit_store
+import domain.hit_store
 
 test for StateHitStore {
   test "a stored count that is not a number reads as zero" {

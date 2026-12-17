@@ -1,5 +1,5 @@
-import usecase.rows
-import usecase.mysql_client
+import domain.rows
+import domain.mysql_client
 import infra.fixed_mysql_client
 import infra.client_mysql_rows
 

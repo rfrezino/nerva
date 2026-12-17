@@ -1,5 +1,5 @@
 import infra.state_hit_store
-import usecase.hit_store
+import domain.hit_store
 
 test for StateHitStore {
   test "a stored count that is not a number reads as zero" {

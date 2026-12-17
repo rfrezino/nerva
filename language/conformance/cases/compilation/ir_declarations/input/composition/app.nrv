@@ -1,5 +1,5 @@
-import usecase.invoice_service
-import usecase.invoice
+import domain.invoice_service
+import domain.invoice
 import infra.file_repository
 
 class App {

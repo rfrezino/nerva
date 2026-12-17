@@ -1,4 +1,4 @@
-import usecase.libc
+import domain.libc
 import infra.system_libc
 
 test for SystemLibc {

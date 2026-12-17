@@ -1,4 +1,4 @@
-import usecase.a
+import domain.a
 
 class B {
   fn go(n: integer) -> integer { A.helper(n) }

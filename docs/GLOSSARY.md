@@ -113,9 +113,13 @@ _Avoid_: Layering config, lint rules
 The two registries: one holds contracts only, the other holds implementations verified against them.
 _Avoid_: Package index, single registry
 
+**Domain layer** (`domain/`):
+The innermost layer (RFC-049): the types, enums, records, contracts (the ports an infra implements) and pure plain classes the usecases speak in. It imports `domain` only. A type, record, contract or plain class in `usecase/` is E0520.
+_Avoid_: Model layer, core
+
 **Business layer** (`usecase/`):
-The innermost layer: usecases, and the types, enums and contracts they use. Its folder is `usecase/`; the old `domain/` and `application/` folders are error E0614 (RFC-038 D2).
-_Avoid_: Domain layer
+The layer of usecases, and only usecases (RFC-049). It imports `domain` and `usecase`. The old `application/` folder is error E0614 (RFC-038 D2).
+_Avoid_: Application layer, service layer
 
 **Domain type**:
 A nominal type for a business concept (CustomerId, Price), distinct from the primitive it wraps.

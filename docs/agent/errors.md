@@ -130,8 +130,9 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0404 | `bind` outside a test | move it into a test |
 | E0405 | `test fn` names a function the class lacks | fix the name |
 | E0501 | import points outward across layers | add a contract in the inner layer, bind in `composition/` |
-| E0502 | declaration in the wrong layer: contracts belong in `usecase`, implementations in `infra` or `host` | move the contract inward or the implementation outward |
+| E0502 | declaration in the wrong layer: contracts belong in `domain`, implementations in `infra` or `host` | move the contract inward or the implementation outward |
 | E0504 | modules import each other | break the cycle with a contract |
+| E0520 | a type, record, contract or plain class in `usecase/`, which holds usecases only | run `nerva check <path>`: it moves a file with no usecase to `domain/`; split a file that mixes both |
 | E0510 | `usecase` outside `usecase/`, `infra` outside `infra/`, `host` outside `host/` | run `nerva check <path>`: it moves the file, its importers and its test; `not moved: <reason>` says what to fix |
 | E0511 | `usecase` without a description, or a blank one | write `usecase Name "what it does" {` |
 | E0512 | `usecase` without a public `run` | add `fn run(...)` |
@@ -141,7 +142,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0514 | a usecase called from a plain class in a layer folder; a host called by anything but `start`, composition or a test | call it from another usecase, a composition function or a test; start a host from composition |
 | E0515 | composition, `start` or a host calls a usecase function other than `run`; a host calls a plain class function that needs a capability (helpers that reach one declare it too, E0301), or names anything but a usecase's `run` as a `tcp_serve`/`http_serve` handler; `start` names a non-host or a host function other than `run` | call `run`; start a host by name |
 | E0517 | `host` with no public `run`, or another public function | add `fn run()`; make the others `private` |
-| E0516 | `infra` that satisfies no contract | declare a contract in `usecase/` and add `satisfies` |
+| E0516 | `infra` that satisfies no contract | declare a contract in `domain/` and add `satisfies` |
 | E0518 | usecases call each other in a cycle | move the shared logic into a third usecase function |
 | E0519 | a package (a project whose `nerva.toml` has `[package]`, or one you import) declares a `usecase` or a `host`; packages export `infra`, `contract` and `type` | export a `contract` and an `infra` that satisfies it |
 | E0601 | contract needed but never bound | add `bind C to Impl` to the `composition` (or the test) |
@@ -157,7 +158,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0611 | second `start` in one composition | keep one `start` |
 | E0612 | no `start`, and more than one `main` function | add `start Class.main` to a `composition`, or leave one `main` |
 | E0613 | server handler given as text (`"Class.fn"`) | pass `Class.fn` without quotes |
-| E0614 | a file in `domain/`, `application/`, `infrastructure/` or `delivery/`: not layer folders | move it to `usecase/`, `usecase/`, `infra/` or `host/` and fix its imports |
+| E0614 | a file in `application/`, `infrastructure/` or `delivery/`: not layer folders | move it to `usecase/`, `infra/` or `host/` and fix its imports |
 | E0615 | a second `composition` that declares `start` or `bind` | keep one composition; swap its `bind` line to change implementations |
 | E0616 | a function in `usecase/`, `infra/` or `host/` calls a plain class of a package, `std` or an unlayered module | declare a contract in `usecase/`, implement it in an `infra`, `needs` it and `bind` it |
 | E0617 | a contract and a class that satisfies it in one file | move the implementation to its own file (an `infra` goes in `infra/`) |

@@ -1,5 +1,5 @@
-import usecase.mysql_client
-import usecase.rows
+import domain.mysql_client
+import domain.rows
 
 infra ClientMysqlRows satisfies MysqlRows needs MysqlClient {
   fn next(result: integer) -> List<Option<text>> needs Native {

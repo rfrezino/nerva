@@ -1,4 +1,4 @@
-import usecase.db_config
+import domain.db_config
 
 infra AppDbConfig satisfies DbConfig {
   fn host() -> text needs Config { config_text("DB_HOST") }

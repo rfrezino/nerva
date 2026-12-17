@@ -1,4 +1,4 @@
-import usecase.item_store
+import domain.item_store
 
 usecase MigrateItems "Creates the items table when it does not exist yet" needs ItemStore {
   fn run() -> Result<unit, text> { ItemStore.migrate() }

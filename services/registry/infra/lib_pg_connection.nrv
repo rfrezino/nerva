@@ -1,7 +1,9 @@
-import usecase.postgres_client
-import usecase.pg_config
-import usecase.rows
-import usecase.pg_connection
+import domain.postgres.postgres_client
+import domain.postgres.rows
+import domain.postgres_client
+import domain.pg_config
+import domain.rows
+import domain.pg_connection
 
 infra LibPgConnection satisfies PgConnection {
   // `select registry.<function>(<args>)::text`, every argument already a SQL literal.

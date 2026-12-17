@@ -1,5 +1,5 @@
 import std.http
-import usecase.hit_store
+import domain.hit_store
 
 usecase HitApi "Counts POST /hit and reports the count on GET /hits" needs HitStore {
   fn run(method: text, path: text, body: text) -> HttpResponse {

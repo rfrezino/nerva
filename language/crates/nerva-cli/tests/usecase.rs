@@ -83,7 +83,9 @@ fn the_ast_dump_names_a_usecase_and_leaves_a_class_alone() {
     std::fs::write(d.join("usecase/a.nrv"), "usecase A \"d\" {\n  fn run() -> unit {}\n}\n").unwrap();
     let dump = String::from_utf8_lossy(&nerva(&["check", "--dump=ast", "--read-only", d.to_str().unwrap()]).stdout).into_owned();
     assert!(dump.contains("\"kind\": \"usecase\"") && dump.contains("\"description\": \"d\""), "{dump}");
-    std::fs::write(d.join("usecase/a.nrv"), "class A {\n  fn run() -> unit {}\n}\n").unwrap();
+    std::fs::remove_file(d.join("usecase/a.nrv")).unwrap();
+    std::fs::create_dir_all(d.join("domain")).unwrap();
+    std::fs::write(d.join("domain/a.nrv"), "class A {\n  fn run() -> unit {}\n}\n").unwrap();
     let dump = String::from_utf8_lossy(&nerva(&["check", "--dump=ast", "--read-only", d.to_str().unwrap()]).stdout).into_owned();
     assert!(dump.contains("\"kind\": \"class\"") && !dump.contains("description") && !dump.contains("\"kind\": \"usecase\""), "{dump}");
 }

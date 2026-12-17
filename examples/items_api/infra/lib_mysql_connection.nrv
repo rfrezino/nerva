@@ -1,7 +1,7 @@
-import usecase.mysql_client
-import usecase.db_config
-import usecase.rows
-import usecase.mysql_connection
+import domain.mysql_client
+import domain.db_config
+import domain.rows
+import domain.mysql_connection
 import std.text
 
 infra LibMysqlConnection satisfies MysqlConnection {

@@ -57,7 +57,7 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
             let (old, rest) = f.name.split_once('/').unwrap_or_default();
             let to = format!("{new}/{rest}");
             out.push(
-                Diagnostic::error("E0614", &f.name, 1, 1, format!("`{old}/` is not a layer folder: files live in `usecase/`, `infra/`, `host/` or `composition/`"))
+                Diagnostic::error("E0614", &f.name, 1, 1, format!("`{old}/` is not a layer folder: files live in `domain/`, `usecase/`, `infra/`, `host/` or `composition/`"))
                     .fix(format!("move the file to `{to}` and import it as `import {}`", module_of(&to))),
             );
         }
@@ -66,6 +66,23 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
                 Diagnostic::error("E0713", &f.name, 1, 1, "test files under `tests/` use the `.nrvt` suffix")
                     .fix(format!("rename it to `{}t`", f.name)),
             );
+        }
+        // RFC-049: `usecase/` holds usecases only; types, records, contracts and plain classes belong in `domain/`
+        if !f.external && layer_of(&module_of(&f.name)) == Some("usecase") {
+            for item in &f.items {
+                let (kind, name, pos) = match item {
+                    Item::Type(x) => (if x.alias().is_some() { "type" } else { "enum" }, x.name.as_str(), x.pos),
+                    Item::Record(x) => ("record", x.name.as_str(), x.pos),
+                    Item::Contract(x) => ("contract", x.name.as_str(), x.pos),
+                    Item::Class(x) if x.kind == DeclKind::Class => ("class", x.name.as_str(), x.pos),
+                    _ => continue,
+                };
+                let fix = match placement_target(&f.name, "domain") {
+                    Some(t) if !f.items.iter().any(|i| matches!(i, Item::Class(c) if c.kind != DeclKind::Class)) => format!("run `nerva check` to move the file to `{t}`"),
+                    _ => "move it to a file under `domain/` (a file that also holds a usecase must be split)".to_string(),
+                };
+                out.push(Diagnostic::error("E0520", &f.name, pos.line, pos.col, format!("{kind} `{name}` is in `usecase/`, which holds usecases only: it belongs in `domain/`")).symbol(name).fix(fix));
+            }
         }
         let declared: std::collections::HashSet<&str> = f.items.iter().filter_map(|i| if let Item::Contract(c) = i { Some(c.name.as_str()) } else { None }).collect();
         for item in &f.items {
@@ -188,12 +205,13 @@ pub fn structure(p: &Program) -> Vec<Diagnostic> {
     out
 }
 
-/// RFC-038 D7 (W0711): in `usecase/`, `infra/` or `host/` a plain class is legal only as a pure helper (no fields, no `needs`).
+/// RFC-038 D7 (W0711): in `usecase/`, `infra/` or `host/` a plain class is legal only as a pure helper (no fields, no `needs`);
+/// in `domain/` it may hold fields (an entity) but still no `needs`.
 fn plain_class_rule(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
     let module = module_of(file);
-    let Some(folder @ ("usecase" | "infra" | "host")) = layer_of(&module) else { return };
+    let Some(folder @ ("domain" | "usecase" | "infra" | "host")) = layer_of(&module) else { return };
     let impure = c.members.iter().any(|m| match m {
-        Member::Field(_) => true,
+        Member::Field(_) => folder != "domain",
         Member::Fn(d) => !d.needs.is_empty(),
         _ => false,
     });
@@ -232,7 +250,7 @@ fn infra_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
     let at = |code: &str, pos: Pos, msg: String| Diagnostic::error(code, file, pos.line, pos.col, msg).symbol(&c.name);
     placement(c, file, out);
     if c.satisfies.is_empty() {
-        out.push(at("E0516", c.pos, format!("infra `{}` satisfies no contract", c.name)).fix("declare a contract in `usecase/` and add `satisfies <Contract>`; an infra implements one"));
+        out.push(at("E0516", c.pos, format!("infra `{}` satisfies no contract", c.name)).fix("declare a contract in `domain/` and add `satisfies <Contract>`; an infra implements one"));
     }
     let fix = "state lives behind a contract (keep it in `State`); an infra does not extend and has no protected members";
     for m in &c.members {

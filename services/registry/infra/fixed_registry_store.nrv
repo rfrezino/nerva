@@ -1,4 +1,4 @@
-import usecase.registry_store
+import domain.registry_store
 
 class FixedRegistryStore satisfies RegistryStore {
   // Canned store for pure tests. Tokens: "good" is signed in, "owner" may change members. Names: "dup" is a

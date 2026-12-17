@@ -1,4 +1,5 @@
-import usecase.time_source
+import domain.time_source
+import usecase.stamp
 import infra.fixed_time
 
 test for Stamp {

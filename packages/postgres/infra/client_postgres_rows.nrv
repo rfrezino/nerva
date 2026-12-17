@@ -1,5 +1,5 @@
-import usecase.postgres_client
-import usecase.rows
+import domain.postgres_client
+import domain.rows
 import std.text
 
 infra ClientPostgresRows satisfies PostgresRows {

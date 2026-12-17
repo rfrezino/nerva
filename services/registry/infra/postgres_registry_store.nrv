@@ -1,5 +1,5 @@
-import usecase.registry_store
-import usecase.pg_connection
+import domain.registry_store
+import domain.pg_connection
 
 infra PostgresRegistryStore satisfies RegistryStore needs PgConnection {
   fn archive(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> {

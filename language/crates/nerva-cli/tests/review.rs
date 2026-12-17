@@ -34,15 +34,15 @@ fn commit(dir: &Path) {
 }
 
 const STORE: &str = "contract Store {\n  fn get(n: integer) -> integer\n}\n";
-const GREET: &str = "import usecase.store\n\nusecase Greet \"Greets a customer\" {\n  fn run(n: integer) -> integer needs Store { Store.get(n) + 1 }\n}\n";
-const DB: &str = "import usecase.store\n\ninfra Db satisfies Store {\n  fn get(n: integer) -> integer { Db.twice(n) + 1 }\n\n  private fn twice(n: integer) -> integer { n * 2 }\n}\n";
-const APP: &str = "import usecase.greet\nimport usecase.store\nimport infra.db\n\nclass Main {\n  fn main() needs Console, Store { print(to_text(Greet.run(1))) }\n}\n\ncomposition App {\n  bind Store to Db\n  start Main.main\n}\n";
-const TEST: &str = "import usecase.greet\nimport usecase.store\nimport infra.db\n\ntest for Greet {\n  test \"adds\" {\n    bind Store to Db\n    assert Greet.run(1) == 4\n  }\n}\n";
+const GREET: &str = "import domain.store\n\nusecase Greet \"Greets a customer\" {\n  fn run(n: integer) -> integer needs Store { Store.get(n) + 1 }\n}\n";
+const DB: &str = "import domain.store\n\ninfra Db satisfies Store {\n  fn get(n: integer) -> integer { Db.twice(n) + 1 }\n\n  private fn twice(n: integer) -> integer { n * 2 }\n}\n";
+const APP: &str = "import usecase.greet\nimport domain.store\nimport infra.db\n\nclass Main {\n  fn main() needs Console, Store { print(to_text(Greet.run(1))) }\n}\n\ncomposition App {\n  bind Store to Db\n  start Main.main\n}\n";
+const TEST: &str = "import usecase.greet\nimport domain.store\nimport infra.db\n\ntest for Greet {\n  test \"adds\" {\n    bind Store to Db\n    assert Greet.run(1) == 4\n  }\n}\n";
 
 /// A project committed as base; `edit` then changes the working tree.
 fn project(name: &str) -> PathBuf {
     let d = tmp(name);
-    put(&d, &[("usecase/store.nrv", STORE), ("usecase/greet.nrv", GREET), ("infra/db.nrv", DB), ("composition/app.nrv", APP), ("tests/usecase/greet.nrvt", TEST)]);
+    put(&d, &[("domain/store.nrv", STORE), ("usecase/greet.nrv", GREET), ("infra/db.nrv", DB), ("composition/app.nrv", APP), ("tests/usecase/greet.nrvt", TEST)]);
     git(&d, &["init", "-q", "."]);
     commit(&d);
     d
@@ -91,7 +91,7 @@ fn an_infra_body_change_collapses_to_one_sentence() {
 fn a_contract_signature_change_is_flagged() {
     let d = project("contract");
     put(&d, &[
-        ("usecase/store.nrv", "contract Store {\n  fn get(n: integer, m: integer) -> integer\n  fn put(n: integer) -> integer\n}\n"),
+        ("domain/store.nrv", "contract Store {\n  fn get(n: integer, m: integer) -> integer\n  fn put(n: integer) -> integer\n}\n"),
         ("usecase/greet.nrv", &GREET.replace("Store.get(n)", "Store.get(n, 1)")),
         ("infra/db.nrv", &DB.replace("fn get(n: integer)", "fn get(n: integer, m: integer)").replace("private fn", "fn put(n: integer) -> integer { n }\n\n  private fn")),
         ("tests/usecase/greet.nrvt", &TEST.replace("== 4", "== 3")),
@@ -119,7 +119,7 @@ fn a_new_bind_and_a_description_change_are_flagged() {
     let (out, err, _) = review(&d, &[]);
     assert!(section(&out, "NEEDS A HUMAN").contains("usecase description changed"), "{out}{err}");
     // another implementation bound to the same contract is a changed bind
-    put(&d, &[("infra/other.nrv", "import usecase.store\n\ninfra Other satisfies Store {\n  fn get(n: integer) -> integer { n }\n}\n")]);
+    put(&d, &[("infra/other.nrv", "import domain.store\n\ninfra Other satisfies Store {\n  fn get(n: integer) -> integer { n }\n}\n")]);
     put(&d, &[("composition/app.nrv", &APP.replace("bind Store to Db", "bind Store to Other").replace("import infra.db", "import infra.other"))]);
     let (out, err, _) = review(&d, &[]);
     assert!(section(&out, "NEEDS A HUMAN").contains("bind changed: Store from Db to Other"), "{out}{err}");
@@ -171,16 +171,16 @@ fn usage_errors_exit_2() {
     assert_eq!(nerva(&["review", p, "nope"]).status.code(), Some(2), "unknown revision");
     assert_eq!(nerva(&["review", p, "--format=json"]).status.code(), Some(2), "a flag is not a revision");
     let plain = tmp("nogit");
-    put(&plain, &[("usecase/store.nrv", STORE)]);
+    put(&plain, &[("domain/store.nrv", STORE)]);
     assert_eq!(nerva(&["review", plain.to_str().unwrap(), "HEAD"]).status.code(), Some(2), "not a git repo");
-    assert_eq!(nerva(&["review", d.join("usecase/store.nrv").to_str().unwrap(), "HEAD"]).status.code(), Some(2), "a file");
+    assert_eq!(nerva(&["review", d.join("domain/store.nrv").to_str().unwrap(), "HEAD"]).status.code(), Some(2), "a file");
 }
 
 #[test]
 fn review_never_writes() {
     let d = project("readonly");
     // a non-canonical edit that `check` would rewrite
-    put(&d, &[("usecase/greet.nrv", "import usecase.store\nusecase Greet \"Greets a customer\" {\n    fn run(n: integer) -> integer needs Store { Store.get(n)   + 2 }\n}\n")]);
+    put(&d, &[("usecase/greet.nrv", "import domain.store\nusecase Greet \"Greets a customer\" {\n    fn run(n: integer) -> integer needs Store { Store.get(n)   + 2 }\n}\n")]);
     let snap = |d: &Path| -> BTreeMap<String, (String, std::time::SystemTime)> {
         fn walk(base: &Path, dir: &Path, out: &mut BTreeMap<String, (String, std::time::SystemTime)>) {
             for e in std::fs::read_dir(dir).unwrap().flatten() {
@@ -275,7 +275,7 @@ fn an_unchanged_or_removed_read_is_not_flagged() {
 #[test]
 fn a_new_usecase_with_needs_is_not_flagged() {
     let d = project("new-usecase");
-    put(&d, &[("usecase/other.nrv", "import usecase.store\n\nusecase Other \"Another\" {\n  fn run(n: integer) -> integer needs Store { Store.get(n) }\n}\n")]);
+    put(&d, &[("usecase/other.nrv", "import domain.store\n\nusecase Other \"Another\" {\n  fn run(n: integer) -> integer needs Store { Store.get(n) }\n}\n")]);
     let (out, err, _) = review(&d, &[]);
     assert!(section(&out, "NEEDS A HUMAN").contains("none"), "{out}{err}");
     assert!(section(&out, "BUSINESS").contains("Other.run") && section(&out, "BUSINESS").contains("added"), "{out}");

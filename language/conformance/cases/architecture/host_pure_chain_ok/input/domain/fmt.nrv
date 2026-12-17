@@ -1,4 +1,4 @@
-import usecase.pad
+import domain.pad
 
 class Fmt {
   fn line() -> text { Pad.left("x") }

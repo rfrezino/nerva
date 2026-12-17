@@ -1,4 +1,4 @@
-import usecase.ports
+import domain.ports
 
 infra Fixed satisfies TimeSource, Ids {
   fn next() -> integer { 7 }

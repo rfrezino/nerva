@@ -1,4 +1,4 @@
-import usecase.ports
+import domain.ports
 import infra.fixed
 
 class Main {

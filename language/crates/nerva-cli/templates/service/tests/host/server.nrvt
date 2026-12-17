@@ -1,6 +1,6 @@
 import host.server
 import infra.state_hit_store
-import usecase.hit_store
+import domain.hit_store
 
 test for Server {
   test "run serves the handler on the port from PORT" {

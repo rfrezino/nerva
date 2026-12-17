@@ -100,7 +100,7 @@ pub(crate) fn fix_imports(path: &Path, diags: &[Diagnostic]) -> Vec<String> {
         if d.code == "E0101" && d.message.ends_with("which is not imported") {
             let Some(m) = d.suggested_fix.as_deref().and_then(|f| f.strip_prefix("add `import ")).and_then(|f| f.strip_suffix('`')) else { continue };
             // a usecase never imports a plumbing layer: leave that to the layer error instead of writing a wrong import
-            if d.file.starts_with("usecase/") && ["infra.", "host.", "composition."].iter().any(|p| m.starts_with(p)) {
+            if (d.file.starts_with("usecase/") || d.file.starts_with("domain/")) && ["infra.", "host.", "composition."].iter().any(|p| m.starts_with(p)) {
                 continue;
             }
             let e = adds.entry(d.file.clone()).or_default();

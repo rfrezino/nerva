@@ -1,4 +1,4 @@
-import usecase.postgres_client
+import domain.postgres_client
 import infra.fixed_postgres_client
 
 test for FixedPostgresClient {

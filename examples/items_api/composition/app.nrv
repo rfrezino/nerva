@@ -1,15 +1,15 @@
-import usecase.item_store
-import usecase.db_config
-import usecase.http_config
+import domain.mysql.mysql_client
+import domain.mysql.rows
+import domain.item_store
+import domain.db_config
+import domain.http_config
 import host.api
 import infra.app_db_config
 import infra.app_http_config
-import usecase.mysql_client
 import infra.libmysqlclient
 import infra.mysql_item_store
-import usecase.mysql_connection
+import domain.mysql_connection
 import infra.lib_mysql_connection
-import usecase.rows
 import infra.client_mysql_rows
 
 composition ItemsApi {

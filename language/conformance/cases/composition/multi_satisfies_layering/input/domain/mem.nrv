@@ -1,4 +1,4 @@
-import usecase.store
+import domain.store
 
 class Mem satisfies A, B {
   fn a() -> integer { 1 }

@@ -48,7 +48,7 @@ pub fn hygiene(p: &Program, refs: &Refs, own_package: bool) -> Vec<Diagnostic> {
                 }
             }
             if let Some(at) = v.0 {
-                out.push(Diagnostic::warning("W0713", &f.name, at.line, at.col, "the project serves HTTP but has no layer folders: every file is at the top level").fix("put files in `usecase/` (what the service does), `infra/` (storage, clocks, files), `host/` (the HTTP edge) and `composition/` (wiring)"));
+                out.push(Diagnostic::warning("W0713", &f.name, at.line, at.col, "the project serves HTTP but has no layer folders: every file is at the top level").fix("put files in `domain/` (types, records, contracts), `usecase/` (what the service does), `infra/` (storage, clocks, files), `host/` (the HTTP edge) and `composition/` (wiring)"));
                 break;
             }
         }

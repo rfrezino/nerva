@@ -13,7 +13,7 @@ pub fn test_path_of(def: &str) -> String {
     format!("{TESTS}/{}.nrvt", strip_ext(def))
 }
 
-pub const LAYERS: &[&str] = &["usecase", "infra", "host"];
+pub const LAYERS: &[&str] = &["domain", "usecase", "infra", "host"];
 pub const COMPOSITION: &str = "composition";
 /// Test files live under `tests/`, mirroring the path of the file they test (ADR 0005). It is outside every layer and may import all of them.
 pub const TESTS: &str = "tests";
@@ -29,19 +29,20 @@ pub fn layer_of(module: &str) -> Option<&str> {
 /// import a test file.
 pub(crate) fn rank(layer: &str) -> usize {
     match layer {
-        "usecase" => 0,
-        "infra" => 1,
-        "host" => 2,
-        TESTS => 4,
-        _ => 3,
+        "domain" => 0,
+        "usecase" => 1,
+        "infra" => 2,
+        "host" => 3,
+        TESTS => 5,
+        _ => 4,
     }
 }
 
-/// The folder that replaced `file`'s top folder when that is one of the removed layer folders (`domain`,
-/// `application` -> `usecase`, `infrastructure` -> `infra`, `delivery` -> `host`); words E0614 only, it is not a move table.
+/// The folder that replaced `file`'s top folder when that is one of the removed layer folders (`application` ->
+/// `usecase`, `infrastructure` -> `infra`, `delivery` -> `host`); words E0614 only, it is not a move table.
 pub fn old_folder(file: &str) -> Option<&'static str> {
     match file.split_once('/')?.0 {
-        "domain" | "application" => Some("usecase"),
+        "application" => Some("usecase"),
         "infrastructure" => Some("infra"),
         "delivery" => Some("host"),
         _ => None,
@@ -91,13 +92,13 @@ mod tests {
 
     #[test]
     fn layers_rank_inner_to_outer() {
-        assert!(rank("usecase") < rank("infra") && rank("infra") < rank("host"));
+        assert!(rank("domain") < rank("usecase") && rank("usecase") < rank("infra") && rank("infra") < rank("host"));
         assert!(rank("host") < rank(COMPOSITION) && rank(COMPOSITION) < rank(TESTS));
     }
 
     #[test]
     fn old_folders_name_their_replacement() {
-        assert_eq!(old_folder("domain/a.nrv"), Some("usecase"));
+        assert_eq!(old_folder("domain/a.nrv"), None);
         assert_eq!(old_folder("application/x/b.nrv"), Some("usecase"));
         assert_eq!(old_folder("infrastructure/c.nrv"), Some("infra"));
         assert_eq!(old_folder("delivery/d.nrv"), Some("host"));

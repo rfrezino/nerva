@@ -1,4 +1,4 @@
-import usecase.pg_config
+import domain.pg_config
 import infra.app_pg_config
 import composition.app_config
 

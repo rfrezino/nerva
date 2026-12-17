@@ -18,13 +18,13 @@ fn usecases(dir: &Path, extra: &[&str]) -> Output {
 }
 
 const TODOS: &[(&str, &str)] = &[
-    ("usecase/todo.nrv", "type TodoId = integer\ntype Title = text\n\ncontract TodoStore {\n  fn add(title: Title) -> TodoId\n}\n"),
-    ("usecase/add_todo.nrv", "import usecase.todo\n\nusecase AddTodo \"A person writes down something they need to do\" {\n  fn run(title: Title) -> TodoId needs TodoStore {\n    TodoStore.add(title)\n  }\n}\n"),
-    ("usecase/plan_day.nrv", "import usecase.add_todo\nimport usecase.todo\n\nusecase PlanDay \"At the start of the day a person adds the first thing to do\" {\n  fn run(first: Title) -> TodoId needs TodoStore {\n    AddTodo.run(first)\n  }\n}\n"),
-    ("infra/memory_todos.nrv", "import usecase.todo\n\ninfra MemoryTodos satisfies TodoStore {\n  fn add(title: Title) -> TodoId { TodoId(length(raw(title))) }\n}\n"),
-    ("host/cli.nrv", "import usecase.plan_day\nimport usecase.todo\n\nhost Cli \"Plans the day from the command line\" {\n  fn run() needs Console, TodoStore { print(to_text(raw(PlanDay.run(Title(\"buy milk\"))))) }\n}\n"),
-    ("composition/app.nrv", "import infra.memory_todos\nimport usecase.todo\nimport host.cli\n\ncomposition Todos {\n  bind TodoStore to MemoryTodos\n  start Cli\n}\n"),
-    ("tests/usecase/add_todo.nrvt", "import usecase.add_todo\nimport usecase.todo\nimport infra.memory_todos\n\ntest for AddTodo {\n  test \"A written down todo gets an id\" {\n    bind TodoStore to MemoryTodos\n    assert AddTodo.run(Title(\"buy milk\")) == TodoId(8)\n  }\n}\n"),
+    ("domain/todo.nrv", "type TodoId = integer\ntype Title = text\n\ncontract TodoStore {\n  fn add(title: Title) -> TodoId\n}\n"),
+    ("usecase/add_todo.nrv", "import domain.todo\n\nusecase AddTodo \"A person writes down something they need to do\" {\n  fn run(title: Title) -> TodoId needs TodoStore {\n    TodoStore.add(title)\n  }\n}\n"),
+    ("usecase/plan_day.nrv", "import usecase.add_todo\nimport domain.todo\n\nusecase PlanDay \"At the start of the day a person adds the first thing to do\" {\n  fn run(first: Title) -> TodoId needs TodoStore {\n    AddTodo.run(first)\n  }\n}\n"),
+    ("infra/memory_todos.nrv", "import domain.todo\n\ninfra MemoryTodos satisfies TodoStore {\n  fn add(title: Title) -> TodoId { TodoId(length(raw(title))) }\n}\n"),
+    ("host/cli.nrv", "import usecase.plan_day\nimport domain.todo\n\nhost Cli \"Plans the day from the command line\" {\n  fn run() needs Console, TodoStore { print(to_text(raw(PlanDay.run(Title(\"buy milk\"))))) }\n}\n"),
+    ("composition/app.nrv", "import infra.memory_todos\nimport domain.todo\nimport host.cli\n\ncomposition Todos {\n  bind TodoStore to MemoryTodos\n  start Cli\n}\n"),
+    ("tests/usecase/add_todo.nrvt", "import usecase.add_todo\nimport domain.todo\nimport infra.memory_todos\n\ntest for AddTodo {\n  test \"A written down todo gets an id\" {\n    bind TodoStore to MemoryTodos\n    assert AddTodo.run(Title(\"buy milk\")) == TodoId(8)\n  }\n}\n"),
 ];
 
 #[test]

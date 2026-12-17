@@ -1,5 +1,5 @@
 import std.config
-import usecase.db_config
+import domain.db_config
 import infra.app_db_config
 import host.api
 import std.text

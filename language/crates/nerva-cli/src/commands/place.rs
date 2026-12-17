@@ -71,6 +71,28 @@ pub(super) fn plan(inputs: &[Input], raw: &Program, folder_of: &dyn Fn(DeclKind)
             }
         }
         let refuse = |reason: String| Refusal { file: f.name.clone(), reason };
+        // RFC-049: a file in `usecase/` with types, records, contracts or plain classes and no usecase belongs in `domain/`
+        if layer_of(&module_of(&f.name)) == Some("usecase") {
+            let domain: Vec<String> = f
+                .items
+                .iter()
+                .filter_map(|i| match i {
+                    Item::Type(x) => Some(x.name.clone()),
+                    Item::Record(x) => Some(x.name.clone()),
+                    Item::Contract(x) => Some(x.name.clone()),
+                    Item::Class(c) if c.kind == DeclKind::Class => Some(c.name.clone()),
+                    _ => None,
+                })
+                .collect();
+            if !domain.is_empty() {
+                if by_folder.is_empty() {
+                    by_folder.insert("domain", domain);
+                } else {
+                    refused.push(refuse("the file holds a usecase and domain declarations (types, records, contracts or plain classes): split the file".to_string()));
+                    continue;
+                }
+            }
+        }
         let mut folders = by_folder.keys();
         let (Some(&folder), second) = (folders.next(), folders.next()) else { continue };
         if layer_of(&module_of(&f.name)).is_none_or(|l| l != folder) {
@@ -248,7 +270,7 @@ mod tests {
     fn composition_and_tests_files_and_existing_targets_are_refused() {
         let (m, r) = planned(&[("composition/main.nrv", UC)], &uc);
         assert!(m.is_empty() && r[0].1.contains("not moved"), "{r:?}");
-        let (m, r) = planned(&[("misc/a.nrv", UC), ("usecase/misc/a.nrv", "class Other {\n  fn f() -> integer { 1 }\n}\n")], &uc);
+        let (m, r) = planned(&[("misc/a.nrv", UC), ("usecase/misc/a.nrv", UC)], &uc);
         assert!(m.is_empty() && r[0].1.contains("`usecase/misc/a.nrv` already exists"), "{r:?}");
     }
 

@@ -11,6 +11,7 @@ fn tmp(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("nerva-plain-class-{name}"));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(d.join("usecase")).unwrap();
+    std::fs::create_dir_all(d.join("domain")).unwrap();
     d
 }
 
@@ -31,8 +32,8 @@ fn a_needs_class_in_usecase_warns_with_the_fix() {
 #[test]
 fn a_pure_helper_is_silent_and_runs_the_same_in_both_modes() {
     let d = tmp("pure");
-    std::fs::write(d.join("usecase/math.nrv"), "class Math {\n  fn twice(n: integer) -> integer { n * 2 }\n}\n").unwrap();
-    std::fs::write(d.join("usecase/greet.nrv"), "import usecase.math\n\nusecase Greet \"Greets\" {\n  fn run(n: integer) -> integer { Math.twice(n) + 1 }\n}\n").unwrap();
+    std::fs::write(d.join("domain/math.nrv"), "class Math {\n  fn twice(n: integer) -> integer { n * 2 }\n}\n").unwrap();
+    std::fs::write(d.join("usecase/greet.nrv"), "import domain.math\n\nusecase Greet \"Greets\" {\n  fn run(n: integer) -> integer { Math.twice(n) + 1 }\n}\n").unwrap();
     std::fs::write(d.join("main.nrv"), "import usecase.greet\n\nclass Main {\n  fn main() needs Console { print(to_text(Greet.run(20))) }\n}\n").unwrap();
     assert!(!check(&d).contains("W0711"));
     let ds = d.to_str().unwrap();

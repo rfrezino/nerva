@@ -1,4 +1,4 @@
-import usecase.time_source
+import domain.time_source
 
 infra FixedTime satisfies TimeSource {
   fn now() -> integer { FixedTime.add(FixedTime.base(), 1) }

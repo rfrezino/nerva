@@ -1,4 +1,4 @@
-import usecase.hit_store
+import domain.hit_store
 
 infra StateHitStore "Keeps the count in State, as text" satisfies HitStore {
   fn load() -> Hits needs State {

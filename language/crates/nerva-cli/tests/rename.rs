@@ -82,7 +82,7 @@ fn sites(v: &Value) -> BTreeSet<(String, u64, u64, u64)> {
 }
 
 const SYMBOLS: &[&str] = &[
-    "Orders", "Orders.place", "Orders.sum_all", "Orders.handle", "Orders.fanout", "Store", "Store.save", "MemStore", "OtherStore", "Order", "Order.total", "Order.customer", "Cents", "CustomerId", "Shop", "App.main", "Web.serve",
+    "Orders", "Orders.place", "Orders.sum_all", "Orders.handle", "Orders.fanout", "Store", "Store.save", "MemStore", "OtherStore", "Order", "Order.total", "Order.customer", "Cents", "CustomerId", "Shop", "App.main", "Web",
     "Orders.place#cents", "Orders.place#order", "Orders.sum_all#acc", "Orders.sum_all#x", "Orders.sum_all#v", "Orders.fanout#t", "Audit",
 ];
 
@@ -119,13 +119,13 @@ fn explain_without_refs_is_unchanged_and_refs_only_appends() {
     // records and contracts are explained now
     let out = nerva(&["explain", d, "Order"]);
     assert!(out.status.success(), "{}", text(&out));
-    assert!(text(&out).contains("Order (record) usecase/shapes.nrv"), "{}", text(&out));
+    assert!(text(&out).contains("Order (record) domain/shapes.nrv"), "{}", text(&out));
     let out = nerva(&["explain", d, "Store"]);
     assert!(text(&out).contains("Store (contract)"), "{}", text(&out));
     let (_, v) = json(&["explain", d, "Orders.place", "--refs"]);
     let kinds: BTreeSet<&str> = v["result"]["references"].as_array().unwrap().iter().map(|r| r["kind"].as_str().unwrap()).collect();
     assert!(["declaration", "call"].iter().all(|k| kinds.contains(k)), "{kinds:?}");
-    assert!(v["result"]["references"].as_array().unwrap().iter().any(|r| r["in"] == "App.main" && r["kind"] == "call"));
+    assert!(v["result"]["references"].as_array().unwrap().iter().any(|r| r["in"] == "Orders.run" && r["kind"] == "call"));
 }
 
 #[test]
@@ -281,8 +281,8 @@ fn refusals_name_the_code_the_place_and_the_fix() {
     assert!(diag["related"][0]["line"].as_u64().unwrap() > l);
     // invalid new names
     for bad in ["let", "a.b", "1x", "", "Orders"] {
-        let at_decl = at(&dir, "usecase/orders.nrv", "class Orders");
-        refusal(&dir, &["Orders", bad], "E1102", Some(("usecase/orders.nrv", (at_decl.0, at_decl.1 + 6))));
+        let at_decl = at(&dir, "usecase/orders.nrv", "usecase Orders");
+        refusal(&dir, &["Orders", bad], "E1102", Some(("usecase/orders.nrv", (at_decl.0, at_decl.1 + 8))));
     }
     refusal(&dir, &["Orders.place#cents", "Upper"], "E1102", None);
     // taken: points at the existing declaration, `related` is the symbol
@@ -309,7 +309,7 @@ fn refusals_name_the_code_the_place_and_the_fix() {
 #[test]
 fn a_project_that_already_fails_check_is_not_touched() {
     let dir = project("failing");
-    let f = dir.join("usecase/shapes.nrv");
+    let f = dir.join("domain/shapes.nrv");
     std::fs::write(&f, std::fs::read_to_string(&f).unwrap().replace("-> integer\n}\n\ncontract Audit", "-> integr\n}\n\ncontract Audit")).unwrap();
     let diag = refusal(&dir, &["Orders", "Ledger"], "E1104", None);
     assert!(diag["message"].as_str().unwrap().contains("error(s) before the change"), "{diag}");
@@ -320,11 +320,11 @@ fn a_project_that_already_fails_check_is_not_touched() {
 #[test]
 fn an_http_handler_that_is_not_a_literal_blocks_function_renames() {
     let dir = project("handler");
-    let f = dir.join("composition/web.nrv");
-    std::fs::write(&f, "class Web {\n  fn serve() -> unit needs Http {\n    let h = \"Orders.handle\"\n    http_serve(8080, h, 1)\n  }\n}\n").unwrap();
+    let f = dir.join("usecase/web.nrv");
+    std::fs::write(&f, "usecase Web \"Serves\" {\n  fn run() -> unit needs Http {\n    let h = \"Orders.handle\"\n    http_serve(8080, h, 1)\n  }\n}\n").unwrap();
     assert!(nerva(&["check", dir.to_str().unwrap()]).status.success());
-    let (l, c) = at(&dir, "composition/web.nrv", "h, 1");
-    let diag = refusal(&dir, &["Orders.handle", "serve_it"], "E1104", Some(("composition/web.nrv", (l, c))));
+    let (l, c) = at(&dir, "usecase/web.nrv", "h, 1");
+    let diag = refusal(&dir, &["Orders.handle", "serve_it"], "E1104", Some(("usecase/web.nrv", (l, c))));
     assert!(diag["suggested_fix"].as_str().unwrap().contains("function reference `Class.fn`"));
 }
 
@@ -484,10 +484,14 @@ fn rename_and_back_is_byte_identical_for_the_registry_service() {
 }
 // The fixture project: one of everything `rename` has to reach (RFC-029).
 const FILES: &[(&str, &str)] = &[
-    ("usecase/orders.nrv", r#"import usecase.shapes
+    ("usecase/orders.nrv", r#"import domain.shapes
 import std.http
 
-class Orders {
+usecase Orders "Orders of the shop" {
+  fn run() -> Result<integer, text> needs Store, Console {
+    Orders.place(CustomerId(7), Cents(1500))
+  }
+
   fn count() -> integer needs Store { Store.count() }
 
   fn fanout() -> integer needs Console {
@@ -530,12 +534,12 @@ class Orders {
 }
 "#),
     ("composition/app.nrv", r#"import usecase.orders
-import usecase.shapes
+import domain.shapes
 import infra.mem_store
 
 class App {
   fn main() -> Result<unit, text> needs Store, Console {
-    let n = Orders.place(CustomerId(7), Cents(1500))?
+    let n = Orders.run()?
     print("placed " + to_text(n))
     Ok(())
   }
@@ -546,13 +550,13 @@ composition Shop {
   start App.main
 }
 "#),
-    ("composition/web.nrv", r#"import usecase.orders
+    ("usecase/web.nrv", r#"import usecase.orders
 
-class Web {
-  fn serve() -> unit needs Http { http_serve(8080, Orders.handle, 1) }
+usecase Web "Serves the orders over HTTP" {
+  fn run() -> unit needs Http { http_serve(8080, Orders.handle, 1) }
 }
 "#),
-    ("usecase/shapes.nrv", r#"type CustomerId = integer
+    ("domain/shapes.nrv", r#"type CustomerId = integer
 
 type Cents = integer
 
@@ -567,7 +571,7 @@ contract Audit {
   fn count() -> integer
 }
 "#),
-    ("infra/mem_store.nrv", r#"import usecase.shapes
+    ("infra/mem_store.nrv", r#"import domain.shapes
 
 class MemStore satisfies Store, Audit {
   fn count() -> integer { 1 }
@@ -575,7 +579,7 @@ class MemStore satisfies Store, Audit {
   fn save(order: Order) -> Result<integer, text> { Ok(raw(order.total)) }
 }
 "#),
-    ("infra/other_store.nrv", r#"import usecase.shapes
+    ("infra/other_store.nrv", r#"import domain.shapes
 
 class OtherStore satisfies Store {
   fn count() -> integer { 2 }
@@ -584,7 +588,7 @@ class OtherStore satisfies Store {
 }
 "#),
     ("tests/usecase/orders.nrvt", r#"import usecase.orders
-import usecase.shapes
+import domain.shapes
 import infra.mem_store
 
 test for Orders {
@@ -600,7 +604,7 @@ test for Orders {
 }
 "#),
     ("tests/composition/app.nrvt", r#"import usecase.orders
-import usecase.shapes
+import domain.shapes
 import infra.other_store
 
 test for Shop {

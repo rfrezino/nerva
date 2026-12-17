@@ -2,26 +2,38 @@
 
 ## Layers
 
-A file's layer is its top-level folder. Inner to outer: `usecase`, `infra`, `host`, then `composition` (outside the layers) and `tests`. A file at the project root, or in any other folder, has no layer and is not constrained, except the old folder names `domain/`, `application/`, `infrastructure/` and `delivery/`: a file there is E0614 (move it to `usecase/`, `infra/` or `host/`).
+A file's layer is its top-level folder. Inner to outer: `domain`, `usecase`, `infra`, `host`, then `composition` (outside the layers) and `tests`. A file at the project root, or in any other folder, has no layer and is not constrained, except the old folder names `application/`, `infrastructure/` and `delivery/`: a file there is E0614 (move it to `usecase/`, `infra/` or `host/`).
 
 | Rule | Code |
 |---|---|
-| An import may point to the same layer or an inner one, never outward (`usecase` imports only `usecase`, `infra` imports `usecase` and `infra`, and so on) | E0501 |
-| Contracts are declared in `usecase`; classes that `satisfies` a contract live in `infra` or `host` (a `host` declaration satisfies none: E0513) | E0502 |
+| An import may point to the same layer or an inner one, never outward (`domain` imports only `domain`, `usecase` imports `domain` and `usecase`, `infra` imports `domain`, `usecase` and `infra`, and so on) | E0501 |
+| Contracts are declared in `domain`; classes that `satisfies` a contract live in `infra` or `host` (a `host` declaration satisfies none: E0513) | E0502 |
 | `composition Name { ... }` appears only under `composition/` | E0605 |
 | Two modules may not import each other (directly or through others) | E0504 |
-| A function in `usecase/`, `infra/` or `host/` never calls a plain class of a package, the prelude (`std`) or an unlayered module: reach it through a contract (`needs`, `bind`); a class of its own module or a helper in a layer folder stays callable | E0616 |
+| A function in `domain/`, `usecase/`, `infra/` or `host/` never calls a plain class of a package, the prelude (`std`) or an unlayered module: reach it through a contract (`needs`, `bind`); a class of its own module or a helper in a layer folder stays callable | E0616 |
 | `class`, `usecase`, `infra` or `host` may declare `needs A, B` after its header (after `satisfies`): contracts every function of it depends on, so the functions do not repeat them; a capability there is E0620, capabilities stay per function | E0620 |
-| A contract and a class that `satisfies` it never share a file: whoever imports the contract would import the implementation's imports too (`infra/` and `usecase/` already separate them) | E0617 |
+| A contract and a class that `satisfies` it never share a file: whoever imports the contract would import the implementation's imports too (`domain/` and `infra/` already separate them) | E0617 |
 | `env_or`, `env_get`, `env_list`, `args`, `config_load`, `needs Env`, `needs Args` are for a `host` (the process entry point) and the composition root only: usecase, infra and plain layered classes get E0606, the host passes values on as parameters | E0606 |
 
 When an inner layer needs something an outer one provides, declare a contract in the inner layer and bind the implementation in `composition/` (the `suggested_fix` says so). `nerva new <path>` creates all folders plus `composition/main.nrv`.
 
+## Domain
+
+`domain/` is the innermost layer: the types, enums, records, contracts (the ports an `infra` implements) and pure plain classes the usecases speak in. It imports `domain` only and holds no `usecase`, `infra` or `host` (E0510). `usecase/` is a layer of its own for usecases, which may use everything inward of them.
+
+| Rule | Code |
+|---|---|
+| a type, record, contract or plain class in `usecase/` | E0520 |
+| a `usecase`, `infra` or `host` in `domain/` | E0510 |
+| a contract in `infra/` or `host/` | E0502 |
+
+`nerva check <path>` moves a `usecase/` file that holds no usecase to `domain/` (importers and mirrored test included, all or nothing); a file that holds a usecase and a type is not moved: split it.
+
 ## Usecases
 
-A `usecase` is business logic with a name and a description, in `usecase/`: `usecase Name "what it does" { ... }` (a multi-line description uses `"""`). It imports `usecase` only. Types, enums and contracts live in `usecase/` too.
+A `usecase` is business logic with a name and a description, in `usecase/`: `usecase Name "what it does" { ... }` (a multi-line description uses `"""`). It imports `domain` and `usecase`. `usecase/` holds usecases only: types, enums, contracts and plain classes go in `domain/` (E0520; `nerva check` moves a file that holds no usecase there and fixes its importers, a file that mixes both is split by hand).
 
-A plain `class` in `usecase/`, `infra/` or `host/` is legal only as a pure helper: no fields and no function with `needs`; it may sit in any folder, beside its callers. Any other plain class there is W0711: make it a `usecase`, `infra` or `host`, or remove the needs and fields.
+A plain `class` is a pure helper: in `domain/` it may hold fields (an entity) but no function with `needs`; in `infra/` or `host/` it has neither fields nor `needs` and sits beside its callers. Any other plain class there is W0711: make it a `usecase`, `infra` or `host`, or remove the needs and fields. A plain class in `usecase/` is E0520: move it to `domain/`.
 
 | Rule | Code |
 |---|---|
@@ -36,11 +48,11 @@ A plain `class` in `usecase/`, `infra/` or `host/` is legal only as a pure helpe
 
 `nerva check <path>` moves the file for E0510 (importers and mirrored test included, all or nothing; see `nerva docs commands`); with `--read-only` it only names the target. Unlayered files are not constrained.
 
-`nerva review` routes by kind: a `usecase` and the types, records, contracts and plain classes of `usecase/` (or an unknown folder) are read in full; an `infra`, a `host`, a composition and plain classes of `infra/`, `host/`, `composition/` collapse to one line unless their signature, `needs`, `bind` or a read of env, args or config changed (see `nerva docs commands`).
+`nerva review` routes by kind: a `usecase` and the types, records, contracts and plain classes of `domain/` (or an unknown folder) are read in full; an `infra`, a `host`, a composition and plain classes of `infra/`, `host/`, `composition/` collapse to one line unless their signature, `needs`, `bind` or a read of env, args or config changed (see `nerva docs commands`).
 
 ## Infra
 
-An `infra` is plumbing that implements a contract, in `infra/`: `infra Name ["what it does"] satisfies Contract[, Contract] { ... }`. The description is optional. It ranks between `usecase` and `host`. The contract lives in `usecase/`; callers reach the infra through `needs` and `bind`.
+An `infra` is plumbing that implements a contract, in `infra/`: `infra Name ["what it does"] satisfies Contract[, Contract] { ... }`. The description is optional. It ranks between `usecase` and `host`. The contract lives in `domain/`; callers reach the infra through `needs` and `bind`.
 
 | Rule | Code |
 |---|---|
@@ -52,14 +64,14 @@ An `infra` is plumbing that implements a contract, in `infra/`: `infra Name ["wh
 
 Private functions are allowed as helpers (`Name.helper()` from its own operations); public ones are the contract operations. `nerva check <path>` moves the file for E0510 like a usecase.
 
-```nrv usecase/time_source.nrv
+```nrv domain/time_source.nrv
 contract TimeSource {
   fn now() -> integer
 }
 ```
 
 ```nrv infra/fixed_time.nrv
-import usecase.time_source
+import domain.time_source
 
 infra FixedTime "A clock that never moves" satisfies TimeSource {
   fn now() -> integer { FixedTime.base() + 1 }
@@ -129,7 +141,7 @@ Each `std` class is a contract plus a default `infra` (`HttpReply` and `StdHttpR
 
 ## Example
 
-```nrv usecase/invoice.nrv
+```nrv domain/invoice.nrv
 type CustomerId = integer
 
 contract InvoiceRepository {
@@ -138,7 +150,7 @@ contract InvoiceRepository {
 ```
 
 ```nrv usecase/create_invoice.nrv
-import usecase.invoice
+import domain.invoice
 
 usecase CreateInvoice "Saves an invoice through the repository" {
   fn run(customer: CustomerId, cents: integer) -> Result<integer, text> needs InvoiceRepository {
@@ -148,7 +160,7 @@ usecase CreateInvoice "Saves an invoice through the repository" {
 ```
 
 ```nrv infra/fixed_repository.nrv
-import usecase.invoice
+import domain.invoice
 
 infra FixedRepository satisfies InvoiceRepository {
   fn save(customer: CustomerId, cents: integer) -> Result<integer, text> { Ok(cents) }
@@ -157,7 +169,7 @@ infra FixedRepository satisfies InvoiceRepository {
 
 ```nrv composition/app.nrv
 import usecase.create_invoice
-import usecase.invoice
+import domain.invoice
 import infra.fixed_repository
 
 class App {
@@ -190,7 +202,7 @@ class Main {
 
 ```nrv tests/usecase/create_invoice.nrvt
 import usecase.create_invoice
-import usecase.invoice
+import domain.invoice
 import infra.fixed_repository
 
 test for CreateInvoice {
@@ -204,7 +216,7 @@ test for CreateInvoice {
 A class-level `needs` shares a contract between the functions of a class:
 
 ```nrv usecase/count_invoices.nrv
-import usecase.invoice
+import domain.invoice
 
 usecase CountInvoices "Counts stored invoices through the repository" needs InvoiceRepository {
   fn run(customer: CustomerId) -> Result<integer, text> { InvoiceRepository.save(customer, 0) }

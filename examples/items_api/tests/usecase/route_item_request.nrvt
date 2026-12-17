@@ -1,5 +1,5 @@
 import usecase.route_item_request
-import usecase.item_store
+import domain.item_store
 import infra.fixed_item_store
 
 test for RouteItemRequest {

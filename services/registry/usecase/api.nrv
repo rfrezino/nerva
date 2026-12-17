@@ -1,5 +1,5 @@
 import std.http
-import usecase.registry_store
+import domain.registry_store
 import std.text
 
 usecase Api "Routes a registry HTTP request to the store and maps its status" {

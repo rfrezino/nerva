@@ -1,4 +1,4 @@
-import usecase.invoice
+import domain.invoice
 import std.text
 
 infra FileInvoiceRepository satisfies InvoiceRepository {

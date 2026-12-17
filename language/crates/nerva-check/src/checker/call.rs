@@ -243,7 +243,7 @@ impl Ck {
             return;
         }
         let msg = format!("`{name}` calls the concrete class `{callee}` from `{}`: reach it through a contract", self.module);
-        self.push(self.d("E0616", pos, msg).symbol(name).fix(format!("declare a contract for `{callee}` in `usecase/`, implement it in an `infra`, `needs` it and `bind` it in the composition")));
+        self.push(self.d("E0616", pos, msg).symbol(name).fix(format!("declare a contract for `{callee}` in `domain/`, implement it in an `infra`, `needs` it and `bind` it in the composition")));
     }
 
     /// E0609 when a `private` or `protected` function is used outside its class (or that class's `test for`).

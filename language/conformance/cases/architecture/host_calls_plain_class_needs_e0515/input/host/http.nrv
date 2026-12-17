@@ -1,4 +1,4 @@
-import usecase.helper
+import domain.helper
 
 host Http "Serves" {
   fn run() needs Console { Helper.say() }

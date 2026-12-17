@@ -137,8 +137,8 @@ impl Ck {
                     self.redefined(c.pos, &c.name, reserved);
                     continue;
                 }
-                if let Some(l) = layer_of(&self.module).filter(|l| *l != "usecase") {
-                    self.push(self.d("E0502", c.pos, format!("contracts belong in usecase, not {l}")).symbol(&c.name));
+                if let Some(l) = layer_of(&self.module).filter(|l| !matches!(*l, "domain" | "usecase")) {
+                    self.push(self.d("E0502", c.pos, format!("contracts belong in domain, not {l}")).symbol(&c.name).fix("move the contract to a file under `domain/` (`nerva check` moves a file that holds only domain declarations)"));
                 }
                 let mut ops = HashMap::new();
                 self.in_fn = c.name.clone();

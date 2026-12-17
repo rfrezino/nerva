@@ -1,4 +1,4 @@
-import usecase.db_config
+import domain.db_config
 import infra.app_db_config
 
 test for AppDbConfig {
