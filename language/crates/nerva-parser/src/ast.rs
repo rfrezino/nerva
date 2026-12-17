@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 20;
+pub const AST_VERSION: u32 = 21;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -440,6 +440,8 @@ pub enum ExprKind {
     Bool { value: bool },
     Var { name: String },
     Call { callee: String, args: Vec<Expr> },
+    /// `Order(..o, total: t)`: a copy of the record `o` with the named fields replaced (RFC-047).
+    Update { ty: String, #[serde(skip)] ty_pos: Pos, base: Box<Expr>, fields: Vec<UpdateField> },
     /// `[a, b]`: a list literal; `[]` is the empty list.
     List { items: Vec<Expr> },
     Binary { op: BinOp, left: Box<Expr>, right: Box<Expr> },
@@ -460,6 +462,15 @@ pub enum ExprKind {
     Scope { body: Block },
     /// `with lock { ... }`: holds the mutex for the block and releases it on every way out.
     With { mode: LockMode, lock: Box<Expr>, body: Block },
+}
+
+/// One `name: value` of a record update.
+#[derive(Serialize, Clone, Debug)]
+pub struct UpdateField {
+    pub name: String,
+    #[serde(skip)]
+    pub pos: Pos,
+    pub value: Expr,
 }
 
 /// `with m` holds a Mutex; `with read rw` and `with write rw` hold a RwLock for reading (shared) or writing (exclusive).

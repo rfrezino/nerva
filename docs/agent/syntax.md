@@ -96,6 +96,7 @@ class Square extends Shape {
 | Form | Notes |
 |---|---|
 | `let x = e`, `let x: T = e` | immutable; an unused `let` is W0705. The annotation types an empty value (`let xs: List<integer> = []`, `let m: Map<text, integer> = MapOps.new()`) and is checked against `e` (E0201). There is no assignment to a local and no `continue`: accumulate with `fold`, stop at the first `Err` with `ListOps.try_fold` |
+| `T(..r, f: v)` | a copy of the record `r` (a `T`) with the named fields replaced; see `nerva docs types` |
 | `for x in xs { ... }` | over a `List<T>`; the only loop. For anything else recurse |
 | `if c { a } else { b }` | an expression; `else if` chains |
 | `if c { ...; return v }` | `return v` (or `return` in a `unit` fn) leaves the function from anywhere in it: a guard at the top, a `for` body, a `match` arm block. The value is typed against the return type; a function that ends in a `for` still needs its own final value (E0201 says so). Code after a `return` is W0716. `if c { ... }` with no `else` runs for its effect, its block is `unit`. `return` in a test is E0714 |

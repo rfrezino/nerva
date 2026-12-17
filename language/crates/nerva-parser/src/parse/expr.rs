@@ -195,6 +195,9 @@ impl P {
             Tok::Ident(s) if !KEYWORDS.contains(&s.as_str()) => {
                 self.bump();
                 if self.eat("(") {
+                    if self.sym("..") {
+                        return self.update(s, pos);
+                    }
                     let mut args = vec![];
                     while !self.sym(")") {
                         args.push(self.expr()?);
@@ -215,6 +218,23 @@ impl P {
 }
 
 impl P {
+    /// `Type(..base, field: value, ...)` after the `(` (RFC-047): a copy of `base` with those fields replaced.
+    fn update(&mut self, ty: String, pos: Pos) -> R<Expr> {
+        self.want("..")?;
+        let base = Box::new(self.expr()?);
+        let mut fields = vec![];
+        while self.eat(",") {
+            if self.sym(")") {
+                break;
+            }
+            let (name, fpos) = self.name()?;
+            self.want(":")?;
+            fields.push(UpdateField { name, pos: fpos, value: self.expr()? });
+        }
+        self.want(")")?;
+        Ok(Expr { pos, kind: ExprKind::Update { ty, ty_pos: pos, base, fields } })
+    }
+
     /// The `else` part of an `if`: `else if` is sugar for an `else` block holding one `if`.
     pub(super) fn if_else(&mut self, cond: Box<Expr>, then: Block) -> R<ExprKind> {
         self.want_kw("else")?;

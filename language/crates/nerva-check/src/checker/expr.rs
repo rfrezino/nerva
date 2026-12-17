@@ -34,6 +34,7 @@ impl Ck {
                 }
                 Ty::List(Box::new(elem))
             }
+            ExprKind::Update { ty, ty_pos, base, fields } => self.update_expr(ty, *ty_pos, base, fields, e.pos),
             ExprKind::MethodCall { recv, name, name_pos, args } => self.method_expr(recv, name, *name_pos, args, e.pos),
             ExprKind::Spawn { callee, callee_pos, args } => {
                 if self.task_scopes == 0 {
@@ -160,6 +161,43 @@ impl Ck {
     }
 
     /// The type of `field` on a value of type `t`.
+    /// `Order(..o, total: t)` (RFC-047): `o` is an `Order`, each named field exists once and takes its field's type; the result is an `Order`.
+    fn update_expr(&mut self, ty: &str, ty_pos: Pos, base: &Expr, fields: &[UpdateField], pos: Pos) -> Ty {
+        let bt = self.expr(base);
+        let vts: Vec<Ty> = fields.iter().map(|f| self.expr(&f.value)).collect();
+        let Some(declared) = self.records.get(ty).cloned().filter(|_| !self.class_fields.contains_key(ty)) else {
+            if self.types.contains_key(ty) || self.enums.contains_key(ty) || self.records.contains_key(ty) {
+                self.push(self.d("E0201", pos, format!("`{ty}(..x, field: v)` needs a record type; `{ty}` is not one")).fix("a record update copies a `type Name { ... }` value; build anything else with its constructor"));
+            } else {
+                self.push(self.d("E0101", ty_pos, format!("unknown type `{ty}`")).symbol(ty));
+            }
+            return Ty::Any;
+        };
+        let m = self.type_module[ty].clone();
+        self.visible(ty, &m, pos);
+        self.use_type(ty, ty_pos, "type");
+        self.want(&bt, &Ty::Named(ty.into()), base.pos);
+        let mut seen: Vec<&str> = vec![];
+        for (f, vt) in fields.iter().zip(&vts) {
+            if seen.contains(&f.name.as_str()) {
+                self.push(self.d("E0202", f.pos, format!("field `{}` is given twice in the update of `{ty}`", f.name)));
+                continue;
+            }
+            seen.push(&f.name);
+            match declared.iter().find(|(n, _)| *n == f.name) {
+                Some((_, ft)) => {
+                    self.use_field(ty, &f.name, f.pos);
+                    self.want(vt, ft, f.value.pos);
+                }
+                None => {
+                    let names: Vec<&str> = declared.iter().map(|(n, _)| n.as_str()).collect();
+                    self.push(self.d("E0101", f.pos, format!("`{ty}` has no field `{}`", f.name)).symbol(&f.name).fix(format!("the fields of `{ty}` are {}", names.join(", "))));
+                }
+            }
+        }
+        Ty::Named(ty.into())
+    }
+
     pub(super) fn field_of(&mut self, t: &Ty, field: &str, pos: Pos, at: Pos) -> Ty {
         match t {
             Ty::Any => Ty::Any,

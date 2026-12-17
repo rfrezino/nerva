@@ -34,6 +34,8 @@ class Prices {
     }
   }
 
+  fn in_currency(p: Price, currency: text) -> Price { Price(..p, currency: currency) }
+
   fn owner_label(id: CustomerId) -> text { "customer " + to_text(raw(id)) }
 }
 ```
@@ -50,6 +52,10 @@ test for Prices {
     assert Prices.add(Price(1, "CAD"), Price(1, "USD")) == Err("currency mismatch: CAD vs USD")
   }
 
+  test "An update copies and replaces only what it names" {
+    assert Prices.in_currency(Price(100, "CAD"), "USD") == Price(100, "USD")
+  }
+
   test "Alias unwraps with raw" {
     assert Prices.owner_label(CustomerId(7)) == "customer 7"
   }
@@ -57,6 +63,7 @@ test for Prices {
 ```
 
 - A record is built positionally, compared with `==` field by field, and has no methods; put behaviour in a class.
+- `Price(..p, cents: 0)` is a copy of the record `p` with the named fields replaced (the type name, `..`, the record, then `field: value` for each change). Use it instead of rebuilding a record field by field; the rest comes from `p`. A field that does not exist is E0101, a wrong type E0201, a field named twice E0202, and `p` must be a `Price` (E0201).
 - An alias is a distinct type: `CustomerId(7)` builds one, `raw(id)` unwraps it, and passing a bare `7` where `CustomerId` is expected is E0201.
 - An enum is `type Kind = A | B | C` (two or more bare uppercase variants, no values; a single name after `=` is an alias). A variant is written bare as a value (`Open`) and as a pattern (`Open => ...`); `==` and `!=` work, and the variant names share the program-wide namespace of types and fns (E0103). A malformed one is E0206.
 - A class with fields is a type named like the class, but unlike a record it is a shared reference (see `nerva docs syntax`, "Classes with fields"): `List<Counter>`, `Option<Counter>` and `Result<Counter, text>` hold references, and the instance is never copied.

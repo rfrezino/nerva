@@ -139,6 +139,10 @@ fn fix_expr(e: &mut Expr, tail: bool) {
     match &mut e.kind {
         ExprKind::Unit | ExprKind::Int { .. } | ExprKind::Dec { .. } | ExprKind::Str { .. } | ExprKind::Bool { .. } | ExprKind::Var { .. } => {}
         ExprKind::Call { args, .. } | ExprKind::Spawn { args, .. } | ExprKind::List { items: args } => args.iter_mut().for_each(|a| fix_expr(a, false)),
+        ExprKind::Update { base, fields, .. } => {
+            fix_expr(base, false);
+            fields.iter_mut().for_each(|f| fix_expr(&mut f.value, false));
+        }
         ExprKind::MethodCall { recv, args, .. } => {
             fix_expr(recv, false);
             args.iter_mut().for_each(|a| fix_expr(a, false));

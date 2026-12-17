@@ -79,6 +79,13 @@ st("r042", "RFC-042", "Hygiene", "lang", 23, "Warnings for what a review would s
    """$ nerva check .
 api.nrv:4:6: warning[W0715]: `Api.archive_old` is never called
 main.nrv:4:26: warning[W0713]: the project serves HTTP but has no layer folders: every file is at the top level""")
+st("r047", "RFC-047", "Record update", "lang", 29, "Changing one field of a ten-field record",
+   "Records are immutable and built positionally, so changing one field meant writing all of them again, in order, at every site. <code>Order(..o, paid: true)</code> is a copy of <code>o</code> with only the named fields replaced; the compiler checks the names and types.",
+   """type Order { id: integer, total: integer, note: text, paid: bool }
+
+class Orders {
+  fn pay(o: Order) -> Order { Order(..o, paid: true, note: "paid") }
+}""")
 st("r046", "RFC-046", "Accumulating loops", "lang", 28, "A loop that stops at the first bad row",
    "<code>let</code> is immutable and a callback cannot capture, so a loop that must stop at the first error used to be a hand-written recursion. <code>ListOps.try_fold</code> is that loop (the first <code>Err</code> is the result), <code>ListOps.map_with</code> passes the one value a callback needs, and <code>let xs: List&lt;integer&gt; = []</code> says what an empty value holds.",
    """import std.list
@@ -424,6 +431,7 @@ SPIN = {
 "r001": ("Which of your functions touch the disk, the network or the clock?", "Side effects hide inside helpers, so a test that looked pure is flaky and a refactor changes behaviour."),
 "r012": ("Has one async call spread through half of your signatures?", "Async colours every caller, and a background task nobody joined is a bug you find late."),
 "r011": ("Has a list ever changed under you after you passed it to a function?", "Shared mutable data means every call site has to be read to know what a value is now."),
+"r047": ("Have you rebuilt a ten-field record by hand just to change one field?", "Each rebuild repeats nine fields that did not change, so adding a field means editing every site, and a reader cannot see which field a function really changes."),
 "r046": ("Do you hand-write a recursive function every time a loop must stop at the first bad row?", "The error type and the stop condition are buried in recursion that a reviewer, or a model, has to read line by line."),
 "r045": ("Do you skip typed errors because wrapping every builtin failure takes four lines?", "Programs stay on text errors and branch on message wording, so rewording a message changes behaviour."),
 "r044": ("Is the happy path of your function buried four else-blocks deep?", "Every error check pushes the rest one level in, so the logic that matters sits at the bottom of a pyramid and a review has to climb it."),
@@ -480,6 +488,7 @@ WHY = {
 "r001": ("A signature says what a function can touch, so you know before opening it.", "An agent sees the needed capabilities in the signature and cannot reach the outside world by accident."),
 "r012": ("Tasks cannot outlive their scope, so there are no stray background tasks to hunt for.", "One concurrency shape instead of a choice between threads, async and callbacks."),
 "r011": ("A list passed to a function is not changed behind your back.", "No aliasing for an agent to reason about when it edits a call site."),
+"r047": ("Name the fields you change; the rest is copied.", "A function states exactly what it changes, and adding a field to the record touches no update."),
 "r046": ("The step says what it can fail with; the fold stops at the first Err.", "A validation loop is one call over a typed step, so an agent writes it the same way every time."),
 "r045": ("Convert the error where it happens, in one call you can read.", "The kind is chosen on the line that can fail, so the caller matches on a name and the toolchain tells it when a case is missing."),
 "r044": ("Check and leave at the top; the rest of the function reads straight down.", "The error paths come first and the code that does the work stays flat, which is also easier for a model to extend without breaking the nesting."),

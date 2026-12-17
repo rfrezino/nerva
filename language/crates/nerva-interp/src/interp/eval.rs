@@ -133,6 +133,17 @@ impl<'a> Interp<'a> {
                 }
                 Ok(Value::list(vs))
             }
+            ExprKind::Update { base, fields, .. } => {
+                let Value::Rec(n, mut fs) = self.eval(base)? else { return Err(Ctl::Fail(ErrorKind::Internal, "a record update on a non-record".into())) };
+                for f in fields {
+                    let v = self.eval(&f.value)?;
+                    match fs.iter_mut().find(|(k, _)| *k == f.name) {
+                        Some(slot) => slot.1 = v,
+                        None => return Err(Ctl::Fail(ErrorKind::Internal, format!("no field `{}`", f.name))),
+                    }
+                }
+                Ok(Value::Rec(n, fs))
+            }
             ExprKind::MethodCall { recv, name, args, .. } => {
                 let Value::Obj(o) = self.eval(recv)? else { return Err(Ctl::Fail(ErrorKind::Internal, format!("`.{name}(...)` on a non-instance"))) };
                 let mut vs = vec![Value::Obj(o.clone())];
