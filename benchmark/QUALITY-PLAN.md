@@ -4,7 +4,7 @@
 
 **How to run:**
 1. Calibrate (Workflow tool, `scriptPath: benchmark/quality.js`, `{mode: "calibrate", secondReview: 2}`): reviews `reference/quality` against `reference/quality-tangled`.
-2. Build, in the container: `make quality-docker` from the repository root (`LANES`, `MODELS`, `RUNS` pick the cells; needs `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`, or `ANTHROPIC_API_KEY`). Two pilots failed because the laptop's Claude CLI drops `bypassPermissions` and every write was refused (kept in `results/quality/failed-pilot-*`). The runner now also allows the task's tools by rule, stops a run after the first phase with refused tool calls, and marks it `valid: false`.
+2. Build, in the container: `make quality-docker` from the repository root (`LANES`, `MODELS`, `RUNS` pick the cells; needs `ANTHROPIC_API_KEY`; agents run through opencode with Haiku, never the Claude CLI). Two pilots failed because the laptop's Claude CLI drops `bypassPermissions` and every write was refused (kept in `results/quality/failed-pilot-*`). The runner now also allows the task's tools by rule, stops a run after the first phase with refused tool calls, and marks it `valid: false`.
 3. Review (Workflow tool, `{mode: "review", secondReview: 1}`): anonymises the kept `runs/`, then reviews, verifies and scores them.
 Builds run with `--permission-mode bypassPermissions`: run them in a container or as a throwaway user.
 **Where things live:** this plan and everything it owns sit in `benchmark/`. The spec is `spec/quality/` (`PROJECT.md`, `CHANGE.md`, `REFACTOR.md`), the reference is `reference/quality/` (Python, standard library only, `run.sh`), the hidden suite is `acceptance/quality.py`.

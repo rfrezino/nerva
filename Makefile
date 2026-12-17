@@ -24,7 +24,8 @@ site:
 LANES ?= nerva go
 MODELS ?= anthropic/claude-haiku-5-5
 RUNS ?= 1
-AGENT ?= opencode  # the Claude CLI is not used for benchmark agents
+# The Claude CLI is not used for benchmark agents: opencode only.
+AGENT ?= opencode
 quality: install
 	benchmark/runner/quality-local.sh "$(LANES)" "$(MODELS)" $(RUNS)
 
