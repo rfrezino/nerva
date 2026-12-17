@@ -7,13 +7,13 @@ Built (owner direction, 2026-12-14). Not committed. Error code E0616; the `std` 
 Code in `usecase/`, `infra/` and `host/` never calls a plain class of a package, of the standard library (`std`) or of an unlayered module: it declares `needs Contract` and calls `Contract.op(...)`. Every `std` class is now a contract plus a default `infra`. The default is bound by the toolchain; a `bind` in the composition or in a test replaces it.
 
 ## Motivation
-RFC-037 and RFC-038 made an `infra` reachable only through its contract (E0505), but a usecase could still import and call `MoneyOps.add`, `HttpReply.bytes`, `ConfigSources.from_file`, a package class or a root-level class. Those are hard dependencies on code the user does not own and cannot swap in a test. The owner wants every dependency of the business logic to be an interface, the standard library included.
+RFC-037 and RFC-038 made an `infra` reachable only through its contract (E0505), but a usecase could still import and call `HttpReply.bytes`, `ConfigSources.from_file`, a package class or a root-level class. Those are hard dependencies on code the user does not own and cannot swap in a test. The owner wants every dependency of the business logic to be an interface, the standard library included.
 
 ## Design
 1. **The rule (E0616).** In a function of a layered file (`usecase`, `infra`, `host`) that is not itself in a package, a call `Class.fn` is an error when `Class` is a plain class (not a usecase, infra or host, which keep E0505, E0514, E0515) that lives in a package, in `std` or in an unlayered module, and is neither the caller's own class nor in the caller's own module. A plain helper class in a layer folder (legal under W0711) stays callable. Composition, `start` functions and tests are not layered and are unaffected. Builtin functions and capabilities (`needs Filesystem`) are not classes: ADR 0002 already treats a capability as a contract.
-2. **`std` as contracts.** `std.money`, `std.http` and `std.config` declare `contract MoneyOps`, `HttpReply`, `ConfigSources` and an `infra` that satisfies each (`StdMoneyOps`, `StdHttpReply`, `StdConfigSources`). The `std/` files are exempt from the infra-folder rule (E0510). Types and records (`Money`, `HttpResponse`) are still used by name.
+2. **`std` as contracts.** `std.http` and `std.config` declare `contract HttpReply`, `ConfigSources` and an `infra` that satisfies each (`StdHttpReply`, `StdConfigSources`). The `std/` files are exempt from the infra-folder rule (E0510). Types and records (`Money`, `HttpResponse`) are still used by name.
 3. **Default binding.** The interpreter seeds its bindings with every `std` infra for each contract it satisfies. A `bind` in the composition, or in a test, overwrites the entry; it is not E0602, which stays for two user binds of one contract. The checker does not report E0601 for a `std` contract and does not require a `bind` (E0401) in a test. `needs MoneyOps` is still required on the caller (E0301), so effects stay visible. `nerva run` and a built binary behave the same.
-4. **Direct calls.** `StdMoneyOps.add(...)` is E0505 from anywhere, like any infra.
+4. **Direct calls.** `StdHttpReply.bytes(...)` is E0505 from anywhere, like any infra.
 5. **One file each (E0617).** A contract and a class that satisfies it never share a file, so importing the contract does not import the implementation's imports. The `std` infra lives in `std/infra/<name>.nrv` (module `std.infra.<name>`), the contract and types in `std/<name>.nrv`. Existing fixtures that put both in one file were split (`contracts.nrv`).
 6. **Effects on contract operations (E0618, E0619).** `fn from_file(path: text) -> List<text> needs Filesystem` in a contract: the operation's capabilities are a ceiling for implementations, not an obligation for callers (a first version made callers inherit them; it forced unit tests with pure fakes to bind `Database` and `Native`, against ADR 0005, and was removed). Only capabilities may be named (E0619). An implementation of a `std` contract may use fewer capabilities than declared, never more (E0618). Purity of a test follows what it binds (ADR 0005). `needs MoneyOps` itself is a dependency, not an effect: it does not make a test unpure.
 7. **Class-level `needs`.** `usecase Copy "..." needs Reader, Writer { ... }`: contracts are collaborators of the whole class, so every function (private helpers included, foreign functions excluded) gets them in `lower`; the formatter prints them back. Capabilities stay per function, because purity is a per-function question; naming one at class level is E0620.
@@ -23,14 +23,14 @@ RFC-037 and RFC-038 made an `infra` reachable only through its contract (E0505),
 
 ## Examples
 ```text
-import std.money
+import std.http
 
-usecase Total "Adds two amounts" {
-  fn run(a: Money, b: Money) -> Result<Money, text> needs MoneyOps { MoneyOps.add(a, b) }
+usecase Reply "Answers through HttpReply" {
+  fn run(status: integer) -> HttpResponse needs HttpReply { HttpReply.bytes(status, "text/plain", "", "6869") }
 }
 ```
 ```text
-composition App { bind MoneyOps to RefusingMoney  start Main.main }
+composition App { bind HttpReply to RefusingReply  start Main.main }
 ```
 
 ## Alternatives considered

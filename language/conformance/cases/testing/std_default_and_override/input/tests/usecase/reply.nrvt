@@ -1,0 +1,14 @@
+import infra.refusing_reply
+import std.http
+import usecase.reply
+
+test for Reply {
+  test "The std default answers without a bind" {
+    assert Reply.run(200).status == 200
+  }
+
+  test "A bind replaces the std default" {
+    bind HttpReply to RefusingReply
+    assert Reply.run(200).status == 500
+  }
+}

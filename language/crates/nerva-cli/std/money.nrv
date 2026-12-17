@@ -1,7 +1,0 @@
-type Currency = text
-
-type Money { amount: decimal, currency: Currency }
-
-contract MoneyOps {
-  fn add(a: Money, b: Money) -> Result<Money, text>
-}

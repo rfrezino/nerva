@@ -167,7 +167,7 @@ st("r006", "RFC-006", "Composition", "arch", 9, "No DI framework: needs and bind
   start App.main
 }""")
 st("r032", "RFC-032", "Std contracts", "arch", 16, "Standard capabilities are contracts too",
-   "Money, HTTP replies and configuration sources follow the same rule as your own contracts: a contract plus a default infra, bound for you. Calling the infra directly is E0505.")
+   "HTTP replies and configuration sources follow the same rule as your own contracts: a contract plus a default infra, bound for you. Calling the infra directly is E0505.")
 st("r025", "RFC-025", "Config", "arch", 18, "Configuration read once, through narrow contracts",
    "An app has one configuration, loaded and validated at startup and held read-only. Each consumer sees a small contract, and raw environment access stays in the host and composition (E0606). <code>Secret</code> prints as <code>&lt;secret&gt;</code>.",
    """contract DbConfig {
@@ -367,11 +367,11 @@ after    class Fm {
 }""",
 "r005": """usecase/bad.nrv:1:8: error[E0501]: usecase module `usecase.bad` cannot depend on infra module `infra.memory_todos`
   fix: declare a contract in the inner layer and bind the implementation in the composition root""",
-"r032": """import std.money
+"r032": """import std.http
 
-usecase Pay "Adds two amounts through the money contract" {
-  fn run(a: Money, b: Money) -> Result<Money, text> needs MoneyOps {
-    MoneyOps.add(a, b)
+usecase Reply "Answers through the HttpReply contract" {
+  fn run(status: integer) -> HttpResponse needs HttpReply {
+    HttpReply.bytes(status, "text/plain", "", "6869")
   }
 }""",
 "r003": """infra SystemLibc satisfies Libc {
@@ -494,7 +494,7 @@ WHY = {
 "r037": ("Business rules sit in usecases and plumbing sits behind contracts, so you know where to look.", "An agent that reaches across a boundary is told exactly how to route through a contract."),
 "r040": ("Swapping a database or a clock is one <code>bind</code>; nothing else changes.", "Code depends on a contract, so an agent can change an implementation without touching its callers."),
 "r006": ("One place says what runs in production and what runs in a test.", "A missing bind is reported before the program runs, so the agent is told what to wire."),
-"r032": ("Money, HTTP and configuration follow the same rule as your own contracts.", "One pattern everywhere (<code>needs</code>, <code>bind</code>); nothing special to learn for the standard library."),
+"r032": ("HTTP and configuration follow the same rule as your own contracts.", "One pattern everywhere (<code>needs</code>, <code>bind</code>); nothing special to learn for the standard library."),
 "r025": ("Settings are read once and handed in through small contracts, and a secret prints as <code>&lt;secret&gt;</code>.", "Business logic cannot read the environment (E0606), so an agent cannot leak configuration into it."),
 "r002": ("Agree on the interface first, implement later, and swap vendors without touching callers.", "A contract package is a small, readable surface to implement against, and the checker verifies the match."),
 "r015": ("What you fetch is what you can read.", "Source plus a checksum means an agent can read a dependency's code, not only its docs."),
@@ -580,7 +580,7 @@ check_coverage()
 STD_DIR = os.path.join(ROOT, "language", "crates", "nerva-cli", "std")
 STD_GROUPS = [
     ("Text and data formats", ["text", "fmt", "char", "regex", "json", "jsonlines", "csv", "encoding", "url", "path"]),
-    ("Numbers, money and time", ["num", "money", "datetime", "duration"]),
+    ("Numbers and time", ["num", "datetime", "duration"]),
     ("Collections and values", ["list", "map", "set", "option", "result", "error"]),
     ("Security, identity and diagnostics", ["hash", "tokens", "log"]),
     ("Talking to the outside", ["http", "process", "config"]),
@@ -597,7 +597,6 @@ STD_ABOUT = {  # module -> what it is for, in a sentence a reader without the do
     "url": "Parse a URL into scheme, host, port, path, query and fragment; percent-encode and read query strings.",
     "path": "Join, parent, file name, extension and normalise, without touching the file system.",
     "num": "Checked, saturating and Euclidean arithmetic, parsing with bounds, gcd, min and max, sums.",
-    "money": "Adding amounts of one currency, and refusing to add two different ones.",
     "datetime": "Calendar dates as ISO text, weekdays, business days, ISO weeks, RFC 3339, offsets and named time zones.",
     "duration": "Durations in nanoseconds: format <code>1d2h3m4s</code> and parse it back.",
     "list": "Sort, group, find, replace and fold by a field or a function name; stop at the first error with <code>try_fold</code>.",

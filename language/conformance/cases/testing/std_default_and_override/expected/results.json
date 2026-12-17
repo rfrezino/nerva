@@ -1,17 +1,17 @@
 [
  {
   "category": "pure",
-  "file": "tests/usecase/sum.nrvt",
-  "id": "tests/usecase/sum.nrvt::The std default adds without a bind",
+  "file": "tests/usecase/reply.nrvt",
+  "id": "tests/usecase/reply.nrvt::The std default answers without a bind",
   "line": 6,
-  "name": "The std default adds without a bind",
+  "name": "The std default answers without a bind",
   "scope": "unit",
   "status": "pass"
  },
  {
   "category": "pure",
-  "file": "tests/usecase/sum.nrvt",
-  "id": "tests/usecase/sum.nrvt::A bind replaces the std default",
+  "file": "tests/usecase/reply.nrvt",
+  "id": "tests/usecase/reply.nrvt::A bind replaces the std default",
   "line": 10,
   "name": "A bind replaces the std default",
   "scope": "unit",

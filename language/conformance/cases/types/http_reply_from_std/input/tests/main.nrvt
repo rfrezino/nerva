@@ -1,0 +1,11 @@
+import std.http
+
+test for StdHttpReply {
+  test "A binary reply carries its type and hex bytes" {
+    assert HttpReply.bytes(200, "text/plain", "", "6869") == HttpResponse(200, "@bytes\ntext/plain\n\n6869")
+  }
+
+  test "The status passes through" {
+    assert HttpReply.bytes(404, "text/plain", "", "").status == 404
+  }
+}

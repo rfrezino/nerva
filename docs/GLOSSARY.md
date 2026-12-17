@@ -79,7 +79,7 @@ A versioned, immutable set of typed operations and behavioral rules, with a conf
 _Avoid_: Interface, interface package, API, spec
 
 **Standard contract**:
-A `std` class that is a contract (`MoneyOps`, `HttpReply`, `ConfigSources`) with a default `infra` the toolchain binds unless the composition or a test binds another (RFC-040). Nothing calls the default directly (E0505).
+A `std` class that is a contract (`HttpReply`, `ConfigSources`) with a default `infra` the toolchain binds unless the composition or a test binds another (RFC-040). Nothing calls the default directly (E0505).
 
 **Capability**:
 A contract from the standard environment that reaches outside the program (clock, filesystem, network, console). Not a separate mechanism from contracts.
@@ -118,7 +118,7 @@ The innermost layer: usecases, and the types, enums and contracts they use. Its 
 _Avoid_: Domain layer
 
 **Domain type**:
-A nominal type for a business concept (CustomerId, Money), distinct from the primitive it wraps.
+A nominal type for a business concept (CustomerId, Price), distinct from the primitive it wraps.
 _Avoid_: Value object, newtype, alias
 
 **Composition root**:

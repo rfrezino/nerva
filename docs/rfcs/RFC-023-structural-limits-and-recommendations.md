@@ -21,13 +21,13 @@ The compiler should own the fundamentals that linters usually carry, without tur
 | Large public API surface, extractable responsibilities | recommendation |
 
 - **Complexity budgets:** each metric has a threshold; exceeding it produces a diagnostic with the metric, the actual value, the limit and a suggested extraction. Promotion of a metric to error requires experiment evidence (issue 3, success measures).
-- **Domain-type recommendation:** a parameter or field of a primitive type whose name matches a known concept (price, amount, id) is flagged. `Money` and `Currency` live in the standard library, not in the language (decimal and nominal types are language features).
+- **Domain-type recommendation:** a parameter or field of a primitive type whose name matches a known concept (price, amount, id) is flagged. There is no `Money` in the standard library: decimal and nominal types are language features, and an application declares its own (`type Price = decimal`).
 - Codes use the E07xx/W07xx range (RFC-009).
 
 ## Examples
 ```
 RECOMMENDATION DOMAIN_TYPE_RECOMMENDED  payment.calculate_total
-parameter `amount` is float; consider Money
+parameter `amount` is float; consider a domain type such as `type Price = decimal`
 ```
 
 ## Alternatives considered

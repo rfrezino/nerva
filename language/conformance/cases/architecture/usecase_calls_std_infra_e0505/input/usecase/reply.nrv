@@ -1,0 +1,5 @@
+import std.http
+
+usecase Reply "Answers directly" {
+  fn run(status: integer) -> HttpResponse { StdHttpReply.bytes(status, "text/plain", "", "6869") }
+}

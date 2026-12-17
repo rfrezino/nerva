@@ -1,0 +1,6 @@
+class Main {
+  fn f() -> integer {
+    let r = HttpResponse(200, "ok")
+    r.status
+  }
+}

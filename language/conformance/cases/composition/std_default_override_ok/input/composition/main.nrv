@@ -1,17 +1,12 @@
-import infra.refusing_money
-import std.money
-import usecase.sum
+import infra.refusing_reply
+import std.http
+import usecase.reply
 
 class Main {
-  fn main() needs Console, MoneyOps {
-    match Sum.run(Money(1.5, Currency("CAD")), Money(2.5, Currency("CAD"))) {
-      Ok(m) => print(decimal_to_text(m.amount)),
-      Err(e) => print(e),
-    }
-  }
+  fn main() needs Console, HttpReply { print(to_text(Reply.run(200).status)) }
 }
 
 composition App {
-  bind MoneyOps to RefusingMoney
+  bind HttpReply to RefusingReply
   start Main.main
 }

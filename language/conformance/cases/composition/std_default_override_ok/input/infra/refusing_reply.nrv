@@ -1,0 +1,7 @@
+import std.http
+
+infra RefusingReply "Always answers 500" satisfies HttpReply {
+  fn bytes(status: integer, content_type: text, disposition: text, hex: text) -> HttpResponse {
+    HttpResponse(500, "refused")
+  }
+}

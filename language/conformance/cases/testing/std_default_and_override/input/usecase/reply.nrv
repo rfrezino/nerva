@@ -1,0 +1,7 @@
+import std.http
+
+usecase Reply "Answers through HttpReply" {
+  fn run(status: integer) -> HttpResponse needs HttpReply {
+    HttpReply.bytes(status, "text/plain", "", "6869")
+  }
+}

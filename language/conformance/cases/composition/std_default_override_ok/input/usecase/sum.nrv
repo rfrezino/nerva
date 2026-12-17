@@ -1,5 +1,0 @@
-import std.money
-
-usecase Sum "Adds through MoneyOps" {
-  fn run(a: Money, b: Money) -> Result<Money, text> needs MoneyOps { MoneyOps.add(a, b) }
-}

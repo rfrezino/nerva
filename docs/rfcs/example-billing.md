@@ -6,7 +6,7 @@ A walk-through of the intended design. Syntax is illustrative and exceeds what t
 // domain layer
 type CustomerId = integer
 type InvoiceId = integer
-type Invoice { id: InvoiceId, customer: CustomerId, total: Money }   // Money: standard library
+type Invoice { id: InvoiceId, customer: CustomerId, total: Money }   // Money: the application's own type
 
 contract InvoiceRepository@1 {
   fn save(invoice: Invoice) -> Result<unit, RepositoryError>
