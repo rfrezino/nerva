@@ -131,6 +131,25 @@ fn shadowed(f: &FnDecl) -> Vec<(String, Pos)> {
     out
 }
 
+/// `AddTodo`, `doubleIt` and `parseHTTPResponse` as `add_todo`, `double_it` and `parse_http_response`.
+pub fn snake_case(name: &str) -> String {
+    let cs: Vec<char> = name.chars().collect();
+    let mut out = String::new();
+    for (i, &c) in cs.iter().enumerate() {
+        if c.is_uppercase() {
+            let prev_lower = i > 0 && (cs[i - 1].is_lowercase() || cs[i - 1].is_ascii_digit());
+            let acronym_end = i > 0 && cs[i - 1].is_uppercase() && cs.get(i + 1).is_some_and(|n| n.is_lowercase());
+            if prev_lower || acronym_end {
+                out.push('_');
+            }
+            out.extend(c.to_lowercase());
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 fn check_fn(f: &FnDecl, file: &str, signature_fixed: bool, out: &mut Vec<Diagnostic>) {
     let w = |code: &str, msg: String, fix: &str| Diagnostic::warning(code, file, f.pos.line, f.pos.col, msg).symbol(&f.name).fix(fix);
     let depth = depth_block(&f.body);
@@ -150,6 +169,10 @@ fn check_fn(f: &FnDecl, file: &str, signature_fixed: bool, out: &mut Vec<Diagnos
     if m.cyclomatic > MAX_CYCLOMATIC {
         out.push(w("W0704", format!("cyclomatic complexity {} exceeds {MAX_CYCLOMATIC}", m.cyclomatic),
             "keep this function a flat `match` or `if` chain whose branches call one helper each"));
+    }
+    let bare = f.name.rsplit('.').next().unwrap_or(&f.name);
+    if !signature_fixed && !f.is_override && f.foreign.is_none() && bare.chars().any(char::is_uppercase) {
+        out.push(w("W0720", format!("function name `{bare}` is not snake_case"), &format!("rename it to `{}` (`nerva check` does this for you)", snake_case(bare))));
     }
     for pos in &m.unreachable {
         out.push(Diagnostic::warning("W0717", file, pos.line, pos.col, "this match arm can never run: an earlier arm already covers it").symbol(&f.name).fix("remove the arm, or move it before the arm that covers it"));

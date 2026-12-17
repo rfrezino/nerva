@@ -6,6 +6,7 @@ mod checker;
 mod hygiene;
 mod layers;
 mod lint;
+pub use lint::snake_case;
 mod structure;
 mod refs;
 mod ty;

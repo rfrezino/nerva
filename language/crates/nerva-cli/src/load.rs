@@ -542,3 +542,26 @@ pub(crate) fn unused_dependencies(path: &Path, p: &Program) -> Vec<Diagnostic> {
 pub(crate) fn user_files(p: &Program) -> Program {
     Program { files: p.files.iter().filter(|f| !f.external).cloned().collect() }
 }
+
+/// Renames each function that W0720 reports to snake_case, through `nerva rename` (all-or-nothing, every use, the
+/// tests too). A rename that is refused (the new name is taken, a handler named by text) leaves the warning.
+/// Returns `old -> new` per function renamed.
+pub(crate) fn fix_names(path: &Path, diags: &[Diagnostic]) -> Vec<String> {
+    let Ok(exe) = std::env::current_exe() else { return vec![] };
+    let mut done = vec![];
+    for d in diags.iter().filter(|d| d.code == "W0720") {
+        let Some(sym) = d.symbol.as_deref() else { continue };
+        let (owner, bare) = sym.rsplit_once('.').map_or(("", sym), |(o, b)| (o, b));
+        let new = nerva_check::snake_case(bare);
+        let ok = std::process::Command::new(&exe)
+            .args(["rename", &path.to_string_lossy(), sym, &new])
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success());
+        if ok {
+            done.push(format!("{sym} -> {}", if owner.is_empty() { new } else { format!("{owner}.{new}") }));
+        }
+    }
+    done
+}

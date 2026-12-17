@@ -202,6 +202,15 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
             analysed = analyse(path, vec![]);
         }
     }
+    // functions named in PascalCase or camelCase are renamed to snake_case, then the files are laid out again
+    if matches!(cmd.as_str(), "check" | "build") && !read_only && !dry_check {
+        let renamed = crate::load::fix_names(Path::new(path), &analysed.2);
+        if !renamed.is_empty() {
+            formatted.extend(crate::load::autoformat(Path::new(path)).0);
+            eprintln!("renamed: {}", renamed.join("; "));
+            analysed = analyse(path, vec![]);
+        }
+    }
     let placement = if cmd == "check" && !read_only { place_files(path, &args, &mut analysed, &mut formatted) } else { None };
     let (raw, prog, diags, sources, refs) = analysed;
     let failed = diags.iter().any(|d| d.is_error());
