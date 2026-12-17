@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nerva: the standard library</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#14263f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Nerva: Code with intent">
+<meta property="og:description" content="An experimental backend language built for AI agents: the design lives in the compiler, so even small models write well-structured code, and agents ask the toolchain instead of reading the repository.">
+<meta name="description" content="Nerva is an experimental backend language built for AI agents to develop in. The design lives in the compiler, so even small models write well-structured code. Every RFC and decision, as the problem it answers.">
+<style>
+:root{
+  --ground:#edf0f2; --paper:#f8fafb; --ink:#14263f; --mute:#47566b; --rule:#cbd3da;
+  --lang:#d4402a; --arch:#1d4a9a; --pkg:#7b4bb7; --agent:#1f8f3f; --tool:#c98a00; --test:#17897f;
+  --sans:"Helvetica Neue",Helvetica,"Nimbus Sans","Liberation Sans",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--bar-h,68px) + 16px);scrollbar-color:var(--ink) var(--ground)}
+body{margin:0;background:var(--ground);color:var(--ink);font:18px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+::selection{background:#f4b400;color:var(--ink)}
+a{color:inherit}
+p,li{text-wrap:pretty}
+h1,h2,h3,h4{text-wrap:balance}
+.skip{position:absolute;left:-9999px;top:8px;background:var(--ink);color:var(--ground);padding:8px 14px;border-radius:4px;z-index:20}
+.skip:focus{left:16px}
+.pain>div,.pain>pre,.try .cols>div,.why>div{min-width:0}
+a:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 32px}
+code{font-family:var(--mono);font-size:.88em;background:rgba(20,38,63,.08);padding:1px 5px;border-radius:3px}
+pre code{background:none;padding:0;font-size:inherit}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:10;background:var(--ground);border-bottom:1px solid transparent;transition:border-color .2s}
+.topbar.scrolled{border-bottom-color:var(--rule)}
+.top{display:flex;align-items:center;gap:28px;height:68px}
+.mark{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;letter-spacing:-.02em;text-decoration:none}
+.mark img{display:block}
+.top nav{margin-left:auto;display:flex;gap:26px;font-size:16px;font-weight:600}
+.top nav a{text-decoration:none;border-bottom:2px solid transparent;padding:4px 0}
+.top nav a:hover{border-color:var(--ink)}
+
+/* hero */
+.hero{padding:20px 0 8px}
+.hero h1{font-size:clamp(44px,8vw,96px);line-height:.98;letter-spacing:-.04em;font-weight:800;margin:0;max-width:11em;text-wrap:balance}
+.hero .sub{display:flex;gap:48px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-top:28px}
+.hero p.lead{font-size:clamp(19px,2.1vw,24px);line-height:1.45;max-width:28em;margin:0;color:var(--ink)}
+.cta{display:flex;gap:14px;flex-wrap:wrap}
+.btn{display:inline-block;padding:14px 26px;border-radius:999px;font-weight:700;font-size:17px;text-decoration:none;border:3px solid var(--ink);transition:background .2s cubic-bezier(.16,1,.3,1),color .2s cubic-bezier(.16,1,.3,1)}
+.btn.solid{background:var(--ink);color:var(--ground)}
+.btn.solid:hover{background:var(--arch);border-color:var(--arch)}
+.btn.ghost:hover{background:var(--ink);color:var(--ground)}
+.flag{display:inline-block;font-weight:700;font-size:12.5px;line-height:1.4;background:#f4b400;color:var(--ink);padding:2px 10px;border-radius:999px;white-space:nowrap}
+
+/* pains */
+.pains{padding:72px 0 16px}
+.pains>h2{font-size:clamp(30px,3.6vw,46px);line-height:1.05;letter-spacing:-.03em;margin:0 0 36px;font-weight:800;max-width:18em;text-wrap:balance}
+.pain{display:grid;grid-template-columns:5fr 7fr;gap:12px 64px;padding:30px 0 34px;border-top:2px solid var(--ink)}
+.pain h3{font-size:clamp(22px,2.3vw,30px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+.pain p{margin:0 0 10px;max-width:30em}
+.pain p a{font-weight:700}
+.pain p code,.pain li code{white-space:nowrap}
+.pain ul{margin:0 0 10px;padding-left:1.1em;max-width:30em}
+.pain li{margin:0 0 4px}
+.pain p.more{margin-top:6px}
+.pain .cm{color:var(--mute)}
+.pain p.cost{color:var(--mute)}
+.pain p b{color:var(--ink)}
+.pain pre{grid-column:auto;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;align-self:start}
+.pain .cmd{color:var(--arch);font-weight:700}
+.why .cta{margin:28px 0 24px}
+.pain>pre{position:sticky;top:24px}
+.ttnav{position:sticky;top:var(--bar-h,68px);z-index:2;display:flex;flex-wrap:wrap;gap:6px 22px;padding:12px 0;margin:0 0 40px;background:var(--ground);border-bottom:1px solid var(--rule);font-weight:700;font-size:15px}
+.ttnav a{text-decoration:none;display:flex;align-items:center;gap:8px}
+.ttnav a[aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:var(--c)}
+.ttnav a:hover{text-decoration:underline;text-underline-offset:3px}
+.ttnav i{width:18px;height:6px;border-radius:3px;background:var(--c)}
+.tt{scroll-margin-top:56px}
+.stop{scroll-margin-top:56px}
+
+
+/* why */
+.why{padding:88px 0 40px;display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:start}
+.why h2{font-size:clamp(30px,3.4vw,46px);line-height:1.05;letter-spacing:-.03em;margin:0;font-weight:800;text-wrap:balance;position:sticky;top:calc(var(--bar-h,68px) + 24px)}
+.why p{margin:0 0 18px;max-width:34em}
+.why p.cost{color:var(--mute)}
+.why p b{color:var(--ink)}
+.why p.bet{background:var(--paper);border:1px solid var(--rule);border-radius:4px;padding:16px 20px}
+.agents{padding:72px 0 24px}
+.agents>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+.agents>p.k{margin:0 0 36px;color:var(--mute);max-width:35em}
+.loop{list-style:none;margin:0 0 32px;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:32px 56px}
+.loop li{border-top:2px solid var(--ink);padding-top:16px;min-width:0}
+.loop h3{font-size:20px;line-height:1.25;margin:0 0 8px;font-weight:800;letter-spacing:-.01em}
+.loop p{margin:0 0 10px;font-size:16px;line-height:1.55}
+.loop p.cmds{line-height:1.9}
+.loop p.cmds code{white-space:nowrap}
+.agents pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.agents pre .cmd{color:var(--arch);font-weight:700}
+.agents p.after{margin:14px 0 0;max-width:35em}
+.why p.fine{color:var(--mute);font-size:16px}
+
+/* timetable */
+.timetable{padding:56px 0 24px}
+.timetable>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+.timetable>p.k{margin:0 0 32px;color:var(--mute);max-width:35em}
+.tt{margin:0 0 88px;scroll-margin-top:24px}
+.tt>header{display:grid;grid-template-columns:14px 1fr;gap:22px;margin-bottom:12px}
+.tt .bar{background:var(--c);border-radius:7px}
+.tt h3{font-size:clamp(26px,3vw,38px);line-height:1.1;letter-spacing:-.025em;margin:0 0 8px;font-weight:800}
+.tt header p{margin:0;max-width:35em;color:var(--mute)}
+.stops{margin-left:36px}
+.stop{border-top:1px solid var(--rule)}
+.stop:target>summary{background:linear-gradient(90deg,rgba(244,180,0,.22),transparent 70%)}
+.stop>summary{display:grid;grid-template-columns:170px 1fr 16px;gap:0 36px;align-items:baseline;padding:20px 0;cursor:pointer;list-style:none}
+.stop>summary::-webkit-details-marker{display:none}
+.stop>summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:2px}
+.stop .no{font:600 14px/1.5 var(--mono);color:var(--mute);letter-spacing:0;white-space:nowrap}
+.stop .no::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:9px}
+.stop h4{margin:0;font-size:20px;line-height:1.35;font-weight:800;letter-spacing:-.01em}
+.stop>summary:hover h4{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--c)}
+.stop .chev{align-self:center;width:9px;height:9px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg);transition:transform .25s cubic-bezier(.16,1,.3,1)}
+.stop[open] .chev{transform:rotate(-135deg)}
+.stop .body{display:grid;grid-template-columns:170px 1fr;gap:4px 36px;padding:0 0 28px}
+.stop .body>*{grid-column:2}
+.stop p{margin:0;max-width:35em}
+.stop p.cost{color:var(--mute);margin-bottom:8px}
+.stop p b{color:var(--ink)}
+.stop p.also{font-size:14px;color:var(--mute);margin-top:6px}
+.ttctl{display:flex;gap:18px;margin:-20px 0 28px;font-size:15px;font-weight:700}
+.ttctl button{font:inherit;color:var(--ink);background:none;border:0;padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.stop .note{font:600 12px/1.4 var(--sans);background:var(--rule);padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:2px}
+.why2{grid-column:2;display:grid;grid-template-columns:1fr 1fr;gap:12px 32px;margin-top:16px;max-width:52em}
+.why2 p{grid-column:auto;max-width:none;font-size:15.5px;line-height:1.5;color:var(--mute);margin:0}
+.why2 b{display:block;color:var(--ink);font-size:14px;letter-spacing:0;margin-bottom:2px}
+pre{grid-column:2;margin:14px 0 0;background:var(--paper);border:1px solid #14263f33;border-radius:4px;padding:16px 20px;overflow-x:auto;font:14px/1.55 var(--mono);color:var(--ink);tab-size:2}
+pre::-webkit-scrollbar{height:8px}pre::-webkit-scrollbar-thumb{background:var(--rule);border-radius:4px}
+
+/* try */
+.try{background:var(--ink);color:var(--ground);padding:96px 0 104px;margin-top:40px}
+.try h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 16px;font-weight:800}
+.try .cols{display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:start}
+.try p{margin:0 0 16px;max-width:30em;color:#cfd9e8}
+.try a{color:#f4b400}
+.try pre{background:#0c1829;border-color:#ffffff33;color:#edf0f2;margin:0 0 16px}
+.try pre::-webkit-scrollbar-thumb{background:#ffffff33}
+.try pre{scrollbar-color:#ffffff33 transparent}
+.try .dim{color:#9fb0c8}
+footer{padding:36px 0 56px;color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+
+@media (max-width:960px){
+  .loop{grid-template-columns:1fr;gap:24px}
+  .why h2{position:static}
+  .pain{grid-template-columns:1fr}
+  .why,.try .cols{grid-template-columns:1fr;gap:28px}
+  .why{padding-top:64px}
+  .stop>summary{grid-template-columns:1fr 16px;gap:4px 16px}
+  .stop .no{grid-column:1/-1}
+  .stop .body{grid-template-columns:1fr}
+  .stop .body>*,pre,.why2{grid-column:1}
+  .why2{grid-template-columns:1fr}
+  .stops{margin-left:0}
+  .top nav{display:none}
+  .top{flex-wrap:wrap;height:auto;padding:14px 0;gap:10px 16px}
+}
+@media (max-width:520px){
+  .flag{white-space:normal;border-radius:6px}
+  .wrap{padding:0 20px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.top nav a[aria-current=page]{border-color:var(--ink)}
+.std{padding:56px 0 24px}
+.std>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+.std>p.k{margin:0 0 24px;color:var(--mute);max-width:42em}
+.stdnav{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 8px;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);position:sticky;top:var(--bar-h,64px);background:var(--ground);z-index:5}
+.stdnav a{font-weight:700;text-decoration:none;border-bottom:2px solid transparent}
+.stdnav a:hover{border-color:var(--ink)}
+.std h3.grp{font-size:24px;letter-spacing:-.02em;margin:44px 0 14px;scroll-margin-top:calc(var(--bar-h,64px) + 56px)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;min-width:0}
+.card h4{margin:0 0 6px;font-size:16px}
+.card p{margin:0 0 8px;font-size:15px}
+.card p.ct{color:var(--mute);font-size:13px}
+.card summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--arch)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.chips code{font-size:12px;background:var(--ground);border:1px solid var(--rule);border-radius:3px;padding:1px 5px}
+table.caps{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:15px}
+table.caps th,table.caps td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.std .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.std .two>div{min-width:0}
+.std .fn{margin:0 0 4px;font-family:var(--mono);font-size:13px;color:var(--mute)}
+.std pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.std p.after{margin:14px 0 0;max-width:42em}
+@media (max-width:800px){.std .two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="skip" href="#stdlib">Skip to content</a>
+<div class="topbar">
+<div class="wrap">
+  <div class="top">
+    <a class="mark" href="index.html"><img src="favicon.svg" width="34" height="34" alt="">Nerva</a>
+    <span class="flag">Experimental Programming Language · built also for AI agents</span>
+    <nav aria-label="Pages"><a href="index.html">Overview</a><a href="standard-library.html" aria-current="page">Standard library</a><a href="stations.html">Every station</a><a href="index.html#try">Try it</a><a href="https://github.com/rfrezino/nerva">GitHub</a></nav>
+  </div>
+</div>
+</div>
+<div class="wrap">
+<section class="std" id="stdlib"><h2>The standard library</h2><p class="k">26 libraries, 232 operations. Each one is a <b>contract</b> with a default implementation, so a test can swap it and nothing needs a mock framework. Pure ones need no declaration at all; the ones that touch the world say so with <code>needs</code>.</p><div class="stdnav" aria-label="Groups"><a href="#g0">Text and data formats</a><a href="#g1">Numbers, money and time</a><a href="#g2">Collections and values</a><a href="#g3">Security, identity and diagnostics</a><a href="#g4">Talking to the outside</a><a href="#caps">Capabilities</a></div><h3 class="grp" id="g0">Text and data formats</h3><div class="cards"><article class="card"><h4><code>import std.text</code></h4><p class="what">Trim, split, pad, search, replace and case. Every operation is by characters, not bytes.</p><p class="ct">contract <code>TextOps</code>, default <code>StdTextOps</code></p><details><summary>39 operations</summary><div class="chips"><code>before</code><code>after</code><code>pad_left</code><code>pad_right</code><code>truncate</code><code>strip_prefix</code><code>strip_suffix</code><code>count</code><code>lines</code><code>words</code><code>title_case</code><code>replace_first</code><code>trim</code><code>upper</code><code>lower</code><code>starts_with</code><code>ends_with</code><code>contains</code><code>find</code><code>substring</code><code>replace</code><code>chars</code><code>repeat</code><code>compare</code><code>remove_prefix</code><code>byte_length</code><code>split</code><code>join</code><code>translate</code><code>delete_chars</code><code>squeeze_chars</code><code>zip</code><code>sort_lines</code><code>reject_prefix</code><code>sort</code><code>parse_bool</code><code>is_blank</code><code>eq_ignore_case</code><code>last_index_of</code></div></details></article><article class="card"><h4><code>import std.fmt</code></h4><p class="what">Fixed decimals, thousands separators, percentages, ordinals and human byte sizes.</p><p class="ct">contract <code>FmtOps</code>, default <code>StdFmtOps</code></p><details><summary>5 operations</summary><div class="chips"><code>fixed</code><code>bytes</code><code>ordinal</code><code>percent</code><code>thousands</code></div></details></article><article class="card"><h4><code>import std.char</code></h4><p class="what">Is this one character a digit, a letter, a space? Unicode aware.</p><p class="ct">contract <code>CharOps</code>, default <code>StdCharOps</code></p><details><summary>10 operations</summary><div class="chips"><code>is_digit</code><code>is_alpha</code><code>is_alphanumeric</code><code>is_upper</code><code>is_lower</code><code>is_space</code><code>is_punctuation</code><code>code</code><code>from_code</code><code>digit_value</code></div></details></article><article class="card"><h4><code>import std.regex</code></h4><p class="what">RE2-style patterns, so matching is linear in the text and cannot be made to explode. A bad pattern is an error that says why.</p><p class="ct">contract <code>RegexOps</code>, default <code>StdRegexOps</code></p><details><summary>8 operations</summary><div class="chips"><code>valid</code><code>matches</code><code>find</code><code>find_all</code><code>captures</code><code>replace</code><code>split</code><code>escape</code></div></details></article><article class="card"><h4><code>import std.json</code></h4><p class="what">Encode any record, enum or list; decode into a type, or read one path out of a document with no type at all.</p><p class="ct">contract <code>Json</code>, default <code>StdJson</code></p><details><summary>22 operations</summary><div class="chips"><code>encode</code><code>decode</code><code>decode_list</code><code>get</code><code>kind</code><code>items</code><code>kinds</code><code>array</code><code>valid</code><code>at</code><code>text_at</code><code>integer_at</code><code>decimal_at</code><code>bool_at</code><code>length_at</code><code>keys_at</code><code>set_at</code><code>remove_at</code><code>merge</code><code>compact</code><code>pretty</code><code>set</code></div></details></article><article class="card"><h4><code>import std.jsonlines</code></h4><p class="what">Newline-delimited JSON, one document per line, parsed strictly.</p><p class="ct">contract <code>JsonLines</code>, default <code>StdJsonLines</code></p><details><summary>4 operations</summary><div class="chips"><code>parse</code><code>write</code><code>to_array</code><code>from_array</code></div></details></article><article class="card"><h4><code>import std.csv</code></h4><p class="what">RFC 4180: quoted fields, newlines inside quotes, LF or CRLF.</p><p class="ct">contract <code>CsvOps</code>, default <code>StdCsvOps</code></p><details><summary>2 operations</summary><div class="chips"><code>parse</code><code>write</code></div></details></article><article class="card"><h4><code>import std.encoding</code></h4><p class="what">Hex, base64 and URL-safe base64, both ways. Decoding is strict.</p><p class="ct">contract <code>Encoding</code>, default <code>StdEncoding</code></p><details><summary>6 operations</summary><div class="chips"><code>hex_encode</code><code>hex_decode</code><code>base64_encode</code><code>base64_decode</code><code>base64url_encode</code><code>base64url_decode</code></div></details></article><article class="card"><h4><code>import std.url</code></h4><p class="what">Parse a URL into scheme, host, port, path, query and fragment; percent-encode and read query strings.</p><p class="ct">contract <code>Url</code>, default <code>StdUrl</code></p><details><summary>11 operations</summary><div class="chips"><code>percent_encode</code><code>percent_decode</code><code>query_get</code><code>query_keys</code><code>query_encode</code><code>scheme</code><code>host</code><code>port</code><code>path</code><code>query</code><code>fragment</code></div></details></article><article class="card"><h4><code>import std.path</code></h4><p class="what">Join, parent, file name, extension and normalise, without touching the file system.</p><p class="ct">contract <code>PathOps</code>, default <code>StdPathOps</code></p><details><summary>5 operations</summary><div class="chips"><code>join</code><code>parent</code><code>file_name</code><code>extension</code><code>normalize</code></div></details></article></div><h3 class="grp" id="g1">Numbers, money and time</h3><div class="cards"><article class="card"><h4><code>import std.num</code></h4><p class="what">Checked, saturating and Euclidean arithmetic, parsing with bounds, gcd, min and max, sums.</p><p class="ct">contract <code>NumOps</code>, default <code>StdNumOps</code></p><details><summary>24 operations</summary><div class="chips"><code>parse_int</code><code>parse_decimal</code><code>clamp</code><code>checked_add</code><code>checked_sub</code><code>checked_mul</code><code>checked_div</code><code>checked_rem</code><code>div_euclid</code><code>rem_euclid</code><code>gcd</code><code>sum</code><code>sum_decimal</code><code>min_decimal</code><code>max_decimal</code><code>min_of</code><code>max_of</code><code>sign</code><code>isqrt</code><code>lcm</code><code>sort</code><code>pow</code><code>saturating_add</code><code>saturating_sub</code></div></details></article><article class="card"><h4><code>import std.money</code></h4><p class="what">Adding amounts of one currency, and refusing to add two different ones.</p><p class="ct">contract <code>MoneyOps</code>, default <code>StdMoneyOps</code></p><details><summary>1 operations</summary><div class="chips"><code>add</code></div></details></article><article class="card"><h4><code>import std.datetime</code></h4><p class="what">Calendar dates as ISO text, weekdays, business days, ISO weeks, RFC 3339, offsets and named time zones.</p><p class="ct">contract <code>DateTime</code>, default <code>StdDateTime</code></p><details><summary>34 operations</summary><div class="chips"><code>valid</code><code>make</code><code>add_days</code><code>diff_days</code><code>weekday</code><code>year</code><code>month</code><code>day</code><code>from_unix</code><code>to_unix</code><code>format_timestamp</code><code>parse_timestamp</code><code>day_of_year</code><code>quarter</code><code>start_of_month</code><code>months_between</code><code>is_weekend</code><code>iso_week</code><code>add_business_days</code><code>parse_offset</code><code>format_offset</code><code>parse_rfc3339</code><code>format_rfc3339</code><code>local_date</code><code>local_time</code><code>is_leap_year</code><code>days_in_month</code><code>end_of_month</code><code>add_months</code><code>add_seconds</code><code>seconds_between</code><code>zone_valid</code><code>zone_offset</code><code>zone_to_unix</code></div></details></article><article class="card"><h4><code>import std.duration</code></h4><p class="what">Durations in nanoseconds: format <code>1d2h3m4s</code> and parse it back.</p><p class="ct">contract <code>DurationOps</code>, default <code>StdDurationOps</code></p><details><summary>2 operations</summary><div class="chips"><code>format</code><code>parse</code></div></details></article></div><h3 class="grp" id="g2">Collections and values</h3><div class="cards"><article class="card"><h4><code>import std.list</code></h4><p class="what">Sort, group, find, replace and fold by a field or a function name; stop at the first error with <code>try_fold</code>.</p><p class="ct">contract <code>ListOps</code>, default <code>StdListOps</code></p><details><summary>12 operations</summary><div class="chips"><code>get_or</code><code>sort_by</code><code>sort_by_desc</code><code>find_by</code><code>try_fold</code><code>map_with</code><code>filter_by</code><code>remove_by</code><code>replace_by</code><code>group_by</code><code>count_by</code><code>index_of</code></div></details></article><article class="card"><h4><code>import std.map</code></h4><p class="what">Immutable ordered maps: a change returns a new map.</p><p class="ct">contract <code>MapOps</code>, default <code>StdMapOps</code></p><details><summary>8 operations</summary><div class="chips"><code>new</code><code>set</code><code>get</code><code>has</code><code>remove</code><code>keys</code><code>values</code><code>count</code></div></details></article><article class="card"><h4><code>import std.set</code></h4><p class="what">Immutable ordered sets with union and difference.</p><p class="ct">contract <code>SetOps</code>, default <code>StdSetOps</code></p><details><summary>8 operations</summary><div class="chips"><code>new</code><code>add</code><code>has</code><code>remove</code><code>items</code><code>count</code><code>union</code><code>difference</code></div></details></article><article class="card"><h4><code>import std.option</code></h4><p class="what">Unwrap with a default, ask whether there is a value.</p><p class="ct">contract <code>OptionOps</code>, default <code>StdOptionOps</code></p><details><summary>3 operations</summary><div class="chips"><code>unwrap_or</code><code>is_some</code><code>is_none</code></div></details></article><article class="card"><h4><code>import std.result</code></h4><p class="what">Unwrap with a default, ask which side, convert an error type with <code>map_err</code>.</p><p class="ct">contract <code>ResultOps</code>, default <code>StdResultOps</code></p><details><summary>6 operations</summary><div class="chips"><code>unwrap_or</code><code>is_ok</code><code>is_err</code><code>ok</code><code>error</code><code>map_err</code></div></details></article><article class="card"><h4><code>import std.error</code></h4><p class="what">Wrap an error with what you were doing, and read the chain back: outer layer, root cause.</p><p class="ct">contract <code>ErrorOps</code>, default <code>StdErrorOps</code></p><details><summary>5 operations</summary><div class="chips"><code>wrap</code><code>chain</code><code>outer</code><code>root</code><code>unwrap</code></div></details></article></div><h3 class="grp" id="g3">Security, identity and diagnostics</h3><div class="cards"><article class="card"><h4><code>import std.hash</code></h4><p class="what">SHA-256, SHA-512, HMAC, CRC-32 and a constant-time comparison for secrets.</p><p class="ct">contract <code>HashOps</code>, default <code>StdHashOps</code></p><details><summary>5 operations</summary><div class="chips"><code>sha256</code><code>sha512</code><code>crc32</code><code>hmac_sha256</code><code>secure_equals</code></div></details></article><article class="card"><h4><code>import std.tokens</code></h4><p class="what">Random tokens and version 4 UUIDs from the operating system.</p><p class="ct">contract <code>TokenOps</code>, default <code>StdTokenOps</code></p><details><summary>2 operations</summary><div class="chips"><code>random</code><code>uuid</code></div></details></article><article class="card"><h4><code>import std.log</code></h4><p class="what">Levelled log lines you can read back in a test.</p><p class="ct">contract <code>LogOps</code>, default <code>StdLogOps</code></p><details><summary>5 operations</summary><div class="chips"><code>debug</code><code>info</code><code>warn</code><code>error</code><code>lines</code></div></details></article></div><h3 class="grp" id="g4">Talking to the outside</h3><div class="cards"><article class="card"><h4><code>import std.http</code></h4><p class="what">The reply type an HTTP handler returns.</p><p class="ct">contract <code>HttpReply</code>, default <code>StdHttpReply</code></p><details><summary>1 operations</summary><div class="chips"><code>bytes</code></div></details></article><article class="card"><h4><code>import std.process</code></h4><p class="what">Run another program, with a time limit.</p><p class="ct">contract <code>ProcessOps</code>, default <code>StdProcessOps</code></p><details><summary>2 operations</summary><div class="chips"><code>run_within</code><code>run</code></div></details></article><article class="card"><h4><code>import std.config</code></h4><p class="what">Read settings from the environment or a file, later sources winning.</p><p class="ct">contract <code>ConfigSources</code>, default <code>StdConfigSources</code></p><details><summary>2 operations</summary><div class="chips"><code>from_env</code><code>from_file</code></div></details></article></div><h3 class="grp" id="caps">Capabilities: what a program may touch</h3><p class="k">Anything that reaches outside the program is a capability. A function declares it with <code>needs</code>, the compiler checks the whole call chain, and a test binds a double.</p><table class="caps"><thead><tr><th>Capability</th><th>For</th><th>Double in a test</th></tr></thead><tbody><tr><td><code>Console</code></td><td>print and read</td><td>MemConsole, FixedStdin(&quot;text&quot;)</td></tr><tr><td><code>Filesystem</code></td><td>files</td><td>MemFs (empty in-memory files)</td></tr><tr><td><code>Clock</code></td><td>time and sleeping</td><td>FixedClock(100) (integer time)</td></tr><tr><td><code>Env</code></td><td>environment variables</td><td>FixedEnv(&quot;A=1 HOME=/h&quot;)</td></tr><tr><td><code>Args</code></td><td>command-line arguments</td><td>FixedArgs(&quot;a b&quot;)</td></tr><tr><td><code>Random</code></td><td>random numbers</td><td>FixedRandom(&quot;3 5&quot;)</td></tr><tr><td><code>Crypto</code></td><td>secure random bytes</td><td>FixedToken(&quot;aa bb&quot;)</td></tr><tr><td><code>Config</code></td><td>typed settings and secrets</td><td>FixedConfig(&quot;HOST=db\nPORT=3307&quot;), MemConfig</td></tr><tr><td><code>Native, Database</code></td><td>foreign calls and SQL</td><td>RealNative, RealDatabase</td></tr><tr><td><code>State</code></td><td>a small persistent key-value store</td><td>MemState (empty store</td></tr><tr><td><code>Net</code></td><td>TCP servers</td><td>MemNet</td></tr><tr><td><code>Http</code></td><td>HTTP servers</td><td>MemHttp</td></tr></tbody></table><h3 class="grp" id="example">Using it</h3><p class="k">A program that reads amounts from CSV and stops at the first bad one. Both files were checked and tested with <code>nerva</code>; <code>nerva run</code> prints <code>total 7</code>.</p><div class="two"><div><p class="fn">main.nrv</p><pre><code>import std.csv
+import std.list
+import std.num
+
+class Main {
+  fn add(sum: integer, row: List&lt;text&gt;) -&gt; Result&lt;integer, text&gt; {
+    let n = NumOps.parse_int(ListOps.get_or(row, 1, &quot;&quot;), 0, 1000000)?
+    Ok(sum + n)
+  }
+
+  fn main() needs Console {
+    print(match Main.total(&quot;a,2
+b,5
+&quot;) {
+      Ok(n) =&gt; &quot;total &quot; + to_text(n),
+      Err(e) =&gt; e,
+    })
+  }
+
+  fn total(raw: text) -&gt; Result&lt;integer, text&gt; {
+    let rows = CsvOps.parse(raw)?
+    ListOps.try_fold(rows, 0, Main.add)
+  }
+}</code></pre></div><div><p class="fn">tests/main.nrvt</p><pre><code>import main
+import std.result
+
+test for Main {
+  test &quot;A csv of amounts adds up&quot; {
+    assert Main.total(&quot;a,2
+b,5
+&quot;) == Ok(7)
+  }
+
+  test &quot;A bad amount is an error, not a crash&quot; {
+    assert ResultOps.is_err(Main.total(&quot;a,x
+&quot;))
+  }
+}</code></pre></div></div><p class="after">The full reference, with every signature, is one command away: <code>nerva docs std</code> for the index, <code>nerva docs std json</code> for one library.</p></section>
+</div>
+
+<section class="try" id="try">
+  <div class="wrap cols">
+    <div>
+      <h2>Try it</h2>
+      <p>Release builds of the <code>nerva</code> CLI are on the <a href="https://github.com/rfrezino/nerva/releases">releases page</a> for Linux (x64, arm64) and macOS (arm64). Or build it from source with Rust.</p>
+      <p>Then tell me what is wrong with it. A rough idea, a missing piece or a disagreement with one of the stations is the most useful feedback right now: <a href="https://github.com/rfrezino/nerva">open an issue on GitHub</a>, or write to me at <a href="mailto:rodrigofrezino@gmail.com">rodrigofrezino@gmail.com</a>.</p>
+    </div>
+    <div>
+<pre><code>cargo build --release -p nerva-cli
+target/release/nerva run examples/hello
+
+nerva new my_service          <span class="dim"># a project with the layer folders</span>
+nerva check my_service        <span class="dim"># types, effects, layers; fixes layout and format</span>
+nerva test my_service         <span class="dim"># run the tests</span>
+nerva run my_service          <span class="dim"># interpret it, no build step</span>
+nerva build my_service --out=app</code></pre>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><footer><span>Nerva: Code with intent. An experimental backend language built for AI agents.</span><span><a href="https://github.com/rfrezino/nerva">github.com/rfrezino/nerva</a> · <a href="mailto:rodrigofrezino@gmail.com">rodrigofrezino@gmail.com</a> · <a href="https://github.com/rfrezino/nerva/blob/main/LICENSE">MIT License</a></span></footer></div>
+
+<script>
+(function(){
+  var links={};[].slice.call(document.querySelectorAll('.ttnav a')).forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if(!('IntersectionObserver' in window)) return;
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting) return;
+    Object.keys(links).forEach(function(k){links[k].removeAttribute('aria-current');});
+    var a=links[e.target.id]; if(a) a.setAttribute('aria-current','true');});},{rootMargin:'-20% 0px -70% 0px'});
+  [].slice.call(document.querySelectorAll('.tt')).forEach(function(t){io.observe(t);});
+})();
+(function(){
+  var bar=document.querySelector('.topbar'); if(!bar) return;
+  function size(){document.documentElement.style.setProperty('--bar-h',bar.offsetHeight+'px');}
+  size(); window.addEventListener('resize',size);
+  window.addEventListener('scroll',function(){bar.classList.toggle('scrolled',window.scrollY>8);},{passive:true});
+})();
+(function(){
+  function openHash(){var id=location.hash.slice(1); if(!id) return; var el=document.getElementById(id);
+    if(el && el.tagName==='DETAILS'){el.open=true; el.scrollIntoView();}}
+  window.addEventListener('hashchange',openHash); openHash();
+  [].slice.call(document.querySelectorAll('.ttctl button')).forEach(function(b){b.addEventListener('click',function(){
+    var o=b.dataset.open==='1'; [].slice.call(document.querySelectorAll('details.stop')).forEach(function(d){d.open=o;});});});
+})();
+</script>
+</body>
+</html>

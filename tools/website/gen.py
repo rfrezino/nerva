@@ -575,8 +575,167 @@ def check_coverage():
         sys.exit("no station for: " + ", ".join(missing) + "\nadd one in tools/website/gen.py")
 
 check_coverage()
+
+# ---- the standard library page: contracts parsed from the embedded std sources, so it cannot drift from the language
+STD_DIR = os.path.join(ROOT, "language", "crates", "nerva-cli", "std")
+STD_GROUPS = [
+    ("Text and data formats", ["text", "fmt", "char", "regex", "json", "jsonlines", "csv", "encoding", "url", "path"]),
+    ("Numbers, money and time", ["num", "money", "datetime", "duration"]),
+    ("Collections and values", ["list", "map", "set", "option", "result", "error"]),
+    ("Security, identity and diagnostics", ["hash", "tokens", "log"]),
+    ("Talking to the outside", ["http", "process", "config"]),
+]
+STD_ABOUT = {  # module -> what it is for, in a sentence a reader without the docs can use
+    "text": "Trim, split, pad, search, replace and case. Every operation is by characters, not bytes.",
+    "fmt": "Fixed decimals, thousands separators, percentages, ordinals and human byte sizes.",
+    "char": "Is this one character a digit, a letter, a space? Unicode aware.",
+    "regex": "RE2-style patterns, so matching is linear in the text and cannot be made to explode. A bad pattern is an error that says why.",
+    "json": "Encode any record, enum or list; decode into a type, or read one path out of a document with no type at all.",
+    "jsonlines": "Newline-delimited JSON, one document per line, parsed strictly.",
+    "csv": "RFC 4180: quoted fields, newlines inside quotes, LF or CRLF.",
+    "encoding": "Hex, base64 and URL-safe base64, both ways. Decoding is strict.",
+    "url": "Parse a URL into scheme, host, port, path, query and fragment; percent-encode and read query strings.",
+    "path": "Join, parent, file name, extension and normalise, without touching the file system.",
+    "num": "Checked, saturating and Euclidean arithmetic, parsing with bounds, gcd, min and max, sums.",
+    "money": "Adding amounts of one currency, and refusing to add two different ones.",
+    "datetime": "Calendar dates as ISO text, weekdays, business days, ISO weeks, RFC 3339, offsets and named time zones.",
+    "duration": "Durations in nanoseconds: format <code>1d2h3m4s</code> and parse it back.",
+    "list": "Sort, group, find, replace and fold by a field or a function name; stop at the first error with <code>try_fold</code>.",
+    "map": "Immutable ordered maps: a change returns a new map.",
+    "set": "Immutable ordered sets with union and difference.",
+    "option": "Unwrap with a default, ask whether there is a value.",
+    "result": "Unwrap with a default, ask which side, convert an error type with <code>map_err</code>.",
+    "error": "Wrap an error with what you were doing, and read the chain back: outer layer, root cause.",
+    "hash": "SHA-256, SHA-512, HMAC, CRC-32 and a constant-time comparison for secrets.",
+    "tokens": "Random tokens and version 4 UUIDs from the operating system.",
+    "log": "Levelled log lines you can read back in a test.",
+    "http": "The reply type an HTTP handler returns.",
+    "process": "Run another program, with a time limit.",
+    "config": "Read settings from the environment or a file, later sources winning.",
+}
+STD_EXAMPLE = {
+    "main.nrv": """import std.csv
+import std.list
+import std.num
+
+class Main {
+  fn add(sum: integer, row: List<text>) -> Result<integer, text> {
+    let n = NumOps.parse_int(ListOps.get_or(row, 1, ""), 0, 1000000)?
+    Ok(sum + n)
+  }
+
+  fn main() needs Console {
+    print(match Main.total("a,2\nb,5\n") {
+      Ok(n) => "total " + to_text(n),
+      Err(e) => e,
+    })
+  }
+
+  fn total(raw: text) -> Result<integer, text> {
+    let rows = CsvOps.parse(raw)?
+    ListOps.try_fold(rows, 0, Main.add)
+  }
+}""",
+    "tests/main.nrvt": """import main
+import std.result
+
+test for Main {
+  test "A csv of amounts adds up" {
+    assert Main.total("a,2\nb,5\n") == Ok(7)
+  }
+
+  test "A bad amount is an error, not a crash" {
+    assert ResultOps.is_err(Main.total("a,x\n"))
+  }
+}""",
+}
+
+def std_contracts():
+    out = {}
+    for f in sorted(os.listdir(STD_DIR)):
+        if not f.endswith(".nrv"):
+            continue
+        cur = None
+        for line in open(os.path.join(STD_DIR, f)).read().splitlines():
+            if line.startswith("contract "):
+                cur = (line.split()[1], [])
+            elif cur and line.strip().startswith("fn "):
+                cur[1].append(line.strip()[3:].split("(")[0])
+            elif line.startswith("}") and cur:
+                out.setdefault(f[:-4], []).append(cur)
+                cur = None
+    return out
+
+def capabilities():
+    rows = []
+    sec = open(os.path.join(ROOT, "docs", "agent", "effects.md")).read().split("## Capabilities and their test doubles")[1].split("\n## ")[0]
+    for l in sec.splitlines():
+        c = [x.strip() for x in l.strip().strip("|").split(" | ")]
+        if l.startswith("| `") and len(c) == 3:
+            rows.append((c[0].replace("`", ""), c[2]))
+    return rows
+
+CAP_ABOUT = {"Console": "print and read", "Filesystem": "files", "Clock": "time and sleeping", "Env": "environment variables", "Args": "command-line arguments", "Random": "random numbers", "Crypto": "secure random bytes", "Config": "typed settings and secrets", "Native, Database": "foreign calls and SQL", "State": "a small persistent key-value store", "Net": "TCP servers", "Http": "HTTP servers"}
+
+def std_page():
+    libs = std_contracts()
+    listed = [m for _g, ms in STD_GROUPS for m in ms]
+    missing = sorted(set(libs) - set(listed)) + sorted(set(libs) - set(STD_ABOUT))
+    if missing:
+        sys.exit("standard library without a group or a sentence in gen.py: " + ", ".join(missing))
+    gone = [m for m in listed if m not in libs]
+    if gone:
+        sys.exit("gen.py lists a library that no longer exists: " + ", ".join(gone))
+    n_ops = sum(len(ops) for cs in libs.values() for _n, ops in cs)
+    o = [f'<section class="std" id="stdlib"><h2>The standard library</h2>'
+         f'<p class="k">{len(libs)} libraries, {n_ops} operations. Each one is a <b>contract</b> with a default implementation, so a test can swap it and nothing needs a mock framework. Pure ones need no declaration at all; the ones that touch the world say so with <code>needs</code>.</p>']
+    o.append('<div class="stdnav" aria-label="Groups">' + "".join(f'<a href="#g{i}">{esc(g)}</a>' for i, (g, _m) in enumerate(STD_GROUPS)) + '<a href="#caps">Capabilities</a></div>')
+    for i, (g, ms) in enumerate(STD_GROUPS):
+        o.append(f'<h3 class="grp" id="g{i}">{esc(g)}</h3><div class="cards">')
+        for m in ms:
+            for name, ops in libs[m]:
+                chips = "".join(f"<code>{esc(x)}</code>" for x in ops)
+                o.append(f'<article class="card"><h4><code>import std.{m}</code></h4><p class="what">{STD_ABOUT[m]}</p>'
+                         f'<p class="ct">contract <code>{esc(name)}</code>, default <code>Std{esc(name)}</code></p>'
+                         f'<details><summary>{len(ops)} operations</summary><div class="chips">{chips}</div></details></article>')
+        o.append("</div>")
+    o.append('<h3 class="grp" id="caps">Capabilities: what a program may touch</h3>'
+             '<p class="k">Anything that reaches outside the program is a capability. A function declares it with <code>needs</code>, the compiler checks the whole call chain, and a test binds a double.</p>'
+             '<table class="caps"><thead><tr><th>Capability</th><th>For</th><th>Double in a test</th></tr></thead><tbody>')
+    for c, d in capabilities():
+        o.append(f'<tr><td><code>{esc(c)}</code></td><td>{esc(CAP_ABOUT.get(c, ""))}</td><td>{esc(re.sub("`", "", d).split(";")[0].split(":")[0])}</td></tr>')
+    o.append("</tbody></table>")
+    o.append('<h3 class="grp" id="example">Using it</h3><p class="k">A program that reads amounts from CSV and stops at the first bad one. Both files were checked and tested with <code>nerva</code>; <code>nerva run</code> prints <code>total 7</code>.</p>'
+             '<div class="two">' + "".join(f'<div><p class="fn">{esc(f)}</p><pre><code>{esc(c)}</code></pre></div>' for f, c in STD_EXAMPLE.items()) + "</div>"
+             '<p class="after">The full reference, with every signature, is one command away: <code>nerva docs std</code> for the index, <code>nerva docs std json</code> for one library.</p></section>')
+    return "".join(o)
+
+# ---- pages: the template is split once, each page is a tab in the top bar
 PAGE = open(os.path.join(HERE, "page.html")).read()
+TOP, rest = PAGE.split('<div class="wrap">\n\n  <header class="hero">', 1)
+OVERVIEW, rest = ("<div class=\"wrap\">\n\n  <header class=\"hero\">" + rest).split('  <section class="timetable"', 1)
+TT, rest = ('  <section class="timetable"' + rest).split("</div>\n\n<section class=\"try\"", 1)
+TRY_ONWARD = '<section class="try"' + rest  # try section, footer, scripts
+TABS = [("index.html", "Overview"), ("standard-library.html", "Standard library"), ("stations.html", "Every station")]
+OLD_NAV = re.search(r'<nav aria-label="Page">.*?</nav>', TOP, re.S).group(0)
+
+def page(active, skip, body, title=None):
+    tabs = "".join(f'<a href="{h}"' + (' aria-current="page"' if h == active else "") + f">{t}</a>" for h, t in TABS)
+    nav = f'<nav aria-label="Pages">{tabs}<a href="index.html#try">Try it</a><a href="https://github.com/rfrezino/nerva">GitHub</a></nav>'
+    top = TOP.replace(OLD_NAV, nav).replace('<a class="skip" href="#why">', f'<a class="skip" href="#{skip}">').replace('<a class="mark" href="#">', '<a class="mark" href="index.html">')
+    if title:
+        top = re.sub(r"<title>.*?</title>", f"<title>{title}</title>", top, count=1)
+    return top + body
+
 ttnav = "".join(f'<a href="#line-{k}" style="--c:{colour[k]}"><i></i>{name[k]}</a>' for k in ORDER)
-out = PAGE.replace("{{TTNAV}}", ttnav).replace("{{TIMETABLE}}", timetable()).replace("{{COUNT}}", str(len(S)))
-open(os.path.join(ROOT, "public-website", "index.html"), "w").write(out)
-print("stations", len(S))
+stations_body = TT.replace("{{TTNAV}}", ttnav).replace("{{TIMETABLE}}", timetable()).replace("{{COUNT}}", str(len(S)))
+overview = re.sub(r'href="#((?:r|d|a)\d+|line-\w+)"', r'href="stations.html#\1"', OVERVIEW).replace("{{COUNT}}", str(len(S)))
+overview = overview.replace('href="stations.html#r032">See standard contracts', 'href="standard-library.html">See the standard library')
+outs = {
+    "index.html": page("index.html", "why", overview + '</div>\n\n' + TRY_ONWARD),
+    "stations.html": page("stations.html", "timetable", '<div class="wrap">\n' + stations_body + "\n</div>\n\n" + TRY_ONWARD, "Nerva: every station"),
+    "standard-library.html": page("standard-library.html", "stdlib", '<div class="wrap">\n' + std_page() + "\n</div>\n\n" + TRY_ONWARD, "Nerva: the standard library"),
+}
+for f, h in outs.items():
+    open(os.path.join(ROOT, "public-website", f), "w").write(h)
+print("stations", len(S), "pages", len(outs))

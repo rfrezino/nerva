@@ -170,6 +170,30 @@ footer{padding:36px 0 56px;color:var(--mute);font-size:15px;display:flex;justify
   .wrap{padding:0 20px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.top nav a[aria-current=page]{border-color:var(--ink)}
+.std{padding:56px 0 24px}
+.std>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+.std>p.k{margin:0 0 24px;color:var(--mute);max-width:42em}
+.stdnav{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 8px;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);position:sticky;top:var(--bar-h,64px);background:var(--ground);z-index:5}
+.stdnav a{font-weight:700;text-decoration:none;border-bottom:2px solid transparent}
+.stdnav a:hover{border-color:var(--ink)}
+.std h3.grp{font-size:24px;letter-spacing:-.02em;margin:44px 0 14px;scroll-margin-top:calc(var(--bar-h,64px) + 56px)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;min-width:0}
+.card h4{margin:0 0 6px;font-size:16px}
+.card p{margin:0 0 8px;font-size:15px}
+.card p.ct{color:var(--mute);font-size:13px}
+.card summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--arch)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.chips code{font-size:12px;background:var(--ground);border:1px solid var(--rule);border-radius:3px;padding:1px 5px}
+table.caps{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:15px}
+table.caps th,table.caps td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.std .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.std .two>div{min-width:0}
+.std .fn{margin:0 0 4px;font-family:var(--mono);font-size:13px;color:var(--mute)}
+.std pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.std p.after{margin:14px 0 0;max-width:42em}
+@media (max-width:800px){.std .two{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
