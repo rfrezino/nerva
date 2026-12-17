@@ -1,3 +1,4 @@
+<!-- Reviewers and verifiers run on Claude Sonnet 5.5 (model: sonnet). Sonnet is used for nothing else in the quality track. -->
 Review the service in `{code}` with the rubric in `{bench}/review/RUBRIC.md`.
 
 The spec is `{bench}/spec/quality/PROJECT.md`, changed by `CHANGE.md` and `REFACTOR.md` in the same folder.

@@ -93,7 +93,7 @@ What stands out:
 - **H3 (cheaper to change): fails on Haiku.** Nerva's change + refactor costs about 1.6 times Go's and 1.7 times Python's. Output tokens are not the cause; turns and cached context are, and the build phase is the largest gap.
 
 ## Caveats
-- Three runs per cell (two for Go's clean build): ranges, not decimals. The reviewers and verifiers are Claude and know the languages differently; the verifiers cut most findings (of 4 reported majors in this rerun, 0 stayed major).
+- Three runs per cell (two for Go's clean build): ranges, not decimals. The reviewers and verifiers are Claude Sonnet 5.5 (the only use of Sonnet in this track; the agents that write the code are Haiku) and know the languages differently; the verifiers cut most findings (of 4 reported majors in this rerun, 0 stayed major).
 - One review per snapshot and only the final snapshot (after the refactor) is reviewed.
 - Models know Go and Python from training and Nerva only from `nerva docs`; that disadvantage is part of what is measured.
 - Not done: Sonnet (out of scope for now), a human spot check. The cells ran through opencode on the laptop, not in the container.
