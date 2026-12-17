@@ -1,6 +1,8 @@
 # Quality benchmark: pilot report (2026-12-17)
 
-**Status: pilot, one model (DeepSeek Flash). It cannot settle H1, H2 or H3. Nothing here goes on the website.**
+**Status: pilot, one run per cell, two models (DeepSeek Flash, Claude Haiku 5.5). It cannot settle H1, H2 or H3. Nothing here goes on the website.**
+
+The Haiku results are in the section after the DeepSeek ones; the hypotheses section covers both.
 
 The claim under test: with the design in the compiler instead of in the prompt, any model, even a smaller one, can write code a senior would accept (`QUALITY-PLAN.md`).
 
@@ -40,16 +42,37 @@ Confirmed majors:
 
 The earlier Nerva snapshot (old toolchain) scored 7/12 with 6 weighted findings, so the new run is not a regression, but it is not better on this measure either.
 
-## Hypotheses
-- **H1 (quality floor): inconclusive, leaning against Nerva.** The plan compares small-model Nerva with mid-model Go, and no mid model ran. On the same model Nerva scores a point lower on design and has more findings per line.
-- **H2 (smaller-model gap): not testable.** One model.
-- **H3 (cheaper to change): roughly parity** in change and refactor tokens; Nerva costs more per phase, probably from more turns.
+## Haiku 5.5 (same spec, same toolchain, opencode on the laptop, 1 run per lane)
+All phases passed the hidden suite (46/46, 52/52, 54/54) in both lanes.
+
+| | Go | Nerva |
+|---|---|---|
+| Build output tokens (turns, cost) | 123,562 (18, $0.29) | 189,291 (54, $1.12) |
+| Change | 34,478 (20, $0.28) | 37,463 (32, $0.65) |
+| Refactor | 49,585 (20, $0.38) | 86,840 (33, $0.43) |
+| Change + refactor tokens / cost | 84,063 / $0.67 | 124,303 / $1.08 |
+| Design score (0-12) | 10 | 10 |
+| Weighted confirmed findings (per 1,000 lines) | 2 (0.6) | 4 (1.8) |
+| Confirmed major | 0 | 0 |
+| Senior would approve | yes | yes |
+
+The one major the reviewer raised on Nerva (eight 10-argument positional `Store` rebuilds in `usecase/board.nrv`; the language has no record-update syntax) was downgraded to minor by the verifier: repeated plumbing, not a duplicated business rule.
+
+What stands out:
+- **Haiku's code is better than DeepSeek's, in both languages**: both snapshots would be approved, where none of the DeepSeek ones were. The model moved the review result more than the language did.
+- **On Haiku, Nerva is level with Go on design and a little behind on findings**, and about 1.5 times Go on change + refactor tokens and cost. Nerva's refactor phase, which was cheaper than Go on DeepSeek, is about 1.75 times Go on Haiku.
+- A language gap worth chasing: record updates. Haiku's Nerva code rebuilds a 10-field record by hand in eight places. That is a language feature (a `with`-style update), not an agent mistake.
+
+## Hypotheses (both models)
+- **H1 (quality floor): holds on design, not proven.** Small-model Nerva (Haiku) matches small-model Go (design 10 against 10, both approved), and beats DeepSeek-Go. The plan compares against Go on a mid model, which has not run, so the formal test is still open. Findings per line are higher in Nerva.
+- **H2 (smaller-model gap): not testable.** Only one Claude model ran (Haiku is the focus for now).
+- **H3 (cheaper to change): fails on Haiku, parity on DeepSeek.** Nerva's change + refactor costs about 1.5 times Go's in tokens and cost on Haiku (one run each). The Nerva changes since the first pilot did lower its cost a lot, so the direction is right but the gap is not closed.
 
 ## Caveats
 - One new Nerva run and two Go runs: ranges, not decimals. Go's own tokens moved about 20% between runs.
 - The reviewers and verifiers are Claude, the code is DeepSeek's; a reviewer who knows the language can bias the scores. The verifiers were lenient (of the 9 reported majors across the four snapshots, 3 stayed major, 5 were downgraded to minor and 1 was refuted; so they do cut findings).
 - Models know Go from training and Nerva only from `nerva docs`; that disadvantage is part of what is measured.
-- Not done: Claude models (Haiku is next; Sonnet is out of scope for now), a third lane (Python), more than one run per cell, a human spot check.
+- Not done: Sonnet (out of scope for now), a third lane (Python), more than one run per cell, a human spot check. The Haiku cells ran through opencode on the laptop, not in the container.
 
 ## Next
-Run `make quality-docker LANES="nerva go" MODELS="claude-haiku-5-5" RUNS=1` with an Anthropic login in the environment, review the snapshots the same way, and replace this report.
+Repeat the Haiku cells (3 runs each, Python too) and review them the same way, then replace this report. Candidate language work from the review: record update syntax.
