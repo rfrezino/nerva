@@ -28,11 +28,13 @@ AGENT ?= claude
 quality: install
 	benchmark/runner/quality-cells.sh "$(LANES)" "$(MODELS)" $(RUNS) $(AGENT)
 
-# Quick, cheap feedback loop (about $0.25 and 15-25 minutes): one Nerva run on a cheap model (DeepSeek Flash through
-# opencode), then the diagnostics the agent hit. Change MODEL to use another opencode model; no quality review.
+# Quick, cheap feedback loop (about $0.17 and 10 minutes): one Nerva build on a cheap model (DeepSeek Flash through
+# opencode), then the diagnostics the agent hit. MODEL picks another opencode model; PHASES=build,change,refactor
+# runs all three (about $0.30 and 20 minutes). No quality review.
 MODEL ?= deepseek/deepseek-flash
+PHASES ?= build
 friction: install
-	benchmark/runner/quality-local.sh "nerva" "$(MODEL)" 1
+	BENCH_PHASES=$(PHASES) benchmark/runner/quality-local.sh "nerva" "$(MODEL)" 1
 	python3 benchmark/runner/friction.py nerva-$$(basename $(MODEL))-1
 
 quality-summary:

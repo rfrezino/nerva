@@ -227,6 +227,8 @@ def run_quality(a):
         spec = lambda n: open(os.path.join(spec_dir, n)).read()
         prompts = {"build": spec("PROJECT.md") + "\n\n" + LANE_NOTE[a.lane] + " " + QUALITY_NOTE[a.lane] + HARNESS + QUALITY_HARNESS,
                    "change": spec("CHANGE.md"), "refactor": spec("REFACTOR.md")}
+        only = os.environ.get("BENCH_PHASES")  # e.g. "build": a quick run that stops after the listed phases
+        if only: prompts = {k: v for k, v in prompts.items() if k in only.split(",")}
         sid, phases = None, {}
         for phase, prompt in prompts.items():
             before = repo_state()
