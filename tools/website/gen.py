@@ -79,6 +79,11 @@ st("r042", "RFC-042", "Hygiene", "lang", 23, "Warnings for what a review would s
    """$ nerva check .
 api.nrv:4:6: warning[W0715]: `Api.archive_old` is never called
 main.nrv:4:26: warning[W0713]: the project serves HTTP but has no layer folders: every file is at the top level""")
+st("r048", "RFC-048", "Imports written for you", "tool", 30, "Spending a turn on an import line the compiler already knows",
+   "The compiler knows which module defines a name and which import is never used, and used to print the line for you to apply. <code>nerva check</code> and <code>nerva build</code> now write those imports themselves and say what they did; <code>--read-only</code> only reports.",
+   """$ nerva check .
+imports: usecase/shout.nrv: -std.list +std.text
+formatted: usecase/shout.nrv""")
 st("r047", "RFC-047", "Record update", "lang", 29, "Changing one field of a ten-field record",
    "Records are immutable and built positionally, so changing one field meant writing all of them again, in order, at every site. <code>Order(..o, paid: true)</code> is a copy of <code>o</code> with only the named fields replaced; the compiler checks the names and types.",
    """type Order { id: integer, total: integer, note: text, paid: bool }
@@ -431,6 +436,7 @@ SPIN = {
 "r001": ("Which of your functions touch the disk, the network or the clock?", "Side effects hide inside helpers, so a test that looked pure is flaky and a refactor changes behaviour."),
 "r012": ("Has one async call spread through half of your signatures?", "Async colours every caller, and a background task nobody joined is a bug you find late."),
 "r011": ("Has a list ever changed under you after you passed it to a function?", "Shared mutable data means every call site has to be read to know what a value is now."),
+"r048": ("How many review turns has your team spent on an unused or missing import?", "The tool knows the exact line to add or remove and still hands it back, so every change pays a round trip for something with one right answer."),
 "r047": ("Have you rebuilt a ten-field record by hand just to change one field?", "Each rebuild repeats nine fields that did not change, so adding a field means editing every site, and a reader cannot see which field a function really changes."),
 "r046": ("Do you hand-write a recursive function every time a loop must stop at the first bad row?", "The error type and the stop condition are buried in recursion that a reviewer, or a model, has to read line by line."),
 "r045": ("Do you skip typed errors because wrapping every builtin failure takes four lines?", "Programs stay on text errors and branch on message wording, so rewording a message changes behaviour."),
@@ -488,6 +494,7 @@ WHY = {
 "r001": ("A signature says what a function can touch, so you know before opening it.", "An agent sees the needed capabilities in the signature and cannot reach the outside world by accident."),
 "r012": ("Tasks cannot outlive their scope, so there are no stray background tasks to hunt for.", "One concurrency shape instead of a choice between threads, async and callbacks."),
 "r011": ("A list passed to a function is not changed behind your back.", "No aliasing for an agent to reason about when it edits a call site."),
+"r048": ("The toolchain writes what it can prove; you write the program.", "Imports follow from the names used, so an agent never edits them and a reviewer never reads them as a decision."),
 "r047": ("Name the fields you change; the rest is copied.", "A function states exactly what it changes, and adding a field to the record touches no update."),
 "r046": ("The step says what it can fail with; the fold stops at the first Err.", "A validation loop is one call over a typed step, so an agent writes it the same way every time."),
 "r045": ("Convert the error where it happens, in one call you can read.", "The kind is chosen on the line that can fail, so the caller matches on a name and the toolchain tells it when a case is missing."),

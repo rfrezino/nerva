@@ -190,6 +190,18 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
     let dry_check = cmd == "check" && args.iter().any(|a| a == "--dry-run");
     let (mut formatted, write_diags) = if matches!(cmd.as_str(), "check" | "build") && !read_only && !dry_check { crate::load::autoformat(Path::new(path)) } else { (vec![], vec![]) };
     let mut analysed = analyse(path, write_diags);
+    // RFC-048: `check` and `build` also write the imports the compiler already names, then format and look again (a fix can expose the next)
+    if matches!(cmd.as_str(), "check" | "build") && !read_only && !dry_check {
+        for _ in 0..3 {
+            let notes = crate::load::fix_imports(Path::new(path), &analysed.2);
+            if notes.is_empty() {
+                break;
+            }
+            formatted.extend(crate::load::autoformat(Path::new(path)).0);
+            eprintln!("imports: {}", notes.join("; "));
+            analysed = analyse(path, vec![]);
+        }
+    }
     let placement = if cmd == "check" && !read_only { place_files(path, &args, &mut analysed, &mut formatted) } else { None };
     let (raw, prog, diags, sources, refs) = analysed;
     let failed = diags.iter().any(|d| d.is_error());

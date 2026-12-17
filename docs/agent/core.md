@@ -23,7 +23,7 @@ nerva test <path> --coverage[=N]  # run the tests; stderr ends with what no test
 nerva run <path>                   # run the program (the `start` function, or the one `main`)
 ```
 
-`<path>` is a project directory (or one file). `check` and `build` rewrite every own file into the canonical format before analysing (it prints `formatted: <files>`; `--format=json` has `result.formatted`), so write code in any layout. `check` also moves a file holding a `usecase` or `infra` into `usecase/` or `infra/` and fixes its importers (`nerva docs commands`). CI uses `nerva check <path> --read-only`: no writes, E0901 for a file not canonical. A diagnostic has a `code`, `file`, `line`, `col`, `message` and often a `suggested_fix`. Explain any symbol with `nerva explain <path> Class.fn`.
+`<path>` is a project directory (or one file). `check` and `build` rewrite every own file into the canonical format before analysing (it prints `formatted: <files>`; `--format=json` has `result.formatted`), so write code in any layout. They also add the `import` a name needs (when one module defines it) and remove an import that is never used, and print `imports: <file>: +std.text -std.list`, so leave imports to the toolchain. `check` also moves a file holding a `usecase` or `infra` into `usecase/` or `infra/` and fixes its importers (`nerva docs commands`). CI uses `nerva check <path> --read-only`: no writes, E0901 for a file not canonical. A diagnostic has a `code`, `file`, `line`, `col`, `message` and often a `suggested_fix`. Explain any symbol with `nerva explain <path> Class.fn`.
 
 ## Starting a service
 

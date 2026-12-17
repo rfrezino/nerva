@@ -67,22 +67,82 @@ pub(crate) fn autoformat(path: &Path) -> (Vec<String>, Vec<Diagnostic>) {
         if &canon == src {
             continue;
         }
-        let disk = if path.is_dir() { path.join(name) } else { path.to_path_buf() };
-        let ext = disk.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
-        let tmp = disk.with_extension(format!("{ext}.tmp-{}", std::process::id()));
-        // temp file beside the target, same permissions, then an atomic rename
-        let res = std::fs::write(&tmp, &canon)
-            .and_then(|_| std::fs::set_permissions(&tmp, std::fs::metadata(&disk)?.permissions()))
-            .and_then(|_| std::fs::rename(&tmp, &disk));
-        match res {
+        match write_own(path, name, &canon) {
             Ok(()) => done.push(name.clone()),
-            Err(e) => {
-                let _ = std::fs::remove_file(&tmp);
-                diags.push(Diagnostic::error("E0005", name, 1, 1, format!("cannot write `{name}`: {e}")).fix("check the permissions of the file and retry, or use `--read-only`"));
-            }
+            Err(d) => diags.push(d),
         }
     }
     (done, diags)
+}
+
+/// Replaces one own file: a temp file beside it with the same permissions, then an atomic rename.
+fn write_own(path: &Path, name: &str, text: &str) -> Result<(), Diagnostic> {
+    let disk = if path.is_dir() { path.join(name) } else { path.to_path_buf() };
+    let ext = disk.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
+    let tmp = disk.with_extension(format!("{ext}.tmp-{}", std::process::id()));
+    std::fs::write(&tmp, text)
+        .and_then(|_| std::fs::set_permissions(&tmp, std::fs::metadata(&disk)?.permissions()))
+        .and_then(|_| std::fs::rename(&tmp, &disk))
+        .map_err(|e| {
+            let _ = std::fs::remove_file(&tmp);
+            Diagnostic::error("E0005", name, 1, 1, format!("cannot write `{name}`: {e}")).fix("check the permissions of the file and retry, or use `--read-only`")
+        })
+}
+
+/// RFC-048: the imports the compiler already names. Adds `import M` where a name is defined in exactly one other module
+/// (E0101 "not imported", unique because names are program-wide) and removes an import that is never used (W0706).
+/// `diags` are the diagnostics of the current files; returns `file: +module -module` per file changed, after writing them.
+pub(crate) fn fix_imports(path: &Path, diags: &[Diagnostic]) -> Vec<String> {
+    use std::collections::BTreeMap;
+    let mut adds: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut drops: BTreeMap<String, Vec<(u32, String)>> = BTreeMap::new();
+    for d in diags {
+        if d.code == "E0101" && d.message.ends_with("which is not imported") {
+            let Some(m) = d.suggested_fix.as_deref().and_then(|f| f.strip_prefix("add `import ")).and_then(|f| f.strip_suffix('`')) else { continue };
+            // a usecase never imports a plumbing layer: leave that to the layer error instead of writing a wrong import
+            if d.file.starts_with("usecase/") && ["infra.", "host.", "composition."].iter().any(|p| m.starts_with(p)) {
+                continue;
+            }
+            let e = adds.entry(d.file.clone()).or_default();
+            if !e.iter().any(|x| x == m) {
+                e.push(m.to_string());
+            }
+        } else if d.code == "W0706" {
+            if let Some(m) = &d.symbol {
+                drops.entry(d.file.clone()).or_default().push((d.line, m.clone()));
+            }
+        }
+    }
+    let mut done = vec![];
+    let names: std::collections::BTreeSet<&String> = adds.keys().chain(drops.keys()).collect();
+    for name in names {
+        let disk = if path.is_dir() { path.join(name) } else { path.to_path_buf() };
+        let Ok(src) = std::fs::read_to_string(&disk) else { continue };
+        let mut lines: Vec<String> = src.lines().map(String::from).collect();
+        let mut note = vec![];
+        for (line, m) in drops.get(name).into_iter().flatten() {
+            if lines.get(*line as usize - 1).is_some_and(|l| l.trim() == format!("import {m}")) {
+                lines[*line as usize - 1] = String::new();
+                note.push(format!("-{m}"));
+            }
+        }
+        let have: Vec<String> = lines.iter().filter_map(|l| l.trim().strip_prefix("import ").map(|m| m.trim().to_string())).collect();
+        let mut top: Vec<String> = vec![];
+        let mut want: Vec<&String> = adds.get(name).into_iter().flatten().filter(|m| !have.contains(m)).collect();
+        want.sort();
+        for m in want {
+            top.push(format!("import {m}"));
+            note.push(format!("+{m}"));
+        }
+        if note.is_empty() {
+            continue;
+        }
+        let text = top.into_iter().chain(lines.into_iter()).collect::<Vec<_>>().join("\n") + "\n";
+        if write_own(path, name, &text).is_ok() {
+            done.push(format!("{name}: {}", note.join(" ")));
+        }
+    }
+    done
 }
 
 /// Lexes and parses the prelude plus `inputs`. Returns the program, load/parse diagnostics and the
