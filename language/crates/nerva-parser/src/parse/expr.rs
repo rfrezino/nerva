@@ -150,7 +150,7 @@ impl P {
                 let then = self.block()?;
                 self.if_else(cond, then)?
             }
-            Tok::Ident(s) if s == "scope" => {
+            Tok::Ident(s) if s == "scope" && matches!(self.toks[self.p + 1].tok, Tok::Sym("{")) => {
                 self.bump();
                 ExprKind::Scope { body: self.block()? }
             }

@@ -9,7 +9,7 @@ mod expr;
 mod pat;
 
 pub const KEYWORDS: &[&str] =
-    &["fn", "type", "test", "let", "bind", "assert", "match", "if", "else", "needs", "to", "true", "false", "for", "in", "import", "contract", "class", "satisfies", "start", "spawn", "scope", "with", "unsafe", "extern", "return"];
+    &["fn", "type", "test", "let", "bind", "assert", "match", "if", "else", "needs", "true", "false", "for", "in", "import", "contract", "class", "satisfies", "spawn", "with", "unsafe", "extern", "return"];
 
 type R<T> = Result<T, Diagnostic>;
 

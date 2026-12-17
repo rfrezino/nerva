@@ -94,20 +94,24 @@ fn metrics(b: &Block) -> Metrics {
 }
 
 fn check_fn(f: &FnDecl, file: &str, out: &mut Vec<Diagnostic>) {
-    let w = |code: &str, msg: String| Diagnostic::warning(code, file, f.pos.line, f.pos.col, msg).symbol(&f.name).fix("extract smaller functions");
+    let w = |code: &str, msg: String, fix: &str| Diagnostic::warning(code, file, f.pos.line, f.pos.col, msg).symbol(&f.name).fix(fix);
     let depth = depth_block(&f.body);
     if depth > MAX_NESTING {
-        out.push(w("W0701", format!("nesting depth {depth} exceeds {MAX_NESTING}")));
+        out.push(w("W0701", format!("nesting depth {depth} exceeds {MAX_NESTING}"),
+            "move the innermost `if`, `for` or `match` into its own function and call it"));
     }
     if f.params.len() > MAX_PARAMS {
-        out.push(w("W0703", format!("{} parameters exceed {MAX_PARAMS}", f.params.len())));
+        out.push(w("W0703", format!("{} parameters exceed {MAX_PARAMS}", f.params.len()),
+            "bundle the parameters that travel together into a record type and pass one value of it"));
     }
     let m = metrics(&f.body);
     if m.statements > MAX_STATEMENTS {
-        out.push(w("W0702", format!("{} statements exceed {MAX_STATEMENTS}", m.statements)));
+        out.push(w("W0702", format!("{} statements exceed {MAX_STATEMENTS}", m.statements),
+            "split the body into helper functions, one per step"));
     }
     if m.cyclomatic > MAX_CYCLOMATIC {
-        out.push(w("W0704", format!("cyclomatic complexity {} exceeds {MAX_CYCLOMATIC}", m.cyclomatic)));
+        out.push(w("W0704", format!("cyclomatic complexity {} exceeds {MAX_CYCLOMATIC}", m.cyclomatic),
+            "keep this function a flat `match` or `if` chain whose branches call one helper each"));
     }
     for (name, pos) in &m.lets {
         if !name.starts_with('_') && !m.used.contains(name) {
