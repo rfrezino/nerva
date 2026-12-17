@@ -98,7 +98,7 @@ Phases: `Build → Change → Refactor` (per run-id, in parallel across run-ids)
   - check the reviewer agrees with itself;
   - check what one run costs.
   Adjust the spec only here, then freeze it (write `spec_version`).
-- **Matrix [decide]:** 3 lanes × 3 Claude models (Haiku 5.5, Sonnet 5.5, Opus 5.5) × 3 runs = 27 runs, three phases each.
+- **Matrix [decide]:** 3 lanes × Haiku 5.5 × 3 runs = 9 runs, three phases each. Only Haiku for now; Sonnet and Opus are left out until Haiku has a verdict, and H2 (the small-model gap) waits for a second model.
 - **Non-Claude models [decide]:** they need a different agent runner, because `claude()` and `usage.py` are tied to the Claude CLI. Leave them for v2.
 
 ### 6. Report

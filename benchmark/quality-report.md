@@ -47,9 +47,9 @@ The earlier Nerva snapshot (old toolchain) scored 7/12 with 6 weighted findings,
 
 ## Caveats
 - One new Nerva run and two Go runs: ranges, not decimals. Go's own tokens moved about 20% between runs.
-- The reviewers and verifiers are Claude, the code is DeepSeek's; a reviewer who knows the language can bias the scores. The verifiers were lenient (5 of 6 checked majors confirmed in the new runs, 1 of 4 of the old one refuted or downgraded).
+- The reviewers and verifiers are Claude, the code is DeepSeek's; a reviewer who knows the language can bias the scores. The verifiers were lenient (of the 9 reported majors across the four snapshots, 3 stayed major, 5 were downgraded to minor and 1 was refuted; so they do cut findings).
 - Models know Go from training and Nerva only from `nerva docs`; that disadvantage is part of what is measured.
-- Not done: Claude models (Haiku, Sonnet), a third lane (Python), more than one run per cell, a human spot check.
+- Not done: Claude models (Haiku is next; Sonnet is out of scope for now), a third lane (Python), more than one run per cell, a human spot check.
 
 ## Next
-Run `make quality-docker LANES="nerva go" MODELS="claude-haiku-5-5 claude-sonnet-5-5" RUNS=1` with an Anthropic login in the environment, review the snapshots the same way, and replace this report.
+Run `make quality-docker LANES="nerva go" MODELS="claude-haiku-5-5" RUNS=1` with an Anthropic login in the environment, review the snapshots the same way, and replace this report.

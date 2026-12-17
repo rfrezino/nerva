@@ -1,10 +1,10 @@
 #!/bin/sh
 # Run quality-track cells in parallel, then print the summary. Start it from your own terminal, not from inside an
 # agent session: the benchmarked agents need --permission-mode bypassPermissions, which a nested session does not get.
-# usage: runner/quality-cells.sh "nerva go" "claude-haiku-5-5 claude-sonnet-5-5" 1 [claude|opencode]
+# usage: runner/quality-cells.sh "nerva go" "claude-haiku-5-5" 1 [claude|opencode]
 # Then review with the Workflow tool: benchmark/quality.js with {mode: "review"}.
 cd "$(dirname "$0")/.." || exit 1
-LANES=${1:-"nerva go"}; MODELS=${2:-"claude-haiku-5-5 claude-sonnet-5-5"}; RUNS=${3:-1}; AGENT=${4:-claude}
+LANES=${1:-"nerva go"}; MODELS=${2:-"claude-haiku-5-5"}; RUNS=${3:-1}; AGENT=${4:-claude}
 mkdir -p results/quality
 for lane in $LANES; do for model in $MODELS; do
   ( n=1; while [ "$n" -le "$RUNS" ]; do

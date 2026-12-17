@@ -22,7 +22,7 @@ site:
 # session does not get). It reinstalls `nerva` first so the Nerva lane uses this checkout. The agents run with all
 # permissions allowed. Pick cells with: make quality LANES="nerva go python" MODELS="claude-haiku-5-5" RUNS=3
 LANES ?= nerva go
-MODELS ?= claude-haiku-5-5 claude-sonnet-5-5
+MODELS ?= claude-haiku-5-5
 RUNS ?= 1
 AGENT ?= claude
 quality: install
