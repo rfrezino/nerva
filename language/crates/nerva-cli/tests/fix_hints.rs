@@ -35,3 +35,9 @@ fn indexing_names_get() {
 }
 
 mod common;
+
+#[test]
+fn double_question_names_unwrap_or() {
+    let t = fix_of("qq", "fn f(x: Option<int>) -> int { x ?? 0 }", "E0001");
+    assert!(t.contains("OptionOps.unwrap_or"), "{t}");
+}

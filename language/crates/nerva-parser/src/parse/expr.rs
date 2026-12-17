@@ -62,6 +62,11 @@ impl P {
         let mut e = self.primary()?;
         loop {
             if self.eat("?") {
+                if self.sym("?") {
+                    let t = self.cur();
+                    return Err(Diagnostic::error("E0001", &self.file, t.line, t.col, "Nerva has no `??` operator")
+                        .fix("Nerva has no `??` operator: give a default with `OptionOps.unwrap_or(x, default)` (import std.option), or unwrap with `match`"));
+                }
                 e = Expr { pos: e.pos, kind: ExprKind::Try { operand: Box::new(e) } };
             } else if self.sym(".") {
                 self.bump();

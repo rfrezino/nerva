@@ -108,7 +108,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 
 | Code | Meaning | Fix |
 |---|---|---|
-| E0001 | unexpected token; an `each` row with the wrong number of values | fix the syntax at that position; `x.f(...)` is a method call: Nerva has no methods, call a plain function or a std op, e.g. `OptionOps.unwrap_or(x, d)` instead of `x.unwrap_or(d)` |
+| E0001 | unexpected token; an `each` row with the wrong number of values | fix the syntax at that position; `x.f(...)` is a method call: Nerva has no methods, call a plain function or a std op, e.g. `OptionOps.unwrap_or(x, d)` instead of `x.unwrap_or(d)`; there is no `??`, use `OptionOps.unwrap_or(x, d)` |
 | E0002 | unterminated string | close the `"` |
 | E0003 | unexpected character | remove it |
 | E0004 | integer literal too large | use a smaller value |
