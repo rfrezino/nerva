@@ -59,3 +59,9 @@ Single runs, direction only. Raw runs were deleted. tokens = output tokens, cycl
 | haiku-after-docs-split-2 | nerva | build | 216 | 46145 | 2766842 | 25 | 13 | 13/13 |
 | haiku-after-docs-split-2 | nerva | change | 88 | 13212 | 1100826 | 16 | 5 | 14/14 |
 | haiku-after-docs-split-2 | nerva | refactor | 36 | 4712 | 550427 | 9 | 3 | 17/17 |
+| haiku-after-new-service-1 | nerva | build | 257 | 46379 | 2437864 | 22 | 6 | 13/13 |
+| haiku-after-new-service-1 | nerva | change | 198 | 13528 | 1053255 | 15 | 4 | 14/14 |
+| haiku-after-new-service-1 | nerva | refactor | 45 | 4545 | 544532 | 9 | 4 | 17/17 |
+| haiku-after-new-service-2 | nerva | build | 198 | 39130 | 1811950 | 19 | 8 | 13/13 |
+| haiku-after-new-service-2 | nerva | change | 125 | 20317 | 1656095 | 22 | 9 | 14/14 |
+| haiku-after-new-service-2 | nerva | refactor | 47 | 6736 | 616652 | 10 | 2 | 17/17 |
