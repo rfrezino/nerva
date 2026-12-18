@@ -186,7 +186,7 @@ The integer `main` returns, bare or inside `Ok`, becomes the process exit code; 
 _Avoid_: Return code, errno
 
 **Multicall program**:
-One executable that holds several tools and picks one by its first argument, like `coreutils <utility>` in `examples/coreutils`.
+One executable that holds several tools and picks one by its first argument, like `coreutils <utility>`.
 _Avoid_: Busybox-style, symlink dispatch
 
 **Application config**:
@@ -228,10 +228,6 @@ _Avoid_: Inspect (that shows declarations only), describe
 **Watch mode**:
 `nerva check --watch`: re-runs the check when a source changes and prints one report per run, one JSON line each with `--format=json` (RFC-026).
 _Avoid_: Daemon, language server
-
-**Coverage table**:
-The table in `examples/coreutils/README.md` listing every reference utility as done, missing (with its blocker) or out of scope; a test keeps it equal to `Registry.all()` (RFC-027).
-_Avoid_: Roadmap, TODO list
 
 **Dispatch group**:
 A class (`Simple`, `Readers`, `Filters`, `Files`, `Text`, `Tools`) with one `match` arm per utility name, listed in `Registry.group`; it exists because the cyclomatic cap forbids one big `match` (RFC-027).

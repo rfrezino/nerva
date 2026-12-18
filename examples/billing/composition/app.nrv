@@ -1,8 +1,0 @@
-import host.billing_cli
-import domain.invoice
-import infra.file_repository
-
-composition Billing {
-  bind InvoiceRepository to FileInvoiceRepository
-  start BillingCli
-}

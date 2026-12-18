@@ -26,7 +26,7 @@ Decide whether Nerva is actually better for coding agents. "Better" is split int
 - C. Suite of small tasks: more coverage, much more work. Later, if B is inconclusive.
 
 ## Design
-**Project:** a small HTTP JSON API with an in-memory store, about six endpoints with input validation (shape of `examples/items_api`). Exact spec: `spec/PROJECT.md` (written next, frozen before runs).
+**Project:** a small HTTP JSON API with an in-memory store, about six endpoints with input validation. Exact spec: `spec/PROJECT.md` (written next, frozen before runs).
 
 **Phases**
 1. *Build.* Agent gets `spec/PROJECT.md`, an empty lane directory, and the lane's toolchain. Done when it says so or hits the turn/time cap.

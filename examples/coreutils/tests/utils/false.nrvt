@@ -1,9 +1,0 @@
-import utils.false
-import std.text
-
-test for False {
-  test "Fails whatever it is given" {
-    assert False.run(TextOps.words("")) == 1
-    assert False.run(TextOps.words("a b")) == 1
-  }
-}

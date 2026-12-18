@@ -1,3 +1,0 @@
-contract HttpConfig {
-  fn port() -> integer
-}

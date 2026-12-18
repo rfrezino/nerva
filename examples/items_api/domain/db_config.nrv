@@ -1,7 +1,0 @@
-contract DbConfig {
-  fn host() -> text
-  fn port() -> integer
-  fn user() -> text
-  fn password() -> Secret
-  fn name() -> text
-}

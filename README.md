@@ -17,7 +17,7 @@ An agent-native, strongly typed language. This repository holds everything aroun
 ```
 cargo build                          # the compiler: target/debug/nerva
 cargo test --workspace               # unit tests, conformance suite, examples
-target/debug/nerva run examples/hello
+target/debug/nerva run examples/words
 ```
 
 Rust code builds from one Cargo workspace at the root. Nerva code is independent of it: a project is a

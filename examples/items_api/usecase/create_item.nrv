@@ -1,5 +1,0 @@
-import domain.item_store
-
-usecase CreateItem "Creates an item from a JSON body with a name; the store refuses a missing or too long name as a bad request" needs ItemStore {
-  fn run(body: text) -> Result<text, text> { ItemStore.create(body) }
-}

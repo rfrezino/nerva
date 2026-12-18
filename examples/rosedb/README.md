@@ -1,6 +1,6 @@
 # rosedb
 
-A Bitcask-style key-value store in Nerva, layered like `examples/items_api`. It is inspired by [rosedb](https://github.com/rosedblabs/rosedb) (see `NOTICE`) and exists to drive Nerva improvements: every missing feature hit is recorded in `GAPS.md` with the milestones it blocks and the smallest fix.
+A Bitcask-style key-value store in Nerva, layered by intent (`usecase`, `infra`, `host`). It is inspired by [rosedb](https://github.com/rosedblabs/rosedb) (see `NOTICE`) and exists to drive Nerva improvements: every missing feature hit is recorded in `GAPS.md` with the milestones it blocks and the smallest fix.
 
 ## Run
 

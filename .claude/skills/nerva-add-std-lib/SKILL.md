@@ -23,7 +23,7 @@ Rules that apply to every module (RFC-043):
 - Not shipping: no branches, pushes or PRs; commit only when asked. Do not name FreshBooks on the website.
 - Rust's `std` and crates are the reference for behaviour and tests (they are under `~/.rustup/toolchains/*/lib/rustlib/src` and `~/.cargo/registry/src`). Port their test cases; keep their licence notice if you copy code. Nerva semantics win: no panics, no references, no ownership words.
 
-**Name the contract so it cannot clash.** Contract, class and type names are program-wide (E0103) and the std ones are always loaded, so a generic noun (`Text`, `Num`, `Path`, `Lists`) breaks any program with a class of that name (`examples/coreutils` has `class Text`). Use a domain noun that is unlikely (`Json`, `DateTime`, `Url`, `Encoding`) or the `Ops` suffix (`ListOps`, `TextOps`). Grep the repo for `class <Name>` and `type <Name>` before choosing.
+**Name the contract so it cannot clash.** Contract, class and type names are program-wide (E0103) and the std ones are always loaded, so a generic noun (`Text`, `Num`, `Path`, `Lists`) breaks any program with a class of that name (a user program may well have `class Text`). Use a domain noun that is unlikely (`Json`, `DateTime`, `Url`, `Encoding`) or the `Ops` suffix (`ListOps`, `TextOps`). Grep the repo for `class <Name>` and `type <Name>` before choosing.
 
 ## 1. Write the contract and the default implementation
 

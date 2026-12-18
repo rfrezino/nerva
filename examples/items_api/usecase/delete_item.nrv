@@ -1,5 +1,0 @@
-import domain.item_store
-
-usecase DeleteItem "Deletes an item by id; reports whether it existed" needs ItemStore {
-  fn run(id: ItemId) -> Result<bool, text> { ItemStore.delete(id) }
-}

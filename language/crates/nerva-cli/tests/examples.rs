@@ -19,25 +19,6 @@ fn words_app_tests_pass() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
 }
 
-fn billing(args: &[&str]) -> std::process::Output {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/billing");
-    Command::new(env!("CARGO_BIN_EXE_nerva")).args(args).arg(dir).output().unwrap()
-}
-
-#[test]
-fn billing_app_runs_through_its_composition_root() {
-    let out = billing(&["run"]);
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    let lines: Vec<String> = String::from_utf8(out.stdout).unwrap().lines().map(String::from).collect();
-    assert_eq!(lines, ["saved invoice, cents: 1500", "stored invoices: 1"]);
-}
-
-#[test]
-fn billing_app_checks_and_tests_clean() {
-    assert!(billing(&["check"]).status.success());
-    assert!(billing(&["test"]).status.success());
-}
-
 fn shared_log(args: &[&str]) -> std::process::Output {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/shared_log");
     Command::new(env!("CARGO_BIN_EXE_nerva")).args(args).arg(dir).output().unwrap()
@@ -85,32 +66,12 @@ fn read_locks_let_readers_run_together() {
 }
 
 #[test]
-fn native_example_calls_libc_through_a_contract() {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/native");
-    let run = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_nerva")).args(args).arg(dir).output().unwrap();
-    let out = run(&["run"]);
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    assert_eq!(String::from_utf8(out.stdout).unwrap(), "length of hello: 5\nmagnitude of -42: 42\n");
-    assert!(run(&["test"]).status.success());
-}
-
-#[test]
 fn mysql_package_checks_and_tests_against_the_real_client_library() {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../registry_items/packages/mysql");
     let run = |c: &str| Command::new(env!("CARGO_BIN_EXE_nerva")).args([c]).arg(dir).output().unwrap();
     assert!(run("check").status.success());
     // needs libmysqlclient at the path named in the package (macOS Homebrew mysql-client)
     assert!(run("test").status.success());
-}
-
-#[test]
-fn items_api_checks_and_its_pure_tests_pass_without_a_database() {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/items_api");
-    let run = |c: &str| Command::new(env!("CARGO_BIN_EXE_nerva")).args([c, "--category=pure", "--format=json"]).arg(dir).output().unwrap();
-    assert!(run("check").status.success());
-    let out = run("test");
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
-    assert_eq!(String::from_utf8_lossy(&out.stdout).matches("\"pass\"").count(), 9);
 }
 
 /// `nerva test` derives each test's scope from its `test for` target and what it calls (ADR 0007).
@@ -122,7 +83,6 @@ fn tests_report_unit_integration_and_acceptance_scopes() {
         let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
         v["result"].as_array().unwrap().iter().find(|r| r["name"] == name).unwrap()["scope"].as_str().unwrap().to_string()
     };
-    assert_eq!(scope("billing", "Creates invoice with the fixed repository"), "acceptance");
     assert_eq!(scope("shared_log", "Appends lines in order"), "unit");
     assert_eq!(scope("shared_log", "Concurrent writers lose no lines"), "unit");
 }
@@ -132,30 +92,15 @@ fn tests_report_unit_integration_and_acceptance_scopes() {
 fn built_binary_runs_like_the_interpreter() {
     let dir = std::env::temp_dir().join(format!("nerva-build"));
     std::fs::create_dir_all(&dir).unwrap();
-    let out = dir.join("native-app");
+    let out = dir.join("words-app");
     let nerva = env!("CARGO_BIN_EXE_nerva");
-    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/native");
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/words");
     let run = |cmd: &mut std::process::Command| String::from_utf8(cmd.output().unwrap().stdout).unwrap();
     let interpreted = run(std::process::Command::new(nerva).arg("run").arg(&src));
     assert!(std::process::Command::new(nerva).arg("build").arg(&src).arg(format!("--out={}", out.display())).status().unwrap().success());
     let built = run(std::process::Command::new(&out).current_dir(&dir));
     assert!(!built.is_empty());
     assert_eq!(built, interpreted);
-    std::fs::remove_dir_all(&dir).ok();
-}
-
-/// RFC-038 loose end: a composition with a host prints the same bytes interpreted and built (billing needs no network or database).
-#[test]
-fn built_billing_composition_matches_the_interpreter() {
-    let dir = std::env::temp_dir().join(format!("nerva-build-billing"));
-    std::fs::create_dir_all(&dir).unwrap();
-    let out = dir.join("billing-app");
-    let interpreted = billing(&["run"]);
-    assert!(billing(&["build", &format!("--out={}", out.display())]).status.success());
-    let built = std::process::Command::new(&out).current_dir(&dir).output().unwrap();
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
-    assert_eq!(built.stdout, interpreted.stdout);
-    assert_eq!(built.stderr, interpreted.stderr);
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -180,7 +125,7 @@ fn package_archive_is_reproducible_and_leaves_tests_out() {
     }
     assert!(names.contains(&"mysql-0.1.0/nerva.toml".to_string()) && names.iter().any(|n| n.ends_with("README.md")));
     assert!(names.iter().all(|n| !n.contains("/tests/")));
-    let hello = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/hello");
+    let hello = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/words");
     assert!(!std::process::Command::new(nerva).arg("package").arg(hello).status().unwrap().success());
     std::fs::remove_dir_all(&dir).ok();
 }

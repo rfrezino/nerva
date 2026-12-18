@@ -1,3 +1,0 @@
-class False {
-  fn run(args: List<text>) -> integer { 1 }
-}

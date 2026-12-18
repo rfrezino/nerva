@@ -27,8 +27,8 @@ jobs:
       - name: Smoke test (built binary behaves like the interpreter)
         run: |
           ./target/release/nerva --version
-          ./target/release/nerva build examples/hello --out=hello-app
-          ./hello-app
+          ./target/release/nerva build examples/words --out=words-app
+          ./words-app
       - name: Package
         run: |
           mkdir dist

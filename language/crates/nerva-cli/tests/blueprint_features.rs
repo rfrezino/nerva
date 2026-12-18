@@ -99,9 +99,9 @@ fn copy_example(name: &str) -> PathBuf {
 
 /// The demo parts and the example blueprint. The parts are packaged from a scratch copy (a package needs its own dependency fetched to check).
 fn registry() -> String {
-    let greeting = || served(&repo("examples/registry_demo/greeting"));
+    let greeting = || served(&repo("language/crates/nerva-cli/tests/fixtures/registry_demo/greeting"));
     let polite = scratch("polite");
-    let o = Command::new("cp").args(["-R", repo("examples/registry_demo/polite_greeting").to_str().unwrap(), polite.to_str().unwrap()]).output().unwrap();
+    let o = Command::new("cp").args(["-R", repo("language/crates/nerva-cli/tests/fixtures/registry_demo/polite_greeting").to_str().unwrap(), polite.to_str().unwrap()]).output().unwrap();
     assert!(o.status.success());
     let o = nerva(&["fetch", polite.to_str().unwrap(), &format!("--registry={}", server(vec![greeting()]))]);
     assert!(o.status.success(), "{}{}", out(&o), err(&o));

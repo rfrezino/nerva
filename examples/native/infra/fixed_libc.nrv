@@ -1,7 +1,0 @@
-import domain.libc
-
-class FixedLibc satisfies Libc {
-  fn labs(n: integer) -> integer { 7 }
-
-  fn strlen(s: text) -> integer { 5 }
-}

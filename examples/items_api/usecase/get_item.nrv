@@ -1,5 +1,0 @@
-import domain.item_store
-
-usecase GetItem "Finds one item by id; none when no such item exists" needs ItemStore {
-  fn run(id: ItemId) -> Result<Option<text>, text> { ItemStore.get(id) }
-}
