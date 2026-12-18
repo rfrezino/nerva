@@ -1,5 +1,5 @@
--- Dependencies between packages, yanking, download counts, and no publisher email in responses.
--- Yanks and downloads live beside the immutable version rows instead of changing them.
+-- Dependencies between packages, withdrawing, download counts, and no publisher email in responses.
+-- Withdrawals and downloads live beside the immutable version rows instead of changing them.
 create table registry.dependencies (
   package_version_id bigint not null references registry.package_versions,
   dependency_id bigint not null references registry.package_versions,
@@ -9,7 +9,7 @@ create trigger dependencies_immutable before update or delete on registry.depend
   for each row execute function registry.forbid_change();
 create index on registry.dependencies (dependency_id);
 
-create table registry.yanks (
+create table registry.withdrawals (
   kind text not null check (kind in ('contract', 'package')),
   version_id bigint not null,
   at timestamptz not null default now(),
@@ -102,7 +102,7 @@ declare res jsonb; vid bigint;
 begin
   perform registry.check_kind(kind);
   execute format('select v.id, jsonb_build_object(''owner'', $1, ''name'', $2, ''version'', v.version, ''description'', v.description, ''files'', v.files, ''source_sha256'', v.source_sha256, ''meta'', v.meta, ''size_bytes'', v.size_bytes, ''created_at'', v.created_at, ''published_by'', (select a.handle from memberships m join accounts a on a.id = m.account_id where m.user_id = v.published_by and a.kind = ''person'' order by m.account_id limit 1),
-                  ''yanked'', exists (select 1 from yanks y where y.kind = $4 and y.version_id = v.id), ''downloads'', coalesce((select d.n from downloads d where d.kind = $4 and d.version_id = v.id), 0))
+                  ''withdrawn'', exists (select 1 from withdrawals y where y.kind = $4 and y.version_id = v.id), ''downloads'', coalesce((select d.n from downloads d where d.kind = $4 and d.version_id = v.id), 0))
                   from %I v join %I i on i.id = v.%I join accounts a on a.id = i.account_id where a.handle = $1 and i.name = $2 and v.version = $3',
     kind || '_versions', kind || 's', kind || '_id') into vid, res using h, n, ver, kind;
   if vid is null then perform registry.fail('NR404', 'no such version'); end if;
@@ -128,7 +128,7 @@ begin
   perform registry.check_kind(kind);
   execute format('select i.id from %I i join accounts a on a.id = i.account_id where a.handle = $1 and i.name = $2', kind || 's') into iid using h, n;
   if iid is null then perform registry.fail('NR404', 'no ' || kind || ' ' || h || '.' || n); end if;
-  execute format('select jsonb_build_object(''name'', $2, ''owner'', $1, ''versions'', coalesce(jsonb_agg(v.version order by v.version_key desc), ''[]''), ''version_info'', coalesce(jsonb_agg(jsonb_build_object(''version'', v.version, ''created_at'', v.created_at, ''size_bytes'', v.size_bytes, ''license'', v.meta -> ''license'', ''yanked'', exists (select 1 from yanks y where y.kind = $4 and y.version_id = v.id), ''downloads'', coalesce((select d.n from downloads d where d.kind = $4 and d.version_id = v.id), 0)) order by v.version_key desc), ''[]'')) from %I v where v.%I = $3',
+  execute format('select jsonb_build_object(''name'', $2, ''owner'', $1, ''versions'', coalesce(jsonb_agg(v.version order by v.version_key desc), ''[]''), ''version_info'', coalesce(jsonb_agg(jsonb_build_object(''version'', v.version, ''created_at'', v.created_at, ''size_bytes'', v.size_bytes, ''license'', v.meta -> ''license'', ''withdrawn'', exists (select 1 from withdrawals y where y.kind = $4 and y.version_id = v.id), ''downloads'', coalesce((select d.n from downloads d where d.kind = $4 and d.version_id = v.id), 0)) order by v.version_key desc), ''[]'')) from %I v where v.%I = $3',
     kind || '_versions', kind || '_id') into res using h, n, iid, kind;
   res := res || jsonb_build_object('downloads', (select coalesce(sum((x ->> 'downloads')::bigint), 0) from jsonb_array_elements(res -> 'version_info') x));
   if kind = 'package' then
@@ -161,7 +161,7 @@ begin
   if not exists (select 1 from accounts where handle = h) then perform registry.fail('NR404', 'no account ' || h); end if;
   execute format($q$
     select coalesce(jsonb_agg(jsonb_build_object('name', i.name,
-             'latest', (select v.version from %2$I v where v.%3$I = i.id and not exists (select 1 from yanks y where y.kind = $2 and y.version_id = v.id) order by v.version_key desc limit 1),
+             'latest', (select v.version from %2$I v where v.%3$I = i.id and not exists (select 1 from withdrawals y where y.kind = $2 and y.version_id = v.id) order by v.version_key desc limit 1),
              'versions', (select count(*) from %2$I v where v.%3$I = i.id)) order by i.name), '[]')
     from %1$I i join accounts a on a.id = i.account_id where a.handle = $1 $q$,
     kind || 's', kind || '_versions', kind || '_id') into res using h, rtrim(kind);
@@ -175,17 +175,17 @@ language sql stable set search_path = registry, public as $$
   from (
     (select 'contract' as kind, a.handle as owner, c.name, v.version, v.description, v.created_at, v.id
        from contract_versions v join contracts c on c.id = v.contract_id join accounts a on a.id = c.account_id
-      where not exists (select 1 from yanks y where y.kind = 'contract' and y.version_id = v.id))
+      where not exists (select 1 from withdrawals y where y.kind = 'contract' and y.version_id = v.id))
     union all
     (select 'package', a.handle, p.name, v.version, v.description, v.created_at, v.id
        from package_versions v join packages p on p.id = v.package_id join accounts a on a.id = p.account_id
-      where not exists (select 1 from yanks y where y.kind = 'package' and y.version_id = v.id))
+      where not exists (select 1 from withdrawals y where y.kind = 'package' and y.version_id = v.id))
     order by created_at desc limit 20
   ) newest
 $$;
 
--- A yanked version stays readable and resolvable by exact version, but is no longer "latest" or recent.
-create or replace function registry.yank(token text, kind text, h text, n text, ver text, flag boolean) returns jsonb
+-- A withdrawn version stays readable and resolvable by exact version, but is no longer "latest" or recent.
+create or replace function registry.withdraw(token text, kind text, h text, n text, ver text, flag boolean) returns jsonb
 language plpgsql set search_path = registry, public as $$
 declare r record; vid bigint;
 begin
@@ -194,9 +194,9 @@ begin
   execute format('select v.id from %I v join %I i on i.id = v.%I where i.account_id = $1 and i.name = $2 and v.version = $3',
     kind || '_versions', kind || 's', kind || '_id') into vid using r.aid, n, ver;
   if vid is null then perform registry.fail('NR404', 'no such version'); end if;
-  if flag then insert into yanks (kind, version_id) values (kind, vid) on conflict do nothing;
-  else delete from yanks y where y.kind = yank.kind and y.version_id = vid; end if;
-  return jsonb_build_object('yanked', flag);
+  if flag then insert into withdrawals (kind, version_id) values (kind, vid) on conflict do nothing;
+  else delete from withdrawals y where y.kind = withdraw.kind and y.version_id = vid; end if;
+  return jsonb_build_object('withdrawn', flag);
 end $$;
 
 -- Same answer as get_version, and the download is counted.

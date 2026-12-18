@@ -120,7 +120,7 @@ begin
   return jsonb_build_object('kind', kind, 'owner', h, 'name', n, 'version', ver);
 end $$;
 
--- latest: the highest non-yanked stable version, or the highest pre-release when there is no stable one.
+-- latest: the highest non-withdrawn stable version, or the highest pre-release when there is no stable one.
 create or replace function registry.list_items(kind text, h text) returns jsonb
 language plpgsql stable set search_path = registry, public as $$
 declare res jsonb;
@@ -129,7 +129,7 @@ begin
   if not exists (select 1 from accounts where handle = h) then perform registry.fail('NR404', 'no account ' || h); end if;
   execute format($q$
     select coalesce(jsonb_agg(jsonb_build_object('name', i.name,
-             'latest', (select v.version from %2$I v where v.%3$I = i.id and not exists (select 1 from yanks y where y.kind = $2 and y.version_id = v.id) order by (v.version !~ '-') desc, v.version_key desc limit 1),
+             'latest', (select v.version from %2$I v where v.%3$I = i.id and not exists (select 1 from withdrawals y where y.kind = $2 and y.version_id = v.id) order by (v.version !~ '-') desc, v.version_key desc limit 1),
              'versions', (select count(*) from %2$I v where v.%3$I = i.id)) order by i.name), '[]')
     from %1$I i join accounts a on a.id = i.account_id where a.handle = $1 $q$,
     kind || 's', kind || '_versions', kind || '_id') into res using h, rtrim(kind);

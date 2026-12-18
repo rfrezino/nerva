@@ -167,6 +167,8 @@ test for Api {
     assert r25.body == Json.encode({"version": "1.2"})
     let r26 = Api.run("GET", "/api/v1/accounts/a/contracts/missing", "", "")
     assert r26.status == 404
+    let bp = Api.run("GET", "/api/v1/accounts/a/packages/site", "", "")
+    assert bp.body == Json.encode({"name": "site", "blueprint": true})
   }
 
   test "Version actions route to the store" {
@@ -183,12 +185,12 @@ test for Api {
     assert post.status == 405
     let gone = Api.run("GET", "/api/v1/accounts/a/packages/p/versions/1/download", "", "")
     assert gone.status == 404
-    let y = Api.run("POST", "/api/v1/accounts/a/packages/p/versions/1/yank", "", "tok")
+    let y = Api.run("POST", "/api/v1/accounts/a/packages/p/versions/1/withdraw", "", "tok")
     assert y.status == 200
-    assert y.body == Json.encode({"yanked": true})
-    let u = Api.run("POST", "/api/v1/accounts/a/packages/p/versions/1/unyank", "", "tok")
-    assert u.body == Json.encode({"yanked": false})
-    let wrong = Api.run("GET", "/api/v1/accounts/a/packages/p/versions/1/yank", "", "tok")
+    assert y.body == Json.encode({"withdrawn": true})
+    let u = Api.run("POST", "/api/v1/accounts/a/packages/p/versions/1/restore", "", "tok")
+    assert u.body == Json.encode({"withdrawn": false})
+    let wrong = Api.run("GET", "/api/v1/accounts/a/packages/p/versions/1/withdraw", "", "tok")
     assert wrong.status == 405
     let other = Api.run("GET", "/api/v1/accounts/a/packages/p/versions/1/zip", "", "")
     assert other.status == 404

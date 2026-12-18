@@ -61,20 +61,20 @@ tar tzf "$W/a.nrvpkg" | grep -q '^mysql-0.1.0/nerva.toml$' || die "archive listi
 SHA=$(shasum -a 256 "$W/a.nrvpkg" | cut -d' ' -f1)
 curl -s "$API/mysql/versions/0.1.0" | grep -q "\"archive_sha256\": \"$SHA\"" && ok "archive bytes match archive_sha256"
 
-# ranges, the lock and yank
+# ranges, the lock and withdraw
 cp -R "$ROOT/packages/mysql" "$W/mysql2"
 sed -i.bak 's/^version = "0.1.0"/version = "0.1.1"/' "$W/mysql2/nerva.toml" && rm -f "$W/mysql2/nerva.toml.bak"
 "$NERVA" publish "$W/mysql2" --owner="cli$N" >/dev/null && ok "publish 0.1.1"
 proj() { mkdir -p "$W/$1"; printf '[dependencies]\nmysql = "%s"\n' "$2" > "$W/$1/nerva.toml"; }
 locked() { sed -n 's/^version = "\(.*\)"/\1/p' "$W/$1/nerva.lock"; }
-yank() { curl -s -o /dev/null -w '%{http_code}' -X POST "$API/mysql/versions/0.1.1/$1" -H "Authorization: Bearer $NERVA_TOKEN"; }
+withdraw() { curl -s -o /dev/null -w '%{http_code}' -X POST "$API/mysql/versions/0.1.1/$1" -H "Authorization: Bearer $NERVA_TOKEN"; }
 proj rng "cli$N.mysql@^0.1"
 "$NERVA" fetch "$W/rng" >/dev/null; [ "$(locked rng)" = "0.1.1" ] && ok "a range picks the highest version"
-[ "$(yank yank)" = 200 ] || die "yank"
-"$NERVA" fetch "$W/rng" 2>"$W/err" >/dev/null; [ "$(locked rng)" = "0.1.1" ] && grep -q yanked "$W/err" && ok "the lock keeps a yanked version, with a warning"
-"$NERVA" fetch "$W/rng" --update >/dev/null; [ "$(locked rng)" = "0.1.0" ] && ok "--update skips the yanked version"
-[ "$(yank unyank)" = 200 ] || die "unyank"
-"$NERVA" fetch "$W/rng" --update >/dev/null; [ "$(locked rng)" = "0.1.1" ] && ok "--update takes the unyanked version"
+[ "$(withdraw withdraw)" = 200 ] || die "withdraw"
+"$NERVA" fetch "$W/rng" 2>"$W/err" >/dev/null; [ "$(locked rng)" = "0.1.1" ] && grep -q withdrawn "$W/err" && ok "the lock keeps a withdrawn version, with a warning"
+"$NERVA" fetch "$W/rng" --update >/dev/null; [ "$(locked rng)" = "0.1.0" ] && ok "--update skips the withdrawn version"
+[ "$(withdraw restore)" = 200 ] || die "restore"
+"$NERVA" fetch "$W/rng" --update >/dev/null; [ "$(locked rng)" = "0.1.1" ] && ok "--update takes the restoreed version"
 proj exact "cli$N.mysql@=0.1.0"; "$NERVA" fetch "$W/exact" >/dev/null; [ "$(locked exact)" = "0.1.0" ] && ok "an =exact requirement"
 proj bare "cli$N.mysql@0.1.0"; "$NERVA" fetch "$W/bare" >/dev/null; [ "$(locked bare)" = "0.1.0" ] && ok "a bare version is exact"
 proj none "cli$N.mysql@^9"

@@ -22,6 +22,7 @@ export function Tokens() {
       <h2 className="mb-3 text-lg font-semibold tracking-tight">API tokens</h2>
       <Loading error={error} ready={Boolean(data)} />
       <ul className="mb-4 divide-y divide-border">{data?.map((t) => <li key={t.id} className="flex items-center justify-between py-2">{t.name} <Button variant="destructive" size="sm" onClick={() => void revoke(t.id)} aria-label={`Revoke ${t.name} (${t.id})`}>Revoke</Button></li>)}</ul>
+      <p className="mb-4 text-sm text-muted-foreground">Packages are published from the <code>nerva</code> command: create a key below, then <code>nerva login</code> (paste the key) and <code>nerva publish .</code>.</p>
       <form onSubmit={create}>
         <Field label="Token name"><Input value={name} onChange={(e) => setName(e.target.value)} required /></Field>
         <Button type="submit">Create token</Button>
@@ -85,13 +86,13 @@ function Members({ handle }: { handle: string }) {
   );
 }
 
-export function Dashboard() {
+export function Settings() {
   const { me, loading, refresh } = useAuth();
   if (loading) return <p>Loading...</p>;
   if (!me) return <Navigate to="/login" />;
   return (
     <section>
-      <PageTitle sub={<>Signed in as {me.email}. <Link to="/publish" className={linkClass}>Publish a version</Link></>}>Dashboard</PageTitle>
+      <PageTitle sub={<>Signed in as {me.email}.</>}>Settings</PageTitle>
       <SectionTitle>Your accounts</SectionTitle>
       <Card className="p-0"><ul className="divide-y divide-border">{me.accounts.map((a) => (
         <li key={a.handle} className="flex items-center justify-between px-5 py-3"><Link to={`/${a.handle}`} className={linkClass}>{a.handle}</Link><Badge>{a.kind}, {a.role}</Badge></li>

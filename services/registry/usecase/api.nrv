@@ -177,10 +177,10 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" ne
   private fn run_action(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse {
     if op == "archive" {
       Api.archive_reply(RegistryStore.archive(Token(token), Kind(kind), AccountHandle(column(p, 1)), ItemName(column(p, 3)), VersionNo(column(p, 5))), column(p, 3), column(p, 5))
-    } else if op == "yank" {
-      Api.reply(200, RegistryStore.yank(Token(token), Kind(kind), AccountHandle(column(p, 1)), ItemName(column(p, 3)), VersionNo(column(p, 5))))
-    } else if op == "unyank" {
-      Api.reply(200, RegistryStore.unyank(Token(token), Kind(kind), AccountHandle(column(p, 1)), ItemName(column(p, 3)), VersionNo(column(p, 5))))
+    } else if op == "withdraw" {
+      Api.reply(200, RegistryStore.withdraw(Token(token), Kind(kind), AccountHandle(column(p, 1)), ItemName(column(p, 3)), VersionNo(column(p, 5))))
+    } else if op == "restore" {
+      Api.reply(200, RegistryStore.restore(Token(token), Kind(kind), AccountHandle(column(p, 1)), ItemName(column(p, 3)), VersionNo(column(p, 5))))
     } else {
       Api.run_root(op, p, body, token)
     }
@@ -272,9 +272,9 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" ne
   private fn version_action_op(method: text, action: text) -> text {
     if action == "archive" {
       Api.verb(method, "GET", "archive")
-    } else if action == "yank" {
-      Api.verb(method, "POST", "yank")
-    } else if action == "unyank" { Api.verb(method, "POST", "unyank") } else { "404" }
+    } else if action == "withdraw" {
+      Api.verb(method, "POST", "withdraw")
+    } else if action == "restore" { Api.verb(method, "POST", "restore") } else { "404" }
   }
 
   private fn version_op(method: text, p: List<text>, n: integer) -> text {

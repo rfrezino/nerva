@@ -12,8 +12,10 @@ function Items({ handle, kind }: { handle: string; kind: Kind }) {
       {data && (data.length === 0 ? <Empty>None yet.</Empty> : (
         <Card className="p-0"><ul className="divide-y divide-border">{data.map((i) => (
           <li key={i.name} className="flex items-center justify-between px-5 py-3">
-            <Link to={`/${handle}/${kind}s/${i.name}`} className={linkClass}>{i.name}</Link>
-            <span className="text-sm text-muted-foreground">latest {i.latest ?? "none"} ({i.versions} versions)</span>
+            <Link to={`/${handle}/${kind}s/${i.name}`} className={linkClass}>{i.name}</Link>{i.blueprint && <> <Badge tone="primary">blueprint</Badge></>}
+            <span className="text-sm text-muted-foreground">
+              {i.implementations !== undefined && <>{i.implementations} {i.implementations === 1 ? "implementation" : "implementations"}, </>}latest {i.latest ?? "none"} ({i.versions} versions)
+            </span>
           </li>
         ))}</ul></Card>
       ))}

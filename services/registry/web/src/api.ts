@@ -7,20 +7,19 @@ export interface TokenInfo { id: number; name: string; created_at: string }
 export interface NewToken { id: number; name: string; token: string }
 export interface Member { email: string; role: Role }
 export interface Account { handle: string; kind: "person" | "organization"; name: string; verified: boolean; members?: Member[] }
-export interface ItemSummary { name: string; latest: string | null; versions: number }
+export interface ItemSummary { name: string; latest: string | null; versions: number; implementations?: number; blueprint?: boolean }
 export interface SatisfiedBy { owner: string; name: string; version: string; contract_version: string; status: string }
-export interface VersionInfo { version: string; created_at: string; size_bytes: number; license?: string; yanked: boolean; downloads: number }
-export interface ItemDetail { name: string; owner: string; versions: string[]; version_info: VersionInfo[]; downloads: number; satisfied_by?: SatisfiedBy[]; dependents?: { owner: string; name: string }[] }
+export interface VersionInfo { version: string; created_at: string; size_bytes: number; license?: string; withdrawn: boolean; downloads: number }
+export interface ItemDetail { name: string; owner: string; versions: string[]; version_info: VersionInfo[]; downloads: number; blueprint?: boolean; satisfied_by?: SatisfiedBy[]; dependents?: { owner: string; name: string }[] }
 export interface Meta { license?: string; repository?: string; homepage?: string; keywords?: string[] }
 export interface SourceFile { path: string; content: string }
 export interface VersionDetail {
-  owner: string; name: string; version: string; description: string; files: SourceFile[]; source_sha256: string; size_bytes: number; meta: Meta; yanked: boolean; downloads: number; dependencies?: string[]; created_at: string;
+  owner: string; name: string; version: string; description: string; files: SourceFile[]; source_sha256: string; size_bytes: number; meta: Meta; withdrawn: boolean; downloads: number; dependencies?: string[]; created_at: string;
   published_by?: string; satisfies?: { ref: string; status: string }[];
 }
 export interface SearchResult { contracts: { owner: string; name: string }[]; packages: { owner: string; name: string }[] }
 export interface Limit { name: string; max: number; per_seconds: number | null; what: string }
 export interface RecentItem { kind: Kind; owner: string; name: string; version: string; description: string; created_at: string }
-export interface PublishBody extends Meta { version: string; description: string; files: SourceFile[]; satisfies?: string[]; dependencies?: string[] }
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -30,6 +29,8 @@ export class ApiError extends Error {
 }
 
 const BASE = "/api/v1";
+// Local mode (`make start` sets it): the API acts as the user `local` for a request without a token, so there is nothing to sign in to.
+export const isLocal = () => import.meta.env.VITE_LOCAL_MODE === "true";
 export const store = {
   get token() { return sessionStorage.getItem("token") ?? ""; },
   get tokenId() { return sessionStorage.getItem("token_id") ?? ""; },
@@ -72,10 +73,8 @@ export const api = {
   item: (handle: string, kind: Kind, name: string) => request<ItemDetail>("GET", `/accounts/${handle}/${seg(kind)}/${name}`),
   version: (handle: string, kind: Kind, name: string, version: string) =>
     request<VersionDetail>("GET", `/accounts/${handle}/${seg(kind)}/${name}/versions/${version}`),
-  publish: (handle: string, kind: Kind, name: string, b: PublishBody) =>
-    request<{ version: string }>("POST", `/accounts/${handle}/${seg(kind)}/${name}/versions`, b),
-  yank: (handle: string, kind: Kind, name: string, version: string, yanked: boolean) =>
-    request<{ yanked: boolean }>("POST", `/accounts/${handle}/${seg(kind)}/${name}/versions/${version}/${yanked ? "yank" : "unyank"}`),
+  withdraw: (handle: string, kind: Kind, name: string, version: string, withdrawn: boolean) =>
+    request<{ withdrawn: boolean }>("POST", `/accounts/${handle}/${seg(kind)}/${name}/versions/${version}/${withdrawn ? "withdraw" : "restore"}`),
   search: (term: string) => request<SearchResult>("GET", `/search/${term}`),
   recent: () => request<RecentItem[]>("GET", "/recent"),
   limits: () => request<Limit[]>("GET", "/limits"),

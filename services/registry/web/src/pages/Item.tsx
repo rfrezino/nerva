@@ -7,7 +7,7 @@ import { useAuth } from "../auth";
 import { Badge, Button, Card, Select, cn } from "../components/ui";
 import { Empty, ErrorMsg, Loading, formatSize, linkClass, timeAgo, useLoad } from "../ui";
 
-type Tab = "readme" | "code" | "versions" | "contracts" | "dependencies" | "dependents";
+type Tab = "architecture" | "parts" | "readme" | "code" | "versions" | "contracts" | "dependencies" | "dependents";
 
 function Code({ v }: { v: VersionDetail }) {
   const [open, setOpen] = useState(0);
@@ -83,7 +83,14 @@ function Sidebar({ v, handle, item, kind }: { v: VersionDetail; handle: string; 
           {v.meta.homepage && row("Homepage", ext(v.meta.homepage))}
         </dl>
       </Card>
-      {kind === "package" && (
+      {item.blueprint && (
+        <Card className="p-4">
+          <h2 className="mb-1 font-semibold">Start a project</h2>
+          <pre aria-label="install snippet" className="mt-2 overflow-auto rounded bg-muted p-2 font-mono text-xs">{`nerva new my-app --from ${v.owner}.${v.name}`}</pre>
+          <p className="mt-2 text-xs text-muted-foreground">Writing a blueprint? <code>nerva blueprint prompt .</code> prints a prompt for ARCHITECTURE.md</p>
+        </Card>
+      )}
+      {kind === "package" && !item.blueprint && (
         <Card className="p-4">
           <h2 className="mb-1 font-semibold">Install</h2>
           <p className="text-xs text-muted-foreground">Add to your nerva.toml, then run <code>nerva fetch .</code></p>
@@ -99,11 +106,51 @@ function Sidebar({ v, handle, item, kind }: { v: VersionDetail; handle: string; 
   );
 }
 
+type Json = any; // BLUEPRINT.json is untrusted and optional-shaped: every access below is guarded
+const list = (x: Json): Json[] => (Array.isArray(x) ? x : []);
+const str = (x: Json) => (typeof x === "string" || typeof x === "number" ? String(x) : "");
+
+function Parts({ v }: { v: VersionDetail }) {
+  const file = v.files.find((f) => f.path === "BLUEPRINT.json");
+  if (!file) return <Empty>This version has no BLUEPRINT.json.</Empty>;
+  let m: Json;
+  try { m = JSON.parse(file.content); if (!m || typeof m !== "object") throw new Error("not an object"); } catch {
+    return <Card><pre aria-label="BLUEPRINT.json" className="overflow-auto p-4 font-mono text-xs">{file.content}</pre></Card>;
+  }
+  const h = (t: string) => <h3 className="mb-2 mt-6 font-semibold first:mt-0">{t}</h3>;
+  const cell = "px-3 py-2 text-left align-top";
+  return (
+    <Card className="p-4">
+      {h("Parts")}
+      {list(m.parts).length === 0 ? <p className="text-sm text-muted-foreground">No parts.</p> : (
+        <table aria-label="parts" className="w-full text-sm"><thead><tr><th className={cell}>Ref</th><th className={cell}>Version</th><th className={cell}>Kind</th><th className={cell}>Registry</th></tr></thead>
+          <tbody>{list(m.parts).map((p, i) => <tr key={i} className="border-t border-border"><td className={cell}>{str(p?.ref)}</td><td className={cell}>{str(p?.version)}</td><td className={cell}>{str(p?.kind)}</td><td className={cell}>{str(p?.registry)}</td></tr>)}</tbody></table>
+      )}
+      {h("Slots")}
+      {list(m.slots).length === 0 ? <p className="text-sm text-muted-foreground">No slots.</p> : (
+        <ul aria-label="slots" className="space-y-3">{list(m.slots).map((s, i) => (
+          <li key={i} className="text-sm">
+            <span className="font-medium">{str(s?.kind) === "usecase" ? str(s?.class) : `${str(s?.contract)} (${str(s?.class)})`}</span> <Badge>{str(s?.kind) || "slot"}</Badge> <code className="text-xs text-muted-foreground">{str(s?.file)}</code>
+            <ul className="ml-4 mt-1 font-mono text-xs">{list(s?.operations).map((o, j) => <li key={j}>{str(o?.signature) || str(o?.name)}</li>)}</ul>
+          </li>
+        ))}</ul>
+      )}
+      {list(m.settings).length > 0 && <>{h("Settings")}<ul aria-label="settings" className="text-sm">{list(m.settings).map((s, i) => <li key={i}><code>{str(s?.name)}</code>{s?.default !== undefined && <span className="text-muted-foreground"> default {str(s.default)}</span>}</li>)}</ul></>}
+      {list(m.features).length > 0 && <>{h("Features")}<ul aria-label="features" className="text-sm">{list(m.features).map((f, i) => <li key={i}><code>{str(f?.name)}</code> {str(f?.description)}{f?.default !== undefined && <span className="text-muted-foreground"> default {str(f.default)}</span>}</li>)}</ul></>}
+      {list(m.plugin_points).length > 0 && <>{h("Plugin points")}<ul aria-label="plugin points" className="text-sm">{list(m.plugin_points).map((f, i) => <li key={i}><code>{str(f?.name)}</code> {str(f?.contract)} {str(f?.description)}</li>)}</ul></>}
+      {list(m.read_first).length > 0 && <>{h("Read first")}<ol aria-label="read first" className="list-decimal pl-5 text-sm">{list(m.read_first).map((p, i) => <li key={i}><code>{str(p)}</code></li>)}</ol></>}
+    </Card>
+  );
+}
+
 function Body({ handle, kind, version, v, item }: { handle: string; kind: Kind; version: string; v: VersionDetail; item: ItemDetail }) {
-  const [tab, setTab] = useState<Tab>("readme");
+  const bp = Boolean(item.blueprint);
+  const [tab, setTab] = useState<Tab>(bp ? "architecture" : "readme");
+  const arch = v.files.find((f) => f.path === "ARCHITECTURE.md");
   const readme = v.files.find((f) => f.path === "README.md");
   const claims = kind === "contract" ? (item.satisfied_by ?? []).length : (v.satisfies ?? []).length;
   const tabs: [Tab, string][] = [["readme", "Readme"], ["code", "Code"], ["versions", `${item.versions.length} Versions`], ["contracts", kind === "contract" ? `Satisfied by (${claims})` : `Contracts (${claims})`]];
+  if (bp) tabs.unshift(["architecture", "Architecture"], ["parts", "Parts and Slots"]);
   if (kind === "package") tabs.push(["dependencies", `Dependencies (${(v.dependencies ?? []).length})`], ["dependents", `Dependents (${(item.dependents ?? []).length})`]);
   return (
     <>
@@ -113,12 +160,14 @@ function Body({ handle, kind, version, v, item }: { handle: string; kind: Kind; 
       ))}</div>
       <div className="grid gap-6 lg:grid-cols-[1fr_16rem]">
         <div className="min-w-0">
+          {tab === "architecture" && (arch ? <Card><div className="readme"><Markdown>{arch.content}</Markdown></div></Card> : <Empty>This version has no ARCHITECTURE.md.</Empty>)}
+          {tab === "parts" && <Parts v={v} />}
           {tab === "readme" && (readme ? <Card><div className="readme"><Markdown>{readme.content}</Markdown></div></Card> : <Empty>This version has no README.md.</Empty>)}
           {tab === "code" && <Card className="p-0"><Code v={v} /></Card>}
           {tab === "versions" && (
             <Card className="p-0"><ul className="divide-y divide-border">{item.version_info.map((i) => (
               <li key={i.version} className="flex items-center justify-between gap-3 px-5 py-3">
-                <span className={cn("font-medium", i.version === version && "text-primary", i.yanked && "line-through")}>{i.version}{i.yanked && <> <Badge tone="warning">yanked</Badge></>}</span>
+                <span className={cn("font-medium", i.version === version && "text-primary", i.withdrawn && "line-through")}>{i.version}{i.withdrawn && <> <Badge tone="warning">withdrawn</Badge></>}</span>
                 <span className="text-sm text-muted-foreground">{timeAgo(i.created_at)} · {formatSize(i.size_bytes)} · {i.downloads} downloads{i.license ? ` · ${i.license}` : ""}</span>
               </li>
             ))}</ul></Card>
@@ -140,11 +189,11 @@ export function Item({ kind }: { kind: Kind }) {
   const [chosen, setChosen] = useState("");
   const version = chosen || data?.versions[0] || "";
   const { data: current, error: versionError, reload: reloadVersion } = useLoad(() => (version ? api.version(handle, kind, name, version) : Promise.resolve(undefined)), `${handle}/${kind}/${name}/${version}`);
-  const canYank = Boolean(me?.accounts.some((a) => a.handle === handle && (a.role === "owner" || a.role === "publisher")));
+  const canWithdraw = Boolean(me?.accounts.some((a) => a.handle === handle && (a.role === "owner" || a.role === "publisher")));
   const [problem, setProblem] = useState<unknown>();
-  const toggleYank = async () => {
+  const toggleWithdraw = async () => {
     if (!current) return;
-    try { await api.yank(handle, kind, name, version, !current.yanked); setProblem(undefined); reload(); reloadVersion(); } catch (err) { setProblem(err); }
+    try { await api.withdraw(handle, kind, name, version, !current.withdrawn); setProblem(undefined); reload(); reloadVersion(); } catch (err) { setProblem(err); }
   };
   return (
     <section>
@@ -153,7 +202,7 @@ export function Item({ kind }: { kind: Kind }) {
         <>
           <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">{handle}.{name} <Badge tone={kind === "contract" ? "primary" : "muted"}>{kind}</Badge></h1>
+              <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">{handle}.{name} <Badge tone={kind === "contract" ? "primary" : "muted"}>{kind}</Badge>{data.blueprint && <> <Badge tone="primary">blueprint</Badge></>}</h1>
               <p className="mt-1 text-muted-foreground">{current?.description || "No description."}</p>
               {current?.meta?.keywords && <p className="mt-3 flex flex-wrap gap-1.5">{current.meta.keywords.map((k) => <Badge key={k}>#{k}</Badge>)}</p>}
             </div>
@@ -161,8 +210,8 @@ export function Item({ kind }: { kind: Kind }) {
               <Select className="w-36" value={version} onChange={(e) => setChosen(e.target.value)}>{data.versions.map((v) => <option key={v}>{v}</option>)}</Select>
             </label>
           </div>
-          {current?.yanked && <p role="status" className="mb-4 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">This version was yanked: it stays available to projects that already use it, but new projects should pick another version.</p>}
-          {canYank && current && <div className="mb-4"><Button variant="outline" size="sm" onClick={() => void toggleYank()}>{current.yanked ? "Undo yank" : "Yank this version"}</Button><ErrorMsg error={problem} /></div>}
+          {current?.withdrawn && <p role="status" className="mb-4 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">This version was withdrawn: it stays available to projects that already use it, but new projects should pick another version.</p>}
+          {canWithdraw && current && <div className="mb-4"><Button variant="outline" size="sm" onClick={() => void toggleWithdraw()}>{current.withdrawn ? "Restore this version" : "Withdraw this version"}</Button><ErrorMsg error={problem} /></div>}
           <Loading error={versionError} ready={Boolean(current) || !version} />
           {current && <Body key={version} handle={handle} kind={kind} version={version} v={current} item={data} />}
         </>

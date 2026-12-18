@@ -54,6 +54,10 @@ infra PostgresRegistryStore satisfies RegistryStore needs PgConnection {
     PostgresRegistryStore.run("api_remove_member", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(email))])
   }
 
+  fn restore(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
+    PostgresRegistryStore.run("api_withdraw", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name)), PostgresRegistryStore.lit(raw(version)), SqlLiteral("false")])
+  }
+
   fn revoke_token(token: Token, token_id: TokenId) -> Result<Payload, text> {
     PostgresRegistryStore.run("revoke_token", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(token_id))])
   }
@@ -66,12 +70,8 @@ infra PostgresRegistryStore satisfies RegistryStore needs PgConnection {
     PostgresRegistryStore.run("api_sign_in", [PostgresRegistryStore.lit(raw(provider)), PostgresRegistryStore.lit(raw(subject)), PostgresRegistryStore.lit(raw(email))])
   }
 
-  fn unyank(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_yank", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name)), PostgresRegistryStore.lit(raw(version)), SqlLiteral("false")])
-  }
-
-  fn yank(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_yank", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name)), PostgresRegistryStore.lit(raw(version)), SqlLiteral("true")])
+  fn withdraw(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
+    PostgresRegistryStore.run("api_withdraw", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name)), PostgresRegistryStore.lit(raw(version)), SqlLiteral("true")])
   }
 
   private fn json(value: text) -> SqlLiteral needs PgConnection {

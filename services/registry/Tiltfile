@@ -15,5 +15,8 @@ local_resource('api', serve_cmd='cargo run -q -p nerva-cli -- run services/regis
                resource_deps=['migrate'], deps=[registry + '/domain', registry + '/usecase', registry + '/infra', registry + '/composition'],
                links=['http://127.0.0.1:8080/api/v1/healthz'], labels=['registry'])
 
-local_resource('web', serve_cmd='npm install --no-audit --no-fund && npm run dev', serve_dir=registry + '/web', serve_env={'VITE_GOOGLE_CLIENT_ID': api_env['GOOGLE_CLIENT_ID']},
+local_resource('registry-web', serve_cmd='npm install --no-audit --no-fund && npm run dev', serve_dir=registry + '/web', serve_env={'VITE_GOOGLE_CLIENT_ID': api_env['GOOGLE_CLIENT_ID'], 'VITE_LOCAL_MODE': api_env['REGISTRY_LOCAL_MODE']},
                resource_deps=['api'], links=['http://localhost:5173'], labels=['registry'])
+
+# The public website (public-website/): rebuilds on changes under tools/website and docs, reloads the browser.
+local_resource('website', serve_cmd='python3 tools/website/serve.py 8765', serve_dir=root, links=['http://localhost:8765'], labels=['website'])

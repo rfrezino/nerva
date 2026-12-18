@@ -186,23 +186,23 @@ paths:
             Content-Disposition: { schema: { type: string, example: 'attachment; filename="mysql-0.1.0.nrvpkg"' } }
           content: { application/gzip: { schema: { type: string, format: binary } } }
         '404': { $ref: '#/components/responses/Error' }
-  /accounts/{handle}/{kind}/{name}/versions/{version}/yank:
+  /accounts/{handle}/{kind}/{name}/versions/{version}/withdraw:
     post:
-      summary: Yank a version. It stays readable and downloadable by exact version but stops being latest or recent. Owner or publisher only
+      summary: Withdraw a version. It stays readable and downloadable by exact version but stops being latest or recent. Owner or publisher only
       security: [{ bearer: [] }]
       parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/kind' }, { $ref: '#/components/parameters/name' }, { $ref: '#/components/parameters/version' }]
       responses:
-        '200': { description: ok, content: { application/json: { schema: { type: object, properties: { yanked: { type: boolean } } } } } }
+        '200': { description: ok, content: { application/json: { schema: { type: object, properties: { withdrawn: { type: boolean } } } } } }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
-  /accounts/{handle}/{kind}/{name}/versions/{version}/unyank:
+  /accounts/{handle}/{kind}/{name}/versions/{version}/restore:
     post:
-      summary: Undo a yank. Owner or publisher only
+      summary: Undo a withdraw. Owner or publisher only
       security: [{ bearer: [] }]
       parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/kind' }, { $ref: '#/components/parameters/name' }, { $ref: '#/components/parameters/version' }]
       responses:
-        '200': { description: ok, content: { application/json: { schema: { type: object, properties: { yanked: { type: boolean } } } } } }
+        '200': { description: ok, content: { application/json: { schema: { type: object, properties: { withdrawn: { type: boolean } } } } } }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
@@ -261,7 +261,7 @@ components:
         name: { type: string }
         verified: { type: boolean }
         members: { type: array, items: { $ref: '#/components/schemas/Member' } }
-    ItemSummary: { type: object, required: [name, latest, versions], properties: { name: { type: string }, latest: { type: string, nullable: true }, versions: { type: integer } } }
+    ItemSummary: { type: object, required: [name, latest, versions], properties: { name: { type: string }, latest: { type: string, nullable: true }, versions: { type: integer }, implementations: { type: integer, description: contracts only; packages that claim to satisfy any version }, blueprint: { type: boolean, description: packages only; true for a blueprint } } }
     ContractDetail:
       type: object
       required: [name, owner, versions, satisfied_by]
@@ -269,8 +269,9 @@ components:
         name: { type: string }
         owner: { type: string }
         versions: { type: array, items: { type: string }, description: newest first }
-        version_info: { type: array, items: { type: object, properties: { version: { type: string }, created_at: { type: string }, size_bytes: { type: integer }, license: { type: string, nullable: true }, yanked: { type: boolean }, downloads: { type: integer } } }, description: newest first }
+        version_info: { type: array, items: { type: object, properties: { version: { type: string }, created_at: { type: string }, size_bytes: { type: integer }, license: { type: string, nullable: true }, withdrawn: { type: boolean }, downloads: { type: integer } } }, description: newest first }
         downloads: { type: integer, description: total over all versions }
+        blueprint: { type: boolean, description: 'packages only; true for a blueprint (item detail)' }
         satisfied_by:
           type: array
           items:
@@ -288,10 +289,10 @@ components:
         name: { type: string }
         owner: { type: string }
         versions: { type: array, items: { type: string } }
-        version_info: { type: array, items: { type: object, properties: { version: { type: string }, created_at: { type: string }, size_bytes: { type: integer }, license: { type: string, nullable: true }, yanked: { type: boolean }, downloads: { type: integer } } } }
+        version_info: { type: array, items: { type: object, properties: { version: { type: string }, created_at: { type: string }, size_bytes: { type: integer }, license: { type: string, nullable: true }, withdrawn: { type: boolean }, downloads: { type: integer } } } }
         downloads: { type: integer }
         dependents: { type: array, items: { type: object, properties: { owner: { type: string }, name: { type: string } } }, description: packages that depend on any version of this one }
-    File: { type: object, required: [path, content], properties: { path: { type: string, description: 'a-z0-9_./- ending .nrv, or nerva.toml, or README.md; no ..' }, content: { type: string } } }
+    File: { type: object, required: [path, content], properties: { path: { type: string, description: 'a-z0-9_./- ending .nrv, or nerva.toml, README.md, ARCHITECTURE.md or BLUEPRINT.json; no ..' }, content: { type: string } } }
     PublishRequest:
       type: object
       required: [version, files]
@@ -299,6 +300,7 @@ components:
         version: { type: string, pattern: '^[0-9]+(\.[0-9]+){0,2}$' }
         description: { type: string, maxLength: 2000 }
         files: { type: array, minItems: 1, maxItems: 200, items: { $ref: '#/components/schemas/File' }, description: total request limit 1 MiB }
+        blueprint: { type: boolean, description: 'packages only, optional; true marks a blueprint, needs ARCHITECTURE.md among the files. Set at first publish; a later version with a different flag is refused (409). Contracts ignore it.' }
         satisfies: { type: array, items: { type: string, example: 'acme.billing@1' }, description: packages only; each contract version must exist }
         dependencies: { type: array, maxItems: 50, items: { type: string, example: 'acme.core@^1.0' }, description: 'packages only; owner.name@requirement, requirement = `*` or comma-separated comparators (`^ ~ >= <= > < =` or a bare exact version) over N, N.N or N.N.N, up to 64 characters of [0-9.,<>=~^* ]; the package must exist, satisfiability is checked by the CLI' }
         archive: { type: string, description: 'optional hex of the .nrvpkg tar.gz (at most 8 MiB decoded, the server reads up to 4 MiB of request); nerva publish always sends it' }
@@ -319,7 +321,7 @@ components:
         source_sha256: { type: string, description: 'SHA-256 hex of the files: sorted by path (bytes), each `path 0x01 content`, joined by 0x02, UTF-8. Computed by the server.' }
         size_bytes: { type: integer, description: total bytes of file contents; computed by the server }
         meta: { type: object, properties: { license: { type: string }, repository: { type: string }, homepage: { type: string }, keywords: { type: array, items: { type: string } } } }
-        yanked: { type: boolean }
+        withdrawn: { type: boolean }
         downloads: { type: integer }
         dependencies: { type: array, items: { type: string }, description: 'packages only; owner.name@requirement as written by the publisher' }
         archive_sha256: { type: string, nullable: true, description: SHA-256 hex of the stored archive, null without one }

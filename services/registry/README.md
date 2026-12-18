@@ -14,7 +14,7 @@ The Nerva package registry. People and companies sign in with Google, create org
 
 ```
 make -C services/registry start             # the same Tilt stack as below; `make -C services/registry stop` ends it
-tilt up -f services/registry/Tiltfile      # Postgres in Docker (5433), migrations, API on 8080, web on http://localhost:5173
+tilt up -f services/registry/Tiltfile      # Postgres in Docker (5433), migrations, API on 8080, registry-web on http://localhost:5173, the Nerva website on http://localhost:8765
 make -C services/registry smoke            # fresh database, API in the background, end-to-end script
 make -C services/registry test-package     # postgres package tests + SQL tests (resets the database)
 make -C services/registry test-api         # check + pure tests of the service
@@ -55,23 +55,31 @@ container (`HTTP_BIND`); outside a container it still binds `127.0.0.1`. Smoke t
 
 ## Publishing and using packages from the CLI
 
-A package has a `[package]` table in its `nerva.toml` (name, version, kind, license, repository, keywords, ...) and optional `[dependencies]` entries like `mysql = "owner.mysql@0.1.0"` (a bare version is exact; `^0.1`, `>=1,<2` and so on are ranges, see RFC-015).
+A package has `[project] type = "package"` (or `contract`) and a `[package]` table in its `nerva.toml` (name, version, license, repository, keywords, ...) and optional `[dependencies]` entries like `mysql = "owner.mysql@0.1.0"` (a bare version is exact; `^0.1`, `>=1,<2` and so on are ranges, see RFC-015).
 
 ```
-export NERVA_TOKEN=...                       # an API token from the dashboard; never pass it as an argument
+nerva registry add local http://127.0.0.1:8080   # registries have names: global in ~/.nerva/config.toml, or [registries] in nerva.toml
+nerva registry default local
+echo "$KEY" | nerva login                    # an API key from Settings, read from stdin and stored in ~/.nerva/credentials.toml (0600)
 nerva package packages/mysql                 # writes mysql-0.1.0.nrvpkg and prints its sha256
 nerva publish packages/mysql --owner=acme    # uploads this version (versions are immutable)
 nerva fetch my-app                           # installs the archives into .nerva/deps (verified), uses nerva.lock if it still fits
 nerva fetch my-app --update                  # resolves the ranges again
 nerva build my-app --out=my-app-bin          # one executable; the dependencies are inside it
 ```
-`NERVA_REGISTRY` (or `--registry=`) picks the registry, default `http://127.0.0.1:8080`. Owners and publishers can yank a version on its page; `make -C services/registry cli-smoke` runs the whole cycle against a running stack, and `make -C services/registry tls-smoke` the HTTPS check.
+Publishing is only from the CLI (the web app has no Publish page). `--registry=<name|url>`, then `NERVA_REGISTRY`, then `default-registry`, then `http://127.0.0.1:8080` picks the registry; `NERVA_TOKEN` overrides the stored key (the smoke scripts use it). A dependency may name its registry: `redis = { ref = "owner.redis@^2", registry = "other" }` (RFC-052). Owners and publishers can withdraw a version on its page; `make -C services/registry cli-smoke` runs the whole cycle against a running stack, and `make -C services/registry tls-smoke` the HTTPS check.
 
 HTTPS: the CLI trusts the public roots plus the PEM file in `NERVA_CA_BUNDLE`. Verified with a local nginx and a private CA (`tls-smoke`). Not verified: redirects, proxies, client certificates, TLS inside `http_serve` (terminate it in front).
 
 Downloads: `GET .../versions/{v}/archive` counts once per signed-in user (the CLI sends `NERVA_TOKEN`); anonymous reads are not counted. Limit: any verified Google account can sign in, so many accounts can inflate a count until sign-in is rate limited; set `GOOGLE_ALLOWED_DOMAIN` to close that.
 
-Verified (2026-12-07, Chrome against the Compose stack): as the owner the Item page shows "Yank this version"; clicking it shows the yanked banner and "Undo yank", the version leaves `/recent`, "Undo yank" brings the button and the version back; no console errors. Not looked at in a browser: the signed-out view (covered by the web tests only) and the Home page list.
+Verified (2026-12-07, Chrome against the Compose stack): as the owner the Item page shows "Withdraw this version"; clicking it shows the withdrawn banner and "Undo withdraw", the version leaves `/recent`, "Undo withdraw" brings the button and the version back; no console errors. Not looked at in a browser: the signed-out view (covered by the web tests only) and the Home page list.
+
+## Blueprints
+
+A blueprint is a package flagged at its first publish (`nerva publish` sends `"blueprint": true` for `[project] type = "blueprint"`). Its files may include `ARCHITECTURE.md` and `BLUEPRINT.json` (the other packages accept only `.nrv`, `nerva.toml`, `README.md`). The flag is stored on the package (migration `0013_blueprints.sql`), shows as `blueprint` in the item list and item detail, and cannot change between versions (409). A blueprint without `ARCHITECTURE.md` is refused (422); contracts ignore the flag.
+
+The web page of a blueprint shows a `blueprint` badge, the **Architecture** tab first (`ARCHITECTURE.md`), then **Parts and Slots** (read from `BLUEPRINT.json`: parts with versions, slots with operation signatures, settings, features, plugin points, read-first list; a malformed file is shown as text), and the install card shows `nerva new my-app --from owner.name`. Search and the home list do not mark blueprints yet.
 
 ## Sign in with Google
 
@@ -81,7 +89,7 @@ The only way in. The web app shows Google's button, Google hands the browser a s
 - `iss` is Google, `aud` is this registry's `GOOGLE_CLIENT_ID`, `exp` is in the future, and `email_verified` is true;
 - when `GOOGLE_ALLOWED_DOMAIN` is set, the `hd` claim equals it (the `hd` claim, not the email suffix, because Google sets it only for real Workspace domains).
 
-The user is identified by Google's `sub`, never by email, so a changed or recycled address cannot take over an account (`registry.identities`); a new `sub` whose email already belongs to another user is refused with 409 instead of being linked. The account handle is derived from the email on first sign-in. A session token lasts 7 days (`tokens.expires_at`); tokens made on the dashboard for the CLI do not expire and can be revoked. The web page sends a strict Content-Security-Policy that allows only Google's sign-in script, frame and stylesheet.
+The user is identified by Google's `sub`, never by email, so a changed or recycled address cannot take over an account (`registry.identities`); a new `sub` whose email already belongs to another user is refused with 409 instead of being linked. The account handle is derived from the email on first sign-in. A session token lasts 7 days (`tokens.expires_at`); tokens made in Settings for the CLI do not expire and can be revoked. The web page sends a strict Content-Security-Policy that allows only Google's sign-in script, frame and stylesheet.
 
 Set up: in Google Cloud Console create an OAuth client of type "Web application", add `http://localhost:5173` (Tilt) or your origin under "Authorized JavaScript origins", and use its client id as `GOOGLE_CLIENT_ID` (it is public; there is no client secret in this flow). Tilt: `GOOGLE_CLIENT_ID=... tilt up`; Compose: `GOOGLE_CLIENT_ID=... docker compose up --build`. The smoke scripts have no Google token, so `scripts/session.sh SUBJECT EMAIL` calls `registry.sign_in` in the database, as the API does after verifying a token.
 
@@ -93,7 +101,7 @@ This is an experimental registry, so every write and read is bounded, and the se
 
 | Kind | Limits (defaults) |
 |---|---|
-| Writes, per user | 20 publishes, 30 yanks, 60 member changes, 10 new API tokens, 30 sign-ins per hour |
+| Writes, per user | 20 publishes, 30 withdrawals, 60 member changes, 10 new API tokens, 30 sign-ins per hour |
 | Reads | 120 archive downloads per hour per signed-in user; 1200 per hour for everyone not signed in, together; 6000 page reads and 600 searches per hour, together |
 | Sizes and counts | 2 MiB per version, 50 MiB stored per account, 100 items per account, 20 active API tokens and 5 organizations per user, 20 new users per hour |
 | Raw requests | 10 per second per address, burst 30 (`web/nginx.conf`) |

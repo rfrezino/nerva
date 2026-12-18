@@ -39,8 +39,8 @@ contract RegistryStore {
   fn get_item(kind: Kind, handle: AccountHandle, name: ItemName) -> Result<Payload, text>
   fn get_version(kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text>
   fn publish(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, body: Body) -> Result<Payload, text>
-  fn yank(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text>
-  fn unyank(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text>
+  fn withdraw(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text>
+  fn restore(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text>
   fn archive(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text>
   fn search(term: Term) -> Result<Payload, text>
   fn recent() -> Result<Payload, text>

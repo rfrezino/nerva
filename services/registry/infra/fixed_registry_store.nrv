@@ -33,7 +33,7 @@ class FixedRegistryStore satisfies RegistryStore {
     if raw(name) == "missing" {
       Err("404:no " + raw(kind) + " " + raw(name))
     } else {
-      Ok(Payload(Json.encode({"name": raw(name)})))
+      Ok(Payload(Json.encode({"name": raw(name), "blueprint": raw(name) == "site"})))
     }
   }
 
@@ -87,6 +87,14 @@ class FixedRegistryStore satisfies RegistryStore {
     Ok(Payload("{}"))
   }
 
+  fn restore(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
+    if raw(token) == "" {
+      Err("401:missing token")
+    } else {
+      Ok(Payload(Json.encode({"withdrawn": false})))
+    }
+  }
+
   fn revoke_token(token: Token, token_id: TokenId) -> Result<Payload, text> { Ok(Payload("{}")) }
 
   fn search(term: Term) -> Result<Payload, text> {
@@ -107,19 +115,11 @@ class FixedRegistryStore satisfies RegistryStore {
     }
   }
 
-  fn unyank(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
+  fn withdraw(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
     if raw(token) == "" {
       Err("401:missing token")
     } else {
-      Ok(Payload(Json.encode({"yanked": false})))
-    }
-  }
-
-  fn yank(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
-    if raw(token) == "" {
-      Err("401:missing token")
-    } else {
-      Ok(Payload(Json.encode({"yanked": true})))
+      Ok(Payload(Json.encode({"withdrawn": true})))
     }
   }
 }

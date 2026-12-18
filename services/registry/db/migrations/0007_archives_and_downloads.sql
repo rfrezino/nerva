@@ -110,7 +110,7 @@ declare res jsonb; vid bigint;
 begin
   perform registry.check_kind(kind);
   execute format('select v.id, jsonb_build_object(''owner'', $1, ''name'', $2, ''version'', v.version, ''description'', v.description, ''files'', v.files, ''source_sha256'', v.source_sha256, ''meta'', v.meta, ''size_bytes'', v.size_bytes, ''created_at'', v.created_at, ''published_by'', (select a.handle from memberships m join accounts a on a.id = m.account_id where m.user_id = v.published_by and a.kind = ''person'' order by m.account_id limit 1),
-                  ''yanked'', exists (select 1 from yanks y where y.kind = $4 and y.version_id = v.id), ''downloads'', coalesce((select d.n from downloads d where d.kind = $4 and d.version_id = v.id), 0))
+                  ''withdrawn'', exists (select 1 from withdrawals y where y.kind = $4 and y.version_id = v.id), ''downloads'', coalesce((select d.n from downloads d where d.kind = $4 and d.version_id = v.id), 0))
                   from %I v join %I i on i.id = v.%I join accounts a on a.id = i.account_id where a.handle = $1 and i.name = $2 and v.version = $3',
     kind || '_versions', kind || 's', kind || '_id') into vid, res using h, n, ver, kind;
   if vid is null then perform registry.fail('NR404', 'no such version'); end if;

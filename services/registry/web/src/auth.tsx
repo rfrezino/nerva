@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, store, type Me } from "./api";
+import { api, isLocal, store, type Me } from "./api";
 
 interface AuthState {
   me: Me | null;
@@ -13,10 +13,11 @@ const Ctx = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
-  const [loading, setLoading] = useState(Boolean(store.token));
+  const [loading, setLoading] = useState(Boolean(store.token) || isLocal());
 
   const refresh = useCallback(async () => {
-    if (!store.token) { setMe(null); setLoading(false); return; }
+    if (!store.token && !isLocal()) { setMe(null); setLoading(false); return; }
+    // In local mode the API answers a request without a token as the user `local`; if it does not, nobody is signed in.
     try { setMe(await api.me()); } catch { store.clear(); setMe(null); }
     setLoading(false);
   }, []);

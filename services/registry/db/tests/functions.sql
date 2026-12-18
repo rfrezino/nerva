@@ -78,6 +78,9 @@ begin
   assert (registry.get_version('package', 'alice', 'arch', '1.0.0') ->> 'downloads')::int = 2, 'second user counts';
   begin perform registry.archive(ta, 'package', 'alice', 'pg', '1.0'); assert false; exception when sqlstate 'NR404' then null; end;
   begin perform registry.archive(ta, 'package', 'alice', 'arch', '9'); assert false; exception when sqlstate 'NR404' then null; end;
+  perform registry.publish(ta, 'package', 'alice', 'impl', jsonb_build_object('version', '1', 'files', files, 'dependencies', jsonb_build_array('alice.ledger@1')));
+  assert registry.get_version('package', 'alice', 'impl', '1') -> 'dependencies' ->> 0 = 'alice.ledger@1', 'a package may depend on a contract';
+  assert (select (x ->> 'implementations')::int from jsonb_array_elements(registry.list_items('contract', 'alice')) x where x ->> 'name' = 'ledger') = 1, 'contracts count their implementations';
   begin perform registry.publish(ta, 'package', 'alice', 'bad', jsonb_build_object('version', '1', 'files', files, 'dependencies', jsonb_build_array('alice.nope@1'))); assert false; exception when sqlstate 'NR422' then null; end;
   begin perform registry.publish(ta, 'package', 'alice', 'bad', jsonb_build_object('version', '1', 'files', files, 'archive', 'xyz')); assert false; exception when sqlstate 'NR422' then null; end;
 
@@ -150,6 +153,18 @@ begin
   perform registry.api_publish('', 'contract', 'local', 'tryout', jsonb_build_object('version', '1', 'files', files));
   perform set_config('registry.local_mode', 'off', true);
   begin perform registry.me(''); assert false; exception when sqlstate 'NR401' then null; end;
+
+  -- blueprints: flagged at first publish, ARCHITECTURE.md and BLUEPRINT.json allowed, the flag cannot change
+  perform registry.publish(ta, 'package', 'alice', 'site', jsonb_build_object('version', '1', 'blueprint', true,
+    'files', '[{"path":"nerva.toml","content":""},{"path":"ARCHITECTURE.md","content":"# a"},{"path":"BLUEPRINT.json","content":"{}"}]'::jsonb));
+  assert (registry.get_item('package', 'alice', 'site') ->> 'blueprint')::boolean, 'item detail says blueprint';
+  assert (select (x ->> 'blueprint')::boolean from jsonb_array_elements(registry.list_items('package', 'alice')) x where x ->> 'name' = 'site'), 'list says blueprint';
+  perform registry.publish(ta, 'package', 'alice', 'plainpkg', jsonb_build_object('version', '1', 'files', files));
+  assert not (registry.get_item('package', 'alice', 'plainpkg') ->> 'blueprint')::boolean, 'a plain package is not a blueprint';
+  begin perform registry.publish(ta, 'package', 'alice', 'site', jsonb_build_object('version', '2', 'files', files)); assert false; exception when sqlstate 'NR409' then null; end;
+  begin perform registry.publish(ta, 'package', 'alice', 'plainpkg', jsonb_build_object('version', '2', 'blueprint', true, 'files', '[{"path":"ARCHITECTURE.md","content":"#"}]'::jsonb)); assert false; exception when sqlstate 'NR409' then null; end;
+  begin perform registry.publish(ta, 'package', 'alice', 'nobp', jsonb_build_object('version', '1', 'blueprint', true, 'files', files)); assert false; exception when sqlstate 'NR422' then null; end;
+  begin perform registry.publish(ta, 'package', 'alice', 'notes', jsonb_build_object('version', '1', 'files', '[{"path":"NOTES.md","content":""}]'::jsonb)); assert false; exception when sqlstate 'NR422' then null; end;
 end $$;
 rollback;
 select 'sql tests passed';

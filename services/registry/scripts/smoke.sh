@@ -65,14 +65,14 @@ archive "$ANN"; archive "$ANN"; expect "archive with a token" 200
 call GET "/accounts/acme$N/packages/arch"; has "one user counts once" "\"downloads\": 1"
 archive "$BOB"; call GET "/accounts/acme$N/packages/arch"; has "a second user counts" "\"downloads\": 2"
 archive "$ANN" meta 1; expect "version without an archive" 404
-call POST "/accounts/acme$N/packages/meta/versions/1/yank" "$BOB"; expect "yank by a non-member" 403
-call POST "/accounts/acme$N/packages/meta/versions/1/yank" "$ANN"; expect yank 200
-call POST "/accounts/acme$N/packages/arch/versions/1.0.0/yank" "$ANN"; expect "yank the archived version" 200
-archive ""; expect "yanked version still downloads" 200
-call POST "/accounts/acme$N/packages/arch/versions/1.0.0/unyank" "$ANN"; expect "unyank the archived version" 200
-call GET "/accounts/acme$N/packages/meta/versions/1"; expect "yanked version is readable" 200; has "flagged as yanked" "\"yanked\": true"
-call GET "/recent"; expect "recent after yank" 200; printf '%s' "$BODY_OUT" | grep -q "\"name\": \"meta\", \"owner\": \"acme$N\"" && { echo "FAIL yanked version still in recent"; exit 1; } || echo "ok   yanked version leaves recent"
-call POST "/accounts/acme$N/packages/meta/versions/1/unyank" "$ANN"; expect unyank 200; has "no longer yanked" "\"yanked\": false"
+call POST "/accounts/acme$N/packages/meta/versions/1/withdraw" "$BOB"; expect "withdraw by a non-member" 403
+call POST "/accounts/acme$N/packages/meta/versions/1/withdraw" "$ANN"; expect withdraw 200
+call POST "/accounts/acme$N/packages/arch/versions/1.0.0/withdraw" "$ANN"; expect "withdraw the archived version" 200
+archive ""; expect "withdrawn version still downloads" 200
+call POST "/accounts/acme$N/packages/arch/versions/1.0.0/restore" "$ANN"; expect "restore the archived version" 200
+call GET "/accounts/acme$N/packages/meta/versions/1"; expect "withdrawn version is readable" 200; has "flagged as withdrawn" "\"withdrawn\": true"
+call GET "/recent"; expect "recent after withdraw" 200; printf '%s' "$BODY_OUT" | grep -q "\"name\": \"meta\", \"owner\": \"acme$N\"" && { echo "FAIL withdrawn version still in recent"; exit 1; } || echo "ok   withdrawn version leaves recent"
+call POST "/accounts/acme$N/packages/meta/versions/1/restore" "$ANN"; expect restore 200; has "no longer withdrawn" "\"withdrawn\": false"
 call PUT "/accounts/acme$N/contracts/ledger/versions/1" "$ANN" "{}"; expect "no update route" 405
 call DELETE "/accounts/acme$N/contracts/ledger/versions/1" "$ANN"; expect "no delete route" 405
 call GET "/accounts/acme$N/contracts/ledger/versions/1"; expect "read a version" 200; has "files are returned" "contract Ledger"

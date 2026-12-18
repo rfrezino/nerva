@@ -29,7 +29,7 @@ create table registry.limit_rules (
 
 insert into registry.limit_rules values
   ('publish', 20, 3600, 'versions published, per user'),
-  ('yank', 30, 3600, 'yank and unyank calls, per user'),
+  ('withdraw', 30, 3600, 'withdraw and restore calls, per user'),
   ('members', 60, 3600, 'member changes, per user'),
   ('create_token', 10, 3600, 'API tokens created, per user'),
   ('sign_in', 30, 3600, 'sign-ins, per Google account'),
@@ -116,11 +116,11 @@ begin
   return registry.publish(token, kind, h, n, body);
 end $$;
 
-create function registry.api_yank(token text, kind text, h text, n text, ver text, flag boolean) returns jsonb
+create function registry.api_withdraw(token text, kind text, h text, n text, ver text, flag boolean) returns jsonb
 language plpgsql set search_path = registry, public as $$
 begin
-  perform registry.take('yank', registry.auth(token)::text);
-  return registry.yank(token, kind, h, n, ver, flag);
+  perform registry.take('withdraw', registry.auth(token)::text);
+  return registry.withdraw(token, kind, h, n, ver, flag);
 end $$;
 
 create function registry.api_put_member(token text, h text, body jsonb) returns jsonb
