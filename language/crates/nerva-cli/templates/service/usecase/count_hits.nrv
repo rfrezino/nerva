@@ -1,0 +1,5 @@
+import domain.hit_store
+
+usecase CountHits "Reports the hits so far" needs HitStore {
+  fn run() -> Hits { HitStore.load() }
+}

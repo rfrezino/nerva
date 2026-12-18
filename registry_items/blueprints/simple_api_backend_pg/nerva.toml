@@ -16,5 +16,5 @@ google_sign_in = "../../packages/google_sign_in"
 
 [blueprint]
 editable = ["composition/main.nrv", "host/server.nrv"]
-slots = [{ usecase = "Api", file = "usecase/api.nrv" }, { contract = "LocalUser", class = "AppLocalUser" }]
-starter = ["usecase/api.nrv", "tests/usecase/api.nrvt", "infra/app_local_user.nrv", "tests/infra/app_local_user.nrvt"]
+slots = [{ contract = "LocalUser", class = "AppLocalUser" }]
+starter = ["infra/app_local_user.nrv", "tests/infra/app_local_user.nrvt"]

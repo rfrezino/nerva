@@ -6,8 +6,8 @@ class Main {
   fn load(n: integer) -> Result<integer, text> { if n > 0 { Ok(n) } else { Err("bad") } }
 
   fn twice(n: integer) -> Result<integer, text> {
-    let a = Main.load(n)?
-    match Main.load(a) {
+    let a = self.load(n)?
+    match self.load(a) {
       Ok(x) => Ok(x + a),
       Err(e) => Err(e),
     }

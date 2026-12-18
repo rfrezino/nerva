@@ -13,6 +13,7 @@ A file's layer is its top-level folder. Inner to outer: `domain`, `usecase`, `in
 | A function in `domain/`, `usecase/`, `infra/` or `host/` never calls a plain class of a package, the prelude (`std`) or an unlayered module: reach it through a contract (`needs`, `bind`); a class of its own module or a helper in a layer folder stays callable | E0616 |
 | `class`, `usecase`, `infra` or `host` may declare `needs A, B` after its header (after `satisfies`): contracts every function of it depends on, so the functions do not repeat them; a capability there is E0620, capabilities stay per function | E0620 |
 | A contract and a class that `satisfies` it never share a file: whoever imports the contract would import the implementation's imports too (`domain/` and `infra/` already separate them) | E0617 |
+| a `usecase` has one public function, `run` (E0625), and takes and returns domain values: no `HttpResponse`, no `needs HttpReply` (E0624); the `host` routes a request to `run` and gives the result a status | E0624, E0625 |
 | `env_or`, `env_get`, `env_list`, `args`, `config_load`, `needs Env`, `needs Args` are for a `host` (the process entry point) and the composition root only: usecase, infra and plain layered classes get E0606, the host passes values on as parameters | E0606 |
 | `http_serve` and `tcp_serve` (starting a server) are called only from a `host`: a usecase, infra, plain layered class or composition class gets E0623; code outside the layers (a flat `main.nrv`) is free | E0623 |
 
@@ -75,7 +76,7 @@ contract TimeSource {
 import domain.time_source
 
 infra FixedTime "A clock that never moves" satisfies TimeSource {
-  fn now() -> integer { FixedTime.base() + 1 }
+  fn now() -> integer { self.base() + 1 }
 
   private fn base() -> integer { 100 }
 }
@@ -83,7 +84,7 @@ infra FixedTime "A clock that never moves" satisfies TimeSource {
 
 ## Host
 
-A `host` is an entry point, in `host/`: `host Name ["what it does"] { fn run() ... }`. It is the outermost layer. `run` is its only public function; other functions are `private` helpers. It reads input and calls a usecase's `run` (a server handler is named the same way: `tcp_serve(port, Usecase.run, 0)`); it declares the capabilities it needs (`needs Console`, and `Env`/`Args` for its own configuration, the only layer besides composition that may read them), holds no logic of its own, and is started by `start Name` in the composition, which runs `Name.run`. A composition has one `start` (a second is E0611), and a program has one composition that starts or binds (another is E0615).
+A `host` is an entry point, in `host/`: `host Name ["what it does"] { fn run() ... }`. It is the outermost layer. `run` is its only public function; other functions are `private` helpers. It reads input and calls a usecase's `run` (an HTTP handler is one of its own private functions, `http_serve(port, Server.handle, 0)`: it routes the request to a usecase's `run` and gives the result a status; a `tcp_serve` handler may name a usecase's `run`); it declares the capabilities it needs (`needs Console`, and `Env`/`Args` for its own configuration, the only layer besides composition that may read them), holds no business logic (routing and status mapping are its job), and is started by `start Name` in the composition, which runs `Name.run`. A composition has one `start` (a second is E0611), and a program has one composition that starts or binds (another is E0615).
 
 | Rule | Code |
 |---|---|
@@ -222,6 +223,8 @@ import domain.invoice
 usecase CountInvoices "Counts stored invoices through the repository" needs InvoiceRepository {
   fn run(customer: CustomerId) -> Result<integer, text> { InvoiceRepository.save(customer, 0) }
 
-  fn again(customer: CustomerId) -> Result<integer, text> { InvoiceRepository.save(customer, 1) }
+  private fn again(customer: CustomerId) -> Result<integer, text> {
+    InvoiceRepository.save(customer, 1)
+  }
 }
 ```

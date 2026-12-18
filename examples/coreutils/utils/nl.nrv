@@ -13,7 +13,7 @@ class Nl {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
     let p = Flags.parse(args, "bnwsvi", "body-numbering number-format number-width number-separator starting-line-number line-increment", "")
     let bad = Flags.status("nl", p, "b n w s v i body-numbering number-format number-width number-separator starting-line-number line-increment")
-    let o = NlOpts(Flags.value(p, "b body-numbering", "t"), Flags.value(p, "n number-format", "rn"), Nl.int(p, "w number-width", 6), Flags.value(p, "s number-separator", "\t"), Nl.int(p, "i line-increment", 1))
+    let o = NlOpts(Flags.value(p, "b body-numbering", "t"), Flags.value(p, "n number-format", "rn"), self.int(p, "w number-width", 6), Flags.value(p, "s number-separator", "\t"), self.int(p, "i line-increment", 1))
     if bad != 0 {
       bad
     } else if !contains(TextOps.words("a t n"), o.style) {
@@ -21,7 +21,7 @@ class Nl {
     } else if !contains(TextOps.words("ln rn rz"), o.format) {
       Inputs.failed("nl", "invalid line numbering format: '" + o.format + "'")
     } else {
-      Nl.files(Inputs.files_or_stdin(p.operands), 0, o, NlAcc(Nl.int(p, "v starting-line-number", 1), 0))
+      self.files(Inputs.files_or_stdin(p.operands), 0, o, NlAcc(self.int(p, "v starting-line-number", 1), 0))
     }
   }
 
@@ -29,8 +29,8 @@ class Nl {
 
   private fn after(names: List<text>, i: integer, o: NlOpts, acc: NlAcc, read: Result<text, text>) -> integer needs Filesystem, Console {
     match read {
-      Ok(t) => Nl.files(names, i + 1, o, NlAcc(Nl.numbered(NlRun(Lines.of(t), o, Lines.terminated(t)), acc.next), acc.status)),
-      Err(e) => Nl.files(names, i + 1, o, NlAcc(acc.next, Inputs.failed_on("nl", TextOps.join(slice(names, i, 1), ""), e))),
+      Ok(t) => self.files(names, i + 1, o, NlAcc(self.numbered(NlRun(Lines.of(t), o, Lines.terminated(t)), acc.next), acc.status)),
+      Err(e) => self.files(names, i + 1, o, NlAcc(acc.next, Inputs.failed_on("nl", TextOps.join(slice(names, i, 1), ""), e))),
     }
   }
 
@@ -44,30 +44,30 @@ class Nl {
 
   private fn each_line(r: NlRun, first: integer) -> integer needs Console {
     for i in range(count(r.lines)) {
-      out(Nl.row(Nl.line_at(r, i), r.o.style == "a", first + i * r.o.step, r.o) + Nl.newline(r, i))
+      out(self.row(self.line_at(r, i), r.o.style == "a", first + i * r.o.step, r.o) + self.newline(r, i))
     }
-    first + Nl.advance(r.o.style == "a", r.o.step) * count(r.lines)
+    first + self.advance(r.o.style == "a", r.o.step) * count(r.lines)
   }
 
   private fn emit(r: NlRun, i: integer, num: integer) -> integer needs Console {
     // Prints line `i` onwards; `num` is the number the next numbered line gets, which is returned at the end.
     match get(r.lines, i) {
       None => num,
-      Some(line) => Nl.emit_line(r, i, num, line),
+      Some(line) => self.emit_line(r, i, num, line),
     }
   }
 
   private fn emit_line(r: NlRun, i: integer, num: integer, line: text) -> integer needs Console {
-    let numbered = Nl.is_numbered(r.o.style, line)
-    out(Nl.row(line, numbered, num, r.o) + Nl.newline(r, i))
-    Nl.emit(r, i + 1, num + Nl.advance(numbered, r.o.step))
+    let numbered = self.is_numbered(r.o.style, line)
+    out(self.row(line, numbered, num, r.o) + self.newline(r, i))
+    self.emit(r, i + 1, num + self.advance(numbered, r.o.step))
   }
 
   private fn files(names: List<text>, i: integer, o: NlOpts, acc: NlAcc) -> integer needs Filesystem, Console {
     // Numbering carries on from one file to the next.
     match get(names, i) {
       None => acc.status,
-      Some(f) => Nl.after(names, i, o, acc, Inputs.read(f)),
+      Some(f) => self.after(names, i, o, acc, Inputs.read(f)),
     }
   }
 
@@ -94,12 +94,12 @@ class Nl {
   }
 
   private fn numbered(r: NlRun, first: integer) -> integer needs Console {
-    if Nl.stateless(r.o) { Nl.each_line(r, first) } else { Nl.emit(r, 0, first) }
+    if self.stateless(r.o) { self.each_line(r, first) } else { self.emit(r, 0, first) }
   }
 
   private fn row(line: text, numbered: bool, num: integer, o: NlOpts) -> text {
     if numbered {
-      Nl.cell(to_text(num), o.format, o.width) + o.sep + line
+      self.cell(to_text(num), o.format, o.width) + o.sep + line
     } else {
       TextOps.repeat(" ", o.width + length(o.sep)) + line
     }

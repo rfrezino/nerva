@@ -40,13 +40,13 @@ type Point { x: integer, y: integer }
 
 class Main {
   fn double_age(s: text) -> Result<integer, text> {
-    let n = Main.parse_age(s)?
+    let n = self.parse_age(s)?
     Ok(n * 2)
   }
 
   fn greet(name: text) -> text { "hello, " + name }
 
-  fn main() needs Console { print(Main.greet("world")) }
+  fn main() needs Console { print(self.greet("world")) }
 
   fn parse_age(s: text) -> Result<integer, text> {
     match to_integer(s) {

@@ -11,7 +11,7 @@ class Lines {
 
   fn of(content: text) -> List<text> {
     let parts = TextOps.split(content, "\n")
-    if Lines.terminated(content) { slice(parts, 0, count(parts) - 1) } else { parts }
+    if self.terminated(content) { slice(parts, 0, count(parts) - 1) } else { parts }
   }
 
   fn pad_left(t: text, width: integer) -> text {

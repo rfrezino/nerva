@@ -17,10 +17,10 @@ usecase Recovery """
   fn run(path: text) -> Result<Tail, text> needs Keydir, Wal {
     let t = Wal.read(path)?
     let tail = FindLogTail.run(t)?
-    Recovery.clear(Keydir.keys(), 0)?
-    Recovery.apply_from(t, 0, tail.safe)?
+    self.clear(Keydir.keys(), 0)?
+    self.apply_from(t, 0, tail.safe)?
     Keydir.set_batch_id(tail.batch)?
-    Recovery.repair(path, t, tail)?
+    self.repair(path, t, tail)?
     Ok(tail)
   }
 
@@ -29,7 +29,7 @@ usecase Recovery """
       Ok(())
     } else {
       match DecodeRecord.decode_text(t, pos)? {
-        Some(d) => Recovery.apply_next(t, d, safe),
+        Some(d) => self.apply_next(t, d, safe),
         None => Ok(()),
       }
     }
@@ -37,19 +37,19 @@ usecase Recovery """
 
   private fn apply_next(t: text, d: Decoded, safe: integer) -> Result<unit, text> needs Keydir {
     ApplyRecord.run(d.record)?
-    Recovery.apply_from(t, d.next, safe)
+    self.apply_from(t, d.next, safe)
   }
 
   private fn clear(keys: List<text>, i: integer) -> Result<unit, text> needs Keydir {
     match get(keys, i) {
-      Some(k) => Recovery.clear_next(keys, i, k),
+      Some(k) => self.clear_next(keys, i, k),
       None => Ok(()),
     }
   }
 
   private fn clear_next(keys: List<text>, i: integer, k: text) -> Result<unit, text> needs Keydir {
     Keydir.remove(k)?
-    Recovery.clear(keys, i + 1)
+    self.clear(keys, i + 1)
   }
 
   private fn cut(path: text, t: text, safe: integer) -> Result<unit, text> needs Wal {
@@ -59,6 +59,6 @@ usecase Recovery """
   }
 
   private fn repair(path: text, t: text, tail: Tail) -> Result<unit, text> needs Wal {
-    if tail.torn { Recovery.cut(path, t, tail.safe) } else { Ok(()) }
+    if tail.torn { self.cut(path, t, tail.safe) } else { Ok(()) }
   }
 }

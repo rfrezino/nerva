@@ -9,9 +9,9 @@ class Link {
     if bad != 0 {
       bad
     } else if count(p.operands) != 2 {
-      Inputs.failed("link", Link.usage(count(p.operands)))
+      Inputs.failed("link", self.usage(count(p.operands)))
     } else {
-      Link.make(TextOps.join(slice(p.operands, 0, 1), ""), TextOps.join(slice(p.operands, 1, 1), ""))
+      self.make(TextOps.join(slice(p.operands, 0, 1), ""), TextOps.join(slice(p.operands, 1, 1), ""))
     }
   }
 

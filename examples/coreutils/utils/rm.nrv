@@ -15,23 +15,23 @@ class Rm {
     } else if count(p.operands) == 0 && !o.force {
       Inputs.failed("rm", "missing operand")
     } else {
-      Rm.each(p.operands, 0, o, 0)
+      self.each(p.operands, 0, o, 0)
     }
   }
 
   private fn by_kind(path: text, kind: text, o: RmOpts) -> integer needs Filesystem, Console {
     match kind {
-      "none" => Rm.missing(path, o),
-      "dir" => Rm.directory(path, o),
-      _ => Rm.done(path, remove_file(path), "removed '" + path + "'", o),
+      "none" => self.missing(path, o),
+      "dir" => self.directory(path, o),
+      _ => self.done(path, remove_file(path), "removed '" + path + "'", o),
     }
   }
 
   private fn directory(path: text, o: RmOpts) -> integer needs Filesystem, Console {
     if o.recursive {
-      Rm.tree(path, o)
+      self.tree(path, o)
     } else if o.dirs {
-      Rm.done(path, remove_dir(path), "removed directory '" + path + "'", o)
+      self.done(path, remove_dir(path), "removed directory '" + path + "'", o)
     } else {
       Inputs.failed("rm", "cannot remove '" + path + "': Is a directory")
     }
@@ -39,7 +39,7 @@ class Rm {
 
   private fn done(path: text, result: Result<unit, text>, message: text, o: RmOpts) -> integer needs Console {
     match result {
-      Ok(_) => Rm.said(message, o),
+      Ok(_) => self.said(message, o),
       Err(e) => Inputs.failed("rm", "cannot remove '" + path + "': " + e),
     }
   }
@@ -47,14 +47,14 @@ class Rm {
   private fn each(names: List<text>, i: integer, o: RmOpts, status: integer) -> integer needs Filesystem, Console {
     match get(names, i) {
       None => status,
-      Some(f) => Rm.each(names, i + 1, o, Inputs.to_status(status, Rm.one(f, o))),
+      Some(f) => self.each(names, i + 1, o, Inputs.to_status(status, self.one(f, o))),
     }
   }
 
   private fn entries(dir: text, names: List<text>, i: integer, o: RmOpts, status: integer) -> integer needs Filesystem, Console {
     match get(names, i) {
       None => status,
-      Some(n) => Rm.entries(dir, names, i + 1, o, Inputs.to_status(status, Rm.one(Fsx.child(dir, n), o))),
+      Some(n) => self.entries(dir, names, i + 1, o, Inputs.to_status(status, self.one(Fsx.child(dir, n), o))),
     }
   }
 
@@ -72,7 +72,7 @@ class Rm {
     } else if Paths.base(path) == "." || Paths.base(path) == ".." {
       Inputs.failed("rm", "refusing to remove '.' or '..' directory: skipping '" + path + "'")
     } else {
-      Rm.by_kind(path, path_kind(path), o)
+      self.by_kind(path, path_kind(path), o)
     }
   }
 
@@ -83,7 +83,7 @@ class Rm {
 
   private fn tree(path: text, o: RmOpts) -> integer needs Filesystem, Console {
     // Empties the directory, then removes it.
-    let inside = Rm.entries(path, Fsx.entries(path), 0, o, 0)
-    Inputs.to_status(inside, Rm.done(path, remove_dir(path), "removed directory '" + path + "'", o))
+    let inside = self.entries(path, Fsx.entries(path), 0, o, 0)
+    Inputs.to_status(inside, self.done(path, remove_dir(path), "removed directory '" + path + "'", o))
   }
 }

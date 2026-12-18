@@ -14,10 +14,10 @@ class Tail {
     let spec = if chars { Flags.value(p, "c bytes", "10") } else { Flags.value(p, "n lines", "10") }
     if bad != 0 {
       bad
-    } else if Tail.amount(spec) == None {
-      Inputs.failed("tail", "invalid number of " + Tail.unit_name(chars) + ": '" + spec + "'")
+    } else if self.amount(spec) == None {
+      Inputs.failed("tail", "invalid number of " + self.unit_name(chars) + ": '" + spec + "'")
     } else {
-      Tail.files(names, 0, TailOpts(spec, chars, Tail.headers(p, names)), 0)
+      self.files(names, 0, TailOpts(spec, chars, self.headers(p, names)), 0)
     }
   }
 
@@ -29,7 +29,7 @@ class Tail {
   private fn files(names: List<text>, i: integer, o: TailOpts, status: integer) -> integer needs Filesystem, Console {
     match get(names, i) {
       None => status,
-      Some(f) => Tail.files(names, i + 1, o, Inputs.to_status(status, Tail.one(f, i, o))),
+      Some(f) => self.files(names, i + 1, o, Inputs.to_status(status, self.one(f, i, o))),
     }
   }
 
@@ -41,7 +41,7 @@ class Tail {
 
   private fn one(path: text, i: integer, o: TailOpts) -> integer needs Filesystem, Console {
     match Inputs.read(path) {
-      Ok(t) => Tail.show(Tail.title(path, i, o) + Tail.take(t, o.count, o.chars)),
+      Ok(t) => self.show(self.title(path, i, o) + self.take(t, o.count, o.chars)),
       Err(e) => Inputs.failed_on("tail", path, e),
     }
   }
@@ -52,14 +52,14 @@ class Tail {
   }
 
   private fn take(content: text, spec: text, chars: bool) -> text {
-    let n = match Tail.amount(spec) {
+    let n = match self.amount(spec) {
       Some(v) => v,
       None => 0,
     }
     if chars {
-      Tail.take_chars(content, n, Tail.from_start(spec))
+      self.take_chars(content, n, self.from_start(spec))
     } else {
-      Tail.take_lines(content, n, Tail.from_start(spec))
+      self.take_lines(content, n, self.from_start(spec))
     }
   }
 

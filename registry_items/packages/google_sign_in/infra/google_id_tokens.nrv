@@ -17,10 +17,10 @@ infra GoogleIdTokens satisfies IdentityVerifier needs GoogleConfig, HttpClientOp
     if count(parts) != 3 {
       Err("401:not a signed token")
     } else {
-      let header = GoogleIdTokens.part(column(parts, 0))?
-      GoogleIdTokens.require_rs256(header)?
-      GoogleIdTokens.check_signature(header, column(parts, 0) + "." + column(parts, 1), column(parts, 2))?
-      GoogleClaims.identity(GoogleIdTokens.part(column(parts, 1))?, raw(GoogleConfig.client_id()), raw(GoogleConfig.allowed_domain()), now())
+      let header = self.part(column(parts, 0))?
+      self.require_rs256(header)?
+      self.check_signature(header, column(parts, 0) + "." + column(parts, 1), column(parts, 2))?
+      GoogleClaims.identity(self.part(column(parts, 1))?, raw(GoogleConfig.client_id()), raw(GoogleConfig.allowed_domain()), now())
     }
   }
 
@@ -29,7 +29,7 @@ infra GoogleIdTokens satisfies IdentityVerifier needs GoogleConfig, HttpClientOp
     let keys = HttpClientOps.get("https://www.googleapis.com/oauth2/v3/certs")
     match keys {
       Err(e) => Err("503:cannot fetch Google's keys: " + e),
-      Ok(doc) => GoogleIdTokens.verify_with(doc, Json.get(header, "kid") ?? "", signed, signature),
+      Ok(doc) => self.verify_with(doc, Json.get(header, "kid") ?? "", signed, signature),
     }
   }
 
@@ -61,7 +61,7 @@ infra GoogleIdTokens satisfies IdentityVerifier needs GoogleConfig, HttpClientOp
   }
 
   private fn verify_with(doc: text, kid: text, signed: text, signature: text) -> Result<unit, text> {
-    let found = filter(ListOps.map_with(Json.items(Json.get(doc, "keys") ?? "[]"), kid, GoogleIdTokens.key_if), GoogleIdTokens.not_empty)
+    let found = filter(ListOps.map_with(Json.items(Json.get(doc, "keys") ?? "[]"), kid, self.key_if), self.not_empty)
     let pair = TextOps.split(ListOps.get_or(found, 0, ""), ".")
     if count(found) == 0 {
       Err("401:the token was signed with an unknown key")

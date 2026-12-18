@@ -7,7 +7,7 @@ infra ClientPostgresRows satisfies PostgresRows {
 
   fn check(res: integer) -> Result<text, text> needs PostgresClient {
     if PostgresClient.PQresultStatus(res) == 2 {
-      Ok(ClientPostgresRows.cell(res))
+      Ok(self.cell(res))
     } else {
       let state = PostgresClient.PQresultErrorField(res, 67)
       if TextOps.starts_with(state, "NR") {
@@ -22,7 +22,7 @@ infra ClientPostgresRows satisfies PostgresRows {
 
   fn first_value(res: integer) -> text needs PostgresClient {
     // The single cell of a one-row result (every registry function returns one jsonb cell); empty text when no row.
-    ClientPostgresRows.cell(res)
+    self.cell(res)
   }
 
   fn literal(value: text) -> text {

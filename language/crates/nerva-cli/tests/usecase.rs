@@ -70,7 +70,7 @@ fn every_valid_conformance_usecase_runs_the_same_in_both_modes() {
 #[test]
 fn usecase_and_host_are_still_identifiers() {
     let d = tmp("ident");
-    std::fs::write(d.join("main.nrv"), "class Main {\n  fn host(usecase: text) -> text { usecase }\n\n  fn main() needs Console { print(Main.host(\"ok\")) }\n}\n").unwrap();
+    std::fs::write(d.join("main.nrv"), "class Main {\n  fn host(usecase: text) -> text { usecase }\n\n  fn main() needs Console { print(self.host(\"ok\")) }\n}\n").unwrap();
     let out = nerva(&["check", "--read-only", d.to_str().unwrap()]);
     assert!(out.status.success(), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     assert_eq!(same_in_both_modes(&d), "ok\n");

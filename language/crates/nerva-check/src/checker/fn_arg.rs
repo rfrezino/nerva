@@ -175,8 +175,8 @@ impl Ck {
                 }
                 if self.diags.len() == before {
                     if let Ctx::Fn { class, .. } = self.ctx.clone() {
-                        if self.kinds.get(&class) == Some(&DeclKind::Host) && !(self.kinds.get(&sig.class) == Some(&DeclKind::Usecase) && f.ends_with(".run")) {
-                            let msg = format!("host `{class}` names `{f}` as a server handler; a host may reference only a usecase's `run`");
+                        if self.kinds.get(&class) == Some(&DeclKind::Host) && sig.class != class && !(self.kinds.get(&sig.class) == Some(&DeclKind::Usecase) && f.ends_with(".run")) {
+                            let msg = format!("host `{class}` names `{f}` as a server handler; a host may reference only its own function or a usecase's `run`");
                             self.push(self.d("E0515", at, msg).symbol(f).fix("go through a usecase's `run` and name it as the handler"));
                         }
                     }

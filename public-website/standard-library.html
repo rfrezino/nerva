@@ -246,7 +246,7 @@ class Main {
   }
 
   fn main() needs Console {
-    print(match Main.total(&quot;a,2
+    print(match self.total(&quot;a,2
 b,5
 &quot;) {
       Ok(n) =&gt; &quot;total &quot; + to_text(n),
@@ -256,7 +256,7 @@ b,5
 
   fn total(raw: text) -&gt; Result&lt;integer, text&gt; {
     let rows = CsvOps.parse(raw)?
-    ListOps.try_fold(rows, 0, Main.add)
+    ListOps.try_fold(rows, 0, self.add)
   }
 }</code></pre></div><div><p class="fn">tests/main.nrvt</p><pre><code>import main
 import std.result

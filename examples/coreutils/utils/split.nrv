@@ -19,7 +19,7 @@ class Split {
     } else if count(p.operands) > 2 {
       Inputs.failed("split", "extra operand '" + TextOps.join(slice(p.operands, 2, 1), "") + "'")
     } else {
-      Split.sizes(p, TextOps.join(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
+      self.sizes(p, TextOps.join(slice(Inputs.files_or_stdin(p.operands), 0, 1), ""))
     }
   }
 
@@ -32,13 +32,13 @@ class Split {
     if i == 0 && length(acc) >= width {
       acc
     } else {
-      Split.digits(Split.quotient(i, base), base, width, Split.char(Split.remainder(i, base)) + acc)
+      self.digits(self.quotient(i, base), base, width, self.char(self.remainder(i, base)) + acc)
     }
   }
 
   private fn input(path: text, o: SplitOpts) -> integer needs Filesystem, Console {
     match Inputs.read(path) {
-      Ok(t) => Split.pieces(Lines.of(t), Lines.terminated(t), 0, o),
+      Ok(t) => self.pieces(Lines.of(t), Lines.terminated(t), 0, o),
       Err(e) => Inputs.failed_on("split", path, e),
     }
   }
@@ -55,7 +55,7 @@ class Split {
   private fn piece(lines: List<text>, end: bool, i: integer, o: SplitOpts, suffix: Option<text>) -> integer needs Filesystem, Console {
     match suffix {
       None => Inputs.failed("split", "output file suffixes exhausted"),
-      Some(s) => Split.write(lines, end, i, o, o.prefix + s),
+      Some(s) => self.write(lines, end, i, o, o.prefix + s),
     }
   }
 
@@ -64,7 +64,7 @@ class Split {
     if i * o.size >= count(lines) {
       0
     } else {
-      Split.piece(lines, end, i, o, Split.suffix(i, o.width, o.numeric))
+      self.piece(lines, end, i, o, self.suffix(i, o.width, o.numeric))
     }
   }
 
@@ -90,7 +90,7 @@ class Split {
     let size = to_integer(Flags.value(p, "l lines", "1000"))
     let width = to_integer(Flags.value(p, "a suffix-length", "2"))
     match size {
-      Some(n) => Split.widths(p, path, n, width),
+      Some(n) => self.widths(p, path, n, width),
       None => Inputs.failed("split", "invalid number of lines: '" + Flags.value(p, "l lines", "1000") + "'"),
     }
   }
@@ -99,14 +99,14 @@ class Split {
     // The suffix of piece `i`: `aa ab .. zz` (letters, base 26) or `00 01 ..` (digits), `width` long; None when the
     // suffixes are used up.
     let base = if numeric { 10 } else { 26 }
-    let digits = Split.digits(i, base, width, "")
-    if length(digits) > width { None } else { Some(Split.letters(digits, numeric)) }
+    let digits = self.digits(i, base, width, "")
+    if length(digits) > width { None } else { Some(self.letters(digits, numeric)) }
   }
 
   private fn widths(p: Parsed, path: text, size: integer, width: Option<integer>) -> integer needs Filesystem, Console {
     match width {
       Some(w) => if size > 0 && w > 0 {
-        Split.input(path, SplitOpts(size, Split.prefix(p), w, Flags.has(p, "d numeric-suffixes")))
+        self.input(path, SplitOpts(size, self.prefix(p), w, Flags.has(p, "d numeric-suffixes")))
       } else {
         Inputs.failed("split", "invalid number: '0'")
       },
@@ -117,7 +117,7 @@ class Split {
   private fn write(lines: List<text>, end: bool, i: integer, o: SplitOpts, name: text) -> integer needs Filesystem, Console {
     let last = (i + 1) * o.size >= count(lines)
     match write_file(name, Lines.join(slice(lines, i * o.size, o.size), end || !last)) {
-      Ok(_) => Split.pieces(lines, end, i + 1, o),
+      Ok(_) => self.pieces(lines, end, i + 1, o),
       Err(e) => Inputs.failed("split", name + ": " + e),
     }
   }

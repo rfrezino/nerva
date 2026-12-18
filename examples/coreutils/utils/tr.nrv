@@ -10,7 +10,7 @@ class Tr {
     if bad != 0 {
       bad
     } else {
-      Tr.operands(p.operands, Flags.has(p, "d delete"), Flags.has(p, "s squeeze-repeats"))
+      self.operands(p.operands, Flags.has(p, "d delete"), Flags.has(p, "s squeeze-repeats"))
     }
   }
 
@@ -18,7 +18,7 @@ class Tr {
     // `tr` on a text with both sets already expanded.
     if delete && squeeze {
       TextOps.squeeze_chars(TextOps.delete_chars(t, set1), set2)
-    } else if delete { TextOps.delete_chars(t, set1) } else { Tr.map(t, set1, set2, squeeze) }
+    } else if delete { TextOps.delete_chars(t, set1) } else { self.map(t, set1, set2, squeeze) }
   }
 
   private fn classes(set: text) -> text {
@@ -32,12 +32,12 @@ class Tr {
 
   private fn expand(set: text) -> text {
     // A set as the plain list of its characters: classes, escapes and ranges written out.
-    Tr.ranges(TextOps.chars(Tr.escapes(Tr.classes(set))), 0, "")
+    self.ranges(TextOps.chars(self.escapes(self.classes(set))), 0, "")
   }
 
   private fn filter(sets: List<text>, delete: bool, squeeze: bool) -> integer needs Console {
     match read_stdin() {
-      Ok(t) => Tr.show(Tr.apply(t, Tr.expand(TextOps.join(slice(sets, 0, 1), "")), Tr.expand(TextOps.join(slice(sets, 1, 1), "")), delete, squeeze)),
+      Ok(t) => self.show(self.apply(t, self.expand(TextOps.join(slice(sets, 0, 1), "")), self.expand(TextOps.join(slice(sets, 1, 1), "")), delete, squeeze)),
       Err(e) => Inputs.failed("tr", e),
     }
   }
@@ -55,12 +55,12 @@ class Tr {
   private fn operands(sets: List<text>, delete: bool, squeeze: bool) -> integer needs Console {
     if count(sets) == 0 {
       Inputs.failed("tr", "missing operand")
-    } else if count(sets) < Tr.operands_needed(delete, squeeze) {
+    } else if count(sets) < self.operands_needed(delete, squeeze) {
       Inputs.failed("tr", "missing operand after '" + TextOps.join(slice(sets, 0, 1), "") + "'")
     } else if count(sets) > 2 {
       Inputs.failed("tr", "extra operand '" + TextOps.join(slice(sets, 2, 1), "") + "'")
     } else {
-      Tr.filter(sets, delete, squeeze)
+      self.filter(sets, delete, squeeze)
     }
   }
 
@@ -73,9 +73,9 @@ class Tr {
     match get(cs, i) {
       None => acc,
       Some(c) => if get(cs, i + 1) == Some("-") && i + 2 < count(cs) {
-        Tr.ranges(cs, i + 3, acc + Tr.span(CharOps.code(c), CharOps.code(TextOps.join(slice(cs, i + 2, 1), ""))))
+        self.ranges(cs, i + 3, acc + self.span(CharOps.code(c), CharOps.code(TextOps.join(slice(cs, i + 2, 1), ""))))
       } else {
-        Tr.ranges(cs, i + 1, acc + c)
+        self.ranges(cs, i + 1, acc + c)
       },
     }
   }
@@ -87,6 +87,6 @@ class Tr {
 
   private fn span(lo: integer, hi: integer) -> text {
     // The characters with codes from `lo` to `hi`.
-    if lo > hi { "" } else { CharOps.from_code(lo) + Tr.span(lo + 1, hi) }
+    if lo > hi { "" } else { CharOps.from_code(lo) + self.span(lo + 1, hi) }
   }
 }

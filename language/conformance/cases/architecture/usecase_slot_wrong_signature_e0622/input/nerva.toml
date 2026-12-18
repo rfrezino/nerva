@@ -3,4 +3,4 @@ type = "app"
 blueprint = "acme.site@0.1.0"
 
 [blueprint]
-slots = [{ usecase = "SitePages", ops = ["run(method: text, path: text, body: text) -> HttpResponse"] }]
+slots = [{ usecase = "SitePages", ops = ["run(page: text) -> Result<text, text>"] }]

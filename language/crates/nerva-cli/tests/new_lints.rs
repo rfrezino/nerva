@@ -43,7 +43,7 @@ fn project(tag: &str, src: &str) -> std::path::PathBuf {
     dir
 }
 
-const CAMEL: &str = "class Main {\n  fn AddTodo(n: integer) -> integer { n + 1 }\n\n  fn doubleIt(n: integer) -> integer { Main.AddTodo(n) * 2 }\n}\n";
+const CAMEL: &str = "class Main {\n  fn AddTodo(n: integer) -> integer { n + 1 }\n\n  fn doubleIt(n: integer) -> integer { self.AddTodo(n) * 2 }\n}\n";
 
 #[test]
 fn check_renames_functions_to_snake_case_and_their_calls() {
@@ -51,7 +51,7 @@ fn check_renames_functions_to_snake_case_and_their_calls() {
     Command::new(env!("CARGO_BIN_EXE_nerva")).args(["check", dir.to_str().unwrap()]).output().unwrap();
     let after = std::fs::read_to_string(dir.join("main.nrv")).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
-    assert!(after.contains("fn add_todo") && after.contains("fn double_it") && after.contains("Main.add_todo(n)"), "{after}");
+    assert!(after.contains("fn add_todo") && after.contains("fn double_it") && after.contains("self.add_todo(n)"), "{after}");
     assert!(!after.contains("AddTodo") && !after.contains("doubleIt"), "{after}");
 }
 

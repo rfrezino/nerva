@@ -1,6 +1,6 @@
 import infra.refusing_reply
 import std.http
-import usecase.reply
+import reply
 
 test for Reply {
   test "The std default answers without a bind" {

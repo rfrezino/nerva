@@ -12,13 +12,13 @@ class Sleep {
       err("sleep: missing operand\n")
       1
     } else {
-      Sleep.wait(p.operands)
+      self.wait(p.operands)
     }
   }
 
   private fn add(operands: List<text>, i: integer, sum: integer, ms: Option<integer>) -> Result<integer, text> {
     match ms {
-      Some(n) => Sleep.total(operands, i + 1, sum + n),
+      Some(n) => self.total(operands, i + 1, sum + n),
       None => Err(TextOps.join(slice(operands, i, 1), "")),
     }
   }
@@ -35,17 +35,17 @@ class Sleep {
 
   private fn join_parts(whole: Option<integer>, fraction: Option<integer>) -> Option<integer> {
     match whole {
-      Some(w) => Sleep.with_fraction(w, fraction),
+      Some(w) => self.with_fraction(w, fraction),
       None => None,
     }
   }
 
   private fn millis(t: text) -> Option<integer> {
     // Milliseconds in `5`, `0.5`, `2m`, `1.5h`; suffixes s, m, h, d.
-    let unit = Sleep.unit(TextOps.substring(t, length(t) - 1, 1))
+    let unit = self.unit(TextOps.substring(t, length(t) - 1, 1))
     let number = if unit > 0 { TextOps.substring(t, 0, length(t) - 1) } else { t }
-    match Sleep.thousandths(number) {
-      Some(thousandths) => Some(thousandths * Sleep.scale(unit)),
+    match self.thousandths(number) {
+      Some(thousandths) => Some(thousandths * self.scale(unit)),
       None => None,
     }
   }
@@ -70,14 +70,14 @@ class Sleep {
     if count(parts) > 2 || number == "" || number == "." {
       None
     } else {
-      Sleep.join_parts(Sleep.digits(Sleep.part(parts, 0)), Sleep.digits(TextOps.substring(Sleep.part(parts, 1) + "000", 0, 3)))
+      self.join_parts(self.digits(self.part(parts, 0)), self.digits(TextOps.substring(self.part(parts, 1) + "000", 0, 3)))
     }
   }
 
   private fn total(operands: List<text>, i: integer, sum: integer) -> Result<integer, text> {
     match get(operands, i) {
       None => Ok(sum),
-      Some(t) => Sleep.add(operands, i, sum, Sleep.millis(t)),
+      Some(t) => self.add(operands, i, sum, self.millis(t)),
     }
   }
 
@@ -92,8 +92,8 @@ class Sleep {
   }
 
   private fn wait(operands: List<text>) -> integer needs Console, Clock {
-    match Sleep.total(operands, 0, 0) {
-      Ok(ms) => Sleep.nap(ms),
+    match self.total(operands, 0, 0) {
+      Ok(ms) => self.nap(ms),
       Err(bad) => Inputs.failed("sleep", "invalid time interval '" + bad + "'"),
     }
   }

@@ -1,6 +1,6 @@
 class Main {
   fn f() -> integer {
-    Main.g()
+    self.g()
     2
   }
 

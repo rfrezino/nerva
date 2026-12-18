@@ -19,6 +19,11 @@ struct P {
     file: String,
     /// True while parsing a function body: `return` leaves that function.
     ret_ok: bool,
+    /// The class whose body is being parsed: `self.f` in a function without `self` names its own function.
+    cur_class: Option<String>,
+    self_sites: Vec<Pos>,
+    /// True while parsing a function without a `self` parameter: there `self.f` names the class's own function.
+    static_fn: bool,
 }
 
 fn show(t: &Tok) -> String {
@@ -34,7 +39,7 @@ fn show(t: &Tok) -> String {
 
 /// Parses one file. Stops at the first syntax error (E0001): one canonical error beats cascades.
 pub fn parse(file: &str, toks: Vec<Token>) -> R<Vec<Item>> {
-    let mut p = P { toks, p: 0, file: file.into(), ret_ok: false };
+    let mut p = P { toks, p: 0, file: file.into(), ret_ok: false, cur_class: None, self_sites: vec![], static_fn: false };
     let mut items = vec![];
     while !matches!(p.cur().tok, Tok::Eof) {
         items.push(if p.kw("import") {

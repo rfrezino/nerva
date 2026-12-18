@@ -10,7 +10,7 @@ class Mkdir {
     } else if count(p.operands) == 0 {
       Inputs.failed("mkdir", "missing operand")
     } else {
-      Mkdir.each(p, 0, 0)
+      self.each(p, 0, 0)
     }
   }
 
@@ -22,7 +22,7 @@ class Mkdir {
   private fn each(p: Parsed, i: integer, status: integer) -> integer needs Filesystem, Console {
     match get(p.operands, i) {
       None => status,
-      Some(d) => Mkdir.each(p, i + 1, Inputs.to_status(status, Mkdir.one(d, Flags.has(p, "p parents"), Flags.has(p, "v verbose")))),
+      Some(d) => self.each(p, i + 1, Inputs.to_status(status, self.one(d, Flags.has(p, "p parents"), Flags.has(p, "v verbose")))),
     }
   }
 
@@ -31,7 +31,7 @@ class Mkdir {
       Ok(())
     } else if parents { create_dir_all(path) } else { create_dir(path) }
     match made {
-      Ok(_) => Mkdir.created(path, verbose),
+      Ok(_) => self.created(path, verbose),
       Err(e) => Inputs.failed("mkdir", "cannot create directory '" + path + "': " + e),
     }
   }

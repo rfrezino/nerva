@@ -68,22 +68,6 @@
   ],
   "slots": [
     {
-      "kind": "usecase",
-      "class": "Api",
-      "file": "usecase/api.nrv",
-      "write_to": "usecase/api.nrv",
-      "operations": [
-        {
-          "name": "run",
-          "signature": "run(method: text, path: text, body: text, auth: text) -> HttpResponse"
-        }
-      ],
-      "starter": [
-        "usecase/api.nrv",
-        "tests/usecase/api.nrvt"
-      ]
-    },
-    {
       "kind": "contract",
       "contract": "LocalUser",
       "class": "AppLocalUser",
@@ -114,7 +98,6 @@
   "read_first": [
     "ARCHITECTURE.md",
     "nerva.toml",
-    "usecase/api.nrv",
     "domain/local_user.nrv",
     "composition/main.nrv",
     "host/server.nrv",

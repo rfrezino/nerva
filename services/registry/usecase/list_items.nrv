@@ -1,0 +1,8 @@
+import domain.pg_calls.pg_connection
+import domain.registry_store
+
+usecase ListItems "Asks the store: list items" needs RegistryStore {
+  fn run(kind: Kind, handle: AccountHandle) -> Result<Payload, text> {
+    RegistryStore.list_items(kind, handle)
+  }
+}

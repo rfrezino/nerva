@@ -53,6 +53,14 @@ impl Ck {
     /// `Class.fn` (head and function segment) or a free `fn`.
     pub(super) fn use_fn(&mut self, full: &str, pos: Pos, kind: &'static str) {
         let seg = match full.split_once('.') {
+            // `self.f`: `self` stands for the class (kind "self", so rename leaves the text alone); the function starts after `self.`
+            Some((class, f)) if self.self_sites.contains(&pos) => {
+                if let Some(k) = self.type_key(class) {
+                    let s = self.site(pos, 4, "self");
+                    self.refs.add(k, s);
+                }
+                Pos { line: pos.line, col: pos.col + 5 }.pipe(|p| (p, f))
+            }
             Some((class, f)) => {
                 self.use_type(class, pos, kind);
                 Pos { line: pos.line, col: pos.col + chars(class) + 1 }.pipe(|p| (p, f))

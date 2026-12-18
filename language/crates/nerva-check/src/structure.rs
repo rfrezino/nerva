@@ -315,12 +315,31 @@ fn usecase_rules(c: &ClassDecl, file: &str, out: &mut Vec<Diagnostic>) {
             _ => {}
         }
     }
+    for m in &c.members {
+        if let Member::Fn(d) = m {
+            if d.name != "run" && d.visibility.is_public() {
+                out.push(at("E0625", d.pos, format!("usecase `{}` has a public `{}`: a usecase is one functionality, its only public function is `run`", c.name, d.name)).fix("make it `private fn`, or move it to its own usecase if callers need it"));
+            }
+        }
+    }
+    for m in &c.members {
+        if let Member::Fn(d) = m {
+            let http = d.ret.as_ref().is_some_and(names_http) || d.params.iter().any(|p| names_http(&p.ty));
+            if http || d.needs.iter().any(|n| n.name == "HttpReply") {
+                out.push(at("E0624", d.pos, format!("usecase `{}` speaks HTTP in `{}`: a usecase takes and returns domain values", c.name, d.name)).fix("move the request routing and the `HttpResponse` into a `host` (`host/`); the host calls this usecase's `run` and maps the result"));
+            }
+        }
+    }
     if let (Some(parent), Some(pos)) = (&c.extends, c.extends_pos) {
         out.push(at("E0513", pos, format!("usecase `{}` extends `{parent}`: a usecase has no parent", c.name)).fix(fix));
     }
     for s in &c.satisfies {
         out.push(at("E0513", s.pos, format!("usecase `{}` satisfies `{}`: a usecase is not an implementation", c.name, s.name)).fix(fix));
     }
+}
+
+fn names_http(t: &TypeRef) -> bool {
+    t.name == "HttpResponse" || t.args.iter().any(names_http)
 }
 
 /// A lock or a task handle: shared between tasks by design, so not a plain field (RFC-035 D2.6).

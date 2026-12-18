@@ -31,8 +31,8 @@ class Main {
   private fn main() -> integer needs Args, Env, Console, Filesystem, Clock, Random {
     let a = args()
     match get(a, 0) {
-      None => Main.list(),
-      Some(name) => Main.dispatch(name, slice(a, 1, count(a))),
+      None => self.list(),
+      Some(name) => self.dispatch(name, slice(a, 1, count(a))),
     }
   }
 }

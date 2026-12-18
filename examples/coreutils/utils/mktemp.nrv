@@ -22,10 +22,10 @@ class Mktemp {
       bad
     } else if count(p.operands) > 1 {
       Inputs.failed("mktemp", "too many templates")
-    } else if Mktemp.xs(template) < 3 {
+    } else if self.xs(template) < 3 {
       Inputs.failed("mktemp", "too few X's in template '" + template + "'")
     } else {
-      Mktemp.attempt(MktempOpts(template, Flags.value(p, "suffix", ""), Flags.has(p, "d directory"), Flags.has(p, "u dry-run")), 100)
+      self.attempt(MktempOpts(template, Flags.value(p, "suffix", ""), Flags.has(p, "d directory"), Flags.has(p, "u dry-run")), 100)
     }
   }
 
@@ -34,13 +34,13 @@ class Mktemp {
     if tries == 0 {
       Inputs.failed("mktemp", "failed to create a unique name from '" + o.template + "'")
     } else {
-      Mktemp.try_name(o, tries, Mktemp.name(o.template, o.suffix))
+      self.try_name(o, tries, self.name(o.template, o.suffix))
     }
   }
 
   private fn create(name: text, dir: bool, dry: bool) -> integer needs Filesystem, Console {
     match if dry { Ok(()) } else if dir { create_dir(name) } else { touch(name) } {
-      Ok(_) => Mktemp.show(name),
+      Ok(_) => self.show(name),
       Err(e) => Inputs.failed("mktemp", "failed to create " + if dir { "directory" } else { "file" } + " via template '" + name + "': " + e),
     }
   }
@@ -49,12 +49,12 @@ class Mktemp {
     if n == 0 {
       acc
     } else {
-      Mktemp.letters(n - 1, acc + TextOps.substring("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", random_int(0, 61), 1))
+      self.letters(n - 1, acc + TextOps.substring("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", random_int(0, 61), 1))
     }
   }
 
   private fn name(template: text, suffix: text) -> text needs Random {
-    TextOps.substring(template, 0, length(template) - Mktemp.xs(template)) + Mktemp.letters(Mktemp.xs(template), "") + suffix
+    TextOps.substring(template, 0, length(template) - self.xs(template)) + self.letters(self.xs(template), "") + suffix
   }
 
   private fn show(name: text) -> integer needs Console {
@@ -63,15 +63,11 @@ class Mktemp {
   }
 
   private fn try_name(o: MktempOpts, tries: integer, name: text) -> integer needs Filesystem, Console, Random {
-    if Fsx.exists(name) { Mktemp.attempt(o, tries - 1) } else { Mktemp.create(name, o.dir, o.dry) }
+    if Fsx.exists(name) { self.attempt(o, tries - 1) } else { self.create(name, o.dir, o.dry) }
   }
 
   private fn xs(t: text) -> integer {
     // How many `X`s end the template.
-    if TextOps.ends_with(t, "X") {
-      1 + Mktemp.xs(TextOps.substring(t, 0, length(t) - 1))
-    } else {
-      0
-    }
+    if TextOps.ends_with(t, "X") { 1 + self.xs(TextOps.substring(t, 0, length(t) - 1)) } else { 0 }
   }
 }

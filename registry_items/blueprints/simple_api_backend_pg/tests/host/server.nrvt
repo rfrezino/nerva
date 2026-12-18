@@ -5,11 +5,9 @@ import host.server
 import domain.http_config
 import domain.local_user
 import domain.pg_config
-import domain.identity
 import infra.app_http_config
 import infra.app_local_user
 import infra.app_pg_config
-import infra.fixed_identity_verifier
 
 test for Server {
   test "main loads the configuration and serves" {
@@ -21,7 +19,6 @@ test for Server {
     bind PgConfig to AppPgConfig
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
-    bind IdentityVerifier to FixedIdentityVerifier
     assert Server.run() == Ok(())
   }
 
@@ -34,7 +31,6 @@ test for Server {
     bind PgConfig to AppPgConfig
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
-    bind IdentityVerifier to FixedIdentityVerifier
     let refused = match Server.run() {
       Ok(_) => false,
       Err(e) => TextOps.starts_with(e, "LOCAL_MODE lifts"),
@@ -51,7 +47,6 @@ test for Server {
     bind PgConfig to AppPgConfig
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
-    bind IdentityVerifier to FixedIdentityVerifier
     assert Server.run() == Ok(())
   }
 
@@ -63,7 +58,6 @@ test for Server {
     bind Console to MemConsole
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
-    bind IdentityVerifier to FixedIdentityVerifier
     bind PgConfig to AppPgConfig
     bind GoogleConfig to AppGoogleConfig
     assert write_file("app.env", "# local\nPG_PORT=1111\nPG_HOST=db") == Ok(())
@@ -84,12 +78,19 @@ test for Server {
     bind Console to MemConsole
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
-    bind IdentityVerifier to FixedIdentityVerifier
     bind PgConfig to AppPgConfig
     let message = match Server.run() {
       Ok(_) => "",
       Err(e) => e,
     }
     assert message == "PORT must be an integer, found `x`\nPG_PORT must be an integer, found `abc`\nGOOGLE_CLIENT_ID is required (text) but not set"
+  }
+
+  test "healthz answers and anything else is 404" {
+    bind PgConfig to AppPgConfig
+    bind HttpConfig to AppHttpConfig
+    bind LocalUser to AppLocalUser
+    assert Server.handle("GET", "/healthz", "", "").status == 200
+    assert Server.handle("GET", "/nope", "", "").status == 404
   }
 }

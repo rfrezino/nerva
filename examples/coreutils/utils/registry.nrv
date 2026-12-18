@@ -2,12 +2,12 @@ import std.text
 
 class Registry {
   fn all() -> List<text> {
-    TextOps.sort(TextOps.words(Registry.simple() + " " + Registry.readers() + " " + Registry.filters() + " " + Registry.files() + " " + Registry.text() + " " + Registry.tools()))
+    TextOps.sort(TextOps.words(self.simple() + " " + self.readers() + " " + self.filters() + " " + self.files() + " " + self.text() + " " + self.tools()))
   }
 
   fn group(name: text) -> text {
     // The dispatch group a utility belongs to ("simple", "readers", "filters", "files", "text" or "tools"), "" if unknown.
-    Registry.find(name, TextOps.words("simple readers filters files text tools"))
+    self.find(name, TextOps.words("simple readers filters files text tools"))
   }
 
   private fn files() -> text {
@@ -19,22 +19,22 @@ class Registry {
   private fn find(name: text, groups: List<text>) -> text {
     match get(groups, 0) {
       None => "",
-      Some(g) => if contains(TextOps.words(Registry.members(g)), name) {
+      Some(g) => if contains(TextOps.words(self.members(g)), name) {
         g
       } else {
-        Registry.find(name, slice(groups, 1, count(groups)))
+        self.find(name, slice(groups, 1, count(groups)))
       },
     }
   }
 
   private fn members(group: text) -> text {
     match group {
-      "simple" => Registry.simple(),
-      "readers" => Registry.readers(),
-      "filters" => Registry.filters(),
-      "files" => Registry.files(),
-      "text" => Registry.text(),
-      "tools" => Registry.tools(),
+      "simple" => self.simple(),
+      "readers" => self.readers(),
+      "filters" => self.filters(),
+      "files" => self.files(),
+      "text" => self.text(),
+      "tools" => self.tools(),
       _ => "",
     }
   }

@@ -1,7 +1,7 @@
 class Worker {
   fn run() -> integer {
     scope {
-      let task = spawn Worker.stamp()
+      let task = spawn self.stamp()
       join(task)
     }
   }

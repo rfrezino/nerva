@@ -11,5 +11,5 @@ class Main {
     z - x
   }
 
-  fn main() -> integer { Main.a(1) + Main.b(1) }
+  fn main() -> integer { self.a(1) + self.b(1) }
 }

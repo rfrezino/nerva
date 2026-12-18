@@ -14,9 +14,9 @@ fn blueprint(name: &str, manifest: &str, lock: Option<&str>) -> PathBuf {
     let mut files = vec![
         ("nerva.toml", manifest.to_string()),
         ("ARCHITECTURE.md", arch),
-        ("host/serve.nrv", "import usecase.site_pages\n\nhost Serve \"Serves the pages on the port in PORT\" {\n  fn run() needs Http, Env { http_serve(Serve.port(), SitePages.run, 0) }\n\n  private fn port() -> integer needs Env {\n    match to_integer(env_or(\"PORT\", \"8080\")) {\n      Some(n) => n,\n      None => 8080,\n    }\n  }\n}\n".into()),
-        ("usecase/site_pages.nrv", "import std.http\n\nusecase SitePages \"Renders the pages\" {\n  fn run(method: text, path: text, body: text) -> HttpResponse { HttpResponse(200, \"page {path}\") }\n}\n".into()),
-        ("tests/usecase/site_pages.nrvt", "import usecase.site_pages\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"GET\", \"/\", \"\").status == 200\n  }\n}\n".into()),
+        ("host/serve.nrv", "import std.http\nimport usecase.site_pages\n\nhost Serve \"Serves the pages on the port in PORT\" {\n  fn run() needs Http, Env { http_serve(self.port(), self.handle, 0) }\n\n  private fn handle(_method: text, path: text, _body: text) -> HttpResponse {\n    match SitePages.run(path) {\n      Ok(page) => HttpResponse(200, page),\n      Err(e) => HttpResponse(404, e),\n    }\n  }\n\n  private fn port() -> integer needs Env {\n    match to_integer(env_or(\"PORT\", \"8080\")) {\n      Some(n) => n,\n      None => 8080,\n    }\n  }\n}\n".into()),
+        ("usecase/site_pages.nrv", "usecase SitePages \"Renders the pages\" {\n  fn run(page: text) -> Result<text, text> { Ok(\"page \" + page) }\n}\n".into()),
+        ("tests/usecase/site_pages.nrvt", "import usecase.site_pages\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"/\") == Ok(\"page /\")\n  }\n}\n".into()),
         ("composition/app.nrv", "import host.serve\n\ncomposition Site {\n  start Serve\n}\n".into()),
     ];
     if let Some(l) = lock {
@@ -61,7 +61,7 @@ fn explain_write_is_stable_and_json_matches_the_file() {
     let r = &envelope["result"];
     assert_eq!(r["blueprint"]["name"], "acme.site");
     assert_eq!(r["slots"][0]["kind"], "usecase");
-    assert_eq!(r["slots"][0]["operations"][0]["signature"], "run(method: text, path: text, body: text) -> HttpResponse");
+    assert_eq!(r["slots"][0]["operations"][0]["signature"], "run(page: text) -> Result<text, text>");
     assert_eq!(r["slots"][0]["starter"], serde_json::json!(["usecase/site_pages.nrv", "tests/usecase/site_pages.nrvt"]));
     assert_eq!(r["settings"][0], serde_json::json!({"name": "PORT", "function": "Serve.port", "file": "host/serve.nrv", "default": "8080"}));
     assert_eq!(r["read_first"][0], "ARCHITECTURE.md");
@@ -126,7 +126,7 @@ fn prompt_lists_the_facts_and_every_heading() {
     for h in HEADINGS {
         assert!(p.contains(&format!("## {h}")), "{h}");
     }
-    for fact in ["acme.pay@1.2.0", "SitePages", "PORT", "run(method: text"] {
+    for fact in ["acme.pay@1.2.0", "SitePages", "PORT", "run(page: text"] {
         assert!(p.contains(fact), "{fact}\n{p}");
     }
 }

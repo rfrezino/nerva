@@ -7,15 +7,15 @@ import domain.auth_provider
 import domain.local_greeting.greeter
 
 test for SitePages {
-  test "serves the home and about pages, 404 elsewhere" {
+  test "renders the home and about pages, not found elsewhere" {
     bind State to MemState
     bind SiteInfo to StateSiteInfo
     bind Greeter to PoliteGreeter
     bind AuthProviders to AuthProviderDispatch
     state_set("site_title", "Shop")
-    assert SitePages.run("GET", "/", "").body == "Shop: Good day, visitor."
-    assert SitePages.run("GET", "/about", "").body == "about Shop"
-    assert SitePages.run("GET", "/nope", "").status == 404
+    assert SitePages.run("home", ProviderName(""), Token("")) == Ok("Shop: Good day, visitor.")
+    assert SitePages.run("about", ProviderName(""), Token("")) == Ok("about Shop")
+    assert SitePages.run("nope", ProviderName(""), Token("")) == Err("not found")
   }
 
   test "login goes to the provider named in the path" {
@@ -23,8 +23,8 @@ test for SitePages {
     bind SiteInfo to StateSiteInfo
     bind Greeter to PoliteGreeter
     bind AuthProviders to AuthProviderDispatch
-    assert SitePages.run("POST", "/login/google", "google-demo-token").body == "signed in as demo-user"
-    assert SitePages.run("POST", "/login/google", "wrong").status == 401
-    assert SitePages.run("POST", "/login/nobody", "google-demo-token").status == 401
+    assert SitePages.run("login", ProviderName("google"), Token("google-demo-token")) == Ok("signed in as demo-user")
+    assert SitePages.run("login", ProviderName("google"), Token("wrong")) == Err("not signed in")
+    assert SitePages.run("login", ProviderName("nobody"), Token("google-demo-token")) == Err("not signed in")
   }
 }

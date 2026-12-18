@@ -72,7 +72,7 @@ fn every_valid_conformance_infra_runs_the_same_in_both_modes() {
 #[test]
 fn infra_is_still_an_identifier() {
     let d = tmp("ident");
-    std::fs::write(d.join("main.nrv"), "class Main {\n  fn infra(infra: text) -> text { infra }\n\n  fn main() needs Console { print(Main.infra(\"ok\")) }\n}\n").unwrap();
+    std::fs::write(d.join("main.nrv"), "class Main {\n  fn infra(infra: text) -> text { infra }\n\n  fn main() needs Console { print(self.infra(\"ok\")) }\n}\n").unwrap();
     let out = nerva(&["check", "--read-only", d.to_str().unwrap()]);
     assert!(out.status.success(), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     assert_eq!(same_in_both_modes(&d), "ok\n");
@@ -95,12 +95,12 @@ fn renaming_an_infra_with_a_helper_edits_every_site() {
     std::fs::create_dir_all(d.join("domain")).unwrap();
     std::fs::create_dir_all(d.join("infra")).unwrap();
     std::fs::write(d.join("domain/store.nrv"), "contract Store {\n  fn get() -> integer\n}\n").unwrap();
-    std::fs::write(d.join("infra/db.nrv"), "import domain.store\n\ninfra Db satisfies Store {\n  fn get() -> integer { Db.one() }\n\n  private fn one() -> integer { 1 }\n}\n").unwrap();
+    std::fs::write(d.join("infra/db.nrv"), "import domain.store\n\ninfra Db satisfies Store {\n  fn get() -> integer { self.one() }\n\n  private fn one() -> integer { 1 }\n}\n").unwrap();
     std::fs::write(d.join("main.nrv"), "import domain.store\nimport infra.db\n\nclass Main {\n  fn main() needs Console, Store { print(to_text(Store.get())) }\n}\n\ncomposition App {\n  bind Store to Db\n  start Main.main\n}\n").unwrap();
     let out = nerva(&["rename", d.to_str().unwrap(), "Db", "Sql"]);
     assert!(out.status.success(), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     let t = std::fs::read_to_string(d.join("infra/db.nrv")).unwrap() + &std::fs::read_to_string(d.join("main.nrv")).unwrap();
-    assert!(!t.contains("Db") && t.contains("infra Sql") && t.contains("Sql.one()") && t.contains("bind Store to Sql"), "{t}");
+    assert!(!t.contains("Db") && t.contains("infra Sql") && t.contains("self.one()") && t.contains("bind Store to Sql"), "{t}");
     assert_eq!(same_in_both_modes(&d), "1\n");
 }
 

@@ -101,7 +101,7 @@ fn private_modifier_round_trips_with_comment() {
 #[test]
 fn function_name_argument_is_idempotent() {
     let once = fmt("class A{fn f(s:text)->bool{true}\nfn g(xs:List<text>)->bool{any(xs,A.f)}}");
-    assert!(once.contains("any(xs, A.f)"), "{once}");
+    assert!(once.contains("any(xs, self.f)"), "{once}");
     assert_eq!(fmt(&once), once);
 }
 

@@ -34,9 +34,9 @@ fn blueprint(name: &str, manifest: &str, lock: Option<&str>) -> PathBuf {
         ("nerva.toml", manifest.to_string()),
         ("ARCHITECTURE.md", arch),
         ("README.md", "A tiny site\n".into()),
-        ("host/serve.nrv", "import usecase.site_pages\n\nhost Serve \"Serves the pages on the port in PORT\" {\n  fn run() needs Http, Env { http_serve(Serve.port(), SitePages.run, 0) }\n\n  private fn port() -> integer needs Env {\n    match to_integer(env_or(\"PORT\", \"8080\")) {\n      Some(n) => n,\n      None => 8080,\n    }\n  }\n}\n".into()),
-        ("usecase/site_pages.nrv", "import std.http\n\nusecase SitePages \"Renders the pages\" {\n  fn run(method: text, path: text, body: text) -> HttpResponse { HttpResponse(200, \"page {path}\") }\n}\n".into()),
-        ("tests/usecase/site_pages.nrvt", "import usecase.site_pages\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"GET\", \"/\", \"\").status == 200\n  }\n}\n".into()),
+        ("host/serve.nrv", "import std.http\nimport usecase.site_pages\n\nhost Serve \"Serves the pages on the port in PORT\" {\n  fn run() needs Http, Env { http_serve(self.port(), self.handle, 0) }\n\n  private fn handle(_method: text, path: text, _body: text) -> HttpResponse {\n    match SitePages.run(path) {\n      Ok(page) => HttpResponse(200, page),\n      Err(e) => HttpResponse(404, e),\n    }\n  }\n\n  private fn port() -> integer needs Env {\n    match to_integer(env_or(\"PORT\", \"8080\")) {\n      Some(n) => n,\n      None => 8080,\n    }\n  }\n}\n".into()),
+        ("usecase/site_pages.nrv", "usecase SitePages \"Renders the pages\" {\n  fn run(page: text) -> Result<text, text> { Ok(\"page \" + page) }\n}\n".into()),
+        ("tests/usecase/site_pages.nrvt", "import usecase.site_pages\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"/\") == Ok(\"page /\")\n  }\n}\n".into()),
         ("composition/app.nrv", "import host.serve\n\ncomposition Site {\n  start Serve\n}\n".into()),
     ];
     if let Some(l) = lock {
@@ -130,7 +130,7 @@ fn scaffolds_an_app_that_must_fill_its_slots() {
     let o = nerva(&["new", "--from", "acme.site", a, &format!("--registry={url}")]);
     assert!(o.status.success(), "{}", err(&o));
     let text = out(&o);
-    for want in ["created", "from acme.site@0.1.0", "slots to write", "usecase SitePages in usecase/site_pages.nrv", "run(method: text, path: text, body: text) -> HttpResponse", "belong to the blueprint and are not copied", "ARCHITECTURE.md sections: Context, Decisions", "next: nerva check"] {
+    for want in ["created", "from acme.site@0.1.0", "slots to write", "usecase SitePages in usecase/site_pages.nrv", "run(page: text) -> Result<text, text>", "belong to the blueprint and are not copied", "ARCHITECTURE.md sections: Context, Decisions", "next: nerva check"] {
         assert!(text.contains(want), "{want}\n{text}");
     }
     for kept in ["host/serve.nrv", "composition/app.nrv", "README.md", "domain", "usecase"] {
@@ -139,7 +139,7 @@ fn scaffolds_an_app_that_must_fill_its_slots() {
     assert!(!app.join("ARCHITECTURE.md").exists() && !app.join("BLUEPRINT.json").exists(), "the blueprint keeps its own documents");
     assert!(!app.join("usecase/site_pages.nrv").exists(), "a starter file is not copied");
     let manifest = std::fs::read_to_string(app.join("nerva.toml")).unwrap();
-    for want in ["type = \"app\"", "blueprint = \"acme.site@0.1.0\"", &format!("nerva = \"{pin}\""), "usecase = \"SitePages\"", "run(method: text, path: text, body: text) -> HttpResponse"] {
+    for want in ["type = \"app\"", "blueprint = \"acme.site@0.1.0\"", &format!("nerva = \"{pin}\""), "usecase = \"SitePages\"", "run(page: text) -> Result<text, text>"] {
         assert!(manifest.contains(want), "{want}\n{manifest}");
     }
     assert!(!manifest.contains("[package]") && !manifest.contains("starter"), "{manifest}");
@@ -147,9 +147,9 @@ fn scaffolds_an_app_that_must_fill_its_slots() {
     let o = nerva(&["check", "--read-only", a]);
     assert_eq!(o.status.code(), Some(1));
     assert!(err(&o).contains("E0622") && err(&o).contains("SitePages"), "{}", err(&o));
-    std::fs::write(app.join("usecase/site_pages.nrv"), "import std.http\n\nusecase SitePages \"Renders my pages\" {\n  fn run(method: text, path: text, body: text) -> HttpResponse { HttpResponse(200, \"mine {path}\") }\n}\n").unwrap();
+    std::fs::write(app.join("usecase/site_pages.nrv"), "usecase SitePages \"Renders my pages\" {\n  fn run(page: text) -> Result<text, text> { Ok(\"mine \" + page) }\n}\n").unwrap();
     std::fs::create_dir_all(app.join("tests/usecase")).unwrap();
-    std::fs::write(app.join("tests/usecase/site_pages.nrvt"), "import usecase.site_pages\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"GET\", \"/x\", \"\").status == 200\n  }\n}\n").unwrap();
+    std::fs::write(app.join("tests/usecase/site_pages.nrvt"), "import usecase.site_pages\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"/x\") == Ok(\"mine /x\")\n  }\n}\n").unwrap();
     let o = nerva(&["check", "--read-only", a]);
     assert!(o.status.success(), "{}{}", out(&o), err(&o));
     let o = nerva(&["test", a]);

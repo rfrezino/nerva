@@ -118,7 +118,9 @@ impl Printer {
                 } else {
                     self.out.push_str(&format!("{kw} {}{desc}{ext} satisfies {}{needs}{from} {{\n", c.name, names(&c.satisfies)));
                 }
+                self.cur_class = c.name.clone();
                 self.class_members(c);
+                self.cur_class.clear();
                 self.out.push_str("}\n");
             }
             Item::TestFor(t) => {
@@ -227,7 +229,10 @@ impl Printer {
                 Member::Fn(f) => self.fn_decl(f, 1),
                 Member::Test(t) => {
                     self.out.push_str(&test_head(t));
+                    // a test is outside the class: it names the class (`Class.f`), never `Self`
+                    let class = std::mem::take(&mut self.cur_class);
                     self.block(&t.body, 1, false);
+                    self.cur_class = class;
                 }
                 Member::Field(f) => {
                     if !f.visibility.is_public() {

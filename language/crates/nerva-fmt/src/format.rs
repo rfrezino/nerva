@@ -11,7 +11,7 @@ pub fn format(file: &str, src: &str) -> Result<String, Diagnostic> {
         return Err(e);
     }
     let items = nerva_parser::parse(file, toks)?;
-    let mut p = Printer { out: String::new(), comments: comments.into() };
+    let mut p = Printer { out: String::new(), comments: comments.into(), cur_class: String::new(), static_fn: false };
     p.items(&items);
     Ok(p.out)
 }

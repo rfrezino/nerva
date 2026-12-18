@@ -10,19 +10,19 @@ class Touch {
     } else if count(p.operands) == 0 {
       Inputs.failed("touch", "missing file operand")
     } else {
-      Touch.each(p, 0, 0)
+      self.each(p, 0, 0)
     }
   }
 
   private fn each(p: Parsed, i: integer, status: integer) -> integer needs Filesystem, Console {
     match get(p.operands, i) {
       None => status,
-      Some(f) => Touch.each(p, i + 1, Inputs.to_status(status, Touch.one(f, Flags.has(p, "c no-create")))),
+      Some(f) => self.each(p, i + 1, Inputs.to_status(status, self.one(f, Flags.has(p, "c no-create")))),
     }
   }
 
   private fn one(path: text, no_create: bool) -> integer needs Filesystem, Console {
-    if no_create && path_kind(path) == "none" { 0 } else { Touch.touched(path, touch(path)) }
+    if no_create && path_kind(path) == "none" { 0 } else { self.touched(path, touch(path)) }
   }
 
   private fn touched(path: text, result: Result<unit, text>) -> integer needs Console {

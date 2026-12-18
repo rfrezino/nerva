@@ -14,8 +14,8 @@ fn tmp(name: &str) -> PathBuf {
     d
 }
 
-const SCRAMBLED: &str = "class Main {\n  private fn z() -> integer { 1 }\n\n  fn run() -> integer { Main.mid() + Main.z() }\n\n  protected fn mid() -> integer { 2 }\n\n  fn alpha() -> integer { 0 }\n}\n";
-const CANON: &str = "class Main {\n  fn alpha() -> integer { 0 }\n\n  fn run() -> integer { Main.mid() + Main.z() }\n\n  protected fn mid() -> integer { 2 }\n\n  private fn z() -> integer { 1 }\n}\n";
+const SCRAMBLED: &str = "class Main {\n  private fn z() -> integer { 1 }\n\n  fn run() -> integer { self.mid() + self.z() }\n\n  protected fn mid() -> integer { 2 }\n\n  fn alpha() -> integer { 0 }\n}\n";
+const CANON: &str = "class Main {\n  fn alpha() -> integer { 0 }\n\n  fn run() -> integer { self.mid() + self.z() }\n\n  protected fn mid() -> integer { 2 }\n\n  private fn z() -> integer { 1 }\n}\n";
 
 fn scrambled(name: &str) -> (PathBuf, PathBuf) {
     let d = tmp(name);
@@ -51,7 +51,7 @@ fn rename_keeps_the_order_canonical() {
     assert!(nerva(&["check", "--read-only", p]).status.success());
     assert!(nerva(&["rename", p, "Main.mid", "center"]).status.success());
     let text = std::fs::read_to_string(d.join("main.nrv")).unwrap();
-    assert!(text.contains("protected fn center()") && text.contains("Main.center()"), "{text}");
+    assert!(text.contains("protected fn center()") && text.contains("self.center()"), "{text}");
     assert!(nerva(&["check", "--read-only", p]).status.success(), "{text}");
 }
 
@@ -65,7 +65,7 @@ fn new_writes_canonical_text() {
 #[test]
 fn protected_runs_the_same_in_the_interpreter_and_a_binary() {
     let d = tmp("modes");
-    let src = "class Main {\n  fn main() -> unit needs Console { print(to_text(Main.sum())) }\n\n  protected fn mid() -> integer { 2 }\n\n  private fn z() -> integer { 1 }\n\n  fn sum() -> integer { Main.mid() + Main.z() }\n}\n";
+    let src = "class Main {\n  fn main() -> unit needs Console { print(to_text(Main.sum())) }\n\n  protected fn mid() -> integer { 2 }\n\n  private fn z() -> integer { 1 }\n\n  fn sum() -> integer { self.mid() + self.z() }\n}\n";
     std::fs::write(d.join("main.nrv"), src).unwrap();
     let run = nerva(&["run", d.to_str().unwrap()]);
     let out = d.join("app");

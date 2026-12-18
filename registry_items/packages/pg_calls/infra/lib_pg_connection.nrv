@@ -8,7 +8,7 @@ infra LibPgConnection satisfies PgConnection {
   // `select <schema>.<function>(<args>)::text`, every argument already a SQL literal.
 
   fn call(function: SqlFunction, args: List<SqlLiteral>) -> Result<Payload, text> needs PostgresClient, PgConfig, PostgresRows {
-    LibPgConnection.query("select " + raw(PgConfig.schema()) + "." + raw(function) + "(" + TextOps.join(args, ", ") + ")::text")
+    self.query("select " + raw(PgConfig.schema()) + "." + raw(function) + "(" + TextOps.join(args, ", ") + ")::text")
   }
 
   fn json_arg(value: SqlValue) -> SqlLiteral needs PostgresRows {
@@ -21,7 +21,7 @@ infra LibPgConnection satisfies PgConnection {
 
   private fn conninfo() -> text needs PgConfig {
     // Connection settings come from the PgConfig contract (PG_HOST, PG_PORT, PG_USER, PG_PASSWORD, PG_DBNAME).
-    "host=" + raw(PgConfig.host()) + " port=" + to_text(raw(PgConfig.port())) + " user=" + raw(PgConfig.user()) + " password=" + reveal(PgConfig.password()) + " dbname=" + raw(PgConfig.dbname()) + " connect_timeout=5" + LibPgConnection.local_option()
+    "host=" + raw(PgConfig.host()) + " port=" + to_text(raw(PgConfig.port())) + " user=" + raw(PgConfig.user()) + " password=" + reveal(PgConfig.password()) + " dbname=" + raw(PgConfig.dbname()) + " connect_timeout=5" + self.local_option()
   }
 
   private fn local_option() -> text needs PgConfig {
@@ -36,7 +36,7 @@ infra LibPgConnection satisfies PgConnection {
 
   private fn query(sql: text) -> Result<Payload, text> needs PostgresClient, PgConfig, PostgresRows {
     // One connection per call (classes have no fields, so no pool). The connection and the result are released on every path.
-    let conn = PostgresClient.PQconnectdb(LibPgConnection.conninfo())
+    let conn = PostgresClient.PQconnectdb(self.conninfo())
     if PostgresClient.PQstatus(conn) != 0 {
       PostgresClient.PQfinish(conn)
       Err("500:database unavailable")

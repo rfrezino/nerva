@@ -10,18 +10,18 @@ class Paste {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
     let p = Flags.parse(args, "d", "delimiters", "")
     let bad = Flags.status("paste", p, "d s delimiters serial")
-    let delims = TextOps.chars(Paste.unescape(Flags.value(p, "d delimiters", "\t")))
+    let delims = TextOps.chars(self.unescape(Flags.value(p, "d delimiters", "\t")))
     if bad != 0 {
       bad
-    } else if Paste.dangling(Flags.value(p, "d delimiters", "\t")) {
+    } else if self.dangling(Flags.value(p, "d delimiters", "\t")) {
       Inputs.failed("paste", "delimiter list ends with an unescaped backslash: \\")
     } else {
-      Paste.load(Inputs.files_or_stdin(p.operands), 0, TextOps.words(""), PasteOpts(delims, Flags.has(p, "s serial")))
+      self.load(Inputs.files_or_stdin(p.operands), 0, TextOps.words(""), PasteOpts(delims, Flags.has(p, "s serial")))
     }
   }
 
   private fn between(lines: List<text>, delims: List<text>, i: integer) -> text {
-    if i < count(lines) - 1 { Paste.delim(delims, i) } else { "" }
+    if i < count(lines) - 1 { self.delim(delims, i) } else { "" }
   }
 
   private fn dangling(raw: text) -> bool {
@@ -40,21 +40,21 @@ class Paste {
     if count(delims) == 1 {
       TextOps.join(lines, TextOps.join(delims, ""))
     } else {
-      Paste.turn(lines, delims, 0)
+      self.turn(lines, delims, 0)
     }
   }
 
   private fn load(names: List<text>, i: integer, contents: List<text>, o: PasteOpts) -> integer needs Filesystem, Console {
     // Reads every file, then pastes them side by side or one after the other.
     match get(names, i) {
-      None => Paste.show(contents, o),
-      Some(f) => Paste.loaded(names, i, contents, o, Inputs.read(f)),
+      None => self.show(contents, o),
+      Some(f) => self.loaded(names, i, contents, o, Inputs.read(f)),
     }
   }
 
   private fn loaded(names: List<text>, i: integer, contents: List<text>, o: PasteOpts, read: Result<text, text>) -> integer needs Filesystem, Console {
     match read {
-      Ok(t) => Paste.load(names, i + 1, append(contents, t), o),
+      Ok(t) => self.load(names, i + 1, append(contents, t), o),
       Err(e) => Inputs.failed_on("paste", TextOps.join(slice(names, i, 1), ""), e),
     }
   }
@@ -63,7 +63,7 @@ class Paste {
     // Line k of every file joined into one row; `joined` holds the rows of the files before file `i`.
     match get(contents, i) {
       None => joined,
-      Some(t) => Paste.parallel(contents, delims, i + 1, TextOps.zip(joined, Lines.of(t), Paste.delim(delims, i - 1))),
+      Some(t) => self.parallel(contents, delims, i + 1, TextOps.zip(joined, Lines.of(t), self.delim(delims, i - 1))),
     }
   }
 
@@ -71,15 +71,15 @@ class Paste {
     // Each file's lines on one line, joined by the delimiters in turn.
     match get(contents, i) {
       None => "",
-      Some(t) => Paste.join_in_turn(Lines.of(t), delims) + "\n" + Paste.serial(contents, delims, i + 1),
+      Some(t) => self.join_in_turn(Lines.of(t), delims) + "\n" + self.serial(contents, delims, i + 1),
     }
   }
 
   private fn show(contents: List<text>, o: PasteOpts) -> integer needs Console {
     if o.serial {
-      out(Paste.serial(contents, o.delims, 0))
+      out(self.serial(contents, o.delims, 0))
     } else {
-      out(Lines.join(Paste.parallel(contents, o.delims, 1, Lines.of(TextOps.join(slice(contents, 0, 1), ""))), true))
+      out(Lines.join(self.parallel(contents, o.delims, 1, Lines.of(TextOps.join(slice(contents, 0, 1), ""))), true))
     }
     0
   }
@@ -87,7 +87,7 @@ class Paste {
   private fn turn(lines: List<text>, delims: List<text>, i: integer) -> text {
     match get(lines, i) {
       None => "",
-      Some(l) => l + Paste.between(lines, delims, i) + Paste.turn(lines, delims, i + 1),
+      Some(l) => l + self.between(lines, delims, i) + self.turn(lines, delims, i + 1),
     }
   }
 

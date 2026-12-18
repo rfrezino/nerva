@@ -13,28 +13,28 @@ class Expr {
       Inputs.failed("expr", "missing operand")
       2
     } else {
-      Expr.finish(args, Expr.or(args, 0))
+      self.finish(args, self.or(args, 0))
     }
   }
 
-  private fn add(t: List<text>, i: integer) -> ExprRes { Expr.add_more(t, Expr.mul(t, i)) }
+  private fn add(t: List<text>, i: integer) -> ExprRes { self.add_more(t, self.mul(t, i)) }
 
   private fn add_more(t: List<text>, left: ExprRes) -> ExprRes {
-    if left.status != 0 || !(Expr.has(t, left.next, "+") || Expr.has(t, left.next, "-")) {
+    if left.status != 0 || !(self.has(t, left.next, "+") || self.has(t, left.next, "-")) {
       left
     } else {
-      Expr.arith(t, left, Expr.token(t, left.next), Expr.mul(t, left.next + 1), true)
+      self.arith(t, left, self.token(t, left.next), self.mul(t, left.next + 1), true)
     }
   }
 
-  private fn and(t: List<text>, i: integer) -> ExprRes { Expr.and_more(t, Expr.compare(t, i)) }
+  private fn and(t: List<text>, i: integer) -> ExprRes { self.and_more(t, self.compare(t, i)) }
 
   private fn and_join(t: List<text>, left: ExprRes, right: ExprRes) -> ExprRes {
     // `a & b`: a when neither is null or zero, else 0.
     if right.status != 0 {
       right
     } else {
-      Expr.and_more(t, Expr.ok(if Expr.truthy(left.value) && Expr.truthy(right.value) {
+      self.and_more(t, self.ok(if self.truthy(left.value) && self.truthy(right.value) {
         left.value
       } else {
         "0"
@@ -43,20 +43,20 @@ class Expr {
   }
 
   private fn and_more(t: List<text>, left: ExprRes) -> ExprRes {
-    if left.status != 0 || !Expr.has(t, left.next, "&") {
+    if left.status != 0 || !self.has(t, left.next, "&") {
       left
     } else {
-      Expr.and_join(t, left, Expr.compare(t, left.next + 1))
+      self.and_join(t, left, self.compare(t, left.next + 1))
     }
   }
 
   private fn apply(op: text, a: text, b: text, next: integer) -> ExprRes {
     match to_integer(a) {
       Some(x) => match to_integer(b) {
-        Some(y) => Expr.calc(op, x, y, next),
-        None => Expr.fail(2, "non-integer argument"),
+        Some(y) => self.calc(op, x, y, next),
+        None => self.fail(2, "non-integer argument"),
       },
-      None => Expr.fail(2, "non-integer argument"),
+      None => self.fail(2, "non-integer argument"),
     }
   }
 
@@ -65,43 +65,43 @@ class Expr {
     let done = if right.status != 0 {
       right
     } else {
-      Expr.apply(op, left.value, right.value, right.next)
+      self.apply(op, left.value, right.value, right.next)
     }
     if done.status != 0 {
       done
-    } else if additive { Expr.add_more(t, done) } else { Expr.mul_more(t, done) }
+    } else if additive { self.add_more(t, done) } else { self.mul_more(t, done) }
   }
 
   private fn calc(op: text, x: integer, y: integer, next: integer) -> ExprRes {
     if op == "+" {
-      Expr.ok(to_text(x + y), next)
+      self.ok(to_text(x + y), next)
     } else if op == "-" {
-      Expr.ok(to_text(x - y), next)
-    } else if op == "*" { Expr.ok(to_text(x * y), next) } else { Expr.divide(op, x, y, next) }
+      self.ok(to_text(x - y), next)
+    } else if op == "*" { self.ok(to_text(x * y), next) } else { self.divide(op, x, y, next) }
   }
 
-  private fn compare(t: List<text>, i: integer) -> ExprRes { Expr.compare_more(t, Expr.add(t, i)) }
+  private fn compare(t: List<text>, i: integer) -> ExprRes { self.compare_more(t, self.add(t, i)) }
 
   private fn compare_join(t: List<text>, left: ExprRes, op: text, right: ExprRes) -> ExprRes {
     if right.status != 0 {
       right
     } else {
-      Expr.compare_more(t, Expr.ok(Expr.holds(op, Expr.order(left.value, right.value)), right.next))
+      self.compare_more(t, self.ok(self.holds(op, self.order(left.value, right.value)), right.next))
     }
   }
 
   private fn compare_more(t: List<text>, left: ExprRes) -> ExprRes {
-    if left.status != 0 || !contains(TextOps.words("< <= = == != >= >"), Expr.token(t, left.next)) || left.next >= count(t) {
+    if left.status != 0 || !contains(TextOps.words("< <= = == != >= >"), self.token(t, left.next)) || left.next >= count(t) {
       left
     } else {
-      Expr.compare_join(t, left, Expr.token(t, left.next), Expr.add(t, left.next + 1))
+      self.compare_join(t, left, self.token(t, left.next), self.add(t, left.next + 1))
     }
   }
 
   private fn divide(op: text, x: integer, y: integer, next: integer) -> ExprRes {
     match if op == "/" { div(x, y) } else { rem(x, y) } {
-      Ok(v) => Expr.ok(to_text(v), next),
-      Err(_) => Expr.fail(3, "division by zero"),
+      Ok(v) => self.ok(to_text(v), next),
+      Err(_) => self.fail(3, "division by zero"),
     }
   }
 
@@ -112,117 +112,117 @@ class Expr {
       Inputs.failed("expr", r.error)
       r.status
     } else if r.next < count(t) {
-      Inputs.failed("expr", Expr.trailing(t, r.next))
+      Inputs.failed("expr", self.trailing(t, r.next))
       2
     } else {
-      Expr.show(r.value)
+      self.show(r.value)
     }
   }
 
   private fn first_of(cs: List<text>, wanted: List<text>, i: integer) -> integer {
     match get(cs, i) {
       None => 0,
-      Some(c) => if contains(wanted, c) { i + 1 } else { Expr.first_of(cs, wanted, i + 1) },
+      Some(c) => if contains(wanted, c) { i + 1 } else { self.first_of(cs, wanted, i + 1) },
     }
   }
 
   private fn group(t: List<text>, inner: ExprRes) -> ExprRes {
     if inner.status != 0 {
       inner
-    } else if Expr.has(t, inner.next, ")") {
-      Expr.ok(inner.value, inner.next + 1)
+    } else if self.has(t, inner.next, ")") {
+      self.ok(inner.value, inner.next + 1)
     } else {
-      Expr.fail(2, "syntax error: expecting ')'")
+      self.fail(2, "syntax error: expecting ')'")
     }
   }
 
   private fn has(t: List<text>, i: integer, op: text) -> bool {
-    i < count(t) && Expr.token(t, i) == op
+    i < count(t) && self.token(t, i) == op
   }
 
-  private fn holds(op: text, c: integer) -> text { if Expr.relation(op, c) { "1" } else { "0" } }
+  private fn holds(op: text, c: integer) -> text { if self.relation(op, c) { "1" } else { "0" } }
 
   private fn index(t: List<text>, i: integer) -> ExprRes {
     // `index STRING CHARS`: the first position in STRING of any of CHARS, 0 if none.
-    Expr.ok(to_text(Expr.first_of(TextOps.chars(Expr.token(t, i + 1)), TextOps.chars(Expr.token(t, i + 2)), 0)), i + 3)
+    self.ok(to_text(self.first_of(TextOps.chars(self.token(t, i + 1)), TextOps.chars(self.token(t, i + 2)), 0)), i + 3)
   }
 
   private fn keyword(t: List<text>, i: integer, word: text) -> ExprRes {
     // Parentheses and the three functions (only when they have their arguments); anything else is a plain word.
     match word {
-      "(" => Expr.group(t, Expr.or(t, i + 1)),
+      "(" => self.group(t, self.or(t, i + 1)),
       "length" => if i + 1 < count(t) {
-        Expr.length(Expr.primary(t, i + 1))
+        self.length(self.primary(t, i + 1))
       } else {
-        Expr.ok(word, i + 1)
+        self.ok(word, i + 1)
       },
-      "substr" => if i + 3 < count(t) { Expr.substr(t, i) } else { Expr.ok(word, i + 1) },
-      "index" => if i + 2 < count(t) { Expr.index(t, i) } else { Expr.ok(word, i + 1) },
-      _ => Expr.ok(word, i + 1),
+      "substr" => if i + 3 < count(t) { self.substr(t, i) } else { self.ok(word, i + 1) },
+      "index" => if i + 2 < count(t) { self.index(t, i) } else { self.ok(word, i + 1) },
+      _ => self.ok(word, i + 1),
     }
   }
 
   private fn length(arg: ExprRes) -> ExprRes {
-    if arg.status != 0 { arg } else { Expr.ok(to_text(length(arg.value)), arg.next) }
+    if arg.status != 0 { arg } else { self.ok(to_text(length(arg.value)), arg.next) }
   }
 
-  private fn mul(t: List<text>, i: integer) -> ExprRes { Expr.mul_more(t, Expr.primary(t, i)) }
+  private fn mul(t: List<text>, i: integer) -> ExprRes { self.mul_more(t, self.primary(t, i)) }
 
   private fn mul_more(t: List<text>, left: ExprRes) -> ExprRes {
-    if left.status != 0 || !(Expr.has(t, left.next, "*") || Expr.has(t, left.next, "/") || Expr.has(t, left.next, "%")) {
+    if left.status != 0 || !(self.has(t, left.next, "*") || self.has(t, left.next, "/") || self.has(t, left.next, "%")) {
       left
     } else {
-      Expr.arith(t, left, Expr.token(t, left.next), Expr.primary(t, left.next + 1), false)
+      self.arith(t, left, self.token(t, left.next), self.primary(t, left.next + 1), false)
     }
   }
 
   private fn ok(v: text, next: integer) -> ExprRes { ExprRes(v, next, 0, "") }
 
-  private fn or(t: List<text>, i: integer) -> ExprRes { Expr.or_more(t, Expr.and(t, i)) }
+  private fn or(t: List<text>, i: integer) -> ExprRes { self.or_more(t, self.and(t, i)) }
 
   private fn or_join(t: List<text>, left: ExprRes, right: ExprRes) -> ExprRes {
     // `a | b`: a when it is not null or zero, else b when it is not, else 0.
     if right.status != 0 {
       right
     } else {
-      Expr.or_more(t, Expr.ok(if Expr.truthy(left.value) {
+      self.or_more(t, self.ok(if self.truthy(left.value) {
         left.value
-      } else if Expr.truthy(right.value) { right.value } else { "0" }, right.next))
+      } else if self.truthy(right.value) { right.value } else { "0" }, right.next))
     }
   }
 
   private fn or_more(t: List<text>, left: ExprRes) -> ExprRes {
-    if left.status != 0 || !Expr.has(t, left.next, "|") {
+    if left.status != 0 || !self.has(t, left.next, "|") {
       left
     } else {
-      Expr.or_join(t, left, Expr.and(t, left.next + 1))
+      self.or_join(t, left, self.and(t, left.next + 1))
     }
   }
 
   private fn order(a: text, b: text) -> integer {
     // Both numbers: numeric order; otherwise text order.
-    Expr.order_of(to_integer(a), to_integer(b), a, b)
+    self.order_of(to_integer(a), to_integer(b), a, b)
   }
 
   private fn order_of(x: Option<integer>, y: Option<integer>, a: text, b: text) -> integer {
     match x {
-      Some(p) => Expr.order_with(p, y, a, b),
+      Some(p) => self.order_with(p, y, a, b),
       None => TextOps.compare(a, b),
     }
   }
 
   private fn order_with(p: integer, y: Option<integer>, a: text, b: text) -> integer {
     match y {
-      Some(q) => Expr.sign(p - q),
+      Some(q) => self.sign(p - q),
       None => TextOps.compare(a, b),
     }
   }
 
   private fn primary(t: List<text>, i: integer) -> ExprRes {
     if i >= count(t) {
-      Expr.fail(2, "syntax error: missing argument")
+      self.fail(2, "syntax error: missing argument")
     } else {
-      Expr.keyword(t, i, Expr.token(t, i))
+      self.keyword(t, i, self.token(t, i))
     }
   }
 
@@ -240,30 +240,30 @@ class Expr {
 
   private fn show(v: text) -> integer needs Console {
     out(v + "\n")
-    if Expr.truthy(v) { 0 } else { 1 }
+    if self.truthy(v) { 0 } else { 1 }
   }
 
   private fn sign(d: integer) -> integer { if d < 0 { 0 - 1 } else if d > 0 { 1 } else { 0 } }
 
   private fn substr(t: List<text>, i: integer) -> ExprRes {
     // `substr STRING POSITION LENGTH`, positions from 1; out of range gives the empty string.
-    match to_integer(Expr.token(t, i + 2)) {
-      Some(p) => match to_integer(Expr.token(t, i + 3)) {
-        Some(n) => Expr.ok(if p < 1 || n < 1 {
+    match to_integer(self.token(t, i + 2)) {
+      Some(p) => match to_integer(self.token(t, i + 3)) {
+        Some(n) => self.ok(if p < 1 || n < 1 {
           ""
         } else {
-          TextOps.substring(Expr.token(t, i + 1), p - 1, n)
+          TextOps.substring(self.token(t, i + 1), p - 1, n)
         }, i + 4),
-        None => Expr.fail(2, "non-integer argument"),
+        None => self.fail(2, "non-integer argument"),
       },
-      None => Expr.fail(2, "non-integer argument"),
+      None => self.fail(2, "non-integer argument"),
     }
   }
 
   private fn token(t: List<text>, i: integer) -> text { TextOps.join(slice(t, i, 1), "") }
 
   private fn trailing(t: List<text>, i: integer) -> text {
-    let a = Expr.token(t, i)
+    let a = self.token(t, i)
     if a == ":" {
       "the ':' operator needs regular expressions, which Nerva does not have"
     } else {

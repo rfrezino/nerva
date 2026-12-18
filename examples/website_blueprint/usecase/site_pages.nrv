@@ -1,28 +1,22 @@
-import std.http
-import std.text
 import domain.site_info
 import domain.auth_provider
 import domain.local_greeting.greeter
 
-usecase SitePages "Renders the pages of the site: /, /about and POST /login/<provider>" needs SiteInfo, Greeter, AuthProviders {
-  fn run(method: text, path: text, body: text) -> HttpResponse {
-    if method == "GET" && path == "/" {
-      return HttpResponse(200, raw(SiteInfo.title()) + ": " + raw(Greeter.greet(Person("visitor"))))
-    }
-    if method == "GET" && path == "/about" {
-      return HttpResponse(200, "about " + raw(SiteInfo.title()))
-    }
-    let provider = TextOps.replace(path, "/login/", "")
-    if method == "POST" && provider != path {
-      return SitePages.login(ProviderName(provider), Token(body))
-    }
-    HttpResponse(404, "{\"error\": \"not found\"}")
+usecase SitePages "Renders a page of the site: home, about, or a login with a provider" needs SiteInfo, Greeter, AuthProviders {
+  // Domain values only: the host turns a request into a page name and the result into a status.
+
+  fn run(page: text, provider: ProviderName, token: Token) -> Result<text, text> {
+    if page == "home" {
+      Ok(raw(SiteInfo.title()) + ": " + raw(Greeter.greet(Person("visitor"))))
+    } else if page == "about" {
+      Ok("about " + raw(SiteInfo.title()))
+    } else if page == "login" { self.login(provider, token) } else { Err("not found") }
   }
 
-  private fn login(provider: ProviderName, token: Token) -> HttpResponse {
+  private fn login(provider: ProviderName, token: Token) -> Result<text, text> {
     match AuthProviders.verify(provider, token) {
-      Some(who) => HttpResponse(200, "signed in as " + raw(who)),
-      None => HttpResponse(401, "{\"error\": \"not signed in\"}"),
+      Some(who) => Ok("signed in as " + raw(who)),
+      None => Err("not signed in"),
     }
   }
 }

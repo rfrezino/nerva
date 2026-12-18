@@ -43,7 +43,7 @@
     ],
     "pure": true,
     "returns": "integer",
-    "visibility": "public"
+    "visibility": "private"
    },
    "symbol": "Total.add"
   },

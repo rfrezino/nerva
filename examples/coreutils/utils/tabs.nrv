@@ -8,24 +8,24 @@ class Tabs {
   fn is_stop(col: integer, stops: List<integer>) -> bool {
     // Is `col` a tab stop? (With a list, the columns after the last stop are not.)
     if count(stops) == 1 {
-      Tabs.modulo(col, Tabs.first(stops)) == 0
+      self.modulo(col, self.first(stops)) == 0
     } else {
-      Tabs.listed_at(col, stops, 0)
+      self.listed_at(col, stops, 0)
     }
   }
 
   fn next(col: integer, stops: List<integer>) -> integer {
     // The first tab stop after column `col`; past the last listed stop a tab is one column wide.
     if count(stops) == 1 {
-      col + Tabs.first(stops) - Tabs.modulo(col, Tabs.first(stops))
+      col + self.first(stops) - self.modulo(col, self.first(stops))
     } else {
-      Tabs.listed(col, stops, 0)
+      self.listed(col, stops, 0)
     }
   }
 
   fn parse(spec: text) -> Option<List<integer>> {
     // "8" or "4,8,12" (blanks also separate); None when anything is not a positive ascending number.
-    Tabs.numbers(TextOps.split(TextOps.replace(spec, " ", ","), ","), 0, range(0))
+    self.numbers(TextOps.split(TextOps.replace(spec, " ", ","), ","), 0, range(0))
   }
 
   private fn ascending(acc: List<integer>, n: integer) -> bool {
@@ -45,14 +45,14 @@ class Tabs {
   private fn listed(col: integer, stops: List<integer>, i: integer) -> integer {
     match get(stops, i) {
       None => col + 1,
-      Some(s) => if s > col { s } else { Tabs.listed(col, stops, i + 1) },
+      Some(s) => if s > col { s } else { self.listed(col, stops, i + 1) },
     }
   }
 
   private fn listed_at(col: integer, stops: List<integer>, i: integer) -> bool {
     match get(stops, i) {
       None => false,
-      Some(s) => s == col || Tabs.listed_at(col, stops, i + 1),
+      Some(s) => s == col || self.listed_at(col, stops, i + 1),
     }
   }
 
@@ -67,8 +67,8 @@ class Tabs {
     match get(parts, i) {
       None => if count(acc) == 0 { None } else { Some(acc) },
       Some(t) => match to_integer(t) {
-        Some(n) => if n > 0 && Tabs.ascending(acc, n) && !TextOps.starts_with(t, "+") {
-          Tabs.numbers(parts, i + 1, append(acc, n))
+        Some(n) => if n > 0 && self.ascending(acc, n) && !TextOps.starts_with(t, "+") {
+          self.numbers(parts, i + 1, append(acc, n))
         } else {
           None
         },

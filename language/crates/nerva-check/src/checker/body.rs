@@ -13,6 +13,7 @@ impl Ck {
         if d.foreign.is_some() {
             return; // no body to check; `structure` validates the declaration
         }
+        self.self_sites = d.self_sites.clone();
         self.ctx = Ctx::Fn { name: d.name.clone(), class, needs: sig.needs.clone(), ret: sig.ret.clone() };
         let mut scope = HashMap::new();
         for (p, t) in d.params.iter().zip(&sig.params) {

@@ -5,25 +5,25 @@ class GoogleClaims {
   // The rules for the claims of a Google ID token whose signature has already been checked.
 
   fn identity(claims: text, audience: text, allowed_domain: text, now: integer) -> Result<Identity, text> {
-    if !GoogleClaims.issued_by_google(claims) {
+    if !self.issued_by_google(claims) {
       return Err("401:the token was not issued by Google")
     }
-    if GoogleClaims.claim(claims, "aud") != audience {
+    if self.claim(claims, "aud") != audience {
       return Err("401:the token is for another application")
     }
-    if !GoogleClaims.fresh(claims, now) {
+    if !self.fresh(claims, now) {
       return Err("401:the token has expired")
     }
-    if GoogleClaims.claim(claims, "email_verified") != "true" {
+    if self.claim(claims, "email_verified") != "true" {
       return Err("401:the Google email is not verified")
     }
-    if allowed_domain != "" && GoogleClaims.claim(claims, "hd") != allowed_domain {
+    if allowed_domain != "" && self.claim(claims, "hd") != allowed_domain {
       return Err("403:this Google account is not allowed to sign in")
     }
-    if GoogleClaims.claim(claims, "sub") == "" || GoogleClaims.claim(claims, "email") == "" {
+    if self.claim(claims, "sub") == "" || self.claim(claims, "email") == "" {
       return Err("401:the token has no subject or email")
     }
-    Ok(Identity(Subject(GoogleClaims.claim(claims, "sub")), Email(GoogleClaims.claim(claims, "email"))))
+    Ok(Identity(Subject(self.claim(claims, "sub")), Email(self.claim(claims, "email"))))
   }
 
   private fn claim(claims: text, key: text) -> text { Json.get(claims, key) ?? "" }
@@ -36,7 +36,7 @@ class GoogleClaims {
   }
 
   private fn issued_by_google(claims: text) -> bool {
-    let iss = GoogleClaims.claim(claims, "iss")
+    let iss = self.claim(claims, "iss")
     iss == "https://accounts.google.com" || iss == "accounts.google.com"
   }
 }

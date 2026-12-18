@@ -10,6 +10,7 @@ license = "MIT"
 keywords = ["website", "http", "blueprint"]
 
 [blueprint]
+editable = ["host/server.nrv"]
 slots = [{ usecase = "SitePages", file = "usecase/site_pages.nrv" }]
 starter = ["usecase/site_pages.nrv", "tests/usecase/site_pages.nrvt"]
 

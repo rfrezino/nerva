@@ -11,8 +11,8 @@ class Main {
   fn main() -> Result<unit, text> needs Console, Filesystem {
     let path = temp_path("nerva_words.txt")
     write_file(path, "the quick brown fox\njumps over the lazy dog")?
-    let words = Main.load_words(path)?
-    Main.print_all(words)
+    let words = self.load_words(path)?
+    self.print_all(words)
     Ok(())
   }
 

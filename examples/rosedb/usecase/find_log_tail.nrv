@@ -7,21 +7,17 @@ import std.text
 usecase FindLogTail "Finds the safe end of a log: a truncated last frame is a torn tail to cut, any other corruption is damage and is refused" {
   // Ok(Tail) for a clean or torn-tail log, Err(DecodeRecord.message(e)) for damage.
 
-  fn run(t: text) -> Result<Tail, text> { FindLogTail.from(t, 0, 0, 0) }
+  fn run(t: text) -> Result<Tail, text> { self.from(t, 0, 0, 0) }
 
   private fn failed(t: text, pos: integer, safe: integer, batch: integer, e: CodecError) -> Result<Tail, text> {
-    if FindLogTail.is_torn(t, e) {
-      Ok(Tail(safe, batch, true))
-    } else {
-      Err(DecodeRecord.message(e))
-    }
+    if self.is_torn(t, e) { Ok(Tail(safe, batch, true)) } else { Err(DecodeRecord.message(e)) }
   }
 
   private fn from(t: text, pos: integer, safe: integer, batch: integer) -> Result<Tail, text> {
     match DecodeRecord.run(t, pos) {
-      Ok(Some(d)) => FindLogTail.next(t, d, safe, batch),
+      Ok(Some(d)) => self.next(t, d, safe, batch),
       Ok(None) => Ok(Tail(safe, batch, safe < length(t))),
-      Err(e) => FindLogTail.failed(t, pos, safe, batch, e),
+      Err(e) => self.failed(t, pos, safe, batch, e),
     }
   }
 
@@ -29,7 +25,7 @@ usecase FindLogTail "Finds the safe end of a log: a truncated last frame is a to
     // A truncated frame, or a header cut before its newline, is a torn tail; anything else is damage.
     match e.kind {
       Truncated => true,
-      BadHeader => FindLogTail.no_newline(TextOps.substring(t, e.at, length(t))),
+      BadHeader => self.no_newline(TextOps.substring(t, e.at, length(t))),
       BadTerminator => false,
       ChecksumMismatch => false,
     }
@@ -37,7 +33,7 @@ usecase FindLogTail "Finds the safe end of a log: a truncated last frame is a to
 
   private fn next(t: text, d: Decoded, safe: integer, batch: integer) -> Result<Tail, text> {
     let boundary = d.record.batch == 0 || d.record.kind == RecordKind.batch_finished()
-    FindLogTail.from(t, d.next, if boundary { d.next } else { safe }, if d.record.batch > batch {
+    self.from(t, d.next, if boundary { d.next } else { safe }, if d.record.batch > batch {
       d.record.batch
     } else {
       batch

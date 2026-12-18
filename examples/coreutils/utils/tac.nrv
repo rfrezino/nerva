@@ -7,19 +7,19 @@ class Tac {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
     let p = Flags.parse(args, "", "", "")
     let bad = Flags.status("tac", p, "")
-    if bad != 0 { bad } else { Tac.files(Inputs.files_or_stdin(p.operands), 0, 0) }
+    if bad != 0 { bad } else { self.files(Inputs.files_or_stdin(p.operands), 0, 0) }
   }
 
   private fn files(names: List<text>, i: integer, status: integer) -> integer needs Filesystem, Console {
     match get(names, i) {
       None => status,
-      Some(f) => Tac.files(names, i + 1, Inputs.to_status(status, Tac.one(f))),
+      Some(f) => self.files(names, i + 1, Inputs.to_status(status, self.one(f))),
     }
   }
 
   private fn one(path: text) -> integer needs Filesystem, Console {
     match Inputs.read(path) {
-      Ok(t) => Tac.show(Tac.reverse(t)),
+      Ok(t) => self.show(self.reverse(t)),
       Err(e) => Inputs.failed_on("tac", path, e),
     }
   }

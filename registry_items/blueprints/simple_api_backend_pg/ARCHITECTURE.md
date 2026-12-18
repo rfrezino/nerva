@@ -14,7 +14,7 @@ A small HTTP JSON API whose data rules live in Postgres functions and whose call
 
 ## Layers
 
-`domain/` holds the contracts (`HttpConfig`, `LocalUser`, plus the ones in the packages). `usecase/` holds `Api`. `infra/` holds the implementations (`AppHttpConfig`, `AppLocalUser`). `host/` holds `Server`, the entry point to the outside world (configuration, the local-mode guard, `http_serve`). `composition/` holds the `bind` lines. A server is started only from a `host` (E0623); `infra` may still call other servers with `needs Http`. Dependencies point inward: composition to infra to usecase to domain.
+`domain/` holds the contracts (`HttpConfig`, `LocalUser`, plus the ones in the packages). `usecase/` holds the app's usecases, one functionality each with `run` as its only public function. `infra/` holds the implementations (`AppHttpConfig`, `AppLocalUser`). `host/` holds `Server`, the entry point to the outside world (configuration, the local-mode guard, `http_serve`). `composition/` holds the `bind` lines. A server is started only from a `host` (E0623); `infra` may still call other servers with `needs Http`. Dependencies point inward: composition to infra to usecase to domain.
 
 ## Parts
 
@@ -25,15 +25,15 @@ A small HTTP JSON API whose data rules live in Postgres functions and whose call
 
 ## You own / the blueprint owns
 
-You own `domain/`, `usecase/api.nrv`, their tests, and `infra/app_local_user.nrv`. You also add your own store: a contract in `domain/`, its infra class, and one `bind` line in `composition/main.nrv` (and the contract in the `needs` of `Server` in `host/server.nrv`, because `Api.run` needs it). The blueprint owns the rest of `composition/`, `host/server.nrv`, `infra/app_http_config.nrv` and the packages' wiring; change the configuration defaults in `host/server.nrv` only to fit your database.
+You own `domain/`, `usecase/`, their tests, `infra/app_local_user.nrv`, and the routes in `host/server.nrv` (its private `handle`: match a method and path, call a usecase's `run`, give the result a status). You also add your own store: a contract in `domain/`, its infra class, and one `bind` line in `composition/main.nrv` (and the contract in the `needs` of `Server` in `host/server.nrv`, because the usecases you call from `handle` need it). The blueprint owns the rest of `composition/`, the rest of `host/server.nrv`, `infra/app_http_config.nrv` and the packages' wiring; change the configuration defaults in `host/server.nrv` only to fit your database.
 
 ## Extension points
 
-Slot `Api` (usecase): `run(method: text, path: text, body: text, auth: text) -> HttpResponse`; `auth` is the Authorization header.
+Routes: `Server.handle(method, path, body, auth)` in `host/server.nrv` answers `/healthz` and 404. A usecase never returns `HttpResponse` (E0624) and has one public function, `run` (E0625); the host maps its result to a status.
 
 ```nrv
-usecase Api "Routes requests" {
-  fn run(method: text, path: text, body: text, auth: text) -> HttpResponse { HttpResponse(200, "{}") }
+usecase Greet "Says hello" {
+  fn run(name: text) -> Result<text, text> { Ok("hello " + name) }
 }
 ```
 

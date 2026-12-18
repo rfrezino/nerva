@@ -75,6 +75,7 @@ struct Ck {
     apps: HashSet<String>,
     rejected: HashSet<String>,    // built-in names a program tried to redefine (E0103 already explains them)
     callee_at: Option<Pos>,       // the callee token of the `spawn` being checked
+    self_sites: Vec<Pos>,         // where the current function wrote `self.f`
     kinds: HashMap<String, DeclKind>, // usecases by class name (RFC-038); plain classes are absent
     starts: HashSet<String>,      // the functions named by an application's `start`
     external_modules: HashSet<String>, // modules of packages and the prelude
@@ -113,6 +114,7 @@ pub fn check_refs(p: &Program) -> (Vec<Diagnostic>, Refs) {
         classes: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Fn(d) = i { d.name.split_once('.').map(|(c, _)| c.to_string()) } else { None }).collect(),
         apps: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Application(a) = i { Some(a.name.clone()) } else { None }).collect(),
         callee_at: None,
+        self_sites: vec![],
         rejected: HashSet::new(),
         kinds: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Class(c) = i { Some((c.name.clone(), c.kind)) } else { None }).collect(),
         starts: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Application(a) = i { a.start_fn() } else { None }).collect(),

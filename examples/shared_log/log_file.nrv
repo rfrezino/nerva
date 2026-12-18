@@ -12,7 +12,7 @@ class LogFile {
   }
 
   fn has(lock: RwLock, path: text, line: text) -> Result<bool, text> needs Filesystem {
-    let lines = LogFile.read_lines(lock, path)?
+    let lines = self.read_lines(lock, path)?
     Ok(contains(lines, line))
   }
 

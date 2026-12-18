@@ -1,0 +1,12 @@
+import infra.state_hit_store
+import usecase.record_hit
+import domain.hit_store
+
+test for RecordHit {
+  test "counts each hit" {
+    bind State to MemState
+    bind HitStore to StateHitStore
+    assert raw(RecordHit.run()) == 1
+    assert raw(RecordHit.run()) == 2
+  }
+}

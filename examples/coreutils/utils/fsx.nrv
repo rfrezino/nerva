@@ -21,7 +21,7 @@ class Fsx {
 
   fn into_dir(dir: text, src: text) -> text {
     // Where `src` lands when it is copied or moved into directory `dir`.
-    Fsx.child(dir, Paths.base(src))
+    self.child(dir, Paths.base(src))
   }
 
   fn is_dir(path: text) -> bool needs Filesystem { path_kind(path) == "dir" }

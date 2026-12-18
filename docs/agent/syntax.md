@@ -65,6 +65,7 @@ test for Tally {
 - Fields are mutable unless `readonly` (assigning one is E0710). `private`/`protected` work as for functions (E0609 outside); no keyword is public. Fields come first in a class, in declaration order; the formatter never sorts them.
 - The constructor takes the fields without an initialiser (`= expr`, no `self`, no other field) in order (E0708); a non-public field without an initialiser makes it private to the class and its tests (E0709).
 - Instances are shared references: `let b = a` aliases, and a callee's assignment is visible to its caller. Records, lists and scalars stay values. `==` on instances is E0201; compare fields.
+- Inside a class, its own functions are called `self.f(x)`: in a function with a `self` parameter `self` is the instance (`Class.f(self, x)` still works), in one without it `self.f(x)` names the class's own function, like a Rust associated function. `check` reformats the class name there to `self`; `Class.f(x)` is for callers outside the class (tests included). `self.f` works for a server handler too (`http_serve(port, self.handle, 0)`).
 - `self` is the first parameter of an instance function and takes no type. Only `obj.field = e` assigns (E0711 for a local, a record field or a list element). A satisfying class has no fields (E0707; an `infra` E0513).
 - An instance with a non-`readonly` field cannot be a `spawn` argument or task result (E0712); `State` is the cross-task memory.
 - An instance lives only as long as the values that hold it. To keep one across served requests, store its field values in `State` (text only, so convert numbers to text) and rebuild it in each handler.
@@ -137,13 +138,13 @@ import std.text
 class Words {
   fn is_long(w: text) -> bool { length(w) > 3 }
 
-  fn long_words(input: text) -> List<text> { filter(TextOps.words(input), Words.is_long) }
+  fn long_words(input: text) -> List<text> { filter(TextOps.words(input), self.is_long) }
 
-  fn longest(input: text) -> integer { Words.longest_of(TextOps.words(input), 0, 0) }
+  fn longest(input: text) -> integer { self.longest_of(TextOps.words(input), 0, 0) }
 
   fn longest_of(ws: List<text>, i: integer, top: integer) -> integer {
     match get(ws, i) {
-      Some(w) => Words.longest_of(ws, i + 1, max(top, length(w))),
+      Some(w) => self.longest_of(ws, i + 1, max(top, length(w))),
       None => top,
     }
   }

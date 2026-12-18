@@ -8,7 +8,7 @@ import std.text
 host TcpServer "Recovers the log named by ROSEDB_LOG, then serves GET, SET and DEL over TCP on ROSEDB_PORT one connection at a time" needs Keydir, Wal, LogPath {
   fn run() -> Result<unit, text> needs Clock, Console, Env, Filesystem, Config, Net {
     match to_integer(env_or("ROSEDB_PORT", "")) {
-      Some(port) => TcpServer.serve(port),
+      Some(port) => self.serve(port),
       None => Err("ROSEDB_PORT must be an integer"),
     }
   }

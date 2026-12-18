@@ -1,0 +1,8 @@
+import domain.pg_calls.pg_connection
+import domain.registry_store
+
+usecase PutMember "Asks the store: put member" needs RegistryStore {
+  fn run(token: Token, handle: AccountHandle, body: Body) -> Result<Payload, text> {
+    RegistryStore.put_member(token, handle, body)
+  }
+}

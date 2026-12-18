@@ -9,9 +9,9 @@ class Unlink {
     if bad != 0 {
       bad
     } else if count(p.operands) != 1 {
-      Inputs.failed("unlink", Unlink.usage(count(p.operands)))
+      Inputs.failed("unlink", self.usage(count(p.operands)))
     } else {
-      Unlink.one(TextOps.join(p.operands, ""))
+      self.one(TextOps.join(p.operands, ""))
     }
   }
 

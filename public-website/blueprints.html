@@ -270,10 +270,8 @@ table.caps th,table.caps td{text-align:left;padding:8px 12px 8px 0;border-bottom
 $ nerva check my-site        # E0622 until the slot is written
 $ nerva test my-site
 $ nerva run my-site
-$ nerva build my-site --out=my-site.bin</code></pre><p class="fn">usecase/site_pages.nrv, the one file the app writes</p><pre><code>import std.http
-
-usecase SitePages &quot;Renders the pages&quot; {
-  fn run(method: text, path: text, body: text) -&gt; HttpResponse { HttpResponse(200, &quot;page {path}&quot;) }
+$ nerva build my-site --out=my-site.bin</code></pre><p class="fn">usecase/site_pages.nrv, the one file the app writes</p><pre><code>usecase SitePages &quot;Renders the pages&quot; {
+  fn run(page: text) -&gt; Result&lt;text, text&gt; { Ok(&quot;page &quot; + page) }
 }</code></pre></div></div><h3>What the blueprint owns, and what you own</h3><div class="cols2"><div><table class="caps"><thead><tr><th>You write</th></tr></thead><tbody><tr><td><code>domain/</code>: your types and contracts</td></tr><tr><td><code>usecase/</code>: what the system does</td></tr><tr><td>their tests</td></tr><tr><td>an <code>infra/</code> class, when a slot is a contract</td></tr></tbody></table></div><div><table class="caps"><thead><tr><th>The blueprint carries</th></tr></thead><tbody><tr><td><code>host/</code>: starts the program, reads settings</td></tr><tr><td><code>infra/</code> and <code>composition/</code>: the adapters and the wiring</td></tr><tr><td>the packages it depends on, at exact versions</td></tr><tr><td><code>ARCHITECTURE.md</code>: the decisions, and what you can replace</td></tr></tbody></table></div></div><h3>Features and plugin points</h3><p class="k">A <b>feature</b> is an optional part, chosen when the project is made (a composition is source, so there is no switch at run time): <code>--with=audit_log --without=google_auth</code>. A feature that is off drops its files, its binds and the dependencies only it needs, or swaps its bind for a fallback class the blueprint always ships. A <b>plugin point</b> takes more implementations of a contract: <code>nerva blueprint plugin add auth GithubAuth</code> lists the class, regenerates the dispatcher, writes its conformance test, runs the check and undoes everything if it fails.</p><pre><code>[project]
 type = &quot;blueprint&quot;
 

@@ -1,1 +1,1 @@
-[{"code": "E0512", "file": "usecase/helper.nrv", "line": 1, "col": 9}, {"code": "E0512", "file": "usecase/hidden.nrv", "line": 1, "col": 9}, {"code": "W0712", "file": "usecase/helper.nrv", "line": 2, "col": 17}]
+[{"code": "E0512", "file": "usecase/helper.nrv", "line": 1, "col": 9}, {"code": "E0625", "file": "usecase/helper.nrv", "line": 2, "col": 6}, {"code": "W0712", "file": "usecase/helper.nrv", "line": 2, "col": 17}, {"code": "E0512", "file": "usecase/hidden.nrv", "line": 1, "col": 9}]

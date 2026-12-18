@@ -1,8 +1,8 @@
 [
  {
   "category": "pure",
-  "file": "tests/usecase/reply.nrvt",
-  "id": "tests/usecase/reply.nrvt::The std default answers without a bind",
+  "file": "tests/reply.nrvt",
+  "id": "tests/reply.nrvt::The std default answers without a bind",
   "line": 6,
   "name": "The std default answers without a bind",
   "scope": "unit",
@@ -10,8 +10,8 @@
  },
  {
   "category": "pure",
-  "file": "tests/usecase/reply.nrvt",
-  "id": "tests/usecase/reply.nrvt::A bind replaces the std default",
+  "file": "tests/reply.nrvt",
+  "id": "tests/reply.nrvt::A bind replaces the std default",
   "line": 10,
   "name": "A bind replaces the std default",
   "scope": "unit",

@@ -51,7 +51,7 @@
       "operations": [
         {
           "name": "run",
-          "signature": "run(method: text, path: text, body: text) -> HttpResponse"
+          "signature": "run(page: text, provider: ProviderName, token: Token) -> Result<text, text>"
         }
       ],
       "starter": [
@@ -150,7 +150,8 @@
       "domain/**",
       "usecase/**",
       "tests/domain/**",
-      "tests/usecase/**"
+      "tests/usecase/**",
+      "host/server.nrv"
     ],
     "blueprint": [
       "host/**",
@@ -162,6 +163,9 @@
       "BLUEPRINT.json"
     ]
   },
+  "editable": [
+    "host/server.nrv"
+  ],
   "architecture": {
     "file": "ARCHITECTURE.md",
     "headings": [

@@ -32,4 +32,18 @@ test for Server {
     bind Env to FixedEnv("PORT=abc")
     assert Server.port() == 8080
   }
+
+  test "a request becomes a page and the result a status" {
+    bind State to MemState
+    bind SiteInfo to StateSiteInfo
+    bind Greeter to PoliteGreeter
+    bind AuthProviders to AuthProviderDispatch
+    bind AuditLog to NullAuditLog
+    state_set("site_title", "Shop")
+    assert Server.handle("GET", "/", "").body == "Shop: Good day, visitor."
+    assert Server.handle("GET", "/about", "").body == "about Shop"
+    assert Server.handle("GET", "/nope", "").status == 404
+    assert Server.handle("POST", "/login/google", "google-demo-token").body == "signed in as demo-user"
+    assert Server.handle("POST", "/login/google", "wrong").status == 401
+  }
 }

@@ -12,14 +12,14 @@ class Basename {
       err("basename: missing operand\n")
       1
     } else {
-      Basename.names(p)
+      self.names(p)
     }
   }
 
   private fn each(names: List<text>, suffix: text) -> text {
     match get(names, 0) {
       None => "",
-      Some(n) => Basename.line(n, suffix) + Basename.each(slice(names, 1, count(names)), suffix),
+      Some(n) => self.line(n, suffix) + self.each(slice(names, 1, count(names)), suffix),
     }
   }
 
@@ -31,7 +31,7 @@ class Basename {
     let many = Flags.has(p, "a multiple s suffix")
     let suffix = Flags.value(p, "s suffix", "")
     if many {
-      out(Basename.each(p.operands, suffix))
+      out(self.each(p.operands, suffix))
       0
     } else if count(p.operands) > 2 {
       err("basename: extra operand '" + TextOps.join(slice(p.operands, 2, 1), "") + "'\n")
@@ -41,7 +41,7 @@ class Basename {
         Some(s) => s,
         None => "",
       }
-      out(Basename.line(TextOps.join(slice(p.operands, 0, 1), ""), second))
+      out(self.line(TextOps.join(slice(p.operands, 0, 1), ""), second))
       0
     }
   }

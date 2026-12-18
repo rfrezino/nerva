@@ -11,7 +11,7 @@ class Inputs {
   }
 
   fn failed_on(util: text, path: text, message: text) -> integer needs Console {
-    Inputs.failed(util, Inputs.name(path) + ": " + message)
+    self.failed(util, self.name(path) + ": " + message)
   }
 
   fn files_or_stdin(operands: List<text>) -> List<text> {

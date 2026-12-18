@@ -16,6 +16,7 @@ impl Printer {
         }
         self.out.push_str(&signature("fn", &f.name, &f.params, &f.ret, &f.needs));
         self.out.push(' ');
+        self.static_fn = !f.params.first().is_some_and(|p| p.name == "self");
         self.block(&f.body, ind, true);
     }
 

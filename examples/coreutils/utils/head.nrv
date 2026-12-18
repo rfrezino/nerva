@@ -15,16 +15,16 @@ class Head {
     if bad != 0 {
       bad
     } else if to_integer(spec) == None {
-      Inputs.failed("head", "invalid number of " + Head.unit_name(chars) + ": '" + spec + "'")
+      Inputs.failed("head", "invalid number of " + self.unit_name(chars) + ": '" + spec + "'")
     } else {
-      Head.files(names, 0, HeadOpts(spec, chars, Head.headers(p, names)), 0)
+      self.files(names, 0, HeadOpts(spec, chars, self.headers(p, names)), 0)
     }
   }
 
   private fn files(names: List<text>, i: integer, o: HeadOpts, status: integer) -> integer needs Filesystem, Console {
     match get(names, i) {
       None => status,
-      Some(f) => Head.files(names, i + 1, o, Inputs.to_status(status, Head.one(f, i, o))),
+      Some(f) => self.files(names, i + 1, o, Inputs.to_status(status, self.one(f, i, o))),
     }
   }
 
@@ -34,7 +34,7 @@ class Head {
 
   private fn one(path: text, i: integer, o: HeadOpts) -> integer needs Filesystem, Console {
     match Inputs.read(path) {
-      Ok(t) => Head.show(Head.title(path, i, o) + Head.take(t, o.count, o.chars)),
+      Ok(t) => self.show(self.title(path, i, o) + self.take(t, o.count, o.chars)),
       Err(e) => Inputs.failed_on("head", path, e),
     }
   }
@@ -49,7 +49,7 @@ class Head {
       Some(v) => v,
       None => 0,
     }
-    if chars { Head.take_chars(content, n) } else { Head.take_lines(content, n) }
+    if chars { self.take_chars(content, n) } else { self.take_lines(content, n) }
   }
 
   private fn take_chars(content: text, n: integer) -> text {

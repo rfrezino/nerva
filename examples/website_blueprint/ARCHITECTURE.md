@@ -6,13 +6,13 @@ A small website served by one Nerva process on `127.0.0.1`: pages answer `GET` r
 
 ## Decisions
 
-- **One entry point for requests.** The host serves `SitePages.run` directly, so every path is a page rule the app writes. Refused: a router in the blueprint, because it would hide which paths exist from the code the app owns.
+- **The host speaks HTTP, the usecase does not.** The host turns a request into a page name and maps the result to a status; `SitePages.run` takes and returns domain values. Refused: a usecase that returns `HttpResponse` (E0624).
 - **The title is a contract, not a global.** The host stores `SITE_TITLE` in `State` at start and `StateSiteInfo` serves it through `SiteInfo`, so a usecase reads it without touching the environment (E0606 keeps `env_*` in the host). Refused: reading `SITE_TITLE` in the usecase.
 - **The greeting is a published part.** `Greeter` is the contract from `local.greeting`, bound to `PoliteGreeter` from `local.polite_greeting`. Refused: a greeting helper inside the blueprint, because a part can be replaced by editing one `bind` line.
 - **Sign-in is a plugin point, Google by default.** `AuthProviders.verify(provider, token)` routes to the class whose `provider()` matches. Google is the feature `google_auth`, on by default, with a fixed verifier so the blueprint runs offline (the token `google-demo-token` signs in as `demo-user`). Refused: binding one `AuthProvider` class, because a site usually needs several ways in and the language binds one class per contract.
 - **Plugins are plain classes called by a generated dispatcher.** An `infra` is never called directly (E0505, E0506) and a package's class cannot be called from an infra (E0616), so a plugin is a plain `class` in your own `infra/` and `infra/auth_provider_dispatch.nrv` is generated (never edit it). Refused: a hand-written dispatcher, which would drift from the classes it lists.
 - **Optional parts are features chosen at scaffold time.** `audit_log` (off by default) adds the `AuditLog` contract and `ConsoleAuditLog`. A composition is source, so a feature adds or removes files and `bind` lines when the project is made. Refused: switching at run time, which is what a setting (`PORT`, `SITE_TITLE`) is for.
-- **The slot is a usecase.** The host calls `SitePages.run`, the only function a host may reference. Refused: a contract slot in `infra/`, because the app would have to write plumbing.
+- **The slot is a usecase.** The host calls `SitePages.run`, the only public function of the usecase. Refused: a contract slot in `infra/`, because the app would have to write plumbing.
 
 ## Layers
 
@@ -29,17 +29,16 @@ Exact versions and checksums are in `BLUEPRINT.json` (`parts`).
 
 ## You own / the blueprint owns
 
-You own `usecase/site_pages.nrv` (the slot), any other file you add under `domain/` and `usecase/`, and their tests under `tests/domain/` and `tests/usecase/`. The blueprint owns `host/`, `infra/`, `composition/`, their tests, `domain/site_info.nrv`, `domain/auth_provider.nrv` and `domain/audit_log.nrv` (contracts, part of its surface), `infra/auth_provider_dispatch.nrv` (generated), `ARCHITECTURE.md` and `BLUEPRINT.json`: do not edit them; replace a part instead.
+You own `usecase/site_pages.nrv` (the slot) and the routes in `host/server.nrv`, any other file you add under `domain/` and `usecase/`, and their tests under `tests/domain/` and `tests/usecase/`. The blueprint owns the rest of `host/`, `infra/`, `composition/`, their tests, `domain/site_info.nrv`, `domain/auth_provider.nrv` and `domain/audit_log.nrv` (contracts, part of its surface), `infra/auth_provider_dispatch.nrv` (generated), `ARCHITECTURE.md` and `BLUEPRINT.json`: do not edit them; replace a part instead.
 
 ## Extension points
 
-The slot is `SitePages` in `usecase/site_pages.nrv`: a `usecase` with `run(method: text, path: text, body: text) -> HttpResponse`. It may `need` `SiteInfo`, `Greeter` and `AuthProviders` (and `AuditLog` when that feature is on).
+The slot is `SitePages` in `usecase/site_pages.nrv`: a `usecase` with `run(page: text, provider: ProviderName, token: Token) -> Result<text, text>`; the host maps `Ok` to 200 and an `Err` to 401 (`not signed in`) or 404. It may `need` `SiteInfo`, `Greeter` and `AuthProviders` (and `AuditLog` when that feature is on).
 
 ```nrv
 usecase SitePages "Renders the pages of the site" needs SiteInfo {
-  fn run(method: text, path: text, body: text) -> HttpResponse {
-    if method == "GET" && path == "/" { return HttpResponse(200, "welcome to " + raw(SiteInfo.title())) }
-    HttpResponse(404, "{\"error\": \"not found\"}")
+  fn run(page: text, provider: ProviderName, token: Token) -> Result<text, text> {
+    if page == "home" { Ok("welcome to " + raw(SiteInfo.title())) } else { Err("not found") }
   }
 }
 ```
@@ -66,7 +65,7 @@ class GithubAuth {
 - `PORT`: the port to listen on, default `8080` (read in `Server.port`; a value that is not a number falls back to `8080`).
 - `SITE_TITLE`: the site title, default `My site` (read in `Server.run`).
 
-`POST /login/<provider>` with the token as the body answers `200` and `signed in as <subject>`, or `401`. Requests are served one at a time on `127.0.0.1`. An unknown path is whatever `SitePages` answers (the starter answers `404`). The process logs nothing of its own.
+`POST /login/<provider>` with the token as the body answers `200` and `signed in as <subject>`, or `401`. Requests are served one at a time on `127.0.0.1`. An unknown path is `404`; a new page needs a route in `host/server.nrv` and a branch in `SitePages.run`. The process logs nothing of its own.
 
 ## Replacing a part
 

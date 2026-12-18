@@ -32,7 +32,7 @@ fn the_service_skeleton_is_clean_covered_and_runnable() {
 fn the_skeleton_is_the_documented_example() {
     let docs = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../docs/agent/effects.md")).unwrap();
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/service");
-    for file in ["domain/hit_store.nrv", "usecase/hit_api.nrv", "infra/state_hit_store.nrv", "host/server.nrv", "composition/main.nrv", "tests/usecase/hit_api.nrvt", "tests/host/server.nrvt", "tests/infra/state_hit_store.nrvt"] {
+    for file in ["domain/hit_store.nrv", "usecase/record_hit.nrv", "usecase/count_hits.nrv", "infra/state_hit_store.nrv", "host/server.nrv", "composition/main.nrv", "tests/usecase/record_hit.nrvt", "tests/host/server.nrvt", "tests/infra/state_hit_store.nrvt"] {
         let body = std::fs::read_to_string(root.join(file)).unwrap();
         assert!(docs.contains(&format!("```nrv {file}\n{body}```")), "{file} differs from its example in docs/agent/effects.md");
     }

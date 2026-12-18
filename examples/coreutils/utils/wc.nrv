@@ -13,25 +13,25 @@ class Wc {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
     let p = Flags.parse(args, "", "", "")
     let bad = Flags.status("wc", p, "l w c m lines words bytes chars")
-    if bad != 0 { bad } else { Wc.go(Inputs.files_or_stdin(p.operands), p) }
+    if bad != 0 { bad } else { self.go(Inputs.files_or_stdin(p.operands), p) }
   }
 
   private fn cells(c: Counts, letters: List<text>, i: integer, width: integer, acc: text) -> text {
     match get(letters, i) {
       None => acc,
-      Some(l) => Wc.cells(c, letters, i + 1, width, acc + Wc.gap(i) + Lines.pad_left(to_text(Wc.field(c, l)), width)),
+      Some(l) => self.cells(c, letters, i + 1, width, acc + self.gap(i) + Lines.pad_left(to_text(self.field(c, l)), width)),
     }
   }
 
   private fn columns(p: Parsed) -> text {
     // Selected columns in print order: lines, words, chars, bytes; with no option: lines, words, bytes.
-    let picked = Wc.pick(p, "l lines", "l") + Wc.pick(p, "w words", "w") + Wc.pick(p, "m chars", "m") + Wc.pick(p, "c bytes", "c")
+    let picked = self.pick(p, "l lines", "l") + self.pick(p, "w words", "w") + self.pick(p, "m chars", "m") + self.pick(p, "c bytes", "c")
     if picked == "" { "lwc" } else { picked }
   }
 
   private fn counted(path: text, o: WcOpts, acc: WcAcc, c: Counts) -> WcAcc needs Console {
-    out(Wc.row(c, o.cols, o.width, Wc.label(path, o.named)))
-    WcAcc(Wc.sum(acc.total, c), acc.status)
+    out(self.row(c, o.cols, o.width, self.label(path, o.named)))
+    WcAcc(self.sum(acc.total, c), acc.status)
   }
 
   private fn digits(n: integer) -> integer { if n == 0 { 0 } else { length(to_text(n)) } }
@@ -48,18 +48,18 @@ class Wc {
   private fn files(names: List<text>, i: integer, o: WcOpts, acc: WcAcc) -> WcAcc needs Filesystem, Console {
     match get(names, i) {
       None => acc,
-      Some(f) => Wc.files(names, i + 1, o, Wc.one(f, o, acc)),
+      Some(f) => self.files(names, i + 1, o, self.one(f, o, acc)),
     }
   }
 
   private fn gap(i: integer) -> text { if i == 0 { "" } else { " " } }
 
   private fn go(names: List<text>, p: Parsed) -> integer needs Filesystem, Console {
-    let cols = Wc.columns(p)
+    let cols = self.columns(p)
     let named = count(p.operands) > 0
-    let o = WcOpts(cols, Wc.width(names, length(cols), !named), named)
-    let acc = Wc.files(names, 0, o, WcAcc(Counts(0, 0, 0, 0), 0))
-    if count(names) > 1 { out(Wc.row(acc.total, o.cols, o.width, "total")) } else { () }
+    let o = WcOpts(cols, self.width(names, length(cols), !named), named)
+    let acc = self.files(names, 0, o, WcAcc(Counts(0, 0, 0, 0), 0))
+    if count(names) > 1 { out(self.row(acc.total, o.cols, o.width, "total")) } else { () }
     acc.status
   }
 
@@ -71,7 +71,7 @@ class Wc {
 
   private fn one(path: text, o: WcOpts, acc: WcAcc) -> WcAcc needs Filesystem, Console {
     match Inputs.read(path) {
-      Ok(t) => Wc.counted(path, o, acc, Wc.measure(t)),
+      Ok(t) => self.counted(path, o, acc, self.measure(t)),
       Err(e) => WcAcc(acc.total, Inputs.failed_on("wc", path, e)),
     }
   }
@@ -82,7 +82,7 @@ class Wc {
 
   private fn row(c: Counts, cols: text, width: integer, label: text) -> text {
     // One output line: the chosen numbers right aligned to `width`, then the name.
-    let cells = Wc.cells(c, TextOps.chars(cols), 0, width, "")
+    let cells = self.cells(c, TextOps.chars(cols), 0, width, "")
     if label == "" { cells + "\n" } else { cells + " " + label + "\n" }
   }
 
@@ -100,7 +100,7 @@ class Wc {
   private fn sizes(names: List<text>, i: integer, sum: integer) -> integer needs Filesystem {
     match get(names, i) {
       None => sum,
-      Some(f) => Wc.sizes(names, i + 1, sum + Wc.size(f)),
+      Some(f) => self.sizes(names, i + 1, sum + self.size(f)),
     }
   }
 
@@ -111,7 +111,7 @@ class Wc {
   private fn width(names: List<text>, columns: integer, stdin_only: bool) -> integer needs Filesystem {
     // The field width: one column of one input is bare, standard input is 7 wide, files take the digits of their total size.
     let minimum = if stdin_only || contains(names, "-") { 7 } else { 1 }
-    let total = Wc.sizes(names, 0, 0)
-    if columns == 1 && count(names) == 1 { 1 } else { max(minimum, Wc.digits(total)) }
+    let total = self.sizes(names, 0, 0)
+    if columns == 1 && count(names) == 1 { 1 } else { max(minimum, self.digits(total)) }
   }
 }

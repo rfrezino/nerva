@@ -18,27 +18,27 @@ class Ln {
     } else if count(p.operands) == 0 {
       Inputs.failed("ln", "missing file operand")
     } else {
-      Ln.targets(p.operands, Flags.has(p, "f force"), Flags.has(p, "v verbose"))
+      self.targets(p.operands, Flags.has(p, "f force"), Flags.has(p, "v verbose"))
     }
   }
 
   private fn into(sources: List<text>, i: integer, dir: text, force: bool, verbose: bool) -> integer needs Filesystem, Console {
     match get(sources, i) {
       None => 0,
-      Some(s) => Inputs.to_status(Ln.one(s, Fsx.into_dir(dir, s), force, verbose), Ln.into(sources, i + 1, dir, force, verbose)),
+      Some(s) => Inputs.to_status(self.one(s, Fsx.into_dir(dir, s), force, verbose), self.into(sources, i + 1, dir, force, verbose)),
     }
   }
 
   private fn make(target: text, name: text, verbose: bool) -> integer needs Filesystem, Console {
     match make_link(target, name) {
-      Ok(_) => Ln.say(target, name, verbose),
+      Ok(_) => self.say(target, name, verbose),
       Err(e) => Inputs.failed("ln", "failed to create hard link '" + name + "' => '" + target + "': " + e),
     }
   }
 
   private fn one(target: text, name: text, force: bool, verbose: bool) -> integer needs Filesystem, Console {
-    match Ln.replace(name, force) {
-      Ok(_) => Ln.make(target, name, verbose),
+    match self.replace(name, force) {
+      Ok(_) => self.make(target, name, verbose),
       Err(e) => Inputs.failed("ln", "cannot remove '" + name + "': " + e),
     }
   }
@@ -51,22 +51,22 @@ class Ln {
   private fn report(target: text, name: text) -> text { "'" + name + "' => '" + target + "'\n" }
 
   private fn say(target: text, name: text, verbose: bool) -> integer needs Console {
-    if verbose { Ln.show(target, name) } else { 0 }
+    if verbose { self.show(target, name) } else { 0 }
   }
 
   private fn show(target: text, name: text) -> integer needs Console {
-    out(Ln.report(target, name))
+    out(self.report(target, name))
     0
   }
 
   private fn targets(operands: List<text>, force: bool, verbose: bool) -> integer needs Filesystem, Console {
     // One operand links into the current directory; the last of several must be a directory unless there are two.
     if count(operands) == 1 {
-      Ln.one(TextOps.join(operands, ""), Paths.base(TextOps.join(operands, "")), force, verbose)
+      self.one(TextOps.join(operands, ""), Paths.base(TextOps.join(operands, "")), force, verbose)
     } else if count(operands) == 2 && !Fsx.is_dir(Fsx.last(operands)) {
-      Ln.one(TextOps.join(slice(operands, 0, 1), ""), Fsx.last(operands), force, verbose)
+      self.one(TextOps.join(slice(operands, 0, 1), ""), Fsx.last(operands), force, verbose)
     } else if Fsx.is_dir(Fsx.last(operands)) {
-      Ln.into(Fsx.sources(operands), 0, Fsx.last(operands), force, verbose)
+      self.into(Fsx.sources(operands), 0, Fsx.last(operands), force, verbose)
     } else {
       Inputs.failed("ln", "target '" + Fsx.last(operands) + "' is not a directory")
     }

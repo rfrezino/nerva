@@ -1,6 +1,6 @@
 import std.http
 
-usecase Reply "Answers through HttpReply" {
+class Reply {
   fn run(status: integer) -> HttpResponse needs HttpReply {
     HttpReply.bytes(status, "text/plain", "", "6869")
   }

@@ -4,75 +4,71 @@ import domain.pg_connection
 
 infra PostgresRegistryStore satisfies RegistryStore needs PgConnection {
   fn archive(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_archive", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name)), PostgresRegistryStore.lit(raw(version))])
+    self.run("api_archive", [self.lit(raw(token)), self.lit(raw(kind)), self.lit(raw(handle)), self.lit(raw(name)), self.lit(raw(version))])
   }
 
   fn create_org(token: Token, body: Body) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_create_org", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.json(raw(body))])
+    self.run("api_create_org", [self.lit(raw(token)), self.json(raw(body))])
   }
 
   fn create_token(token: Token, body: Body) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_create_token", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.json(raw(body))])
+    self.run("api_create_token", [self.lit(raw(token)), self.json(raw(body))])
   }
 
   fn get_account(token: Token, handle: AccountHandle) -> Result<Payload, text> {
-    PostgresRegistryStore.run("get_account", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(handle))])
+    self.run("get_account", [self.lit(raw(token)), self.lit(raw(handle))])
   }
 
   fn get_item(kind: Kind, handle: AccountHandle, name: ItemName) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_get_item", [PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name))])
+    self.run("api_get_item", [self.lit(raw(kind)), self.lit(raw(handle)), self.lit(raw(name))])
   }
 
   fn get_version(kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_get_version", [PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name)), PostgresRegistryStore.lit(raw(version))])
+    self.run("api_get_version", [self.lit(raw(kind)), self.lit(raw(handle)), self.lit(raw(name)), self.lit(raw(version))])
   }
 
-  fn limits() -> Result<Payload, text> { PostgresRegistryStore.run("limits", []) }
+  fn limits() -> Result<Payload, text> { self.run("limits", []) }
 
   fn list_items(kind: Kind, handle: AccountHandle) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_list_items", [PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle))])
+    self.run("api_list_items", [self.lit(raw(kind)), self.lit(raw(handle))])
   }
 
   fn list_tokens(token: Token) -> Result<Payload, text> {
-    PostgresRegistryStore.run("list_tokens", [PostgresRegistryStore.lit(raw(token))])
+    self.run("list_tokens", [self.lit(raw(token))])
   }
 
-  fn me(token: Token) -> Result<Payload, text> {
-    PostgresRegistryStore.run("me", [PostgresRegistryStore.lit(raw(token))])
-  }
+  fn me(token: Token) -> Result<Payload, text> { self.run("me", [self.lit(raw(token))]) }
 
   fn publish(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, body: Body) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_publish", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name)), PostgresRegistryStore.json(raw(body))])
+    self.run("api_publish", [self.lit(raw(token)), self.lit(raw(kind)), self.lit(raw(handle)), self.lit(raw(name)), self.json(raw(body))])
   }
 
   fn put_member(token: Token, handle: AccountHandle, body: Body) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_put_member", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.json(raw(body))])
+    self.run("api_put_member", [self.lit(raw(token)), self.lit(raw(handle)), self.json(raw(body))])
   }
 
-  fn recent() -> Result<Payload, text> { PostgresRegistryStore.run("api_recent", []) }
+  fn recent() -> Result<Payload, text> { self.run("api_recent", []) }
 
   fn remove_member(token: Token, handle: AccountHandle, email: Email) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_remove_member", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(email))])
+    self.run("api_remove_member", [self.lit(raw(token)), self.lit(raw(handle)), self.lit(raw(email))])
   }
 
   fn restore(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_withdraw", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name)), PostgresRegistryStore.lit(raw(version)), SqlLiteral("false")])
+    self.run("api_withdraw", [self.lit(raw(token)), self.lit(raw(kind)), self.lit(raw(handle)), self.lit(raw(name)), self.lit(raw(version)), SqlLiteral("false")])
   }
 
   fn revoke_token(token: Token, token_id: TokenId) -> Result<Payload, text> {
-    PostgresRegistryStore.run("revoke_token", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(token_id))])
+    self.run("revoke_token", [self.lit(raw(token)), self.lit(raw(token_id))])
   }
 
-  fn search(term: Term) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_search", [PostgresRegistryStore.lit(raw(term))])
-  }
+  fn search(term: Term) -> Result<Payload, text> { self.run("api_search", [self.lit(raw(term))]) }
 
   fn sign_in(provider: Provider, subject: Subject, email: Email) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_sign_in", [PostgresRegistryStore.lit(raw(provider)), PostgresRegistryStore.lit(raw(subject)), PostgresRegistryStore.lit(raw(email))])
+    self.run("api_sign_in", [self.lit(raw(provider)), self.lit(raw(subject)), self.lit(raw(email))])
   }
 
   fn withdraw(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
-    PostgresRegistryStore.run("api_withdraw", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name)), PostgresRegistryStore.lit(raw(version)), SqlLiteral("true")])
+    self.run("api_withdraw", [self.lit(raw(token)), self.lit(raw(kind)), self.lit(raw(handle)), self.lit(raw(name)), self.lit(raw(version)), SqlLiteral("true")])
   }
 
   private fn json(value: text) -> SqlLiteral needs PgConnection {

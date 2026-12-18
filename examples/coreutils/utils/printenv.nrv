@@ -9,10 +9,10 @@ class Printenv {
     if bad != 0 {
       bad
     } else if count(p.operands) == 0 {
-      out(Printenv.join(env_list(), Printenv.end(p)))
+      out(self.join(env_list(), self.end(p)))
       0
     } else {
-      Printenv.names(p.operands, 0, Printenv.end(p), 0)
+      self.names(p.operands, 0, self.end(p), 0)
     }
   }
 
@@ -28,13 +28,13 @@ class Printenv {
     // Prints the value of each named variable; the status is 1 when one of them is not set.
     match get(names, i) {
       None => status,
-      Some(n) => Printenv.names(names, i + 1, end, Printenv.one(n, end, status)),
+      Some(n) => self.names(names, i + 1, end, self.one(n, end, status)),
     }
   }
 
   private fn one(name: text, end: text, status: integer) -> integer needs Env, Console {
     match env_get(name) {
-      Some(v) => Printenv.show(v + end, status),
+      Some(v) => self.show(v + end, status),
       None => 1,
     }
   }

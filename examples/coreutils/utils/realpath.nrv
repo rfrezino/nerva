@@ -11,14 +11,14 @@ class Realpath {
     } else if count(p.operands) == 0 {
       Inputs.failed("realpath", "missing operand")
     } else {
-      Realpath.each(p, 0, 0)
+      self.each(p, 0, 0)
     }
   }
 
   private fn each(p: Parsed, i: integer, status: integer) -> integer needs Filesystem, Console {
     match get(p.operands, i) {
       None => status,
-      Some(f) => Realpath.each(p, i + 1, Inputs.to_status(status, Realpath.one(f, Flags.has(p, "q quiet"), Realpath.end(p)))),
+      Some(f) => self.each(p, i + 1, Inputs.to_status(status, self.one(f, Flags.has(p, "q quiet"), self.end(p)))),
     }
   }
 
@@ -32,8 +32,8 @@ class Realpath {
 
   private fn one(path: text, quiet: bool, end: text) -> integer needs Filesystem, Console {
     match canonicalize(path) {
-      Ok(r) => Realpath.show(r + end),
-      Err(e) => Realpath.failed(path, e, quiet),
+      Ok(r) => self.show(r + end),
+      Err(e) => self.failed(path, e, quiet),
     }
   }
 

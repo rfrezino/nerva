@@ -1,8 +1,20 @@
-import usecase.hit_api
+import std.http
+import usecase.record_hit
+import usecase.count_hits
 import domain.hit_store
 
 host Server "Serves the hit counter on 127.0.0.1, on the port in PORT (8080 when unset)" needs HitStore {
-  fn run() needs Http, Env { http_serve(Server.port(), HitApi.run, 0) }
+  fn run() needs Http, Env { http_serve(self.port(), self.handle, 0) }
+
+  private fn handle(method: text, path: text, _body: text) -> HttpResponse {
+    if method == "POST" && path == "/hit" {
+      HttpResponse(201, to_text(raw(RecordHit.run())))
+    } else if method == "GET" && path == "/hits" {
+      HttpResponse(200, to_text(raw(CountHits.run())))
+    } else {
+      HttpResponse(404, "{\"error\": \"not found\"}")
+    }
+  }
 
   private fn port() -> integer needs Env {
     match to_integer(env_or("PORT", "8080")) {

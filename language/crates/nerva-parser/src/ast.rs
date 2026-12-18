@@ -309,6 +309,9 @@ pub struct FnDecl {
     /// Position of the class name, set by `lower` on a function it moved out of a class (RFC-029).
     #[serde(skip)]
     pub class_pos: Option<Pos>,
+    /// Where the body wrote `self.f` for the class's own function: the checker skips the class-name site there.
+    #[serde(skip)]
+    pub self_sites: Vec<Pos>,
 }
 
 /// No keyword means public (RFC-035 D3); `protected` and `private` are contextual modifiers.

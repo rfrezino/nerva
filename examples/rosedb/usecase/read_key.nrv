@@ -6,13 +6,13 @@ usecase ReadKey """
   now) reads as absent, and keys, exists and ttl follow the same rule
 """ needs Keydir {
   fn run(key: text) -> Option<text> needs Clock {
-    match ReadKey.live(key) {
+    match self.live(key) {
       Some(e) => Some(e.value),
       None => None,
     }
   }
 
-  fn keys() -> List<text> needs Clock { filter(Keydir.keys(), ReadKey.exists) }
+  fn keys() -> List<text> needs Clock { filter(Keydir.keys(), self.exists) }
 
   fn live(key: text) -> Option<Entry> needs Clock {
     // Expired means expire > 0 and expire <= now, like IsExpired in rosedb.
@@ -24,14 +24,14 @@ usecase ReadKey """
 
   fn ttl(key: text) -> Result<Option<integer>, text> needs Clock {
     // Err when absent or expired, Ok(None) when persistent, Ok(Some(seconds left)) otherwise.
-    match ReadKey.live(key) {
+    match self.live(key) {
       Some(e) => Ok(if e.expire == 0 { None } else { Some(e.expire - now()) }),
       None => Err("key not found"),
     }
   }
 
   private fn exists(key: text) -> bool needs Clock {
-    match ReadKey.live(key) {
+    match self.live(key) {
       Some(_) => true,
       None => false,
     }

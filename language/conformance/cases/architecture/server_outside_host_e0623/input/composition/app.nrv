@@ -1,7 +1,11 @@
-import usecase.web
+import std.http
 
 class Main {
-  fn main() needs Http { http_serve(8080, Web.run, 0) }
+  fn handle(method: text, path: text, body: text) -> HttpResponse {
+    HttpResponse(204, method + path + body)
+  }
+
+  fn main() needs Http { http_serve(8080, self.handle, 0) }
 }
 
 composition App {

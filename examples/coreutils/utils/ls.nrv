@@ -12,7 +12,7 @@ class Ls {
     let p = Flags.parse(args, "", "", "1")
     let bad = Flags.status("ls", p, "a A 1 r all almost-all reverse")
     let o = LsOpts(Flags.has(p, "a all"), Flags.has(p, "A almost-all"), Flags.has(p, "r reverse"))
-    if bad != 0 { bad } else { Ls.report(Inputs.dot_or(p.operands), o) }
+    if bad != 0 { bad } else { self.report(Inputs.dot_or(p.operands), o) }
   }
 
   private fn add(acc: Sorted, path: text, kind: text) -> Sorted needs Console {
@@ -31,14 +31,14 @@ class Ls {
   private fn classify(operands: List<text>, i: integer, acc: Sorted) -> Sorted needs Filesystem, Console {
     match get(operands, i) {
       None => acc,
-      Some(f) => Ls.classify(operands, i + 1, Ls.add(acc, f, path_kind(f))),
+      Some(f) => self.classify(operands, i + 1, self.add(acc, f, path_kind(f))),
     }
   }
 
   private fn dirs(names: List<text>, i: integer, titled: bool, spaced: bool, o: LsOpts) -> integer needs Filesystem, Console {
     match get(names, i) {
       None => 0,
-      Some(d) => Inputs.to_status(Ls.one(d, titled, spaced || i > 0, o), Ls.dirs(names, i + 1, titled, spaced, o)),
+      Some(d) => Inputs.to_status(self.one(d, titled, spaced || i > 0, o), self.dirs(names, i + 1, titled, spaced, o)),
     }
   }
 
@@ -48,15 +48,15 @@ class Ls {
 
   private fn one(path: text, titled: bool, spaced: bool, o: LsOpts) -> integer needs Filesystem, Console {
     match list_dir(path) {
-      Ok(names) => Ls.show(Ls.heading(path, titled, spaced) + Lines.join(Ls.arrange(Ls.visible(names, o), o), true)),
+      Ok(names) => self.show(self.heading(path, titled, spaced) + Lines.join(self.arrange(self.visible(names, o), o), true)),
       Err(e) => 2 * Inputs.failed("ls", "cannot open directory '" + path + "': " + e),
     }
   }
 
   private fn report(operands: List<text>, o: LsOpts) -> integer needs Filesystem, Console {
-    let s = Ls.classify(operands, 0, Sorted(TextOps.words(""), TextOps.words(""), 0))
-    out(Lines.join(Ls.arrange(TextOps.sort(s.files), o), true))
-    Inputs.to_status(Ls.dirs(TextOps.sort(s.dirs), 0, count(operands) > 1, count(s.files) > 0, o), s.status)
+    let s = self.classify(operands, 0, Sorted(TextOps.words(""), TextOps.words(""), 0))
+    out(Lines.join(self.arrange(TextOps.sort(s.files), o), true))
+    Inputs.to_status(self.dirs(TextOps.sort(s.dirs), 0, count(operands) > 1, count(s.files) > 0, o), s.status)
   }
 
   private fn show(t: text) -> integer needs Console {

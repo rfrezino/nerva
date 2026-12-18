@@ -12,14 +12,14 @@ class Sort {
     if bad != 0 {
       bad
     } else {
-      Sort.read_all(Inputs.files_or_stdin(p.operands), 0, SortAcc(TextOps.words(""), 0), p)
+      self.read_all(Inputs.files_or_stdin(p.operands), 0, SortAcc(TextOps.words(""), 0), p)
     }
   }
 
   private fn after(names: List<text>, i: integer, acc: SortAcc, p: Parsed, read: Result<text, text>) -> integer needs Filesystem, Console {
     match read {
-      Ok(t) => Sort.read_all(names, i + 1, SortAcc(concat(acc.lines, Lines.of(t)), acc.status), p),
-      Err(e) => Sort.read_all(names, i + 1, SortAcc(acc.lines, Inputs.failed_on("sort", TextOps.join(slice(names, i, 1), ""), e)), p),
+      Ok(t) => self.read_all(names, i + 1, SortAcc(concat(acc.lines, Lines.of(t)), acc.status), p),
+      Err(e) => self.read_all(names, i + 1, SortAcc(acc.lines, Inputs.failed_on("sort", TextOps.join(slice(names, i, 1), ""), e)), p),
     }
   }
 
@@ -31,8 +31,8 @@ class Sort {
   private fn read_all(names: List<text>, i: integer, acc: SortAcc, p: Parsed) -> integer needs Filesystem, Console {
     // The lines of every file, in order; an unreadable file is reported and makes the status 1.
     match get(names, i) {
-      None => Sort.show(Sort.order(acc.lines, p), acc.status),
-      Some(f) => Sort.after(names, i, acc, p, Inputs.read(f)),
+      None => self.show(self.order(acc.lines, p), acc.status),
+      Some(f) => self.after(names, i, acc, p, Inputs.read(f)),
     }
   }
 

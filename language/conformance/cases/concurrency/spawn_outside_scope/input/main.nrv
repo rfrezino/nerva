@@ -2,7 +2,7 @@ class Bad {
   fn one() -> integer { 1 }
 
   fn run() -> integer {
-    let task = spawn Bad.one()
+    let task = spawn self.one()
     join(task)
   }
 }

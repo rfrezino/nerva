@@ -87,10 +87,10 @@ features: audit_log (off), google_auth (on)
 plugin point auth (AuthProvider): GoogleAuth; add more with `nerva blueprint plugin add auth <Class> my-site`
 slots to write (nerva check reports E0622 until they exist):
   usecase SitePages in usecase/site_pages.nrv
-    run(method: text, path: text, body: text) -> HttpResponse
+    run(page: text, provider: ProviderName, token: Token) -> Result<text, text>
 
 $ nerva check my-site
-nerva.toml:1:1: error[E0622]: slot `SitePages` is not written: add `usecase SitePages "<what it does>"` in `usecase/` with these functions: run(method: text, path: text, body: text) -> HttpResponse
+nerva.toml:1:1: error[E0622]: slot `SitePages` is not written: add `usecase SitePages "<what it does>"` in `usecase/` with these functions: run(page: text, provider: ProviderName, token: Token) -> Result<text, text>
 
 $ nerva blueprint plugin add auth GithubAuth my-site
 added GithubAuth to auth: infra/auth_provider_dispatch.nrv now routes to GoogleAuth, GithubAuth; the conformance test is tests/infra/github_auth.nrvt; run `nerva test my-site`""")
@@ -153,7 +153,7 @@ class Rows {
     Ok(sum + n)
   }
 
-  fn total(xs: List<integer>) -> Result<integer, text> { ListOps.try_fold(xs, 0, Rows.step) }
+  fn total(xs: List<integer>) -> Result<integer, text> { ListOps.try_fold(xs, 0, self.step) }
 }""")
 st("r045", "RFC-045", "Typed errors", "lang", 27, "One visible conversion from text to a typed error",
    "Typed errors already exist (an enum kind in a record). <code>ResultOps.map_err</code> turns a builtin's text error into one in a single call before <code>?</code>, and <code>?</code> itself still never converts, so the change is on the line you read.",
@@ -201,7 +201,7 @@ st("r024", "RFC-024", "Process I/O", "lang", 29, "argv, stdin, stdout and exit s
 st("r005", "RFC-005", "Layers", "arch", 1, "Layers and their direction",
    "Inner to outer: <code>usecase</code>, <code>infra</code>, <code>host</code>, then <code>composition</code> outside them. A file's folder is its layer, and an import that points outward is reported (E0501) with the fix.")
 st("r038", "RFC-038", "Intent keywords", "arch agent", 3, "Use cases that say what they do",
-   "<code>usecase</code>, <code>infra</code> and <code>host</code> state intent in the declaration. A usecase has a name and a mandatory description, and a public <code>run</code>. <code>nerva review</code> reads usecases in full and collapses plumbing to one line. <code>nerva usecases</code> lists them for a product manager: what each does, who uses it, what tests it.",
+   "<code>usecase</code>, <code>infra</code> and <code>host</code> state intent in the declaration. A usecase has a name and a mandatory description, and <code>run</code> is its only public function (E0625): one functionality. It takes and returns domain values, never <code>HttpResponse</code> (E0624): the <code>host</code> is the one place that speaks HTTP and starts a server (E0623). <code>nerva review</code> reads usecases in full and collapses plumbing to one line. <code>nerva usecases</code> lists them for a product manager: what each does, who uses it, what tests it.",
    """usecase AddTodo "A person writes down something they need to do" {
   fn run(title: Title) -> TodoId needs TodoStore {
     TodoStore.add(title)
@@ -433,7 +433,7 @@ after    class Fm {
   fix: declare a contract in the inner layer and bind the implementation in the composition root""",
 "r032": """import std.http
 
-usecase Reply "Answers through the HttpReply contract" {
+class Reply {
   fn run(status: integer) -> HttpResponse needs HttpReply {
     HttpReply.bytes(status, "text/plain", "", "6869")
   }
@@ -703,7 +703,7 @@ class Main {
   }
 
   fn main() needs Console {
-    print(match Main.total("a,2\nb,5\n") {
+    print(match self.total("a,2\nb,5\n") {
       Ok(n) => "total " + to_text(n),
       Err(e) => e,
     })
@@ -711,7 +711,7 @@ class Main {
 
   fn total(raw: text) -> Result<integer, text> {
     let rows = CsvOps.parse(raw)?
-    ListOps.try_fold(rows, 0, Main.add)
+    ListOps.try_fold(rows, 0, self.add)
   }
 }""",
     "tests/main.nrvt": """import main
@@ -827,10 +827,8 @@ $ nerva check my-site        # E0622 until the slot is written
 $ nerva test my-site
 $ nerva run my-site
 $ nerva build my-site --out=my-site.bin"""
-    slot = """import std.http
-
-usecase SitePages "Renders the pages" {
-  fn run(method: text, path: text, body: text) -> HttpResponse { HttpResponse(200, "page {path}") }
+    slot = """usecase SitePages "Renders the pages" {
+  fn run(page: text) -> Result<text, text> { Ok("page " + page) }
 }"""
     toml = """[project]
 type = "blueprint"

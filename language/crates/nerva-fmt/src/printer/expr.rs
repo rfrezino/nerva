@@ -9,10 +9,10 @@ impl Printer {
             ExprKind::Dec { value } => value.clone(),
             ExprKind::Str { value } => quote(value),
             ExprKind::Bool { value } => value.to_string(),
-            ExprKind::Var { name } => name.clone(),
+            ExprKind::Var { name } => self.callee_text(name, &[]),
             ExprKind::Call { callee, args } => {
                 let a: Option<Vec<String>> = args.iter().map(|a| self.inline(a, 0)).collect();
-                format!("{callee}({})", a?.join(", "))
+                format!("{}({})", self.callee_text(callee, args), a?.join(", "))
             }
             ExprKind::List { items } => {
                 let a: Option<Vec<String>> = items.iter().map(|a| self.inline(a, 0)).collect();
@@ -51,7 +51,7 @@ impl Printer {
             }
             ExprKind::Spawn { callee, args, .. } => {
                 let a: Option<Vec<String>> = args.iter().map(|a| self.inline(a, 0)).collect();
-                format!("spawn {callee}({})", a?.join(", "))
+                format!("spawn {}({})", self.callee_text(callee, args), a?.join(", "))
             }
             ExprKind::Match { .. } | ExprKind::Scope { .. } | ExprKind::With { .. } | ExprKind::Block { .. } => return None,
         };
@@ -71,7 +71,7 @@ impl Printer {
         }
         match &e.kind {
             ExprKind::Call { callee, args } => {
-                self.out.push_str(&format!("{callee}("));
+                self.out.push_str(&format!("{}(", self.callee_text(callee, args)));
                 self.list(args, ind);
                 self.out.push(')');
             }
@@ -108,7 +108,7 @@ impl Printer {
                 self.out.push(')');
             }
             ExprKind::Spawn { callee, args, .. } => {
-                self.out.push_str(&format!("spawn {callee}("));
+                self.out.push_str(&format!("spawn {}(", self.callee_text(callee, args)));
                 self.list(args, ind);
                 self.out.push(')');
             }

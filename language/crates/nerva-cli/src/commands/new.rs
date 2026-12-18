@@ -4,13 +4,14 @@ use crate::registry::{parse_ref, semver::Req};
 use std::path::Path;
 
 /// The files of `nerva new <dir> --service`: the layered service of `nerva docs effects` ("Serving HTTP"), with tests and a `run.sh`.
-const SERVICE: [(&str, &str); 9] = [
+const SERVICE: [(&str, &str); 10] = [
     ("domain/hit_store.nrv", include_str!("../../templates/service/domain/hit_store.nrv")),
-    ("usecase/hit_api.nrv", include_str!("../../templates/service/usecase/hit_api.nrv")),
+    ("usecase/record_hit.nrv", include_str!("../../templates/service/usecase/record_hit.nrv")),
+    ("usecase/count_hits.nrv", include_str!("../../templates/service/usecase/count_hits.nrv")),
     ("infra/state_hit_store.nrv", include_str!("../../templates/service/infra/state_hit_store.nrv")),
     ("host/server.nrv", include_str!("../../templates/service/host/server.nrv")),
     ("composition/main.nrv", include_str!("../../templates/service/composition/main.nrv")),
-    ("tests/usecase/hit_api.nrvt", include_str!("../../templates/service/tests/usecase/hit_api.nrvt")),
+    ("tests/usecase/record_hit.nrvt", include_str!("../../templates/service/tests/usecase/record_hit.nrvt")),
     ("tests/host/server.nrvt", include_str!("../../templates/service/tests/host/server.nrvt")),
     ("tests/infra/state_hit_store.nrvt", include_str!("../../templates/service/tests/infra/state_hit_store.nrvt")),
     ("run.sh", include_str!("../../templates/service/run.sh")),

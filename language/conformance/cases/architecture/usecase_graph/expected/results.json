@@ -22,7 +22,7 @@
   {
    "from": "fn:Report.run",
    "kind": "calls",
-   "to": "fn:Total.add"
+   "to": "fn:Total.run"
   },
   {
    "from": "fn:Total.add",
@@ -55,6 +55,7 @@
   "test:tests/usecase/total.nrvt::Adds twice the first and the second"
  ],
  "private": [
+  "fn:Total.add",
   "fn:Total.twice"
  ]
 }

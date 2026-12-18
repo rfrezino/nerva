@@ -13,14 +13,14 @@ class Pathchk {
     } else if count(p.operands) == 0 {
       Inputs.failed("pathchk", "missing operand")
     } else {
-      Pathchk.all(p.operands, 0, Flags.has(p, "p portability"), Flags.has(p, "P"), 0)
+      self.all(p.operands, 0, Flags.has(p, "p portability"), Flags.has(p, "P"), 0)
     }
   }
 
   private fn all(names: List<text>, i: integer, portable: bool, strict: bool, status: integer) -> integer needs Console {
     match get(names, i) {
       None => status,
-      Some(n) => Pathchk.all(names, i + 1, portable, strict, Inputs.to_status(status, Pathchk.one(n, portable, strict))),
+      Some(n) => self.all(names, i + 1, portable, strict, Inputs.to_status(status, self.one(n, portable, strict))),
     }
   }
 
@@ -30,7 +30,7 @@ class Pathchk {
       Some(c) => if TextOps.byte_length(c) > max {
         "limit " + to_text(max) + " exceeded by length " + to_text(TextOps.byte_length(c)) + " of file name component '" + c + "'"
       } else {
-        Pathchk.component(parts, i + 1, max)
+        self.component(parts, i + 1, max)
       },
     }
   }
@@ -38,7 +38,7 @@ class Pathchk {
   private fn dash(parts: List<text>, i: integer) -> bool {
     match get(parts, i) {
       None => false,
-      Some(c) => TextOps.starts_with(c, "-") || Pathchk.dash(parts, i + 1),
+      Some(c) => TextOps.starts_with(c, "-") || self.dash(parts, i + 1),
     }
   }
 
@@ -47,12 +47,12 @@ class Pathchk {
   }
 
   private fn measure(name: text, portable: bool) -> text {
-    if TextOps.byte_length(name) > Pathchk.path_max(portable) {
-      "limit " + to_text(Pathchk.path_max(portable)) + " exceeded by length " + to_text(TextOps.byte_length(name)) + " of file name '" + name + "'"
-    } else if portable && Pathchk.odd(TextOps.chars(name), 0) != "" {
-      "nonportable character '" + Pathchk.odd(TextOps.chars(name), 0) + "' in file name '" + name + "'"
+    if TextOps.byte_length(name) > self.path_max(portable) {
+      "limit " + to_text(self.path_max(portable)) + " exceeded by length " + to_text(TextOps.byte_length(name)) + " of file name '" + name + "'"
+    } else if portable && self.odd(TextOps.chars(name), 0) != "" {
+      "nonportable character '" + self.odd(TextOps.chars(name), 0) + "' in file name '" + name + "'"
     } else {
-      Pathchk.component(TextOps.split(name, "/"), 0, if portable { 14 } else { 255 })
+      self.component(TextOps.split(name, "/"), 0, if portable { 14 } else { 255 })
     }
   }
 
@@ -61,7 +61,7 @@ class Pathchk {
     match get(cs, i) {
       None => "",
       Some(c) => if TextOps.contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-/", c) {
-        Pathchk.odd(cs, i + 1)
+        self.odd(cs, i + 1)
       } else {
         c
       },
@@ -69,7 +69,7 @@ class Pathchk {
   }
 
   private fn one(name: text, portable: bool, strict: bool) -> integer needs Console {
-    let problem = Pathchk.problem(name, portable, strict)
+    let problem = self.problem(name, portable, strict)
     if problem == "" { 0 } else { Inputs.failed("pathchk", problem) }
   }
 
@@ -79,11 +79,11 @@ class Pathchk {
     // "" when the name passes, else the message. `portable` (-p): the POSIX character set and length limits;
     // `strict` (-P): no empty name and no component starting with "-". Without options only the system limits apply.
     if name == "" {
-      Pathchk.empty(portable || strict)
-    } else if strict && Pathchk.dash(TextOps.split(name, "/"), 0) {
+      self.empty(portable || strict)
+    } else if strict && self.dash(TextOps.split(name, "/"), 0) {
       "leading '-' in a component of file name '" + name + "'"
     } else {
-      Pathchk.measure(name, portable)
+      self.measure(name, portable)
     }
   }
 }

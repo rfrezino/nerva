@@ -64,14 +64,14 @@ type AppError { kind: Layer, detail: text, cause: Option<AppError> }
 class Chain {
   fn depth(e: AppError) -> integer {
     match e.cause {
-      Some(c) => 1 + Chain.depth(c),
+      Some(c) => 1 + self.depth(c),
       None => 0,
     }
   }
 
   fn root(e: AppError) -> AppError {
     match e.cause {
-      Some(c) => Chain.root(c),
+      Some(c) => self.root(c),
       None => e,
     }
   }
@@ -168,6 +168,8 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0621 | a comment on its own line sits outside every scope | put it inside the function, or in the first lines after the class `{`; or delete it |
 | E0622 | an app scaffolded from a blueprint (`[project] blueprint`) has a slot (`[blueprint] slots`) that is not filled: a contract slot has no `infra` class that satisfies the contract, a usecase slot has no `usecase` class of that name with the functions the blueprint's host calls; the message gives the class and the signatures | write `infra <Name> satisfies <Contract>` in `infra/`, or `usecase <Name>` with the listed functions in `usecase/` |
 | E0623 | `http_serve` or `tcp_serve` called in a layered file or in `composition/` outside a `host` | move the serving into a `host` in `host/` and `start` it; `infra` calls other servers with `needs HttpClient` |
+| E0624 | a `usecase` function takes or returns `HttpResponse`, or declares `needs HttpReply` | the `host` routes the request and builds the response; the usecase takes and returns domain values |
+| E0625 | a `usecase` has a public function other than `run` | make it `private fn`, or move it to its own usecase |
 | E0701 | function outside a class | move it into a class |
 | E0702 | test outside a `test for` block | wrap it |
 | E0703 | test file not at `tests/<source path>.nrvt` | move it |

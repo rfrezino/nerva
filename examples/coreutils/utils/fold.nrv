@@ -15,11 +15,11 @@ class Fold {
     } else {
       match width {
         Some(w) => if w > 0 {
-          Fold.files(Inputs.files_or_stdin(p.operands), 0, w, Flags.has(p, "s spaces"), 0)
+          self.files(Inputs.files_or_stdin(p.operands), 0, w, Flags.has(p, "s spaces"), 0)
         } else {
-          Fold.bad_width(Flags.value(p, "w width", "80"))
+          self.bad_width(Flags.value(p, "w width", "80"))
         },
-        None => Fold.bad_width(Flags.value(p, "w width", "80")),
+        None => self.bad_width(Flags.value(p, "w width", "80")),
       }
     }
   }
@@ -31,7 +31,7 @@ class Fold {
       Some(c) => if c == " " || c == "\t" {
         count(cs) - i
       } else {
-        Fold.after_blank(cs, i + 1, best)
+        self.after_blank(cs, i + 1, best)
       },
     }
   }
@@ -42,7 +42,7 @@ class Fold {
 
   private fn cut(line: text, width: integer, spaces: bool) -> integer {
     if spaces {
-      Fold.after_blank(TextOps.chars(TextOps.substring(line, 0, width)), 0, width)
+      self.after_blank(TextOps.chars(TextOps.substring(line, 0, width)), 0, width)
     } else {
       width
     }
@@ -51,20 +51,20 @@ class Fold {
   private fn each(lines: List<text>, i: integer, width: integer, spaces: bool, acc: List<text>) -> List<text> {
     match get(lines, i) {
       None => acc,
-      Some(line) => Fold.each(lines, i + 1, width, spaces, concat(acc, Fold.wrap(line, width, spaces))),
+      Some(line) => self.each(lines, i + 1, width, spaces, concat(acc, self.wrap(line, width, spaces))),
     }
   }
 
   private fn files(names: List<text>, i: integer, width: integer, spaces: bool, status: integer) -> integer needs Filesystem, Console {
     match get(names, i) {
       None => status,
-      Some(f) => Fold.files(names, i + 1, width, spaces, Inputs.to_status(status, Fold.one(f, width, spaces))),
+      Some(f) => self.files(names, i + 1, width, spaces, Inputs.to_status(status, self.one(f, width, spaces))),
     }
   }
 
   private fn one(path: text, width: integer, spaces: bool) -> integer needs Filesystem, Console {
     match Inputs.read(path) {
-      Ok(t) => Fold.show(Fold.text(t, width, spaces)),
+      Ok(t) => self.show(self.text(t, width, spaces)),
       Err(e) => Inputs.failed_on("fold", path, e),
     }
   }
@@ -76,7 +76,7 @@ class Fold {
 
   private fn text(content: text, width: integer, spaces: bool) -> text {
     // Every line wrapped; a last line without a newline stays without one.
-    let wrapped = Fold.each(Lines.of(content), 0, width, spaces, TextOps.words(""))
+    let wrapped = self.each(Lines.of(content), 0, width, spaces, TextOps.words(""))
     Lines.join(wrapped, Lines.terminated(content))
   }
 
@@ -85,8 +85,8 @@ class Fold {
     if length(line) <= width {
       append(TextOps.words(""), line)
     } else {
-      let cut = Fold.cut(line, width, spaces)
-      concat(append(TextOps.words(""), TextOps.substring(line, 0, cut)), Fold.wrap(TextOps.substring(line, cut, length(line)), width, spaces))
+      let cut = self.cut(line, width, spaces)
+      concat(append(TextOps.words(""), TextOps.substring(line, 0, cut)), self.wrap(TextOps.substring(line, cut, length(line)), width, spaces))
     }
   }
 }

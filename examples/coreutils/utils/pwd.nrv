@@ -5,7 +5,7 @@ class Pwd {
   fn run(args: List<text>) -> integer needs Filesystem, Console {
     let p = Flags.parse(args, "", "", "")
     let bad = Flags.status("pwd", p, "L P logical physical")
-    if bad != 0 { bad } else { Pwd.show(current_dir()) }
+    if bad != 0 { bad } else { self.show(current_dir()) }
   }
 
   private fn print(d: text) -> integer needs Console {
@@ -15,7 +15,7 @@ class Pwd {
 
   private fn show(dir: Result<text, text>) -> integer needs Console {
     match dir {
-      Ok(d) => Pwd.print(d),
+      Ok(d) => self.print(d),
       Err(e) => Inputs.failed("pwd", "failed to get current directory: " + e),
     }
   }

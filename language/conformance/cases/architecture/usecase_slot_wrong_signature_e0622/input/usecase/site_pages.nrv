@@ -1,5 +1,3 @@
-import std.http
-
 usecase SitePages "Renders the pages" {
-  fn run(path: text) -> HttpResponse { HttpResponse(200, "page {path}") }
+  fn run(page: text, extra: text) -> Result<text, text> { Ok(page + extra) }
 }

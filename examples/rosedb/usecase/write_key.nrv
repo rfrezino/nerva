@@ -10,7 +10,7 @@ usecase WriteKey """
   positive, deleting a missing key succeeds, and expire and persist need a live key
 """ {
   fn run(key: text, value: text) -> Result<unit, text> needs Keydir {
-    WriteKey.check_key(key)?
+    self.check_key(key)?
     ApplyRecord.run(LogRecord(RecordKind.normal(), 0, 0, key, value))
   }
 
@@ -23,22 +23,20 @@ usecase WriteKey """
   }
 
   private fn delete(key: text) -> Result<unit, text> needs Keydir {
-    WriteKey.check_key(key)?
+    self.check_key(key)?
     ApplyRecord.run(LogRecord(RecordKind.deleted(), 0, 0, key, ""))
   }
 
   private fn expire(key: text, ttl: integer) -> Result<unit, text> needs Keydir, Clock {
-    WriteKey.check_ttl(ttl)?
-    WriteKey.rewrite(key, now() + ttl)
+    self.check_ttl(ttl)?
+    self.rewrite(key, now() + ttl)
   }
 
-  private fn persist(key: text) -> Result<unit, text> needs Keydir, Clock {
-    WriteKey.rewrite(key, 0)
-  }
+  private fn persist(key: text) -> Result<unit, text> needs Keydir, Clock { self.rewrite(key, 0) }
 
   private fn put_ttl(key: text, value: text, ttl: integer) -> Result<unit, text> needs Keydir, Clock {
-    WriteKey.check_key(key)?
-    WriteKey.check_ttl(ttl)?
+    self.check_key(key)?
+    self.check_ttl(ttl)?
     ApplyRecord.run(LogRecord(RecordKind.normal(), 0, now() + ttl, key, value))
   }
 

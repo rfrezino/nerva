@@ -163,9 +163,12 @@ impl P {
     pub(super) fn fn_decl_inner(&mut self) -> R<FnDecl> {
         let (name, pos, params, ret, needs) = self.fn_header()?;
         self.ret_ok = true;
+        self.static_fn = !params.first().is_some_and(|p| p.name == "self");
+        self.self_sites.clear();
         let body = self.block();
         self.ret_ok = false;
-        Ok(FnDecl { name, pos, params, ret, needs, body: body?, foreign: None, visibility: Visibility::Public, is_override: false, class_pos: None })
+        let self_sites = std::mem::take(&mut self.self_sites);
+        Ok(FnDecl { name, pos, params, ret, needs, body: body?, foreign: None, visibility: Visibility::Public, is_override: false, class_pos: None, self_sites })
     }
 
     /// `unsafe extern "C" ["lib"] fn name(...) -> T needs X` — a declaration without a body.
@@ -186,7 +189,7 @@ impl P {
         };
         let (name, pos, params, ret, needs) = self.fn_header()?;
         let body = Block { pos, end: pos, stmts: vec![], tail: None };
-        Ok(FnDecl { name, pos, params, ret, needs, body, foreign: Some(Foreign { lib }), visibility: Visibility::Public, is_override: false, class_pos: None })
+        Ok(FnDecl { name, pos, params, ret, needs, body, foreign: Some(Foreign { lib }), visibility: Visibility::Public, is_override: false, class_pos: None, self_sites: vec![] })
     }
 
     pub(super) fn fn_decl(&mut self) -> R<Item> {
@@ -224,6 +227,7 @@ impl P {
         };
         self.want_kw(kind.keyword())?;
         let (name, pos) = self.name()?;
+        self.cur_class = Some(name.clone());
         let mut description = None;
         if kind != DeclKind::Class {
             if let Tok::Str(d) = &self.cur().tok {
@@ -284,7 +288,10 @@ impl P {
                 break at;
             }
             if self.kw("test") {
+                // a test is outside the class: `Self` means nothing in it
+                let class = self.cur_class.take();
                 let Item::Test(t) = self.test_decl()? else { unreachable!() };
+                self.cur_class = class;
                 members.push(Member::Test(t));
             } else if self.kw("private") || self.kw("protected") || self.kw("readonly") || self.kw("field") || self.kw("override") {
                 let vis = if self.kw("private") {
@@ -352,6 +359,7 @@ impl P {
                 return self.fail("`fn`, `unsafe`, `test` or `}`");
             }
         };
+        self.cur_class = None;
         Ok(Item::Class(ClassDecl { kind, name, pos, description, extends, extends_pos, satisfies, needs, lib, members, end }))
     }
 

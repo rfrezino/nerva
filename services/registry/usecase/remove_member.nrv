@@ -1,0 +1,9 @@
+import domain.google_sign_in.identity
+import domain.pg_calls.pg_connection
+import domain.registry_store
+
+usecase RemoveMember "Asks the store: remove member" needs RegistryStore {
+  fn run(token: Token, handle: AccountHandle, email: Email) -> Result<Payload, text> {
+    RegistryStore.remove_member(token, handle, email)
+  }
+}

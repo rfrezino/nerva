@@ -276,7 +276,8 @@ pub(super) fn run(c: Ctx) -> i32 {
     }
 
     // one edit per recorded site; the table, not the text, says where
-    let sites = refs.family_sites(key);
+    // a `self` site is a reference for `explain`, but its text is `self`, not the name
+    let sites: Vec<_> = refs.family_sites(key).into_iter().filter(|s| s.kind != "self").collect();
     let mut by_file: BTreeMap<&str, Vec<&Site>> = BTreeMap::new();
     sites.iter().for_each(|s| by_file.entry(s.file.as_str()).or_default().push(s));
     let (mut inputs, _) = read_inputs(Path::new(path));

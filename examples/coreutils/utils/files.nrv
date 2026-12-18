@@ -25,7 +25,7 @@ class Files {
       "touch" => Touch.run(rest),
       "cp" => Cp.run(rest),
       "mv" => Mv.run(rest),
-      _ => Files.more(name, rest),
+      _ => self.more(name, rest),
     }
   }
 

@@ -26,7 +26,7 @@ nerva blueprint prompt <path>                 # a prompt for writing ARCHITECTUR
 
 ## Slots and E0622
 
-A blueprint lists its slots in `nerva.toml`. A usecase slot names a starter class; the blueprint's host calls it by name (`run`), and the app writes a `usecase` class of that name in `usecase/`. A contract slot names a contract and the `infra` class the composition binds; the app writes it in `infra/`. `nerva check` reports E0622 until each slot is filled, with the class and the signatures to write.
+A blueprint lists its slots in `nerva.toml`. A usecase slot names a starter class; the blueprint's host calls it by name (`run`) from its `handle`, and the app writes a `usecase` class of that name in `usecase/`. A contract slot names a contract and the `infra` class the composition binds; the app writes it in `infra/`. `nerva check` reports E0622 until each slot is filled, with the class and the signatures to write.
 
 ```toml
 [project]
@@ -42,17 +42,15 @@ slots = [{ usecase = "SitePages", file = "usecase/site_pages.nrv" }]
 starter = ["usecase/site_pages.nrv", "tests/usecase/site_pages.nrvt"]
 ```
 
-Shared files: `[blueprint] editable = ["composition/main.nrv"]` lists blueprint files the app is expected to edit, usually the composition, where the app adds the `bind` lines and `needs` for its own contracts (a blueprint cannot name a contract only the app knows). They are copied once and are the app's afterwards; `BLUEPRINT.json` lists them under `editable` and in `owns.app`, and `nerva new` prints them.
+Shared files: `[blueprint] editable = ["composition/main.nrv", "host/server.nrv"]` lists blueprint files the app is expected to edit, usually the composition, where the app adds the `bind` lines and `needs` for its own contracts (a blueprint cannot name a contract only the app knows). They are copied once and are the app's afterwards; `BLUEPRINT.json` lists them under `editable` and in `owns.app`, and `nerva new` prints them.
 
-A service that loads configuration and serves HTTP puts both in its `host`: private `load` and `schema` functions read `config_load`, then `http_serve(port, Api.run, 0)`. A server is started only from a `host` (E0623); `infra` still calls other servers with `needs HttpClient`. Add the usecase's contracts to the host's `needs` (E0301).
+A service that loads configuration and serves HTTP puts both in its `host`: private `load` and `schema` functions read `config_load`, then `http_serve(port, Server.handle, 0)`; the private `handle` turns a request into a call of a usecase's `run` and the result into a status (a usecase never returns `HttpResponse`, E0624, and has one public function, E0625). A server is started only from a `host` (E0623); `infra` still calls other servers with `needs HttpClient`. Add the usecase's contracts to the host's `needs` (E0301).
 
 The starter files let the blueprint check and test itself; they are not copied to a new project. The class an app writes for that slot:
 
 ```nrv usecase/site_pages.nrv
-import std.http
-
 usecase SitePages "Renders the pages" {
-  fn run(method: text, path: text, body: text) -> HttpResponse { HttpResponse(200, "page {path}") }
+  fn run(page: text) -> Result<text, text> { Ok("page " + page) }
 }
 ```
 

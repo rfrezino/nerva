@@ -108,8 +108,8 @@ fn registry() -> String {
     server(vec![greeting(), served(&polite), served(&repo("examples/website_blueprint"))])
 }
 
-const USECASE: &str = "import std.http\n\nusecase SitePages \"Renders my pages\" {\n  fn run(method: text, path: text, body: text) -> HttpResponse { HttpResponse(200, \"mine {path}\") }\n}\n";
-const USECASE_TEST: &str = "import usecase.site_pages\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"GET\", \"/x\", \"\").status == 200\n  }\n}\n";
+const USECASE: &str = "import domain.auth_provider\n\nusecase SitePages \"Renders my pages\" {\n  fn run(page: text, provider: ProviderName, token: Token) -> Result<text, text> {\n    Ok(\"mine \" + page)\n  }\n}\n";
+const USECASE_TEST: &str = "import usecase.site_pages\nimport domain.auth_provider\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"x\", ProviderName(\"\"), Token(\"\")) == Ok(\"mine x\")\n  }\n}\n";
 
 fn fill_slot(app: &Path) {
     std::fs::write(app.join("usecase/site_pages.nrv"), USECASE).unwrap();

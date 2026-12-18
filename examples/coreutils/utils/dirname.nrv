@@ -11,7 +11,7 @@ class Dirname {
       err("dirname: missing operand\n")
       1
     } else {
-      out(Dirname.each(p.operands))
+      out(self.each(p.operands))
       0
     }
   }
@@ -19,7 +19,7 @@ class Dirname {
   private fn each(names: List<text>) -> text {
     match get(names, 0) {
       None => "",
-      Some(n) => Paths.dir(n) + "\n" + Dirname.each(slice(names, 1, count(names))),
+      Some(n) => Paths.dir(n) + "\n" + self.each(slice(names, 1, count(names))),
     }
   }
 }

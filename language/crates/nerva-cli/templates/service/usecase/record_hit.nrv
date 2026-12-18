@@ -1,0 +1,9 @@
+import domain.hit_store
+
+usecase RecordHit "Counts one more hit" needs HitStore {
+  fn run() -> Hits {
+    let hits = Hits(raw(HitStore.load()) + 1)
+    HitStore.save(hits)
+    hits
+  }
+}

@@ -21,6 +21,7 @@ fn read_config() -> Result<text, text> needs Filesystem, Console
 | E0620 | a class-level `needs` names a capability | declare `needs <Capability>` on the functions that use it |
 | E0606 | `env_or`, `env_get`, `env_list`, `args`, `config_load` in a layered file other than a `host` | read the environment only in a `host` or the composition root |
 | E0623 | `http_serve`, `tcp_serve` in a layered file or `composition/` other than a `host` | serve from a `host`; calling other servers (`HttpClient`) stays in `infra` |
+| E0624 | a usecase takes or returns `HttpResponse` | the host builds the response |
 
 `needs` after the class header (`usecase Total "..." needs InvoiceRepository { ... }`, also `class`, `infra`, `host`) gives every function of the class those contracts, so they are not repeated; it names contracts only, a capability stays on the function that uses it (E0620). A contract operation may declare the capabilities its implementations can use (`fn read(path: text) -> text needs Filesystem`): a ceiling, not an obligation for callers. A test is `pure` or `unpure` by what it binds, and the default implementation of a `std` contract it does not bind (`ConfigSources` needs `Env` and `Filesystem`) counts. See `nerva docs layers`.
 
@@ -73,9 +74,9 @@ test for Registry {
 
 ## Serving HTTP
 
-`http_serve(port, Class.fn, 0)` (capability `Http`) serves on `127.0.0.1` until stopped, one request at a time; `0` means no request limit. The handler is a function reference (no parentheses, no quotes): the compiler checks that it exists, is visible, and takes 3, 4 or 5 `text` parameters returning `HttpResponse`, in this order: `method`, `path`, `body`, then optionally `auth` (the `Authorization` header, `""` when absent) and `query` (the raw query string without `?`, still percent-encoded, `""` when absent). `path` never contains the query. Declare 5 parameters to read filters such as `?done=true`. It returns `HttpResponse(status, body)`, which needs `import std.http`; the body is sent as `application/json`, except 204 and 304, which carry no `Content-Type`. Read the port with `env_or("PORT", "8080")` and `to_integer`. Parse JSON bodies with `Json.get`, and build replies with `+`.
+`http_serve(port, Class.fn, 0)` (capability `Http`) serves on `127.0.0.1` until stopped, one request at a time; `0` means no request limit. The handler is a function reference (no parentheses, no quotes), a function of the `host` that serves; a usecase never speaks HTTP (E0624): the compiler checks that it exists, is visible, and takes 3, 4 or 5 `text` parameters returning `HttpResponse`, in this order: `method`, `path`, `body`, then optionally `auth` (the `Authorization` header, `""` when absent) and `query` (the raw query string without `?`, still percent-encoded, `""` when absent). `path` never contains the query. Declare 5 parameters to read filters such as `?done=true`. It returns `HttpResponse(status, body)`, which needs `import std.http`; the body is sent as `application/json`, except 204 and 304, which carry no `Content-Type`. Read the port with `env_or("PORT", "8080")` and `to_integer`. Parse JSON bodies with `Json.get`, and build replies with `+`.
 
-A service is laid out in layers from its first file (W0713 otherwise; `nerva new <dir>` creates the folders): the handler is a `usecase`, what it stores goes behind a contract in `usecase/` with an `infra` in `infra/` (`State` keeps text across requests), the `http_serve` call is a `host`, and `composition/` binds and starts it. The port comes from `PORT`, read only in the host. `HttpResponse` needs `import std.http`.
+A service is laid out in layers from its first file (W0713 otherwise; `nerva new <dir>` creates the folders): each functionality is a `usecase` with one public `run` (E0625) that takes and returns domain values, what it stores goes behind a contract in `domain/` with an `infra` in `infra/` (`State` keeps text across requests), the `host` serves, routes a request to a usecase's `run` in a private handler and gives the result a status, and `composition/` binds and starts it. The port comes from `PORT`, read only in the host. `HttpResponse` needs `import std.http`.
 
 ```nrv domain/hit_store.nrv
 type Hits = integer
@@ -86,22 +87,23 @@ contract HitStore {
 }
 ```
 
-```nrv usecase/hit_api.nrv
-import std.http
+```nrv usecase/record_hit.nrv
 import domain.hit_store
 
-usecase HitApi "Counts POST /hit and reports the count on GET /hits" needs HitStore {
-  fn run(method: text, path: text, body: text) -> HttpResponse {
-    if method == "POST" && path == "/hit" {
-      let hits = Hits(raw(HitStore.load()) + 1)
-      HitStore.save(hits)
-      return HttpResponse(201, to_text(raw(hits)))
-    }
-    if method == "GET" && path == "/hits" {
-      return HttpResponse(200, to_text(raw(HitStore.load())))
-    }
-    HttpResponse(404, "{\"error\": \"not found\"}")
+usecase RecordHit "Counts one more hit" needs HitStore {
+  fn run() -> Hits {
+    let hits = Hits(raw(HitStore.load()) + 1)
+    HitStore.save(hits)
+    hits
   }
+}
+```
+
+```nrv usecase/count_hits.nrv
+import domain.hit_store
+
+usecase CountHits "Reports the hits so far" needs HitStore {
+  fn run() -> Hits { HitStore.load() }
 }
 ```
 
@@ -121,11 +123,23 @@ infra StateHitStore "Keeps the count in State, as text" satisfies HitStore {
 ```
 
 ```nrv host/server.nrv
-import usecase.hit_api
+import std.http
+import usecase.record_hit
+import usecase.count_hits
 import domain.hit_store
 
 host Server "Serves the hit counter on 127.0.0.1, on the port in PORT (8080 when unset)" needs HitStore {
-  fn run() needs Http, Env { http_serve(Server.port(), HitApi.run, 0) }
+  fn run() needs Http, Env { http_serve(self.port(), self.handle, 0) }
+
+  private fn handle(method: text, path: text, _body: text) -> HttpResponse {
+    if method == "POST" && path == "/hit" {
+      HttpResponse(201, to_text(raw(RecordHit.run())))
+    } else if method == "GET" && path == "/hits" {
+      HttpResponse(200, to_text(raw(CountHits.run())))
+    } else {
+      HttpResponse(404, "{\"error\": \"not found\"}")
+    }
+  }
 
   private fn port() -> integer needs Env {
     match to_integer(env_or("PORT", "8080")) {
@@ -147,19 +161,17 @@ composition Counter {
 }
 ```
 
-```nrv tests/usecase/hit_api.nrvt
+```nrv tests/usecase/record_hit.nrvt
 import infra.state_hit_store
-import usecase.hit_api
+import usecase.record_hit
 import domain.hit_store
 
-test for HitApi {
-  test "counts hits and reports them" {
+test for RecordHit {
+  test "counts each hit" {
     bind State to MemState
     bind HitStore to StateHitStore
-    assert HitApi.run("POST", "/hit", "").status == 201
-    assert HitApi.run("POST", "/hit", "").body == "2"
-    assert HitApi.run("GET", "/hits", "").body == "2"
-    assert HitApi.run("GET", "/nope", "").status == 404
+    assert raw(RecordHit.run()) == 1
+    assert raw(RecordHit.run()) == 2
   }
 }
 ```
@@ -177,6 +189,14 @@ test for Server {
     bind HitStore to StateHitStore
     Server.run()
     assert Server.port() == 9000
+  }
+
+  test "a request goes to a usecase and the result gets a status" {
+    bind State to MemState
+    bind HitStore to StateHitStore
+    assert Server.handle("POST", "/hit", "").status == 201
+    assert Server.handle("GET", "/hits", "").body == "1"
+    assert Server.handle("GET", "/nope", "").status == 404
   }
 
   test "the port defaults to 8080 when PORT is unset or not a number" {

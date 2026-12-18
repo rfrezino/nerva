@@ -9,7 +9,7 @@ infra LibMysqlConnection satisfies MysqlConnection {
     if MysqlClient.mysql_query(handle, sql) == 0 {
       Ok(MysqlClient.mysql_affected_rows(handle))
     } else {
-      Err(LibMysqlConnection.reason(MysqlClient.mysql_errno(handle)))
+      Err(self.reason(MysqlClient.mysql_errno(handle)))
     }
   }
 
@@ -26,7 +26,7 @@ infra LibMysqlConnection satisfies MysqlConnection {
 
   fn scalar(handle: integer, sql: text) -> Result<Option<text>, text> needs MysqlClient, MysqlRows {
     if MysqlClient.mysql_query(handle, sql) != 0 {
-      Err(LibMysqlConnection.reason(MysqlClient.mysql_errno(handle)))
+      Err(self.reason(MysqlClient.mysql_errno(handle)))
     } else {
       let result = MysqlClient.mysql_store_result(handle)
       let rows = MysqlClient.mysql_num_rows(result)

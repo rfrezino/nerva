@@ -240,6 +240,13 @@ impl P {
             }
             Tok::Ident(s) if !KEYWORDS.contains(&s.as_str()) => {
                 self.bump();
+                let s = match (s.strip_prefix("self."), &self.cur_class) {
+                    (Some(rest), Some(class)) if self.static_fn && !rest.is_empty() && !rest.contains('.') => {
+                        self.self_sites.push(pos);
+                        format!("{class}.{rest}")
+                    }
+                    _ => s,
+                };
                 if self.eat("(") {
                     if self.sym("..") {
                         return self.update(s, pos);

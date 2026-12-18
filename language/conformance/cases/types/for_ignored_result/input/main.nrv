@@ -1,7 +1,7 @@
 class Main {
   fn f(xs: List<integer>) {
     for x in xs {
-      Main.g()
+      self.g()
     }
   }
 

@@ -12,18 +12,18 @@ usecase DurableWrite """
 """ needs Keydir, Wal {
   fn run(path: text, key: text, value: text) -> Result<unit, text> {
     WriteKey.check_key(key)?
-    DurableWrite.write(path, LogRecord(RecordKind.normal(), 0, 0, key, value))
+    self.write(path, LogRecord(RecordKind.normal(), 0, 0, key, value))
   }
 
   fn delete(path: text, key: text) -> Result<unit, text> {
     WriteKey.check_key(key)?
-    DurableWrite.write(path, LogRecord(RecordKind.deleted(), 0, 0, key, ""))
+    self.write(path, LogRecord(RecordKind.deleted(), 0, 0, key, ""))
   }
 
   fn put_ttl(path: text, key: text, value: text, ttl: integer) -> Result<unit, text> needs Clock {
     WriteKey.check_key(key)?
     WriteKey.check_ttl(ttl)?
-    DurableWrite.write(path, LogRecord(RecordKind.normal(), 0, now() + ttl, key, value))
+    self.write(path, LogRecord(RecordKind.normal(), 0, now() + ttl, key, value))
   }
 
   private fn write(path: text, rec: LogRecord) -> Result<unit, text> {

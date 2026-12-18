@@ -1,23 +1,31 @@
 import std.config
 import std.text
 import std.http
-import usecase.api
 import domain.http_config
 import domain.pg_config
 import domain.local_user
 import domain.identity
 
-host Server "Loads the configuration, guards local mode, then serves the API over HTTP on the configured port" needs HttpConfig, PgConfig, LocalUser, ConfigSources, HttpReply, IdentityVerifier {
+host Server "Loads the configuration, guards local mode, then serves the API over HTTP on the configured port" needs HttpConfig, PgConfig, LocalUser, ConfigSources {
   fn run() -> Result<unit, text> needs Http, Env, Filesystem, Config, Console {
-    Server.load()?
-    Server.local_setup()?
-    http_serve(raw(HttpConfig.port()), Api.run, 0)
+    self.load()?
+    self.local_setup()?
+    http_serve(raw(HttpConfig.port()), self.handle, 0)
     Ok(())
+  }
+
+  private fn handle(method: text, path: text, body: text, auth: text) -> HttpResponse {
+    // The HTTP side. Add a route per usecase: match the method and path, call the usecase's `run`, give its result a status.
+    if path == "/healthz" {
+      HttpResponse(200, "{\"ok\": true}")
+    } else {
+      HttpResponse(404, "{\"error\": \"not found\"}")
+    }
   }
 
   private fn load() -> Result<unit, text> needs Env, Filesystem, Config {
     // Sources in order, the last wins: app.env (optional), then the environment.
-    config_load(concat(ConfigSources.from_file("app.env"), ConfigSources.from_env()), Server.schema())
+    config_load(concat(ConfigSources.from_file("app.env"), ConfigSources.from_env()), self.schema())
   }
 
   private fn local_setup() -> Result<unit, text> needs Env, Console {

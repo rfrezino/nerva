@@ -78,11 +78,12 @@ fn sites(v: &Value) -> BTreeSet<(String, u64, u64, u64)> {
             s
         })).collect()
     };
-    list.iter().map(|s| (s["file"].as_str().unwrap().to_string(), s["line"].as_u64().unwrap(), s["col"].as_u64().unwrap(), s["len"].as_u64().unwrap())).collect()
+    // a `self` site is only a reference: rename leaves its text alone
+    list.iter().filter(|s| s["kind"] != "self").map(|s| (s["file"].as_str().unwrap().to_string(), s["line"].as_u64().unwrap(), s["col"].as_u64().unwrap(), s["len"].as_u64().unwrap())).collect()
 }
 
 const SYMBOLS: &[&str] = &[
-    "Orders", "Orders.place", "Orders.sum_all", "Orders.handle", "Orders.fanout", "Store", "Store.save", "MemStore", "OtherStore", "Order", "Order.total", "Order.customer", "Cents", "CustomerId", "Shop", "App.main", "Web",
+    "Orders", "Orders.place", "Orders.sum_all", "Web.handle", "Orders.fanout", "Store", "Store.save", "MemStore", "OtherStore", "Order", "Order.total", "Order.customer", "Cents", "CustomerId", "Shop", "App.main", "Web",
     "Orders.place#cents", "Orders.place#order", "Orders.sum_all#acc", "Orders.sum_all#x", "Orders.sum_all#v", "Orders.fanout#t", "Audit",
 ];
 
@@ -142,9 +143,9 @@ fn explain_refs_covers_every_kind_of_use() {
             assert!(got.contains(*w), "{sym} lacks `{w}`: {got:?}");
         }
     };
-    has("Orders", &["declaration", "call", "spawn", "test_target"]);
+    has("Orders", &["declaration", "call", "self", "test_target"]);
     has("Orders.sum_all", &["declaration", "spawn", "test_fn", "call"]);
-    has("Orders.handle", &["declaration", "fn_ref"]);
+    has("Web.handle", &["declaration", "fn_ref"]);
     has("Store", &["declaration", "needs", "satisfies", "bind", "call"]);
     has("Store.save", &["declaration", "call"]);
     has("MemStore", &["declaration", "bind"]);
@@ -163,13 +164,13 @@ fn assert_clean(dir: &Path) {
     assert!(check.status.success(), "{}", text(&check));
     assert!(!text(&check).contains("E0901"), "files must stay formatted: {}", text(&check));
     let test = nerva(&["test", d]);
-    assert!(test.status.success() && text(&test).contains("3 passed, 0 failed"), "{}", text(&test));
+    assert!(test.status.success() && text(&test).contains("4 passed, 0 failed"), "{}", text(&test));
 }
 
 #[test]
 fn rename_of_every_kind_edits_every_site_and_round_trips() {
     for (sym, new) in [
-        ("Orders", "Ledger"), ("Orders.sum_all", "total_all"), ("Orders.handle", "serve_it"), ("Store", "Vault"), ("Store.save", "persist"), ("MemStore", "Mem"), ("Order", "Receipt"),
+        ("Orders", "Ledger"), ("Orders.sum_all", "total_all"), ("Web.handle", "serve_it"), ("Store", "Vault"), ("Store.save", "persist"), ("MemStore", "Mem"), ("Order", "Receipt"),
         ("Order.total", "sum"), ("Cents", "Pennies"), ("CustomerId", "Cid"), ("Shop", "Market"), ("Orders.place#cents", "amount"), ("Orders.sum_all#acc", "running"), ("Orders.sum_all#x", "item"), ("Orders.sum_all#v", "val"), ("Orders.fanout#t", "task"),
         ("App.main", "begin"), ("Audit", "Ledger2"), ("Orders.pair#a", "n"),
     ] {
@@ -216,7 +217,7 @@ fn text_output_lists_each_site_then_the_next_command() {
     let out = nerva(&["rename", d, "Orders.count", "tally"]);
     assert!(out.status.success(), "{}", text(&out));
     let t = text(&out);
-    assert!(t.contains("usecase/orders.nrv:") && t.contains("count -> tally (declaration)") && t.contains("tests/composition/app.nrvt:"), "{t}");
+    assert!(t.contains("usecase/orders.nrv:") && t.contains("count -> tally (declaration)") && t.contains("tests/usecase/orders.nrvt:"), "{t}");
     assert!(t.trim_end().ends_with("run: nerva check <path>"), "{t}");
 }
 
@@ -235,7 +236,7 @@ fn comments_are_counted_not_edited() {
     let dir = project("comments");
     let f = dir.join("usecase/orders.nrv");
     let src = std::fs::read_to_string(&f).unwrap();
-    std::fs::write(&f, src.replace("  fn count()", "  // count of the stored orders\n  fn count()")).unwrap();
+    std::fs::write(&f, src.replace("  private fn count()", "  // count of the stored orders\n  private fn count()")).unwrap();
     let (code, v) = json(&["rename", dir.to_str().unwrap(), "Orders.count", "tally"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["result"]["not_edited"]["comments_mentioning"], 1);
@@ -320,11 +321,11 @@ fn a_project_that_already_fails_check_is_not_touched() {
 #[test]
 fn an_http_handler_that_is_not_a_literal_blocks_function_renames() {
     let dir = project("handler");
-    let f = dir.join("usecase/web.nrv");
-    std::fs::write(&f, "usecase Web \"Serves\" {\n  fn run() -> unit needs Http {\n    let h = \"Orders.handle\"\n    http_serve(8080, h, 1)\n  }\n}\n").unwrap();
+    let f = dir.join("web.nrv");
+    std::fs::write(&f, "import std.http\n\nclass Web {\n  fn handle(method: text, path: text, body: text) -> HttpResponse {\n    HttpResponse(200, method + path + body)\n  }\n\n  fn run() -> unit needs Http {\n    let h = \"Web.handle\"\n    http_serve(8080, h, 1)\n  }\n}\n").unwrap();
     assert!(nerva(&["check", dir.to_str().unwrap()]).status.success());
-    let (l, c) = at(&dir, "usecase/web.nrv", "h, 1");
-    let diag = refusal(&dir, &["Orders.handle", "serve_it"], "E1104", Some(("usecase/web.nrv", (l, c))));
+    let (l, c) = at(&dir, "web.nrv", "h, 1");
+    let diag = refusal(&dir, &["Web.handle", "serve_it"], "E1104", Some(("web.nrv", (l, c))));
     assert!(diag["suggested_fix"].as_str().unwrap().contains("function reference `Class.fn`"));
 }
 
@@ -371,7 +372,7 @@ fn run_and_a_built_binary_behave_the_same_before_and_after_a_rename() {
     build(&dir);
     assert_eq!(run_output(&dir, &bin), (ran.clone(), ran), "interpreter and binary agree after");
     let out = nerva(&["test", d]);
-    assert!(text(&out).contains("3 passed"), "{}", text(&out));
+    assert!(text(&out).contains("4 passed"), "{}", text(&out));
 }
 
 fn copy_project(from: &Path, to: &Path) {
@@ -485,27 +486,20 @@ fn rename_and_back_is_byte_identical_for_the_registry_service() {
 // The fixture project: one of everything `rename` has to reach (RFC-029).
 const FILES: &[(&str, &str)] = &[
     ("usecase/orders.nrv", r#"import domain.shapes
-import std.http
 
 usecase Orders "Orders of the shop" {
-  fn run() -> Result<integer, text> needs Store, Console {
-    Orders.place(CustomerId(7), Cents(1500))
-  }
+  fn run() -> Result<integer, text> needs Store, Console { self.place(CustomerId(7), Cents(1500)) }
 
-  fn count() -> integer needs Store { Store.count() }
+  private fn count() -> integer needs Store { Store.count() }
 
-  fn fanout() -> integer needs Console {
+  private fn fanout() -> integer needs Console {
     scope {
-      let t = spawn Orders.sum_all(range(3))
+      let t = spawn self.sum_all(range(3))
       join(t)
     }
   }
 
-  fn handle(method: text, path: text, body: text) -> HttpResponse {
-    HttpResponse(200, method + path + body)
-  }
-
-  fn pair(a: integer) -> integer {
+  private fn pair(a: integer) -> integer {
     if a == 0 {
       let t = 1
       t
@@ -515,13 +509,13 @@ usecase Orders "Orders of the shop" {
     }
   }
 
-  fn place(customer: CustomerId, cents: Cents) -> Result<integer, text> needs Store {
+  private fn place(customer: CustomerId, cents: Cents) -> Result<integer, text> needs Store {
     let order = Order(customer, cents)
     let total = order.total
     Store.save(Order(order.customer, total))
   }
 
-  fn sum_all(xs: List<integer>) -> integer needs Console {
+  private fn sum_all(xs: List<integer>) -> integer needs Console {
     let acc = 0
     for x in xs {
       print(to_text(x))
@@ -550,10 +544,14 @@ composition Shop {
   start App.main
 }
 "#),
-    ("usecase/web.nrv", r#"import usecase.orders
+    ("web.nrv", r#"import std.http
 
-usecase Web "Serves the orders over HTTP" {
-  fn run() -> unit needs Http { http_serve(8080, Orders.handle, 1) }
+class Web {
+  fn handle(method: text, path: text, body: text) -> HttpResponse {
+    HttpResponse(200, method + path + body)
+  }
+
+  fn run() -> unit needs Http { http_serve(8080, self.handle, 1) }
 }
 "#),
     ("domain/shapes.nrv", r#"type CustomerId = integer
@@ -590,8 +588,14 @@ class OtherStore satisfies Store {
     ("tests/usecase/orders.nrvt", r#"import usecase.orders
 import domain.shapes
 import infra.mem_store
+import infra.other_store
 
 test for Orders {
+  test fn count "Counts what the store holds" {
+    bind Store to OtherStore
+    assert Orders.count() == 2
+  }
+
   test fn place "Places an order" {
     bind Store to MemStore
     assert Orders.place(CustomerId(1), Cents(5)) == Ok(5)
@@ -610,7 +614,8 @@ import infra.other_store
 test for Shop {
   test "Counts with the other store" {
     bind Store to OtherStore
-    assert Orders.count() == 2
+    bind Console to MemConsole
+    assert Orders.run() == Ok(0)
   }
 }
 "#),

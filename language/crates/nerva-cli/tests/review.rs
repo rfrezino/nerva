@@ -281,20 +281,4 @@ fn a_new_usecase_with_needs_is_not_flagged() {
     assert!(section(&out, "BUSINESS").contains("Other.run") && section(&out, "BUSINESS").contains("added"), "{out}");
 }
 
-#[test]
-fn a_new_public_usecase_fn_is_flagged_only_for_a_need_the_usecase_did_not_have() {
-    let add = |f: &str| GREET.replace("\n}\n", &format!("\n  {f}\n}}\n"));
-    let d = project("new-fn");
-    put(&d, &[("usecase/greet.nrv", &add("fn again(n: integer) -> integer needs Store { Store.get(n) }"))]);
-    let (out, err, _) = review(&d, &[]);
-    assert!(section(&out, "NEEDS A HUMAN").contains("none"), "{out}{err}");
-    put(&d, &[("usecase/greet.nrv", &add("fn again(n: integer) -> integer needs Store, Console { print(\"x\")\n Store.get(n) }"))]);
-    let (out, err, _) = review(&d, &[]);
-    let n = section(&out, "NEEDS A HUMAN");
-    assert!(n.contains("Greet.again") && n.contains("gained needs Console") && !n.contains("Store"), "{out}{err}");
-    put(&d, &[("usecase/greet.nrv", &add("private fn again(n: integer) -> integer needs Console { print(\"x\")\n n }"))]);
-    let (out, err, _) = review(&d, &[]);
-    assert!(section(&out, "NEEDS A HUMAN").contains("none"), "{out}{err}");
-}
-
 mod common;

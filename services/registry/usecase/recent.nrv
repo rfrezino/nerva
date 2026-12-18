@@ -1,0 +1,6 @@
+import domain.pg_calls.pg_connection
+import domain.registry_store
+
+usecase Recent "Asks the store: recent" needs RegistryStore {
+  fn run() -> Result<Payload, text> { RegistryStore.recent() }
+}

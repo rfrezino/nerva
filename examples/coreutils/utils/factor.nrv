@@ -11,13 +11,13 @@ class Factor {
     let bad = Flags.status("factor", p, "h")
     if bad != 0 {
       bad
-    } else if count(p.operands) == 0 { Factor.stdin() } else { Factor.all(p.operands, 0, 0) }
+    } else if count(p.operands) == 0 { self.stdin() } else { self.all(p.operands, 0, 0) }
   }
 
   private fn all(words: List<text>, i: integer, status: integer) -> integer needs Console {
     match get(words, i) {
       None => status,
-      Some(w) => Factor.all(words, i + 1, Inputs.to_status(status, Factor.one(w))),
+      Some(w) => self.all(words, i + 1, Inputs.to_status(status, self.one(w))),
     }
   }
 
@@ -26,12 +26,12 @@ class Factor {
   }
 
   private fn line(n: integer) -> text {
-    to_text(n) + ":" + Factor.join(Factor.primes(n, 2, TextOps.words(""))) + "\n"
+    to_text(n) + ":" + self.join(self.primes(n, 2, TextOps.words(""))) + "\n"
   }
 
   private fn one(word: text) -> integer needs Console {
-    match Factor.parse(word) {
-      Some(n) => Factor.show(n),
+    match self.parse(word) {
+      Some(n) => self.show(n),
       None => Inputs.failed("factor", "'" + word + "' is not a valid positive integer"),
     }
   }
@@ -45,7 +45,7 @@ class Factor {
 
   private fn primes(n: integer, d: integer, acc: List<text>) -> List<text> {
     // The prime factors of `n` from candidate `d` upward (0 and 1 have none).
-    if n < 2 { acc } else { Factor.step(n, d, acc, Factor.quotient(n, d)) }
+    if n < 2 { acc } else { self.step(n, d, acc, self.quotient(n, d)) }
   }
 
   private fn quotient(n: integer, d: integer) -> integer {
@@ -56,13 +56,13 @@ class Factor {
   }
 
   private fn show(n: integer) -> integer needs Console {
-    out(Factor.line(n))
+    out(self.line(n))
     0
   }
 
   private fn stdin() -> integer needs Filesystem, Console {
     match Inputs.read("-") {
-      Ok(t) => Factor.all(TextOps.words(t), 0, 0),
+      Ok(t) => self.all(TextOps.words(t), 0, 0),
       Err(e) => Inputs.failed_on("factor", "-", e),
     }
   }
@@ -72,9 +72,9 @@ class Factor {
     if d > q {
       append(acc, to_text(n))
     } else if q * d == n {
-      Factor.primes(q, d, append(acc, to_text(d)))
+      self.primes(q, d, append(acc, to_text(d)))
     } else {
-      Factor.primes(n, if d == 2 { 3 } else { d + 2 }, acc)
+      self.primes(n, if d == 2 { 3 } else { d + 2 }, acc)
     }
   }
 }

@@ -4,10 +4,10 @@ class Paths {
   // The last component, as `basename` says it (`/` stays `/`, an empty path stays empty).
 
   fn base(path: text) -> text {
-    if Paths.all_slashes(path) {
+    if self.all_slashes(path) {
       "/"
     } else {
-      match get(reverse(TextOps.split(Paths.trim_slashes(path), "/")), 0) {
+      match get(reverse(TextOps.split(self.trim_slashes(path), "/")), 0) {
         Some(last) => last,
         None => "",
       }
@@ -16,14 +16,14 @@ class Paths {
 
   fn dir(path: text) -> text {
     // Everything but the last component, as `dirname` says it.
-    let trimmed = Paths.trim_slashes(path)
+    let trimmed = self.trim_slashes(path)
     let parts = TextOps.split(trimmed, "/")
-    if Paths.all_slashes(path) {
+    if self.all_slashes(path) {
       "/"
     } else if count(parts) < 2 {
       "."
     } else {
-      Paths.dir_of(TextOps.join(slice(parts, 0, count(parts) - 1), "/"), TextOps.starts_with(path, "/"))
+      self.dir_of(TextOps.join(slice(parts, 0, count(parts) - 1), "/"), TextOps.starts_with(path, "/"))
     }
   }
 
@@ -38,14 +38,14 @@ class Paths {
   private fn all_slashes(path: text) -> bool { path != "" && TextOps.replace(path, "/", "") == "" }
 
   private fn dir_of(joined: text, absolute: bool) -> text {
-    let head = Paths.trim_slashes(joined)
-    if head == "" || Paths.all_slashes(head) { if absolute { "/" } else { "." } } else { head }
+    let head = self.trim_slashes(joined)
+    if head == "" || self.all_slashes(head) { if absolute { "/" } else { "." } } else { head }
   }
 
   private fn trim_slashes(path: text) -> text {
     // Drops trailing slashes but keeps a lone `/`.
     if length(path) > 1 && TextOps.ends_with(path, "/") {
-      Paths.trim_slashes(TextOps.substring(path, 0, length(path) - 1))
+      self.trim_slashes(TextOps.substring(path, 0, length(path) - 1))
     } else {
       path
     }

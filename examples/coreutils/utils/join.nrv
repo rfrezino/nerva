@@ -23,7 +23,7 @@ class Join {
   // `join`: lines of two sorted files that share a join field, like a relational join. Order is bytewise.
 
   fn run(args: List<text>) -> integer needs Filesystem, Console {
-    let p = Flags.parse(Join.normalize(args, 0, TextOps.words("")), "t a v e o", "j1 j2", "")
+    let p = Flags.parse(self.normalize(args, 0, TextOps.words("")), "t a v e o", "j1 j2", "")
     let bad = Flags.status("join", p, "t a v e o j1 j2")
     if bad != 0 {
       bad
@@ -34,25 +34,25 @@ class Join {
         "extra operand '" + TextOps.join(slice(p.operands, 2, 1), "") + "'"
       })
     } else {
-      Join.options(p, TextOps.join(slice(p.operands, 0, 1), ""), TextOps.join(slice(p.operands, 1, 1), ""))
+      self.options(p, TextOps.join(slice(p.operands, 0, 1), ""), TextOps.join(slice(p.operands, 1, 1), ""))
     }
   }
 
   private fn cross(o: JoinOpts, xs: List<text>, ys: List<text>, key: text) -> text {
-    if o.only1 || o.only2 { "" } else { Join.each_x(o, xs, ys, key, 0) }
+    if o.only1 || o.only2 { "" } else { self.each_x(o, xs, ys, key, 0) }
   }
 
   private fn each_x(o: JoinOpts, xs: List<text>, ys: List<text>, key: text, i: integer) -> text {
     match get(xs, i) {
       None => "",
-      Some(x) => Join.each_y(o, JoinPair(Join.fields(x, o.delim), TextOps.words(""), key), ys, 0, "") + Join.each_x(o, xs, ys, key, i + 1),
+      Some(x) => self.each_y(o, JoinPair(self.fields(x, o.delim), TextOps.words(""), key), ys, 0, "") + self.each_x(o, xs, ys, key, i + 1),
     }
   }
 
   private fn each_y(o: JoinOpts, p: JoinPair, ys: List<text>, j: integer, acc: text) -> text {
     match get(ys, j) {
       None => acc,
-      Some(y) => Join.each_y(o, p, ys, j + 1, acc + Join.line(Join.parts(JoinPair(p.x, Join.fields(y, o.delim), p.key), o), o)),
+      Some(y) => self.each_y(o, p, ys, j + 1, acc + self.line(self.parts(JoinPair(p.x, self.fields(y, o.delim), p.key), o), o)),
     }
   }
 
@@ -72,41 +72,41 @@ class Join {
 
   private fn group(m: JoinIn, i: integer, j: integer, acc: text) -> text {
     // Equal keys: every line of file 1 with that key pairs with every line of file 2 with it.
-    let key = Join.key(Join.line_at(m.a, i), m.o.f1, m.o.delim)
-    let ie = i + Join.run_length(m.a, i, key, m.o.f1, m.o.delim)
-    let je = j + Join.run_length(m.b, j, key, m.o.f2, m.o.delim)
-    Join.merge(m, ie, je, acc + Join.cross(m.o, slice(m.a, i, ie - i), slice(m.b, j, je - j), key))
+    let key = self.key(self.line_at(m.a, i), m.o.f1, m.o.delim)
+    let ie = i + self.run_length(m.a, i, key, m.o.f1, m.o.delim)
+    let je = j + self.run_length(m.b, j, key, m.o.f2, m.o.delim)
+    self.merge(m, ie, je, acc + self.cross(m.o, slice(m.a, i, ie - i), slice(m.b, j, je - j), key))
   }
 
   private fn items(items: List<text>, i: integer, p: JoinPair, o: JoinOpts, acc: List<text>) -> List<text> {
     // `-o 0,1.2,2.1`: `0` is the join field, `N.M` field M of file N; empty fields become the `-e` text.
     match get(items, i) {
       None => acc,
-      Some(item) => Join.items(items, i + 1, p, o, append(acc, Join.fill(Join.pick(item, p), o))),
+      Some(item) => self.items(items, i + 1, p, o, append(acc, self.fill(self.pick(item, p), o))),
     }
   }
 
   private fn key(line: text, f: integer, delim: text) -> text {
-    Join.field(Join.fields(line, delim), f)
+    self.field(self.fields(line, delim), f)
   }
 
   private fn left(o: JoinOpts, first: text, second: text) -> integer needs Filesystem, Console {
     match Inputs.read(first) {
-      Ok(a) => Join.right(o, a, second),
+      Ok(a) => self.right(o, a, second),
       Err(e) => Inputs.failed_on("join", first, e),
     }
   }
 
   private fn line(parts: List<text>, o: JoinOpts) -> text {
-    TextOps.join(parts, Join.sep(o)) + "\n"
+    TextOps.join(parts, self.sep(o)) + "\n"
   }
 
   private fn line_at(lines: List<text>, i: integer) -> text { TextOps.join(slice(lines, i, 1), "") }
 
   private fn lone(line: text, which: integer, o: JoinOpts) -> List<text> {
-    let f = Join.fields(line, o.delim)
-    let key = Join.field(f, if which == 1 { o.f1 } else { o.f2 })
-    Join.parts(if which == 1 {
+    let f = self.fields(line, o.delim)
+    let key = self.field(f, if which == 1 { o.f1 } else { o.f2 })
+    self.parts(if which == 1 {
       JoinPair(f, TextOps.words(""), key)
     } else {
       JoinPair(TextOps.words(""), f, key)
@@ -115,8 +115,8 @@ class Join {
 
   private fn merge(m: JoinIn, i: integer, j: integer, acc: text) -> text {
     match get(m.a, i) {
-      None => Join.rest(m, j, acc),
-      Some(x) => Join.with_a(m, i, j, acc, x),
+      None => self.rest(m, j, acc),
+      Some(x) => self.with_a(m, i, j, acc, x),
     }
   }
 
@@ -124,7 +124,7 @@ class Join {
     // `-1 N` and `-2 N` read like negative numbers to the option parser: they become `--j1 N` and `--j2 N`.
     match get(args, i) {
       None => acc,
-      Some(a) => Join.normalize(args, i + 1, append(acc, if a == "-1" {
+      Some(a) => self.normalize(args, i + 1, append(acc, if a == "-1" {
         "--j1"
       } else if a == "-2" { "--j2" } else { a })),
     }
@@ -134,24 +134,24 @@ class Join {
     let f1 = to_integer(Flags.value(p, "j1", "1"))
     let f2 = to_integer(Flags.value(p, "j2", "1"))
     match f1 {
-      Some(x) => Join.second(p, first, second, x, f2),
+      Some(x) => self.second(p, first, second, x, f2),
       None => Inputs.failed("join", "invalid field number: '" + Flags.value(p, "j1", "1") + "'"),
     }
   }
 
   private fn opts(p: Parsed, f1: integer, f2: integer) -> JoinOpts {
-    let a = Join.values(p.values, "a=", 0, "")
-    let v = Join.values(p.values, "v=", 0, "")
+    let a = self.values(p.values, "a=", 0, "")
+    let v = self.values(p.values, "v=", 0, "")
     JoinOpts(f1, f2, Flags.value(p, "t", ""), TextOps.contains(a, "1") || TextOps.contains(v, "1"), TextOps.contains(a, "2") || TextOps.contains(v, "2"), TextOps.contains(v, "1"), TextOps.contains(v, "2"), Flags.value(p, "e", ""), Flags.value(p, "o", ""))
   }
 
   private fn order(m: JoinIn, i: integer, j: integer, acc: text, c: integer) -> text {
     if c < 0 {
-      Join.merge(m, i + 1, j, acc + Join.single(Join.line_at(m.a, i), 1, m.o))
+      self.merge(m, i + 1, j, acc + self.single(self.line_at(m.a, i), 1, m.o))
     } else if c > 0 {
-      Join.merge(m, i, j + 1, acc + Join.single(Join.line_at(m.b, j), 2, m.o))
+      self.merge(m, i, j + 1, acc + self.single(self.line_at(m.b, j), 2, m.o))
     } else {
-      Join.group(m, i, j, acc)
+      self.group(m, i, j, acc)
     }
   }
 
@@ -163,9 +163,9 @@ class Join {
   private fn parts(p: JoinPair, o: JoinOpts) -> List<text> {
     // The output fields of a pair: key, then the rest of file 1, then the rest of file 2 (or the `-o` list).
     if o.order == "" {
-      concat(append(TextOps.words(""), p.key), concat(Join.others(p.x, o.f1), Join.others(p.y, o.f2)))
+      concat(append(TextOps.words(""), p.key), concat(self.others(p.x, o.f1), self.others(p.y, o.f2)))
     } else {
-      Join.items(TextOps.split(o.order, ","), 0, p, o, TextOps.words(""))
+      self.items(TextOps.split(o.order, ","), 0, p, o, TextOps.words(""))
     }
   }
 
@@ -177,21 +177,21 @@ class Join {
     if item == "0" {
       p.key
     } else if TextOps.starts_with(item, "1.") {
-      Join.field(p.x, k)
-    } else if TextOps.starts_with(item, "2.") { Join.field(p.y, k) } else { "" }
+      self.field(p.x, k)
+    } else if TextOps.starts_with(item, "2.") { self.field(p.y, k) } else { "" }
   }
 
   private fn rest(m: JoinIn, j: integer, acc: text) -> text {
     // File 1 is used up: what is left of file 2 is unpaired.
     match get(m.b, j) {
       None => acc,
-      Some(y) => Join.rest(m, j + 1, acc + Join.single(y, 2, m.o)),
+      Some(y) => self.rest(m, j + 1, acc + self.single(y, 2, m.o)),
     }
   }
 
   private fn right(o: JoinOpts, a: text, second: text) -> integer needs Filesystem, Console {
     match Inputs.read(second) {
-      Ok(b) => Join.show(Join.text(a, b, o)),
+      Ok(b) => self.show(self.text(a, b, o)),
       Err(e) => Inputs.failed_on("join", second, e),
     }
   }
@@ -199,8 +199,8 @@ class Join {
   private fn run_length(lines: List<text>, i: integer, key: text, f: integer, delim: text) -> integer {
     match get(lines, i) {
       None => 0,
-      Some(l) => if Join.key(l, f, delim) == key {
-        1 + Join.run_length(lines, i + 1, key, f, delim)
+      Some(l) => if self.key(l, f, delim) == key {
+        1 + self.run_length(lines, i + 1, key, f, delim)
       } else {
         0
       },
@@ -210,7 +210,7 @@ class Join {
   private fn second(p: Parsed, first: text, second: text, f1: integer, f2: Option<integer>) -> integer needs Filesystem, Console {
     match f2 {
       Some(y) => if f1 > 0 && y > 0 {
-        Join.left(Join.opts(p, f1, y), first, second)
+        self.left(self.opts(p, f1, y), first, second)
       } else {
         Inputs.failed("join", "invalid field number: '0'")
       },
@@ -228,21 +228,21 @@ class Join {
   private fn single(line: text, which: integer, o: JoinOpts) -> text {
     // An unpaired line from file `which`: shown for `-a` or `-v` of that file.
     if which == 1 && (o.show1 || o.only1) || which == 2 && (o.show2 || o.only2) {
-      Join.line(Join.lone(line, which, o), o)
+      self.line(self.lone(line, which, o), o)
     } else {
       ""
     }
   }
 
   private fn text(a: text, b: text, o: JoinOpts) -> text {
-    Join.merge(JoinIn(Lines.of(a), Lines.of(b), o), 0, 0, "")
+    self.merge(JoinIn(Lines.of(a), Lines.of(b), o), 0, 0, "")
   }
 
   private fn values(values: List<text>, prefix: text, i: integer, acc: text) -> text {
     // Every value given to an option (`a=1`, `a=2`) joined, so `-a 1 -a 2` shows both.
     match get(values, i) {
       None => acc,
-      Some(v) => Join.values(values, prefix, i + 1, if TextOps.starts_with(v, prefix) {
+      Some(v) => self.values(values, prefix, i + 1, if TextOps.starts_with(v, prefix) {
         acc + TextOps.remove_prefix(v, prefix)
       } else {
         acc
@@ -252,8 +252,8 @@ class Join {
 
   private fn with_a(m: JoinIn, i: integer, j: integer, acc: text, x: text) -> text {
     match get(m.b, j) {
-      None => Join.merge(m, i + 1, j, acc + Join.single(x, 1, m.o)),
-      Some(y) => Join.order(m, i, j, acc, TextOps.compare(Join.key(x, m.o.f1, m.o.delim), Join.key(y, m.o.f2, m.o.delim))),
+      None => self.merge(m, i + 1, j, acc + self.single(x, 1, m.o)),
+      Some(y) => self.order(m, i, j, acc, TextOps.compare(self.key(x, m.o.f1, m.o.delim), self.key(y, m.o.f2, m.o.delim))),
     }
   }
 }
