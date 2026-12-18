@@ -19,13 +19,14 @@ token_of() { printf '%s' "$1" | sed -n 's/.*"token": "\([a-f0-9]*\)".*/\1/p'; }
 has() { printf '%s' "$BODY_OUT" | grep -q "$2" || { echo "FAIL $1: missing $2 in $BODY_OUT"; exit 1; }; echo "ok   $1"; }
 
 call GET /healthz; expect healthz 200
-call POST /signup "" "{\"handle\":\"ann$N\",\"email\":\"ann$N@x.io\",\"password\":\"longpassword1\"}"; expect signup 201
-ANN=$(token_of "$BODY_OUT")
-[ -n "$ANN" ] || { echo "FAIL signup: no token"; exit 1; }
-call POST /signup "" "{\"handle\":\"bob$N\",\"email\":\"bob$N@x.io\",\"password\":\"longpassword1\"}"; expect "second signup" 201
-BOB=$(token_of "$BODY_OUT")
-call POST /signup "" "{\"handle\":\"ann$N\",\"email\":\"other$N@x.io\",\"password\":\"longpassword1\"}"; expect "duplicate handle" 409
-call POST /login "" "{\"email\":\"ann$N@x.io\",\"password\":\"wrong password\"}"; expect "wrong password" 401
+HERE=$(dirname "$0")
+ANN=$("$HERE/session.sh" "sub-ann$N" "ann$N@x.io")
+[ -n "$ANN" ] || { echo "FAIL sign-in: no token"; exit 1; }
+BOB=$("$HERE/session.sh" "sub-bob$N" "bob$N@x.io")
+call POST /auth/google "" '{"credential":"not.a.jwt"}'; expect "an unsigned Google token" 401
+call POST /auth/google "" '{}'; expect "no credential" 422
+call POST /signup "" '{}'; expect "password signup is gone" 404
+call POST /login "" '{}'; expect "password login is gone" 404
 call GET /me "$ANN"; expect me 200; has "me lists the account" "ann$N"
 call GET /me; expect "me without token" 401
 call POST /orgs "$ANN" "{\"handle\":\"acme$N\",\"name\":\"Acme\"}"; expect "create org" 201

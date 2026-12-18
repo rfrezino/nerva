@@ -5,19 +5,27 @@ declare
   a jsonb; b jsonb; ta text; tb text; r jsonb; v text;
   files jsonb := '[{"path":"domain/x.nrv","content":"contract X {}"}]';
 begin
-  a := registry.signup('{"handle":"alice","email":"a@x.io","password":"correct horse"}');
+  a := registry.sign_in('google', 'sub-alice', 'alice@x.io');
   ta := a ->> 'token';
-  b := registry.signup('{"handle":"bob","email":"b@x.io","password":"battery staple"}');
+  b := registry.sign_in('google', 'sub-bob', 'bob@x.io');
   tb := b ->> 'token';
-  assert registry.login('{"email":"a@x.io","password":"correct horse"}') ? 'token', 'login gives a token';
-  assert registry.me(ta) -> 'accounts' -> 0 ->> 'role' = 'owner', 'signup makes an owner';
+  assert a -> 'account' ->> 'handle' = 'alice', 'the handle comes from the email';
+  assert registry.me(ta) -> 'accounts' -> 0 ->> 'role' = 'owner', 'a new identity makes an owner';
+  assert registry.sign_in('google', 'sub-alice', 'alice@x.io') ->> 'token' <> ta, 'the same identity signs in again with a new token';
+  assert jsonb_array_length(registry.me(ta) -> 'accounts') = 1, 'signing in again makes no second account';
+  assert registry.sign_in('google', 'sub-alice', 'changed@x.io') ? 'token', 'a changed email does not break sign-in (the subject is the identity)';
+  assert registry.sign_in('google', 'sub-carol', 'alice@y.io') -> 'account' ->> 'handle' ~ '^alice-[0-9a-f]{4}$', 'a taken handle gets a suffix';
+  assert registry.sign_in('google', 'sub-dave', '1+x@z.io') -> 'account' ->> 'handle' = 'user', 'a handle that is too short falls back';
 
   -- failures carry NR codes
-  begin perform registry.login('{"email":"a@x.io","password":"nope nope nope"}'); assert false; exception when sqlstate 'NR401' then null; end;
-  begin perform registry.signup('{"handle":"alice","email":"c@x.io","password":"correct horse"}'); assert false; exception when sqlstate 'NR409' then null; end;
-  begin perform registry.signup('{"handle":"c","email":"c@x.io","password":"correct horse"}'); assert false; exception when sqlstate 'NR422' then null; end;
-  begin perform registry.signup('[1]'); assert false; exception when sqlstate 'NR400' then null; end;
+  begin perform registry.sign_in('google', 'sub-other', 'alice@x.io'); assert false; exception when sqlstate 'NR409' then null; end;
+  begin perform registry.sign_in('github', 'x', 'g@x.io'); assert false; exception when sqlstate 'NR422' then null; end;
+  begin perform registry.sign_in('google', '', 'g@x.io'); assert false; exception when sqlstate 'NR422' then null; end;
+  begin perform registry.sign_in('google', 'sub-g', 'not an email'); assert false; exception when sqlstate 'NR422' then null; end;
   begin perform registry.me(''); assert false; exception when sqlstate 'NR401' then null; end;
+  update registry.tokens set expires_at = now() - interval '1 second' where token_hash = encode(digest(ta, 'sha256'), 'hex');
+  begin perform registry.me(ta); assert false; exception when sqlstate 'NR401' then null; end;
+  ta := registry.sign_in('google', 'sub-alice', 'alice@x.io') ->> 'token';
 
   -- role denial: bob cannot publish into alice's namespace
   begin perform registry.publish(tb, 'contract', 'alice', 'ledger', jsonb_build_object('version', '1', 'files', files)); assert false; exception when sqlstate 'NR403' then null; end;
@@ -86,11 +94,11 @@ begin
 
   -- organizations, members, last owner, tokens
   perform registry.create_org(ta, '{"handle":"acme","name":"Acme Inc"}');
-  perform registry.put_member(ta, 'acme', '{"email":"b@x.io","role":"publisher"}');
+  perform registry.put_member(ta, 'acme', '{"email":"bob@x.io","role":"publisher"}');
   perform registry.publish(tb, 'contract', 'acme', 'billing', jsonb_build_object('version', '1', 'files', files));
-  begin perform registry.put_member(tb, 'acme', '{"email":"b@x.io","role":"owner"}'); assert false; exception when sqlstate 'NR403' then null; end;
-  begin perform registry.remove_member(ta, 'acme', 'a@x.io'); assert false; exception when sqlstate 'NR409' then null; end;
-  perform registry.remove_member(ta, 'acme', 'b@x.io');
+  begin perform registry.put_member(tb, 'acme', '{"email":"bob@x.io","role":"owner"}'); assert false; exception when sqlstate 'NR403' then null; end;
+  begin perform registry.remove_member(ta, 'acme', 'alice@x.io'); assert false; exception when sqlstate 'NR409' then null; end;
+  perform registry.remove_member(ta, 'acme', 'bob@x.io');
   begin perform registry.publish(tb, 'contract', 'acme', 'billing', jsonb_build_object('version', '2', 'files', files)); assert false; exception when sqlstate 'NR403' then null; end;
   r := registry.create_token(ta, '{"name":"ci"}');
   perform registry.me(r ->> 'token');

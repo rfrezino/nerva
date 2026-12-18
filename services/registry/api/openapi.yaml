@@ -15,21 +15,17 @@ paths:
     get:
       summary: Liveness
       responses: { '200': { description: ok, content: { application/json: { schema: { type: object, properties: { ok: { type: boolean } } } } } } }
-  /signup:
+  /auth/google:
     post:
-      summary: Create a user and its person account
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SignupRequest' } } } }
-      responses:
-        '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
-        '409': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
-  /login:
-    post:
-      summary: Exchange email and password for a session token
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } } }
+      summary: Sign in with a Google ID token (the only way to sign in)
+      description: The server checks the token's RS256 signature against Google's published keys, its issuer, audience (the configured client id), expiry and verified email, and the Workspace domain when one is configured. A first sign-in creates the user and a person account whose handle comes from the email; later sign-ins find the user by Google's subject, not by email. The session token expires after 7 days.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/GoogleSignIn' } } } }
       responses:
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
         '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /me:
     get:
       summary: The signed-in user and their accounts
@@ -231,8 +227,7 @@ components:
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
   schemas:
     Error: { type: object, required: [error], properties: { error: { type: string } } }
-    SignupRequest: { type: object, required: [handle, email, password], properties: { handle: { type: string }, email: { type: string }, password: { type: string, minLength: 10 } } }
-    LoginRequest: { type: object, required: [email, password], properties: { email: { type: string }, password: { type: string } } }
+    GoogleSignIn: { type: object, required: [credential], properties: { credential: { type: string, description: the ID token Google returned to the browser } } }
     Session:
       type: object
       required: [token, id]

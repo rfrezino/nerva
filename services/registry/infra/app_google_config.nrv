@@ -1,0 +1,9 @@
+import domain.google_config
+
+infra AppGoogleConfig satisfies GoogleConfig {
+  fn allowed_domain() -> AllowedDomain needs Config {
+    AllowedDomain(config_text("GOOGLE_ALLOWED_DOMAIN"))
+  }
+
+  fn client_id() -> GoogleClientId needs Config { GoogleClientId(config_text("GOOGLE_CLIENT_ID")) }
+}

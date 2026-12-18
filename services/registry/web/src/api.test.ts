@@ -7,8 +7,8 @@ beforeEach(() => sessionStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
 test("an error status becomes ApiError with the server message", async () => {
-  vi.stubGlobal("fetch", reply(409, '{"error":"handle zed is taken"}'));
-  await expect(api.signup({ handle: "zed", email: "z@x.io", password: "longpassword1" })).rejects.toMatchObject({ status: 409, message: "handle zed is taken" });
+  vi.stubGlobal("fetch", reply(409, '{"error":"email is already registered with another identity"}'));
+  await expect(api.googleSignIn("a.b.c")).rejects.toMatchObject({ status: 409, message: "email is already registered with another identity" });
 });
 
 test("a non-JSON error still produces an ApiError", async () => {

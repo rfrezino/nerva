@@ -26,31 +26,51 @@ function mount(path: string, element: JSX.Element) {
 }
 
 beforeEach(() => sessionStorage.clear());
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); delete window.google; });
 
-test("login stores the token and lands on the dashboard", async () => {
-  const fetchMock = vi.fn(async (url: string) => {
-    if (url.endsWith("/login")) return json(200, { token: "tok", id: 3 });
+// Google's script is not loaded in tests: `window.google` is a stand-in that hands the test the sign-in callback.
+function stubGoogle() {
+  const g = { callback: undefined as undefined | ((r: { credential: string }) => void), rendered: false };
+  window.google = { accounts: { id: {
+    initialize: (o) => { g.callback = o.callback; },
+    renderButton: () => { g.rendered = true; },
+  } } };
+  return g;
+}
+
+test("a Google credential is exchanged for a session and lands on the dashboard", async () => {
+  vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "cid.apps.googleusercontent.com");
+  const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
+    if (url.endsWith("/auth/google")) return json(200, { token: "tok", id: 3 });
     if (url.endsWith("/me")) return json(200, me);
     if (url.endsWith("/tokens")) return json(200, []);
     return json(404, { error: "unexpected " + url });
   });
   vi.stubGlobal("fetch", fetchMock);
+  const g = stubGoogle();
   mount("/login", <Dashboard />);
-  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "z@x.io" } });
-  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "longpassword1" } });
-  fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+  await waitFor(() => expect(g.rendered).toBe(true));
+  g.callback?.({ credential: "a.b.c" });
   await screen.findByText(/Signed in as z@x.io/);
   expect(sessionStorage.getItem("token")).toBe("tok");
+  expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({ credential: "a.b.c" });
 });
 
-test("a failed login shows the error in an alert", async () => {
-  vi.stubGlobal("fetch", vi.fn(async () => json(401, { error: "wrong email or password" })));
+test("a refused credential shows the server message in an alert", async () => {
+  vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "cid.apps.googleusercontent.com");
+  vi.stubGlobal("fetch", vi.fn(async () => json(403, { error: "this Google account is not allowed to sign in" })));
+  const g = stubGoogle();
   mount("/login", <Dashboard />);
-  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "z@x.io" } });
-  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "whatever12345" } });
-  fireEvent.click(screen.getByRole("button", { name: "Log in" }));
-  expect((await screen.findByRole("alert")).textContent).toBe("wrong email or password");
+  await waitFor(() => expect(g.rendered).toBe(true));
+  g.callback?.({ credential: "a.b.c" });
+  expect((await screen.findByRole("alert")).textContent).toBe("this Google account is not allowed to sign in");
+  expect(sessionStorage.getItem("token")).toBeNull();
+});
+
+test("without a client id the page says sign-in is not configured", async () => {
+  vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "");
+  mount("/login", <Dashboard />);
+  expect((await screen.findByRole("alert")).textContent).toMatch(/not configured/);
 });
 
 test("a new token is shown once and gone after it is dismissed", async () => {

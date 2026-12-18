@@ -44,8 +44,6 @@ class FixedRegistryStore satisfies RegistryStore {
 
   fn list_tokens(token: Token) -> Result<Payload, text> { Ok(Payload("[]")) }
 
-  fn login(body: Body) -> Result<Payload, text> { Err("401:wrong email or password") }
-
   fn me(token: Token) -> Result<Payload, text> {
     if raw(token) == "good" {
       Ok(Payload("{\"email\": \"a@x.io\", \"accounts\": []}"))
@@ -90,7 +88,13 @@ class FixedRegistryStore satisfies RegistryStore {
     }
   }
 
-  fn signup(body: Body) -> Result<Payload, text> { Ok(Payload("{\"token\": \"t\", \"id\": 1}")) }
+  fn sign_in(provider: Provider, subject: Subject, email: Email) -> Result<Payload, text> {
+    if raw(subject) == "denied" {
+      Err("409:email is already registered with another identity")
+    } else {
+      Ok(Payload("{\"token\": \"t\", \"id\": 1, \"account\": {\"handle\": \"" + raw(subject) + "\", \"kind\": \"person\"}}"))
+    }
+  }
 
   fn unyank(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
     if raw(token) == "" { Err("401:missing token") } else { Ok(Payload("{\"yanked\": false}")) }

@@ -1,0 +1,10 @@
+type GoogleClientId = text
+
+type AllowedDomain = text
+
+contract GoogleConfig {
+  // `client_id` is the OAuth client id the token must be issued for (public, not a secret). `allowed_domain`: only addresses of
+  // this Google Workspace domain may sign in; empty means any verified Google account.
+  fn client_id() -> GoogleClientId
+  fn allowed_domain() -> AllowedDomain
+}

@@ -34,10 +34,6 @@ infra PostgresRegistryStore satisfies RegistryStore needs PgConnection {
     PostgresRegistryStore.run("list_tokens", [PostgresRegistryStore.lit(raw(token))])
   }
 
-  fn login(body: Body) -> Result<Payload, text> {
-    PostgresRegistryStore.run("login", [PostgresRegistryStore.json(raw(body))])
-  }
-
   fn me(token: Token) -> Result<Payload, text> {
     PostgresRegistryStore.run("me", [PostgresRegistryStore.lit(raw(token))])
   }
@@ -64,8 +60,8 @@ infra PostgresRegistryStore satisfies RegistryStore needs PgConnection {
     PostgresRegistryStore.run("search", [PostgresRegistryStore.lit(raw(term))])
   }
 
-  fn signup(body: Body) -> Result<Payload, text> {
-    PostgresRegistryStore.run("signup", [PostgresRegistryStore.json(raw(body))])
+  fn sign_in(provider: Provider, subject: Subject, email: Email) -> Result<Payload, text> {
+    PostgresRegistryStore.run("sign_in", [PostgresRegistryStore.lit(raw(provider)), PostgresRegistryStore.lit(raw(subject)), PostgresRegistryStore.lit(raw(email))])
   }
 
   fn unyank(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {

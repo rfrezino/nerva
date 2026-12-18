@@ -1,12 +1,14 @@
 import std.http
+import domain.identity
 import domain.registry_store
+import std.json
 import std.text
 
-usecase Api "Routes a registry HTTP request to the store and maps its status" {
+usecase Api "Routes a registry HTTP request to the store and maps its status" needs RegistryStore, HttpReply, IdentityVerifier {
   // Routing and status mapping only. Data rules (validation, roles, hashing) live in the database functions;
   // every path segment still reaches SQL only as an escaped literal (see infra/lib_pg_connection.nrv).
 
-  fn run(method: text, path: text, body: text, auth: text) -> HttpResponse needs RegistryStore, HttpReply {
+  fn run(method: text, path: text, body: text, auth: text) -> HttpResponse {
     if path == "/healthz" {
       HttpResponse(200, "{\"ok\": true}")
     } else if TextOps.starts_with(path, "/api/v1/") {
@@ -26,14 +28,14 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  private fn archive_bytes(result: Result<Payload, text>, disposition: text) -> HttpResponse needs HttpReply {
+  private fn archive_bytes(result: Result<Payload, text>, disposition: text) -> HttpResponse {
     match result {
       Ok(hex) => HttpReply.bytes(200, "application/gzip", disposition, raw(hex)),
       Err(e) => Api.failure(e),
     }
   }
 
-  private fn archive_reply(result: Result<Payload, text>, name: text, version: text) -> HttpResponse needs HttpReply {
+  private fn archive_reply(result: Result<Payload, text>, name: text, version: text) -> HttpResponse {
     // The archive as bytes; the name and version are echoed into a header, so refuse a quote or newline in them.
     if count(TextOps.split(name + version, "\"")) > 1 || count(TextOps.split(name + version, "\n")) > 1 {
       Api.not_found()
@@ -42,7 +44,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  private fn dispatch(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore, HttpReply {
+  private fn dispatch(op: text, p: List<text>, body: text, token: text) -> HttpResponse {
     if op == "404" {
       Api.not_found()
     } else if op == "405" {
@@ -103,13 +105,19 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     } else if n == 1 { Api.root_op(method, root) } else { Api.pair_op(method, root, n) }
   }
 
+  private fn pair_named(method: text, root: text) -> text {
+    if root == "tokens" {
+      Api.verb(method, "DELETE", "revoke_token")
+    } else if root == "search" { Api.verb(method, "GET", "search") } else { "404" }
+  }
+
   private fn pair_op(method: text, root: text, n: integer) -> text {
-    if n == 2 {
-      if root == "tokens" {
-        Api.verb(method, "DELETE", "revoke_token")
-      } else if root == "search" { Api.verb(method, "GET", "search") } else { "404" }
-    } else {
+    if n != 2 {
       "404"
+    } else if root == "auth" {
+      Api.verb(method, "POST", "sign_in_google")
+    } else {
+      Api.pair_named(method, root)
     }
   }
 
@@ -125,11 +133,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
   }
 
   private fn root_op(method: text, root: text) -> text {
-    if root == "signup" {
-      Api.verb(method, "POST", "signup")
-    } else if root == "login" {
-      Api.verb(method, "POST", "login")
-    } else if root == "me" { Api.verb(method, "GET", "me") } else { Api.root_op_more(method, root) }
+    if root == "me" { Api.verb(method, "GET", "me") } else { Api.root_op_more(method, root) }
   }
 
   private fn root_op_last(method: text, root: text) -> text {
@@ -144,7 +148,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     } else if root == "tokens" { Api.tokens_op(method) } else { Api.root_op_last(method, root) }
   }
 
-  private fn route(method: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore, HttpReply {
+  private fn route(method: text, p: List<text>, body: text, token: text) -> HttpResponse {
     // Pure routing first: the path and verb give the name of one store operation (or "404" / "405"); only then is the
     // store called, so a wrong verb never reaches it.
     if contains(p, "") {
@@ -154,7 +158,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  private fn run_account(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore, HttpReply {
+  private fn run_account(op: text, p: List<text>, body: text, token: text) -> HttpResponse {
     let handle = column(p, 1)
     let kind = Api.kind(column(p, 2))
     if op == "get_account" {
@@ -168,7 +172,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  private fn run_action(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore, HttpReply {
+  private fn run_action(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse {
     if op == "archive" {
       Api.archive_reply(RegistryStore.archive(Token(token), Kind(kind), AccountHandle(column(p, 1)), ItemName(column(p, 3)), VersionNo(column(p, 5))), column(p, 3), column(p, 5))
     } else if op == "yank" {
@@ -180,7 +184,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  private fn run_item(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore, HttpReply {
+  private fn run_item(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse {
     let handle = column(p, 1)
     let name = column(p, 3)
     if op == "list_items" {
@@ -192,7 +196,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  private fn run_last(op: text, p: List<text>, token: text) -> HttpResponse needs RegistryStore {
+  private fn run_last(op: text, p: List<text>, token: text) -> HttpResponse {
     if op == "revoke_token" {
       Api.reply(204, RegistryStore.revoke_token(Token(token), TokenId(column(p, 1))))
     } else if op == "search" {
@@ -202,7 +206,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  private fn run_misc(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
+  private fn run_misc(op: text, p: List<text>, body: text, token: text) -> HttpResponse {
     if op == "create_org" {
       Api.reply(201, RegistryStore.create_org(Token(token), Body(body)))
     } else if op == "list_tokens" {
@@ -214,11 +218,9 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  private fn run_root(op: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore {
-    if op == "signup" {
-      Api.reply(201, RegistryStore.signup(Body(body)))
-    } else if op == "login" {
-      Api.reply(200, RegistryStore.login(Body(body)))
+  private fn run_root(op: text, p: List<text>, body: text, token: text) -> HttpResponse {
+    if op == "sign_in_google" {
+      Api.sign_in_google(body)
     } else if op == "me" {
       Api.reply(200, RegistryStore.me(Token(token)))
     } else {
@@ -226,19 +228,32 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" {
     }
   }
 
-  private fn run_status(op: text) -> HttpResponse needs RegistryStore {
+  private fn run_status(op: text) -> HttpResponse {
     if op == "recent" {
       Api.reply(200, RegistryStore.recent())
     } else if op == "healthz" { HttpResponse(200, "{\"ok\": true}") } else { Api.not_found() }
   }
 
-  private fn run_version(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse needs RegistryStore, HttpReply {
+  private fn run_version(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse {
     if op == "get_version" {
       Api.reply(200, RegistryStore.get_version(Kind(kind), AccountHandle(column(p, 1)), ItemName(column(p, 3)), VersionNo(column(p, 5))))
     } else if op == "publish" {
       Api.reply(201, RegistryStore.publish(Token(token), Kind(kind), AccountHandle(column(p, 1)), ItemName(column(p, 3)), Body(body)))
     } else {
       Api.run_action(op, kind, p, body, token)
+    }
+  }
+
+  private fn sign_in_google(body: text) -> HttpResponse {
+    // The browser posts the signed token Google gave it; the verifier checks it, the store turns the identity into a session.
+    let credential = Json.get(body, "credential") ?? ""
+    if credential == "" {
+      HttpResponse(422, "{\"error\": \"credential is required\"}")
+    } else {
+      match IdentityVerifier.verify(IdToken(credential)) {
+        Ok(who) => Api.reply(200, RegistryStore.sign_in(Provider("google"), who.subject, who.email)),
+        Err(e) => Api.failure(e),
+      }
     }
   }
 

@@ -1,30 +1,58 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
-import { Button, Card, Input } from "../components/ui";
-import { ErrorMsg, Field, linkClass } from "../ui";
+import { Card } from "../components/ui";
+import { ErrorMsg } from "../ui";
+
+interface GoogleId {
+  initialize(o: { client_id: string; callback(r: { credential: string }): void; use_fedcm_for_prompt?: boolean }): void;
+  renderButton(el: HTMLElement, o: { theme: string; size: string; text: string; shape: string; width: number }): void;
+}
+declare global { interface Window { google?: { accounts: { id: GoogleId } } } }
+
+const SCRIPT = "https://accounts.google.com/gsi/client";
+
+// Loads Google's sign-in script once; resolves when `window.google` is there.
+function loadGoogle(): Promise<GoogleId> {
+  return new Promise((resolve, reject) => {
+    if (window.google) return resolve(window.google.accounts.id);
+    const s = document.createElement("script");
+    s.src = SCRIPT; s.async = true;
+    s.onload = () => (window.google ? resolve(window.google.accounts.id) : reject(new Error("Google sign-in did not load")));
+    s.onerror = () => reject(new Error("Cannot load Google sign-in"));
+    document.head.appendChild(s);
+  });
+}
 
 export function Login() {
-  const { login } = useAuth();
+  const { signInWithGoogle } = useAuth();
   const go = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const button = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<unknown>();
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    try { await login(email, password); go("/dashboard"); } catch (err) { setError(err); }
-  };
+  // Latest handlers, so the effect below runs once per client id and does not re-initialise Google on every render.
+  const latest = useRef({ signInWithGoogle, go });
+  latest.current = { signInWithGoogle, go };
+  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+
+  useEffect(() => {
+    if (!clientId) { setError(new Error("Sign-in is not configured: VITE_GOOGLE_CLIENT_ID is not set")); return; }
+    let live = true;
+    loadGoogle().then((g) => {
+      if (!live || !button.current) return;
+      // The credential is a signed token for this client id; the server checks it, so nothing here is trusted.
+      g.initialize({ client_id: clientId, callback: (r) => { latest.current.signInWithGoogle(r.credential).then(() => latest.current.go("/dashboard"), setError); } });
+      g.renderButton(button.current, { theme: "outline", size: "large", text: "signin_with", shape: "rectangular", width: 280 });
+    }, setError);
+    return () => { live = false; };
+  }, [clientId]);
+
   return (
     <section className="mx-auto mt-8 max-w-sm">
       <Card>
-      <h1 className="mb-5 text-xl font-semibold tracking-tight">Log in</h1>
-      <form onSubmit={submit}>
-        <Field label="Email"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></Field>
-        <Field label="Password"><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></Field>
+        <h1 className="mb-2 text-xl font-semibold tracking-tight">Sign in</h1>
+        <p className="mb-5 text-sm text-muted-foreground">The registry uses your Google account. An account is created the first time you sign in.</p>
+        <div ref={button} className="flex justify-center" />
         <ErrorMsg error={error} />
-        <Button type="submit" className="w-full">Log in</Button>
-      </form>
-      <p className="mt-4 text-center text-sm text-muted-foreground">No account? <Link to="/signup" className={linkClass}>Sign up</Link></p>
       </Card>
     </section>
   );

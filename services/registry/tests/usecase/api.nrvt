@@ -1,25 +1,60 @@
 import usecase.api
 import domain.registry_store
 import infra.fixed_registry_store
+import infra.fixed_identity_verifier
+import domain.identity
 
 test for Api {
   test "Healthz answers on both paths" {
     bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
     let r1 = Api.run("GET", "/healthz", "", "")
     assert r1.status == 200
     let r2 = Api.run("GET", "/api/v1/healthz", "", "")
     assert r2.status == 200
   }
 
-  test "Signup is 201" {
+  test "A verified Google token signs in with 200" {
     bind RegistryStore to FixedRegistryStore
-    let r = Api.run("POST", "/api/v1/signup", "{}", "")
-    assert r.status == 201
-    assert r.body == "{\"token\": \"t\", \"id\": 1}"
+    bind IdentityVerifier to FixedIdentityVerifier
+    let r = Api.run("POST", "/api/v1/auth/google", "{\"credential\": \"good\"}", "")
+    assert r.status == 200
+    assert r.body == "{\"token\": \"t\", \"id\": 1, \"account\": {\"handle\": \"sub-good\", \"kind\": \"person\"}}"
+  }
+
+  test "A token that does not verify never reaches the store" {
+    bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
+    let forged = Api.run("POST", "/api/v1/auth/google", "{\"credential\": \"forged\"}", "")
+    assert forged.status == 401
+    assert forged.body == "{\"error\": \"not a signed token\"}"
+    let expired = Api.run("POST", "/api/v1/auth/google", "{\"credential\": \"expired\"}", "")
+    assert expired.status == 401
+    let missing = Api.run("POST", "/api/v1/auth/google", "{}", "")
+    assert missing.status == 422
+    let wrong_verb = Api.run("GET", "/api/v1/auth/google", "", "")
+    assert wrong_verb.status == 405
+  }
+
+  test "An email that belongs to another identity is 409" {
+    bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
+    let r = Api.run("POST", "/api/v1/auth/google", "{\"credential\": \"denied\"}", "")
+    assert r.status == 409
+  }
+
+  test "The old password routes are gone" {
+    bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
+    let signup = Api.run("POST", "/api/v1/signup", "{}", "")
+    assert signup.status == 404
+    let login = Api.run("POST", "/api/v1/login", "{}", "")
+    assert login.status == 404
   }
 
   test "Unknown paths are 404" {
     bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
     let r3 = Api.run("GET", "/other", "", "")
     assert r3.status == 404
     let r4 = Api.run("GET", "/api/v1/nope", "", "")
@@ -32,12 +67,14 @@ test for Api {
 
   test "A missing token becomes 401 from the store" {
     bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
     let r7 = Api.run("GET", "/api/v1/me", "", "")
     assert r7.status == 401
   }
 
   test "The bearer prefix is stripped" {
     bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
     let r8 = Api.run("GET", "/api/v1/me", "", "Bearer good")
     assert r8.status == 200
     let r9 = Api.run("GET", "/api/v1/me", "", "good")
@@ -48,6 +85,7 @@ test for Api {
 
   test "Store errors keep their status and message" {
     bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
     let forbidden = Api.run("PUT", "/api/v1/accounts/acme/members", "{}", "Bearer reader")
     assert forbidden.status == 403
     assert forbidden.body == "{\"error\": \"you may not do this in acme\"}"
@@ -63,6 +101,7 @@ test for Api {
 
   test "Error messages are json escaped" {
     bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
     let r = Api.run("POST", "/api/v1/accounts/a/contracts/bad/versions", "{}", "Bearer good")
     assert r.status == 422
     assert r.body == "{\"error\": \"file path not allowed: \\\"x\\\"\"}"
@@ -70,7 +109,8 @@ test for Api {
 
   test "A wrong verb is 405 and never reaches the store" {
     bind RegistryStore to FixedRegistryStore
-    let r15 = Api.run("GET", "/api/v1/signup", "", "")
+    bind IdentityVerifier to FixedIdentityVerifier
+    let r15 = Api.run("GET", "/api/v1/auth/google", "", "")
     assert r15.status == 405
     let r16 = Api.run("POST", "/api/v1/me", "", "Bearer good")
     assert r16.status == 405
@@ -82,12 +122,14 @@ test for Api {
 
   test "Empty segments are 400" {
     bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
     let r19 = Api.run("GET", "/api/v1/accounts//contracts", "", "")
     assert r19.status == 400
   }
 
   test "Search errors come from the store" {
     bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
     let r20 = Api.run("GET", "/api/v1/search/bad", "", "")
     assert r20.status == 400
     let r21 = Api.run("GET", "/api/v1/search/ledger", "", "")
@@ -96,6 +138,7 @@ test for Api {
 
   test "Recent lists the newest versions" {
     bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
     let r = Api.run("GET", "/api/v1/recent", "", "")
     assert r.status == 200
     let wrong = Api.run("POST", "/api/v1/recent", "", "")
@@ -104,6 +147,7 @@ test for Api {
 
   test "Delete routes answer 204 without a body" {
     bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
     let r = Api.run("DELETE", "/api/v1/tokens/7", "", "Bearer good")
     assert r.status == 204
     assert r.body == ""
@@ -113,6 +157,7 @@ test for Api {
 
   test "Contract and package routes pick the kind" {
     bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
     let r23 = Api.run("GET", "/api/v1/accounts/a/contracts", "", "")
     assert r23.body == "[\"contract\"]"
     let r24 = Api.run("GET", "/api/v1/accounts/a/packages", "", "")
@@ -125,6 +170,7 @@ test for Api {
 
   test "Version actions route to the store" {
     bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
     let d = Api.run("GET", "/api/v1/accounts/a/packages/p/versions/1/archive", "", "tok")
     assert d.status == 200
     assert d.body == "@bytes\napplication/gzip\nattachment; filename=\"p-1.nrvpkg\"\n1f8b0800"

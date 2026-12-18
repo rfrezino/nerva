@@ -10,6 +10,6 @@ class AppConfig {
   }
 
   private fn schema() -> List<text> {
-    TextOps.lines("PORT:integer=8080\nPG_HOST:text=127.0.0.1\nPG_PORT:integer=5433\nPG_USER:text=postgres\nPG_PASSWORD:secret=registry\nPG_DBNAME:text=registry")
+    TextOps.lines("PORT:integer=8080\nPG_HOST:text=127.0.0.1\nPG_PORT:integer=5433\nPG_USER:text=postgres\nPG_PASSWORD:secret=registry\nPG_DBNAME:text=registry\nGOOGLE_CLIENT_ID:text\nGOOGLE_ALLOWED_DOMAIN:text=")
   }
 }

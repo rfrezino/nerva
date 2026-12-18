@@ -51,6 +51,8 @@ services:
       PG_PASSWORD: ${REGISTRY_DB_PASSWORD:-registry}
       PG_DBNAME: registry
       PORT: "8080"
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID to the OAuth client id (see README)}
+      GOOGLE_ALLOWED_DOMAIN: ${GOOGLE_ALLOWED_DOMAIN:-}
       HTTP_BIND: 0.0.0.0
     # Compose Watch (`docker compose watch`): Nerva sources are interpreted, so a changed .nrv file is copied into the
     # running container and the API restarts, with no image build. Only the Rust compiler needs a rebuild.
@@ -76,6 +78,8 @@ services:
   web:
     build:
       context: ./web
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID to the OAuth client id (see README)}
     depends_on:
       api:
         condition: service_healthy

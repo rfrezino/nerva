@@ -1,6 +1,6 @@
 # registry
 
-The Nerva package registry. People and companies sign up, create organizations, and publish **contracts** (what the glossary calls interfaces) and **implementation packages** under their account's namespace. Anyone can browse and search. Published versions are immutable.
+The Nerva package registry. People and companies sign in with Google, create organizations, and publish **contracts** (what the glossary calls interfaces) and **implementation packages** under their account's namespace. Anyone can browse and search. Published versions are immutable.
 
 | Part | Where |
 |---|---|
@@ -22,7 +22,7 @@ make -C services/registry/web install typecheck test build
 
 Needs Docker, `psql`, libpq, Rust, Node 20+ and Tilt. Your own Postgres is not touched.
 
-API configuration (schema in `composition/app_config.nrv`; sources: optional `registry.env` file, then the environment, last wins; a bad value stops startup listing every problem, RFC-025): `PG_HOST` (127.0.0.1), `PG_PORT` (5433), `PG_USER` (postgres), `PG_PASSWORD` (registry), `PG_DBNAME` (registry), `PORT` (8080). Routes are listed in `api/openapi.yaml`; the base path is `/api/v1`, auth is `Authorization: Bearer <token>`.
+API configuration (schema in `composition/app_config.nrv`; sources: optional `registry.env` file, then the environment, last wins; a bad value stops startup listing every problem, RFC-025): `PG_HOST` (127.0.0.1), `PG_PORT` (5433), `PG_USER` (postgres), `PG_PASSWORD` (registry), `PG_DBNAME` (registry), `PORT` (8080), `GOOGLE_CLIENT_ID` (required, no default: the API refuses to start without it), `GOOGLE_ALLOWED_DOMAIN` (empty: any verified Google account; a Workspace domain such as `example.com` restricts sign-in to it). Routes are listed in `api/openapi.yaml`; the base path is `/api/v1`, auth is `Authorization: Bearer <token>`.
 
 ## Run with Docker Compose
 
@@ -68,20 +68,34 @@ nerva build my-app --out=my-app-bin          # one executable; the dependencies 
 
 HTTPS: the CLI trusts the public roots plus the PEM file in `NERVA_CA_BUNDLE`. Verified with a local nginx and a private CA (`tls-smoke`). Not verified: redirects, proxies, client certificates, TLS inside `http_serve` (terminate it in front).
 
-Downloads: `GET .../versions/{v}/archive` counts once per signed-in user (the CLI sends `NERVA_TOKEN`); anonymous reads are not counted. Limit: signup is open, so many accounts can inflate a count until signup is rate limited.
+Downloads: `GET .../versions/{v}/archive` counts once per signed-in user (the CLI sends `NERVA_TOKEN`); anonymous reads are not counted. Limit: any verified Google account can sign in, so many accounts can inflate a count until sign-in is rate limited; set `GOOGLE_ALLOWED_DOMAIN` to close that.
 
 Verified (2026-12-07, Chrome against the Compose stack): as the owner the Item page shows "Yank this version"; clicking it shows the yanked banner and "Undo yank", the version leaves `/recent`, "Undo yank" brings the button and the version back; no console errors. Not looked at in a browser: the signed-out view (covered by the web tests only) and the Home page list.
 
+## Sign in with Google
+
+The only way in. The web app shows Google's button, Google hands the browser a signed ID token, and the browser posts it to `POST /api/v1/auth/google`. The API (`infra/google_id_tokens.nrv`, rules in `domain/google_claims.nrv`) accepts it only when all of these hold:
+
+- it is an `RS256` token (`none` and every other algorithm are refused before anything is read) whose signature verifies against Google's published keys, picked by `kid` (`HttpClientOps.get` and `HashOps.rsa_verify_sha256`, RFC-050);
+- `iss` is Google, `aud` is this registry's `GOOGLE_CLIENT_ID`, `exp` is in the future, and `email_verified` is true;
+- when `GOOGLE_ALLOWED_DOMAIN` is set, the `hd` claim equals it (the `hd` claim, not the email suffix, because Google sets it only for real Workspace domains).
+
+The user is identified by Google's `sub`, never by email, so a changed or recycled address cannot take over an account (`registry.identities`); a new `sub` whose email already belongs to another user is refused with 409 instead of being linked. The account handle is derived from the email on first sign-in. A session token lasts 7 days (`tokens.expires_at`); tokens made on the dashboard for the CLI do not expire and can be revoked. The web page sends a strict Content-Security-Policy that allows only Google's sign-in script, frame and stylesheet.
+
+Set up: in Google Cloud Console create an OAuth client of type "Web application", add `http://localhost:5173` (Tilt) or your origin under "Authorized JavaScript origins", and use its client id as `GOOGLE_CLIENT_ID` (it is public; there is no client secret in this flow). Tilt: `GOOGLE_CLIENT_ID=... tilt up`; Compose: `GOOGLE_CLIENT_ID=... docker compose up --build`. The smoke scripts have no Google token, so `scripts/session.sh SUBJECT EMAIL` calls `registry.sign_in` in the database, as the API does after verifying a token.
+
+Not done: Google's keys are fetched on every sign-in (cache them for the `Cache-Control` max-age), sign-in is not rate limited, the token's `nonce` is not checked (a stolen unexpired ID token could be replayed within its hour; HTTPS and the 1-hour life limit it), and only Google exists (the `identities.provider` column and `registry.sign_in(provider, ...)` are where a second provider goes). Not tried against the real Google sign-in: the code is tested with tokens signed by a throwaway key, and one real fetch of Google's keys.
+
 ## How it is split
 
-The interpreter has no JSON parser, hashing or randomness, so the data rules live in SQL functions (one per kind of call, `registry.*`): validation, password hashing (`crypt`), token hashing (sha256), role checks, and the immutability trigger. Nerva owns routing, the status mapping (`NR403` from the database becomes HTTP 403), layering, composition and the tests. Every value reaches SQL as one `E'...'` literal (`PostgresRows.literal` in `packages/postgres`).
+The interpreter has no JSON parser, hashing or randomness, so the data rules live in SQL functions (one per kind of call, `registry.*`): validation, token hashing (sha256), role checks, and the immutability trigger. Nerva owns routing, the status mapping (`NR403` from the database becomes HTTP 403), layering, composition and the tests. Every value reaches SQL as one `E'...'` literal (`PostgresRows.literal` in `packages/postgres`).
 
 ## Known limits
 
 - The interpreter serves one request at a time, on 127.0.0.1, without TLS or CORS: not deployable to the internet as is. The web dev server proxies `/api`.
 - A package's `satisfies` list is a claim (`claimed`); nothing runs the conformance suite, so nothing is verified. `accounts.verified` can only be set in SQL.
 - Request bodies are limited to 4 MiB; file paths are `.nrv`, `nerva.toml` or `README.md`.
-- No password reset, email verification, signing (RFC-016), governance (RFC-018), a backtracking resolver, or `nerva add`.
+- No passwords: sign-in is Google only (`POST /api/v1/auth/google`). No signing (RFC-016), governance (RFC-018), a backtracking resolver, or `nerva add`.
 - Path segments are not charset-checked in Nerva (no text-class built-in); the database re-validates and quotes them. Member emails travel in the path of `DELETE /accounts/{handle}/members/{email}`.
 - The home page has a search box only: the API has no "recent" listing.
 - The real-database test of the store (`tests/infrastructure`) uses the default connection and passes on "database unavailable" when the Tilt database is down.

@@ -11,8 +11,8 @@ trap 'rm -rf "$W"' EXIT
 ok() { echo "ok   $1"; }
 die() { echo "FAIL $1"; exit 1; }
 
-NERVA_TOKEN=$(curl -s -X POST "$URL/api/v1/signup" -d "{\"handle\":\"cli$N\",\"email\":\"cli$N@x.io\",\"password\":\"longpassword$N\"}" | sed -n 's/.*"token": "\([a-f0-9]*\)".*/\1/p')
-[ -n "$NERVA_TOKEN" ] || die "signup"
+NERVA_TOKEN=$("$(dirname "$0")/session.sh" "sub-cli$N" "cli$N@x.io")
+[ -n "$NERVA_TOKEN" ] || die "sign-in"
 export NERVA_TOKEN NERVA_REGISTRY="$URL"
 
 "$NERVA" publish "$ROOT/packages/mysql" --owner="cli$N" >/dev/null && ok "publish a package"

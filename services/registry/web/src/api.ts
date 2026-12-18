@@ -58,8 +58,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 const seg = (kind: Kind) => (kind === "contract" ? "contracts" : "packages");
 
 export const api = {
-  signup: (b: { handle: string; email: string; password: string }) => request<Session>("POST", "/signup", b),
-  login: (b: { email: string; password: string }) => request<Session>("POST", "/login", b),
+  googleSignIn: (credential: string) => request<Session>("POST", "/auth/google", { credential }),
   me: () => request<Me>("GET", "/me"),
   listTokens: () => request<TokenInfo[]>("GET", "/tokens"),
   createToken: (name: string) => request<NewToken>("POST", "/tokens", { name }),

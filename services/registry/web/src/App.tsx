@@ -10,7 +10,6 @@ import { Item } from "./pages/Item";
 import { Login } from "./pages/Login";
 import { Publish } from "./pages/Publish";
 import { Search } from "./pages/Search";
-import { Signup } from "./pages/Signup";
 
 export function App() {
   const { me, logout } = useAuth();
@@ -27,10 +26,7 @@ export function App() {
               <Button variant="outline" size="sm" onClick={() => void logout().then(() => go("/"))}>Log out</Button>
             </>
           ) : (
-            <>
-              <Link to="/login" className={linkClass}>Log in</Link>
-              <Link to="/signup" className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:opacity-90">Sign up</Link>
-            </>
+            <Link to="/login" className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:opacity-90">Sign in</Link>
           )}
         </nav>
       </header>
@@ -38,7 +34,6 @@ export function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/publish" element={<Publish />} />
           <Route path="/search/:term" element={<Search />} />

@@ -45,8 +45,8 @@ ok "nginx serves the API over TLS"
 
 N=$(date +%s)
 export NERVA_REGISTRY=https://localhost:8443
-NERVA_TOKEN=$(curl -s --cacert "$W/ca.pem" -X POST "$NERVA_REGISTRY/api/v1/signup" -d "{\"handle\":\"tls$N\",\"email\":\"tls$N@x.io\",\"password\":\"longpassword$N\"}" | sed -n 's/.*"token": "\([a-f0-9]*\)".*/\1/p')
-[ -n "$NERVA_TOKEN" ] || die "signup through TLS"
+NERVA_TOKEN=$("$(dirname "$0")/session.sh" "sub-tls$N" "tls$N@x.io")
+[ -n "$NERVA_TOKEN" ] || die "sign-in"
 export NERVA_TOKEN
 NERVA_CA_BUNDLE="$W/ca.pem" "$NERVA" publish "$ROOT/packages/mysql" --owner="tls$N" >/dev/null && ok "publish through HTTPS with the CA bundle"
 

@@ -4,8 +4,7 @@ import { api, store, type Me } from "./api";
 interface AuthState {
   me: Me | null;
   loading: boolean;
-  login(email: string, password: string): Promise<void>;
-  signup(handle: string, email: string, password: string): Promise<void>;
+  signInWithGoogle(credential: string): Promise<void>;
   logout(): Promise<void>;
   refresh(): Promise<void>;
 }
@@ -25,8 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value: AuthState = {
     me, loading, refresh,
-    async login(email, password) { const s = await api.login({ email, password }); store.set(s.token, s.id); await refresh(); },
-    async signup(handle, email, password) { const s = await api.signup({ handle, email, password }); store.set(s.token, s.id); await refresh(); },
+    async signInWithGoogle(credential) { const s = await api.googleSignIn(credential); store.set(s.token, s.id); await refresh(); },
     async logout() {
       // Revoke the session token on the server, then forget it even if that call fails.
       try { if (store.tokenId) await api.revokeToken(store.tokenId); } catch { /* already gone */ }
