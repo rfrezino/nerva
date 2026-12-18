@@ -1,24 +1,5 @@
 use std::process::Command;
 
-fn nerva(args: &[&str]) -> std::process::Output {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/words");
-    Command::new(env!("CARGO_BIN_EXE_nerva")).args(args).arg(dir).output().unwrap()
-}
-
-#[test]
-fn words_app_prints_one_word_per_line() {
-    let out = nerva(&["run"]);
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    let lines: Vec<String> = String::from_utf8(out.stdout).unwrap().lines().map(String::from).collect();
-    assert_eq!(lines, ["the", "quick", "brown", "fox", "jumps", "over", "the", "lazy", "dog"]);
-}
-
-#[test]
-fn words_app_tests_pass() {
-    let out = nerva(&["test", "--format=json"]);
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
-}
-
 fn shared_log(args: &[&str]) -> std::process::Output {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/shared_log");
     Command::new(env!("CARGO_BIN_EXE_nerva")).args(args).arg(dir).output().unwrap()
@@ -92,9 +73,9 @@ fn tests_report_unit_integration_and_acceptance_scopes() {
 fn built_binary_runs_like_the_interpreter() {
     let dir = std::env::temp_dir().join(format!("nerva-build"));
     std::fs::create_dir_all(&dir).unwrap();
-    let out = dir.join("words-app");
+    let out = dir.join("hello-app");
     let nerva = env!("CARGO_BIN_EXE_nerva");
-    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/words");
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hello");
     let run = |cmd: &mut std::process::Command| String::from_utf8(cmd.output().unwrap().stdout).unwrap();
     let interpreted = run(std::process::Command::new(nerva).arg("run").arg(&src));
     assert!(std::process::Command::new(nerva).arg("build").arg(&src).arg(format!("--out={}", out.display())).status().unwrap().success());
@@ -125,7 +106,7 @@ fn package_archive_is_reproducible_and_leaves_tests_out() {
     }
     assert!(names.contains(&"mysql-0.1.0/nerva.toml".to_string()) && names.iter().any(|n| n.ends_with("README.md")));
     assert!(names.iter().all(|n| !n.contains("/tests/")));
-    let hello = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/words");
+    let hello = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hello");
     assert!(!std::process::Command::new(nerva).arg("package").arg(hello).status().unwrap().success());
     std::fs::remove_dir_all(&dir).ok();
 }

@@ -208,14 +208,14 @@ fn launcher_parity_with_the_real_binary() {
     let d = tmp("parity");
     let (home, src) = (d.join("home"), d.join("src"));
     publish(&src, "0.0.1", &std::fs::read(BIN).unwrap(), None);
-    let words = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/words");
+    let hello = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hello");
     // a copy of the example pinned to 0.0.1
-    let p = d.join("words");
-    copy_dir(&words, &p);
+    let p = d.join("hello");
+    copy_dir(&hello, &p);
     let m = std::fs::read_to_string(p.join("nerva.toml")).unwrap_or_default();
     std::fs::write(p.join("nerva.toml"), format!("[project]\nnerva = \"0.0.1\"\n\n{m}")).unwrap();
     let env = [("NERVA_TOOLCHAIN_REGISTRY", src.to_str().unwrap())];
-    let direct = nerva(&words, &home, &["run", "."], &[]);
+    let direct = nerva(&hello, &home, &["run", "."], &[]);
     let launched = nerva(&p, &home, &["run", "."], &env);
     assert!(direct.status.success() && launched.status.success(), "{} {}", err(&direct), err(&launched));
     assert_eq!(out(&direct), out(&launched));

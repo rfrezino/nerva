@@ -472,7 +472,7 @@ fn round_trip(root: &Path, rel: &str, cap: usize) -> (usize, usize) {
 #[test]
 fn rename_and_back_is_byte_identical_for_the_example_projects() {
     let root = Path::new(ROOT);
-    for (rel, cap) in [("examples/words", 200), ("examples/shared_log", 200)] {
+    for (rel, cap) in [("examples/shared_log", 200)] {
         let (applied, refused) = round_trip(root, rel, cap);
         assert!(applied >= 1 && applied > refused, "{rel}: {applied} applied, {refused} refused");
     }
