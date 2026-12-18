@@ -28,7 +28,7 @@ impl Printer {
             }
             ExprKind::Binary { op, left, right } => {
                 let p = prec(e);
-                let (lm, rm) = if p == 3 { (4, 4) } else { (p, p + 1) };
+                let (lm, rm) = if p == 3 { (4, 4) } else if p == 0 { (1, 0) } else { (p, p + 1) };
                 format!("{} {} {}", self.inline(left, lm)?, op_str(*op), self.inline(right, rm)?)
             }
             ExprKind::Neg { operand } => format!("-{}", self.inline(operand, 7)?),
@@ -113,7 +113,7 @@ impl Printer {
             }
             ExprKind::Binary { op, left, right } => {
                 let p = prec(e);
-                let (lm, rm) = if p == 3 { (4, 4) } else { (p, p + 1) };
+                let (lm, rm) = if p == 3 { (4, 4) } else if p == 0 { (1, 0) } else { (p, p + 1) };
                 self.expr(left, lm, ind);
                 self.out.push_str(&format!(" {} ", op_str(*op)));
                 self.expr(right, rm, ind);

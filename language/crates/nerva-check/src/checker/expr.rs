@@ -75,6 +75,17 @@ impl Ck {
                         self.want(&r, &num, right.pos);
                         num
                     }
+                    BinOp::Coalesce => match &l {
+                        Ty::Opt(t) => {
+                            self.want(&r, t, right.pos);
+                            (**t).clone()
+                        }
+                        Ty::Any => Ty::Any,
+                        _ => {
+                            self.push(self.d("E0201", left.pos, format!("`??` needs an Option on the left, found {l}")).fix("`a ?? b` unwraps an `Option<T>` with a default `T`; use it only on an Option"));
+                            Ty::Any
+                        }
+                    },
                     BinOp::And | BinOp::Or => {
                         self.want(&l, &Ty::Bool, left.pos);
                         self.want(&r, &Ty::Bool, right.pos);

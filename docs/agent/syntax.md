@@ -102,6 +102,7 @@ class Square extends Shape {
 | `if c { ...; return v }` | `return v` (or `return` in a `unit` fn) leaves the function from anywhere in it: a guard at the top, a `for` body, a `match` arm block. The value is typed against the return type; a function that ends in a `for` still needs its own final value (E0201 says so). Code after a `return` is W0716. `if c { ... }` with no `else` runs for its effect, its block is `unit`. `return` in a test is E0714 |
 | `match e { P => x, ... }` | exhaustive; arms separated by commas; nested patterns and literals. An arm body may be a block `{ stmt; stmt; value }`: statements first, the last expression is the arm's value |
 | `e?` | on a `Result`: yield the `Ok` value or return the `Err` |
+| `o ?? d` | on an `Option<T>` with a `T`: the value, or `d` when `o` is `None`; `d` runs only then (a call is not made when the value is there). Lowest precedence, right-associative: `a ?? b ?? 0` tries `a`, then `b`. Not on a `Result` (use `match`) |
 | `assert e` / `assert e "why"` | tests only |
 | `a && b`, `a || b`, `!a` | short-circuit, `bool` operands |
 | `- n`, `+ - *`, comparisons | comparisons do not chain; text `+` joins |

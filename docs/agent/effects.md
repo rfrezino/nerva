@@ -14,7 +14,7 @@ fn read_config() -> Result<text, text> needs Filesystem, Console
 | E0302 | ambient authority: `fs.`, `time.`, `io.`, `net.`, `os.`, `env.`, `rand.` access | use the built-in function and declare its capability |
 | E0303 | `needs` names an unknown capability | use a capability from the list below, or a contract of your own |
 | E0401 | a test calls something that needs a capability it has not bound | `bind X to <double>` before the call |
-| E0402 | `bind` target is not a provider of that capability | use a double from the list below |
+| E0402 | `bind` target is not a provider of that capability | bind the capability the double is for (`bind Crypto to FixedToken("aa")`, not `bind TokenOps to ...`) |
 | E0404 | `bind` outside a test | move it into a `test` block |
 | E0618 | an implementation of a `std` contract needs a capability its operation does not declare | declare it on the contract operation or stop using it |
 | E0619 | a contract operation `needs` something that is not a capability | name capabilities only |

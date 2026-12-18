@@ -421,6 +421,8 @@ pub enum BinOp {
     /// `a && b` and `a || b` short-circuit: the right side runs only when it can change the result.
     And,
     Or,
+    /// `opt ?? default`: the default runs only when `opt` is `None` (lowest precedence, right-associative).
+    Coalesce,
 }
 
 #[derive(Serialize, Clone, Debug)]

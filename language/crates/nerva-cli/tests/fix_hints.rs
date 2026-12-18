@@ -37,7 +37,41 @@ fn indexing_names_get() {
 mod common;
 
 #[test]
-fn double_question_names_unwrap_or() {
-    let t = fix_of("qq", "fn f(x: Option<int>) -> int { x ?? 0 }", "E0001");
-    assert!(t.contains("OptionOps.unwrap_or"), "{t}");
+fn coalesce_on_a_non_option_says_so() {
+    let t = fix_of("qq", "fn f(x: integer) -> integer { x ?? 0 }", "E0201");
+    assert!(t.contains("needs an Option"), "{t}");
+}
+
+#[test]
+fn wrong_double_names_its_capability() {
+    let dir = std::env::temp_dir().join("nerva-fix-hints-bind");
+    std::fs::create_dir_all(dir.join("tests")).unwrap();
+    std::fs::write(dir.join("main.nrv"), "class Main {\n  fn one() -> int { 1 }\n}\n").unwrap();
+    std::fs::write(dir.join("tests/main.nrvt"), "import main\n\ntest \"t\" {\n  bind Clock to FixedToken(\"aa\")\n  assert Main.one() == 1\n}\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_nerva"))
+        .args(["check", dir.to_str().unwrap(), "--read-only", "--format=json"])
+        .output()
+        .unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    let t = String::from_utf8_lossy(&out.stdout).to_string();
+    assert!(t.contains("E0402") && t.contains("bind Crypto to FixedToken(...)"), "{t}");
+}
+
+#[test]
+fn unbound_contract_lists_its_implementations() {
+    let dir = std::env::temp_dir().join("nerva-fix-hints-impls");
+    std::fs::create_dir_all(dir.join("tests")).unwrap();
+    std::fs::write(
+        dir.join("main.nrv"),
+        "contract Store {\n  fn get() -> int\n}\n\ninfra MemStore satisfies Store {\n  fn get() -> int { 1 }\n}\n\nclass Main {\n  fn one() -> int needs Store { Store.get() }\n}\n",
+    )
+    .unwrap();
+    std::fs::write(dir.join("tests/main.nrvt"), "import main\n\ntest \"t\" {\n  assert Main.one() == 1\n}\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_nerva"))
+        .args(["check", dir.to_str().unwrap(), "--read-only", "--format=json"])
+        .output()
+        .unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    let t = String::from_utf8_lossy(&out.stdout).to_string();
+    assert!(t.contains("E0401") && t.contains("can bind to: MemStore"), "{t}");
 }

@@ -86,7 +86,7 @@ fn metrics(b: &Block) -> Metrics {
         ExprKind::Var { name } | ExprKind::Call { callee: name, .. } => {
             used.insert(name.split('.').next().unwrap_or("").to_string());
         }
-        ExprKind::If { .. } | ExprKind::Try { .. } | ExprKind::Binary { op: BinOp::And | BinOp::Or, .. } => branches += 1,
+        ExprKind::If { .. } | ExprKind::Try { .. } | ExprKind::Binary { op: BinOp::And | BinOp::Or | BinOp::Coalesce, .. } => branches += 1,
         ExprKind::Match { arms, .. } => {
             branches += arms.len().saturating_sub(1);
             unreachable.extend(unreachable_arms(arms));

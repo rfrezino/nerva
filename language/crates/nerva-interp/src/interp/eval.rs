@@ -197,6 +197,10 @@ impl<'a> Interp<'a> {
                     _ => Err(Ctl::Fail(ErrorKind::Internal, "`with` needs a Mutex, or a RwLock with `read` or `write`".into())),
                 }
             }
+            ExprKind::Binary { op: BinOp::Coalesce, left, right } => match self.eval(left)? {
+                Value::SomeV(x) => Ok(*x),
+                _ => self.eval(right),
+            },
             ExprKind::Binary { op: op @ (BinOp::And | BinOp::Or), left, right } => {
                 // short-circuit: the right side runs only when the left does not decide the result
                 let l = self.eval(left)? == Value::Bool(true);

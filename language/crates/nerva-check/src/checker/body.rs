@@ -117,7 +117,7 @@ impl Ck {
                 if let Some(ii) = self.impls.get(prov).cloned() {
                     self.visible(prov, &ii.module, *pos);
                     if !ii.contracts.contains(cap) {
-                        self.push(self.d("E0402", *pos, format!("`{prov}` satisfies `{}`, not `{cap}`", ii.contracts.join("`, `"))).symbol(prov));
+                        self.push(self.d("E0402", *pos, format!("`{prov}` satisfies `{}`, not `{cap}`", ii.contracts.join("`, `"))).symbol(prov).fix(format!("bind `{cap}` to one of its providers{}", self.bindable(cap))));
                     } else if !args.is_empty() {
                         self.push(self.d("E0202", *pos, format!("`{prov}` takes no arguments")));
                     }
@@ -136,7 +136,16 @@ impl Ck {
                             }
                         }
                     }
-                    _ => self.push(self.d("E0402", *pos, format!("`{prov}` is not a provider of {cap}")).symbol(prov)),
+                    other => {
+                        let fix = match other {
+                            Some((c, params)) => {
+                                let args = if params.is_empty() { String::new() } else { "(...)".to_string() };
+                                format!("`{prov}` is a double for `{c}`: write `bind {c} to {prov}{args}`; a contract such as `{cap}` that runs on `{c}` needs no bind of its own")
+                            }
+                            None => format!("bind `{cap}` to one of its providers{}", self.bindable(cap)),
+                        };
+                        self.push(self.d("E0402", *pos, format!("`{prov}` is not a provider of {cap}")).symbol(prov).fix(fix));
+                    }
                 }
                 if let Ctx::Test { bound, .. } = &mut self.ctx {
                     bound.push(cap.clone());

@@ -17,7 +17,7 @@ Nerva is a typed, effect-tracked language for programs written and maintained by
 
 ## The loop
 
-After you write or edit files, the first thing to run is `nerva check <path>`, before reading or testing anything: it rewrites layout, places files and fixes imports by itself, so do not format by hand or write imports from memory. Run it after each file or small group of files, not after the whole program.
+After you write or edit files, the first thing to run is `nerva check <path>`, before reading or testing anything: it rewrites layout, places files and fixes imports by itself, so do not format by hand or write imports from memory. Work in small steps: write one module and its test, run `nerva check`, fix what it reports, then move on. Never write a second module before the first one checks.
 
 ```text
 nerva check <path> --format=json   # types, effects, layers; rewrites layout itself. Fix every error, then

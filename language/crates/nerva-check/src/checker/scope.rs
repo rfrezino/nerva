@@ -152,6 +152,27 @@ impl Ck {
         ok
     }
 
+    /// What a test can `bind` `cap` to right now: the implementations of the contract in this program plus the toolchain's doubles for it.
+    pub(super) fn bindable(&self, cap: &str) -> String {
+        // read from the program being checked, so it lists what exists now; one in a module this file does not import says so
+        let mut names: Vec<String> = self
+            .impls
+            .iter()
+            .filter(|(_, ii)| ii.contracts.iter().any(|c| c == cap))
+            .map(|(n, ii)| {
+                if ii.module.is_empty() || ii.module == self.module || self.imports.iter().any(|i| *i == ii.module) { n.clone() } else { format!("{n} (needs `import {}`)", ii.module) }
+            })
+            .collect();
+        names.sort();
+        let mut doubles: Vec<&str> = crate::ty::DOUBLES
+            .into_iter()
+            .filter(|p| crate::ty::provider(p).is_some_and(|(c, _)| c == cap))
+            .collect();
+        doubles.sort();
+        names.extend(doubles.into_iter().map(String::from));
+        if names.is_empty() { String::new() } else { format!(" (can bind to: {})", names.join(", ")) }
+    }
+
     pub(super) fn need(&mut self, cap: &str, callee: &str, pos: Pos) {
         // a pure standard contract (no operation has a `needs`) is ambient: `Json.decode` needs no declaration (RFC-043)
         if self.contracts.get(cap).is_some_and(|c| PURE_STD.contains(&c.module.as_str()) && c.ops.values().all(|s| s.needs.is_empty())) {
@@ -165,7 +186,7 @@ impl Ck {
             // the prelude's contracts have a default implementation, so a test needs no `bind`
             Ctx::Test { bound, .. } if !bound.iter().any(|b| b == cap) && !self.contracts.get(cap).is_some_and(|c| c.module.starts_with("std.")) => {
                 let msg = format!("`{callee}` needs {cap}, which is not bound in this test");
-                self.push(self.d("E0401", pos, msg).symbol(callee).fix(format!("add `bind {cap} to <provider>(...)` before this call")));
+                self.push(self.d("E0401", pos, msg).symbol(callee).fix(format!("add `bind {cap} to <provider>(...)` before this call{}", self.bindable(cap))));
             }
             _ => {}
         }

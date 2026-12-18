@@ -3,6 +3,7 @@ use nerva_parser::*;
 pub(crate) fn prec(e: &Expr) -> u8 {
     match &e.kind {
         ExprKind::Binary { op, .. } => match op {
+            BinOp::Coalesce => 0,
             BinOp::Or => 1,
             BinOp::And => 2,
             BinOp::Add | BinOp::Sub => 4,
@@ -35,6 +36,7 @@ pub(crate) fn op_str(op: BinOp) -> &'static str {
         BinOp::Ge => ">=",
         BinOp::And => "&&",
         BinOp::Or => "||",
+        BinOp::Coalesce => "??",
     }
 }
 

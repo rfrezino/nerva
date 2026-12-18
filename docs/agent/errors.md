@@ -108,7 +108,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 
 | Code | Meaning | Fix |
 |---|---|---|
-| E0001 | unexpected token; an `each` row with the wrong number of values | fix the syntax at that position; `x.f(...)` is a method call: Nerva has no methods, call a plain function or a std op, e.g. `OptionOps.unwrap_or(x, d)` instead of `x.unwrap_or(d)`; there is no `??`, use `OptionOps.unwrap_or(x, d)` |
+| E0001 | unexpected token; an `each` row with the wrong number of values | fix the syntax at that position; `x.f(...)` is a method call: Nerva has no methods, call a plain function or a std op, e.g. `OptionOps.unwrap_or(x, d)` instead of `x.unwrap_or(d)` |
 | E0002 | unterminated string | close the `"` |
 | E0003 | unexpected character | remove it |
 | E0004 | integer literal too large | use a smaller value |
@@ -125,7 +125,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0301 | call needs a capability the fn does not declare | add `needs X` |
 | E0302 | ambient authority access | use the built-in, declare the capability |
 | E0303 | unknown capability | use a listed capability or a contract |
-| E0401 | test calls something needing an unbound capability | `bind X to <double>` |
+| E0401 | test calls something needing an unbound capability | `bind X to <double>`; the message lists what `X` can bind to |
 | E0402 | `bind` target does not provide that capability | use a real double |
 | E0404 | `bind` outside a test | move it into a test |
 | E0405 | `test fn` names a function the class lacks | fix the name |

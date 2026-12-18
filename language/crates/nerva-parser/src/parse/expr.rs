@@ -6,6 +6,23 @@ impl P {
     }
 
     pub(super) fn expr(&mut self) -> R<Expr> {
+        let l = self.or_expr()?;
+        if self.at_coalesce() {
+            self.bump();
+            self.bump();
+            let r = self.expr()?;
+            return Ok(Self::binary(l.pos, BinOp::Coalesce, l, r));
+        }
+        Ok(l)
+    }
+
+    /// `??` is two adjacent `?` tokens.
+    fn at_coalesce(&self) -> bool {
+        let (a, b) = (self.cur(), self.toks.get(self.p + 1));
+        self.sym("?") && b.is_some_and(|b| matches!(b.tok, Tok::Sym("?")) && b.line == a.line && b.col == a.col + 1)
+    }
+
+    fn or_expr(&mut self) -> R<Expr> {
         let mut l = self.and_expr()?;
         while self.eat("||") {
             let r = self.and_expr()?;
@@ -61,12 +78,10 @@ impl P {
     pub(super) fn postfix(&mut self) -> R<Expr> {
         let mut e = self.primary()?;
         loop {
+            if self.at_coalesce() {
+                return Ok(e);
+            }
             if self.eat("?") {
-                if self.sym("?") {
-                    let t = self.cur();
-                    return Err(Diagnostic::error("E0001", &self.file, t.line, t.col, "Nerva has no `??` operator")
-                        .fix("Nerva has no `??` operator: give a default with `OptionOps.unwrap_or(x, default)` (import std.option), or unwrap with `match`"));
-                }
                 e = Expr { pos: e.pos, kind: ExprKind::Try { operand: Box::new(e) } };
             } else if self.sym(".") {
                 self.bump();

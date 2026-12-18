@@ -42,6 +42,7 @@ pub fn op_text(op: BinOp) -> &'static str {
         BinOp::Ge => ">=",
         BinOp::And => "&&",
         BinOp::Or => "||",
+        BinOp::Coalesce => "??",
     }
 }
 

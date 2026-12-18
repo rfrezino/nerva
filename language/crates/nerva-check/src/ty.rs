@@ -359,9 +359,11 @@ pub fn provider(name: &str) -> Option<(&'static str, Vec<Ty>)> {
     }
 }
 
+pub const DOUBLES: [&str; 17] = ["FixedClock", "FixedConfig", "MemConfig", "FixedEnv", "FixedArgs", "FixedRandom", "FixedToken", "FixedStdin", "MemConsole", "MemLog", "FixedProcess", "MemState", "MemFs", "MemHttp", "MemNet", "RealNative", "RealDatabase"];
+
 /// True when some test double provides `cap` (drives the coverage "no test double" label).
 pub fn has_double(cap: &str) -> bool {
-    ["FixedClock", "FixedConfig", "MemConfig", "FixedEnv", "FixedArgs", "FixedRandom", "FixedToken", "FixedStdin", "MemConsole", "MemLog", "FixedProcess", "MemState", "MemFs", "MemHttp", "MemNet", "RealNative", "RealDatabase"]
+    DOUBLES
         .iter()
         .any(|p| provider(p).is_some_and(|(c, _)| c == cap))
 }
