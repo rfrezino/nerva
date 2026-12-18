@@ -3,71 +3,73 @@ import domain.registry_store
 import domain.pg_connection
 
 infra PostgresRegistryStore satisfies RegistryStore needs PgConnection {
-  fn archive(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
+  fn archive(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, Failure> {
     self.run("api_archive", [self.lit(raw(token)), self.lit(raw(kind)), self.lit(raw(handle)), self.lit(raw(name)), self.lit(raw(version))])
   }
 
-  fn create_org(token: Token, body: Body) -> Result<Payload, text> {
+  fn create_org(token: Token, body: Body) -> Result<Payload, Failure> {
     self.run("api_create_org", [self.lit(raw(token)), self.json(raw(body))])
   }
 
-  fn create_token(token: Token, body: Body) -> Result<Payload, text> {
+  fn create_token(token: Token, body: Body) -> Result<Payload, Failure> {
     self.run("api_create_token", [self.lit(raw(token)), self.json(raw(body))])
   }
 
-  fn get_account(token: Token, handle: AccountHandle) -> Result<Payload, text> {
+  fn get_account(token: Token, handle: AccountHandle) -> Result<Payload, Failure> {
     self.run("get_account", [self.lit(raw(token)), self.lit(raw(handle))])
   }
 
-  fn get_item(kind: Kind, handle: AccountHandle, name: ItemName) -> Result<Payload, text> {
+  fn get_item(kind: Kind, handle: AccountHandle, name: ItemName) -> Result<Payload, Failure> {
     self.run("api_get_item", [self.lit(raw(kind)), self.lit(raw(handle)), self.lit(raw(name))])
   }
 
-  fn get_version(kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
+  fn get_version(kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, Failure> {
     self.run("api_get_version", [self.lit(raw(kind)), self.lit(raw(handle)), self.lit(raw(name)), self.lit(raw(version))])
   }
 
-  fn limits() -> Result<Payload, text> { self.run("limits", []) }
+  fn limits() -> Result<Payload, Failure> { self.run("limits", []) }
 
-  fn list_items(kind: Kind, handle: AccountHandle) -> Result<Payload, text> {
+  fn list_items(kind: Kind, handle: AccountHandle) -> Result<Payload, Failure> {
     self.run("api_list_items", [self.lit(raw(kind)), self.lit(raw(handle))])
   }
 
-  fn list_tokens(token: Token) -> Result<Payload, text> {
+  fn list_tokens(token: Token) -> Result<Payload, Failure> {
     self.run("list_tokens", [self.lit(raw(token))])
   }
 
-  fn me(token: Token) -> Result<Payload, text> { self.run("me", [self.lit(raw(token))]) }
+  fn me(token: Token) -> Result<Payload, Failure> { self.run("me", [self.lit(raw(token))]) }
 
-  fn publish(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, body: Body) -> Result<Payload, text> {
+  fn publish(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, body: Body) -> Result<Payload, Failure> {
     self.run("api_publish", [self.lit(raw(token)), self.lit(raw(kind)), self.lit(raw(handle)), self.lit(raw(name)), self.json(raw(body))])
   }
 
-  fn put_member(token: Token, handle: AccountHandle, body: Body) -> Result<Payload, text> {
+  fn put_member(token: Token, handle: AccountHandle, body: Body) -> Result<Payload, Failure> {
     self.run("api_put_member", [self.lit(raw(token)), self.lit(raw(handle)), self.json(raw(body))])
   }
 
-  fn recent() -> Result<Payload, text> { self.run("api_recent", []) }
+  fn recent() -> Result<Payload, Failure> { self.run("api_recent", []) }
 
-  fn remove_member(token: Token, handle: AccountHandle, email: Email) -> Result<Payload, text> {
+  fn remove_member(token: Token, handle: AccountHandle, email: Email) -> Result<Payload, Failure> {
     self.run("api_remove_member", [self.lit(raw(token)), self.lit(raw(handle)), self.lit(raw(email))])
   }
 
-  fn restore(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
+  fn restore(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, Failure> {
     self.run("api_withdraw", [self.lit(raw(token)), self.lit(raw(kind)), self.lit(raw(handle)), self.lit(raw(name)), self.lit(raw(version)), SqlLiteral("false")])
   }
 
-  fn revoke_token(token: Token, token_id: TokenId) -> Result<Payload, text> {
+  fn revoke_token(token: Token, token_id: TokenId) -> Result<Payload, Failure> {
     self.run("revoke_token", [self.lit(raw(token)), self.lit(raw(token_id))])
   }
 
-  fn search(term: Term) -> Result<Payload, text> { self.run("api_search", [self.lit(raw(term))]) }
+  fn search(term: Term) -> Result<Payload, Failure> {
+    self.run("api_search", [self.lit(raw(term))])
+  }
 
-  fn sign_in(provider: Provider, subject: Subject, email: Email) -> Result<Payload, text> {
+  fn sign_in(provider: Provider, subject: Subject, email: Email) -> Result<Payload, Failure> {
     self.run("api_sign_in", [self.lit(raw(provider)), self.lit(raw(subject)), self.lit(raw(email))])
   }
 
-  fn withdraw(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
+  fn withdraw(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, Failure> {
     self.run("api_withdraw", [self.lit(raw(token)), self.lit(raw(kind)), self.lit(raw(handle)), self.lit(raw(name)), self.lit(raw(version)), SqlLiteral("true")])
   }
 
@@ -79,7 +81,10 @@ infra PostgresRegistryStore satisfies RegistryStore needs PgConnection {
     PgConnection.text_arg(SqlValue(value))
   }
 
-  private fn run(function: text, args: List<SqlLiteral>) -> Result<Payload, text> needs PgConnection {
-    PgConnection.call(SqlFunction(function), args)
+  private fn run(function: text, args: List<SqlLiteral>) -> Result<Payload, Failure> needs PgConnection {
+    match PgConnection.call(SqlFunction(function), args) {
+      Ok(p) => Ok(p),
+      Err(e) => Err(Failures.from_text(e)),
+    }
   }
 }

@@ -2,7 +2,7 @@ import domain.pg_calls.pg_connection
 import domain.registry_store
 
 usecase GetAccount "Asks the store: get account" needs RegistryStore {
-  fn run(token: Token, handle: AccountHandle) -> Result<Payload, text> {
+  fn run(token: Token, handle: AccountHandle) -> Result<Payload, Failure> {
     RegistryStore.get_account(token, handle)
   }
 }

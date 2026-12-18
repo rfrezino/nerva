@@ -1,31 +1,33 @@
 import std.http
 import std.text
+import domain.registry_store
 
 class Replies {
   // How a failure becomes an HTTP answer: pure text work the host reuses for every route.
 
-  fn failure(reason: text) -> HttpResponse {
-    // The store reports "<status>:<message>": that status with {"error": message}; anything else is a 500.
-    let parts = TextOps.split(reason, ":")
-    let code = column(parts, 0)
-    match to_integer(code) {
-      Some(status) => if self.known(status) {
-        HttpResponse(status, "{\"error\": \"" + self.escape(TextOps.remove_prefix(reason, code + ":")) + "\"}")
-      } else {
-        HttpResponse(500, "{\"error\": \"internal error\"}")
-      },
-      None => HttpResponse(500, "{\"error\": \"internal error\"}"),
+  fn failure(reason: Failure) -> HttpResponse {
+    // The status follows the kind; an internal failure never shows its message.
+    match reason.kind {
+      BadRequest => self.answer(400, reason.message),
+      Unauthorized => self.answer(401, reason.message),
+      Forbidden => self.answer(403, reason.message),
+      NotFound => self.answer(404, reason.message),
+      Conflict => self.answer(409, reason.message),
+      TooLarge => self.answer(413, reason.message),
+      Invalid => self.answer(422, reason.message),
+      RateLimited => self.answer(429, reason.message),
+      Internal => self.answer(500, "internal error"),
     }
   }
 
   fn not_found() -> HttpResponse { HttpResponse(404, "{\"error\": \"not found\"}") }
 
+  private fn answer(status: integer, message: text) -> HttpResponse {
+    HttpResponse(status, "{\"error\": \"" + self.escape(message) + "\"}")
+  }
+
   private fn escape(message: text) -> text {
     // JSON string escaping for backslash, quote and newline (the messages can echo a few user-supplied characters).
     TextOps.join(TextOps.split(TextOps.join(TextOps.split(TextOps.join(TextOps.split(message, "\\"), "\\\\"), "\""), "\\\""), "\n"), "\\n")
-  }
-
-  private fn known(status: integer) -> bool {
-    contains(TextOps.words("400 401 403 404 409 413 422 429"), to_text(status))
   }
 }

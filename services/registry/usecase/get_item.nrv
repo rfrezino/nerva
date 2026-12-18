@@ -2,7 +2,7 @@ import domain.pg_calls.pg_connection
 import domain.registry_store
 
 usecase GetItem "Asks the store: get item" needs RegistryStore {
-  fn run(kind: Kind, handle: AccountHandle, name: ItemName) -> Result<Payload, text> {
+  fn run(kind: Kind, handle: AccountHandle, name: ItemName) -> Result<Payload, Failure> {
     RegistryStore.get_item(kind, handle, name)
   }
 }

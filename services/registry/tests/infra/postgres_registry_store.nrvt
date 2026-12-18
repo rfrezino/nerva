@@ -23,7 +23,7 @@ test for PostgresRegistryStore {
     bind RegistryStore to PostgresRegistryStore
     let answered = match RegistryStore.search(Term("zz-no-such-thing")) {
       Ok(json) => raw(json) == "{\"packages\": [], \"contracts\": [], \"blueprints\": []}",
-      Err(e) => e == "500:database unavailable",
+      Err(e) => e == Failure(Internal, "database unavailable"),
     }
     assert answered
   }
@@ -39,7 +39,7 @@ test for PostgresRegistryStore {
     bind RegistryStore to PostgresRegistryStore
     let hostile = match RegistryStore.me(Token("x' or 1=1 --")) {
       Ok(json) => false,
-      Err(e) => e == "401:a valid token is required" || e == "500:database unavailable",
+      Err(e) => e.kind == Unauthorized || e.kind == Internal,
     }
     assert hostile
   }

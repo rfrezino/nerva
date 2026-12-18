@@ -2,7 +2,7 @@ import domain.pg_calls.pg_connection
 import domain.registry_store
 
 usecase GetVersion "Asks the store: get version" needs RegistryStore {
-  fn run(kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
+  fn run(kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, Failure> {
     RegistryStore.get_version(kind, handle, name, version)
   }
 }

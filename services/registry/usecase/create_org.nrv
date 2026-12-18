@@ -2,7 +2,7 @@ import domain.pg_calls.pg_connection
 import domain.registry_store
 
 usecase CreateOrg "Asks the store: create org" needs RegistryStore {
-  fn run(token: Token, body: Body) -> Result<Payload, text> {
+  fn run(token: Token, body: Body) -> Result<Payload, Failure> {
     RegistryStore.create_org(token, body)
   }
 }

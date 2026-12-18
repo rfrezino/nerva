@@ -2,7 +2,7 @@ import domain.pg_calls.pg_connection
 import domain.registry_store
 
 usecase Publish "Asks the store: publish" needs RegistryStore {
-  fn run(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, body: Body) -> Result<Payload, text> {
+  fn run(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, body: Body) -> Result<Payload, Failure> {
     RegistryStore.publish(token, kind, handle, name, body)
   }
 }

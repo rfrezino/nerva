@@ -8,7 +8,7 @@ infra AppLocalUser satisfies LocalUser fills app_local_user needs RegistryStore 
   fn ensure() -> Result<unit, text> {
     match RegistryStore.sign_in(Provider("google"), Subject("local-dev"), Email("local@localhost")) {
       Ok(_) => Ok(()),
-      Err(e) => Err(e),
+      Err(e) => Err(e.message),
     }
   }
 }

@@ -1,0 +1,14 @@
+import domain.registry_store
+
+test for Failures {
+  test "A package's coded reason becomes a kind and a message" {
+    assert Failures.from_text("404:no account x") == Failure(NotFound, "no account x")
+    assert Failures.from_text("409:a:b") == Failure(Conflict, "a:b")
+    assert Failures.from_text("500:database unavailable") == Failure(Internal, "database unavailable")
+  }
+
+  test "Anything else is internal and keeps the whole reason" {
+    assert Failures.from_text("boom") == Failure(Internal, "boom")
+    assert Failures.from_text("418:teapot") == Failure(Internal, "418:teapot")
+  }
+}

@@ -31,14 +31,14 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
     self.archive_reply(result, column(segments, 3), column(segments, 5))
   }
 
-  private fn archive_bytes(result: Result<Payload, text>, disposition: text) -> HttpResponse {
+  private fn archive_bytes(result: Result<Payload, Failure>, disposition: text) -> HttpResponse {
     match result {
       Ok(hex) => HttpReply.bytes(200, "application/gzip", disposition, raw(hex)),
       Err(e) => Replies.failure(e),
     }
   }
 
-  private fn archive_reply(result: Result<Payload, text>, name: text, version: text) -> HttpResponse {
+  private fn archive_reply(result: Result<Payload, Failure>, name: text, version: text) -> HttpResponse {
     // The archive as bytes; the name and version are echoed into a header, so refuse a quote or newline in them.
     if count(TextOps.split(name + version, "\"")) > 1 || count(TextOps.split(name + version, "\n")) > 1 {
       Replies.not_found()
