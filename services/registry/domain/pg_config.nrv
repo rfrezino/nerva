@@ -6,10 +6,13 @@ type PgUser = text
 
 type PgDbname = text
 
+type LocalMode = bool
+
 contract PgConfig {
   fn host() -> PgHost
   fn port() -> PgPort
   fn user() -> PgUser
   fn password() -> Secret
   fn dbname() -> PgDbname
+  fn local_mode() -> LocalMode
 }

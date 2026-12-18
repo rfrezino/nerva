@@ -7,6 +7,7 @@ import { Account } from "./pages/Account";
 import { Dashboard } from "./pages/Dashboard";
 import { Home } from "./pages/Home";
 import { Item } from "./pages/Item";
+import { Limits } from "./pages/Limits";
 import { Login } from "./pages/Login";
 import { Publish } from "./pages/Publish";
 import { Search } from "./pages/Search";
@@ -34,6 +35,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/limits" element={<Limits />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/publish" element={<Publish />} />
           <Route path="/search/:term" element={<Search />} />
@@ -43,6 +45,9 @@ export function App() {
           <Route path="*" element={<p role="alert">Page not found.</p>} />
         </Routes>
       </main>
+      <footer className="mx-auto max-w-4xl px-6 pb-10 text-xs text-muted-foreground">
+        Experimental registry: usage is limited and data may be reset. <Link to="/limits" className={linkClass}>See the limits</Link>.
+      </footer>
     </>
   );
 }

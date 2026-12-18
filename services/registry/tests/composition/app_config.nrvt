@@ -18,6 +18,7 @@ test for AppConfig {
     assert PgConfig.user() == PgUser("postgres")
     assert GoogleConfig.client_id() == GoogleClientId("abc.apps.googleusercontent.com")
     assert GoogleConfig.allowed_domain() == AllowedDomain("")
+    assert PgConfig.local_mode() == LocalMode(false)
   }
 
   test "Every problem is reported at once and no secret is printed" {

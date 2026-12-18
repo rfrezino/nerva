@@ -47,6 +47,17 @@ smoke: db-reset
 	@for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -sf http://127.0.0.1:8080/healthz >/dev/null && break; sleep 0.5; done
 	scripts/smoke.sh; rc=$$?; kill `cat .smoke-api.pid` 2>/dev/null; rm -f .smoke-api.pid; exit $$rc
 
+# The dev stack under Tilt: Postgres in Docker, migrations, the API on 8080 and the web app on http://localhost:5173.
+# Local mode is on here (no limits, no login: a request without a token acts as the user `local`), so scripts and acceptance tests
+# can publish at once; `REGISTRY_LOCAL_MODE=false make start` runs it like production.
+# `GOOGLE_CLIENT_ID=<id> make start` for real Google sign-in; without it a placeholder id is used and the button will not work.
+.PHONY: start stop
+start:
+	tilt up -f $(DIR)/Tiltfile
+
+stop:
+	tilt down -f $(DIR)/Tiltfile
+
 # Docker Compose stack (db, migrate, api, web). `watch` starts it and rebuilds/restarts on file changes.
 COMPOSE := docker compose -f $(DIR)/compose.yaml
 

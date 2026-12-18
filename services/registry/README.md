@@ -13,6 +13,7 @@ The Nerva package registry. People and companies sign in with Google, create org
 ## Run
 
 ```
+make -C services/registry start             # the same Tilt stack as below; `make -C services/registry stop` ends it
 tilt up -f services/registry/Tiltfile      # Postgres in Docker (5433), migrations, API on 8080, web on http://localhost:5173
 make -C services/registry smoke            # fresh database, API in the background, end-to-end script
 make -C services/registry test-package     # postgres package tests + SQL tests (resets the database)
@@ -85,6 +86,21 @@ The user is identified by Google's `sub`, never by email, so a changed or recycl
 Set up: in Google Cloud Console create an OAuth client of type "Web application", add `http://localhost:5173` (Tilt) or your origin under "Authorized JavaScript origins", and use its client id as `GOOGLE_CLIENT_ID` (it is public; there is no client secret in this flow). Tilt: `GOOGLE_CLIENT_ID=... tilt up`; Compose: `GOOGLE_CLIENT_ID=... docker compose up --build`. The smoke scripts have no Google token, so `scripts/session.sh SUBJECT EMAIL` calls `registry.sign_in` in the database, as the API does after verifying a token.
 
 Not done: Google's keys are fetched on every sign-in (cache them for the `Cache-Control` max-age), sign-in is not rate limited, the token's `nonce` is not checked (a stolen unexpired ID token could be replayed within its hour; HTTPS and the 1-hour life limit it), and only Google exists (the `identities.provider` column and `registry.sign_in(provider, ...)` are where a second provider goes). Not tried against the real Google sign-in: the code is tested with tokens signed by a throwaway key, and one real fetch of Google's keys.
+
+## Limits
+
+This is an experimental registry, so every write and read is bounded, and the server says so. `GET /api/v1/limits` lists them (the web app shows the same list at `/limits`); they live in `registry.limit_rules`, so changing one is a SQL update. A call over a rate is answered **429** with how long to wait in the message, over a size **413**, over a count **403**.
+
+| Kind | Limits (defaults) |
+|---|---|
+| Writes, per user | 20 publishes, 30 yanks, 60 member changes, 10 new API tokens, 30 sign-ins per hour |
+| Reads | 120 archive downloads per hour per signed-in user; 1200 per hour for everyone not signed in, together; 6000 page reads and 600 searches per hour, together |
+| Sizes and counts | 2 MiB per version, 50 MiB stored per account, 100 items per account, 20 active API tokens and 5 organizations per user, 20 new users per hour |
+| Raw requests | 10 per second per address, burst 30 (`web/nginx.conf`) |
+
+The API sees no client address, so a read with no token shares one counter with every other such read. A call that fails for another reason (404, 403, 401) is rolled back with its count: the limits bound the work that succeeds, and the per-address limit bounds raw volume. The limited functions are `registry.api_<name>`, which the API calls; the unprefixed ones are unlimited and are what the SQL tests call.
+
+**Local mode** (`REGISTRY_LOCAL_MODE=true`, on by default under `make start` and Tilt) lifts every limit and lets a request without a token act as the user `local`, so scripts and acceptance tests can publish at once (`scripts/local-smoke.sh` checks it against a running API; `scripts/smoke.sh` needs it off). A request with a wrong token is still refused. It is a setting of the database connection (`-c registry.local_mode=on`), never of a request; the API refuses to start in local mode on a non-loopback `HTTP_BIND` (so not under Compose), and prints a warning on every start. Never turn it on for a shared host.
 
 ## How it is split
 

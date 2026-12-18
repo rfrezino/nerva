@@ -5,6 +5,7 @@ import { AuthProvider } from "./auth";
 import { Dashboard } from "./pages/Dashboard";
 import { Home } from "./pages/Home";
 import { Item } from "./pages/Item";
+import { Limits } from "./pages/Limits";
 import { Login } from "./pages/Login";
 import { Publish } from "./pages/Publish";
 
@@ -192,4 +193,15 @@ test("yanking posts to the yank route", async () => {
   render(<MemoryRouter initialEntries={["/demo/packages/mysql"]}><AuthProvider><Routes><Route path="/:handle/packages/:name" element={<Item kind="package" />} /></Routes></AuthProvider></MemoryRouter>);
   fireEvent.click(await screen.findByRole("button", { name: "Yank this version" }));
   await waitFor(() => expect(calls).toContain("POST /api/v1/accounts/demo/packages/mysql/versions/0.2.0/yank"));
+});
+
+test("the limits page lists what the server enforces", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => json(200, [
+    { name: "publish", max: 20, per_seconds: 3600, what: "versions published, per user" },
+    { name: "version_bytes", max: 2097152, per_seconds: null, what: "bytes in one published version" },
+  ])));
+  render(<MemoryRouter><Limits /></MemoryRouter>);
+  expect(await screen.findByText("20 per hour")).toBeTruthy();
+  expect(screen.getByText("2,097,152")).toBeTruthy();
+  expect(screen.getByText(/experimental registry/i)).toBeTruthy();
 });

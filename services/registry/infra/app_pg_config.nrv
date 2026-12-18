@@ -5,6 +5,8 @@ infra AppPgConfig satisfies PgConfig {
 
   fn host() -> PgHost needs Config { PgHost(config_text("PG_HOST")) }
 
+  fn local_mode() -> LocalMode needs Config { LocalMode(config_bool("REGISTRY_LOCAL_MODE")) }
+
   fn password() -> Secret needs Config { config_secret("PG_PASSWORD") }
 
   fn port() -> PgPort needs Config { PgPort(config_integer("PG_PORT")) }

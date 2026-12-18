@@ -43,16 +43,17 @@ end $$;
 -- A known identity signs in. A new one makes a user and a person account, unless the email already belongs to someone else (409).
 create function registry.sign_in(provider text, subject text, email text) returns jsonb
 language plpgsql set search_path = registry, public as $$
+#variable_conflict use_variable
 declare uid bigint; aid bigint; h text; e text := lower(email); t jsonb; tid bigint; raw text := encode(gen_random_bytes(24), 'hex');
 begin
   if provider is distinct from 'google' then perform registry.fail('NR422', 'unknown sign-in provider'); end if;
   if coalesce(subject, '') = '' then perform registry.fail('NR422', 'the provider gave no subject'); end if;
   if e !~ '^[^@ ]+@[^@ ]+$' then perform registry.fail('NR422', 'email is not valid'); end if;
-  select user_id into uid from identities i where i.provider = sign_in.provider and i.subject = sign_in.subject;
+  select user_id into uid from identities i where i.provider = provider and i.subject = subject;
   if uid is null then
     if exists (select 1 from users where users.email = e) then perform registry.fail('NR409', 'email is already registered with another identity'); end if;
     insert into users (email) values (e) returning id into uid;
-    insert into identities (provider, subject, user_id) values (sign_in.provider, sign_in.subject, uid);
+    insert into identities (provider, subject, user_id) values (provider, subject, uid);
     h := registry.handle_for(e);
     insert into accounts (handle, kind, name) values (h, 'person', h) returning id into aid;
     insert into memberships values (aid, uid, 'owner');

@@ -3,6 +3,7 @@ import domain.registry_store
 import infra.fixed_registry_store
 import infra.fixed_identity_verifier
 import domain.identity
+import std.json
 
 test for Api {
   test "Healthz answers on both paths" {
@@ -19,7 +20,7 @@ test for Api {
     bind IdentityVerifier to FixedIdentityVerifier
     let r = Api.run("POST", "/api/v1/auth/google", "{\"credential\": \"good\"}", "")
     assert r.status == 200
-    assert r.body == "{\"token\": \"t\", \"id\": 1, \"account\": {\"handle\": \"sub-good\", \"kind\": \"person\"}}"
+    assert r.body == Json.encode({"token": "t", "id": 1, "account": {"handle": "sub-good", "kind": "person"}})
   }
 
   test "A token that does not verify never reaches the store" {
@@ -163,7 +164,7 @@ test for Api {
     let r24 = Api.run("GET", "/api/v1/accounts/a/packages", "", "")
     assert r24.body == "[\"package\"]"
     let r25 = Api.run("GET", "/api/v1/accounts/a/packages/p/versions/1.2", "", "")
-    assert r25.body == "{\"version\": \"1.2\"}"
+    assert r25.body == Json.encode({"version": "1.2"})
     let r26 = Api.run("GET", "/api/v1/accounts/a/contracts/missing", "", "")
     assert r26.status == 404
   }
@@ -184,12 +185,26 @@ test for Api {
     assert gone.status == 404
     let y = Api.run("POST", "/api/v1/accounts/a/packages/p/versions/1/yank", "", "tok")
     assert y.status == 200
-    assert y.body == "{\"yanked\": true}"
+    assert y.body == Json.encode({"yanked": true})
     let u = Api.run("POST", "/api/v1/accounts/a/packages/p/versions/1/unyank", "", "tok")
-    assert u.body == "{\"yanked\": false}"
+    assert u.body == Json.encode({"yanked": false})
     let wrong = Api.run("GET", "/api/v1/accounts/a/packages/p/versions/1/yank", "", "tok")
     assert wrong.status == 405
     let other = Api.run("GET", "/api/v1/accounts/a/packages/p/versions/1/zip", "", "")
     assert other.status == 404
+  }
+
+  test "Limits are listed and a refused call keeps its 429 and 413" {
+    bind RegistryStore to FixedRegistryStore
+    bind IdentityVerifier to FixedIdentityVerifier
+    let list = Api.run("GET", "/api/v1/limits", "", "")
+    assert list.status == 200
+    let wrong = Api.run("POST", "/api/v1/limits", "{}", "")
+    assert wrong.status == 405
+    let slow = Api.run("GET", "/api/v1/search/slow", "", "")
+    assert slow.status == 429
+    assert slow.body == "{\"error\": \"limit reached: at most 600 searches, for the whole registry per hour; try again in 30 seconds\"}"
+    let huge = Api.run("POST", "/api/v1/accounts/a/contracts/huge/versions", "{}", "Bearer good")
+    assert huge.status == 413
   }
 }

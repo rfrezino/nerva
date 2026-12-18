@@ -2,7 +2,9 @@
 registry = os.path.dirname(config.main_path)
 root = os.path.abspath(registry + '/../..')
 db_env = {'PGHOST': '127.0.0.1', 'PGPORT': '5433', 'PGUSER': 'postgres', 'PGPASSWORD': 'registry', 'PGDATABASE': 'registry'}
-api_env = {'PG_HOST': '127.0.0.1', 'PG_PORT': '5433', 'PG_USER': 'postgres', 'PG_PASSWORD': 'registry', 'PG_DBNAME': 'registry', 'PORT': '8080', 'GOOGLE_CLIENT_ID': os.getenv('GOOGLE_CLIENT_ID', 'dev-client-id.apps.googleusercontent.com'), 'GOOGLE_ALLOWED_DOMAIN': os.getenv('GOOGLE_ALLOWED_DOMAIN', '')}
+api_env = {'PG_HOST': '127.0.0.1', 'PG_PORT': '5433', 'PG_USER': 'postgres', 'PG_PASSWORD': 'registry', 'PG_DBNAME': 'registry', 'PORT': '8080', 'GOOGLE_CLIENT_ID': os.getenv('GOOGLE_CLIENT_ID', 'dev-client-id.apps.googleusercontent.com'), 'GOOGLE_ALLOWED_DOMAIN': os.getenv('GOOGLE_ALLOWED_DOMAIN', ''),
+           # Local mode: no limits and no login, for development and acceptance tests. `REGISTRY_LOCAL_MODE=false tilt up` turns it off.
+           'REGISTRY_LOCAL_MODE': os.getenv('REGISTRY_LOCAL_MODE', 'true')}
 
 local_resource('db', cmd='make -C %s db-up' % registry, labels=['registry'])
 
@@ -10,7 +12,7 @@ local_resource('migrate', cmd='%s/db/apply.sh' % registry, env=db_env, resource_
                deps=[registry + '/db/migrations'], labels=['registry'])
 
 local_resource('api', serve_cmd='cargo run -q -p nerva-cli -- run services/registry', serve_dir=root, serve_env=api_env,
-               resource_deps=['migrate'], deps=[registry + '/domain', registry + '/application', registry + '/infrastructure', registry + '/composition'],
+               resource_deps=['migrate'], deps=[registry + '/domain', registry + '/usecase', registry + '/infra', registry + '/composition'],
                links=['http://127.0.0.1:8080/api/v1/healthz'], labels=['registry'])
 
 local_resource('web', serve_cmd='npm install --no-audit --no-fund && npm run dev', serve_dir=registry + '/web', serve_env={'VITE_GOOGLE_CLIENT_ID': api_env['GOOGLE_CLIENT_ID']},

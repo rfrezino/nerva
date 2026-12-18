@@ -86,7 +86,7 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" ne
   }
 
   private fn known(status: integer) -> bool {
-    contains(TextOps.words("400 401 403 404 409 422"), to_text(status))
+    contains(TextOps.words("400 401 403 404 409 413 422 429"), to_text(status))
   }
 
   private fn member_op(method: text, n: integer) -> text {
@@ -139,7 +139,9 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" ne
   private fn root_op_last(method: text, root: text) -> text {
     if root == "healthz" {
       Api.verb(method, "GET", "healthz")
-    } else if root == "recent" { Api.verb(method, "GET", "recent") } else { "404" }
+    } else if root == "recent" {
+      Api.verb(method, "GET", "recent")
+    } else if root == "limits" { Api.verb(method, "GET", "limits") } else { "404" }
   }
 
   private fn root_op_more(method: text, root: text) -> text {
@@ -231,6 +233,8 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" ne
   private fn run_status(op: text) -> HttpResponse {
     if op == "recent" {
       Api.reply(200, RegistryStore.recent())
+    } else if op == "limits" {
+      Api.reply(200, RegistryStore.limits())
     } else if op == "healthz" { HttpResponse(200, "{\"ok\": true}") } else { Api.not_found() }
   }
 

@@ -26,6 +26,12 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+  /limits:
+    get:
+      summary: The limits this registry enforces (experimental registry)
+      description: A rate is at most `max` calls per `per_seconds`; with `per_seconds` null it is a ceiling (a size or a count). A call over a rate is answered 429 with the wait in the message, over a size 413, over a count 403.
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Limit' } } } } }
   /me:
     get:
       summary: The signed-in user and their accounts
@@ -227,6 +233,7 @@ components:
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
   schemas:
     Error: { type: object, required: [error], properties: { error: { type: string } } }
+    Limit: { type: object, required: [name, max, per_seconds, what], properties: { name: { type: string }, max: { type: integer }, per_seconds: { type: [integer, 'null'] }, what: { type: string } } }
     GoogleSignIn: { type: object, required: [credential], properties: { credential: { type: string, description: the ID token Google returned to the browser } } }
     Session:
       type: object

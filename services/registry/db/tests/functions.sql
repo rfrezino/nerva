@@ -104,6 +104,52 @@ begin
   perform registry.me(r ->> 'token');
   perform registry.revoke_token(ta, r ->> 'id');
   begin perform registry.me(r ->> 'token'); assert false; exception when sqlstate 'NR401' then null; end;
+
+  -- limits: a rate refuses past its maximum with NR429 and says which; the unprefixed functions are unlimited
+  update registry.limit_rules set max = 2 where name = 'search';
+  perform registry.api_search('led'); perform registry.api_search('led');
+  begin perform registry.api_search('led'); assert false; exception when sqlstate 'NR429' then null; end;
+  begin perform registry.api_search('led'); assert false; exception when others then assert sqlerrm like 'limit reached: at most 2 searches%per hour; try again in % seconds', sqlerrm; end;
+  perform registry.search('led'); perform registry.search('led'); perform registry.search('led');
+  update registry.limit_rules set max = 1 where name = 'download_anonymous';
+  perform registry.take('download_anonymous', '');
+  begin perform registry.take('download_anonymous', ''); assert false; exception when sqlstate 'NR429' then null; end;
+  update registry.limit_rules set max = 1 where name = 'publish';
+  perform registry.api_publish(ta, 'contract', 'alice', 'limited', jsonb_build_object('version', '1', 'files', files));
+  begin perform registry.api_publish(ta, 'contract', 'alice', 'limited', jsonb_build_object('version', '2', 'files', files)); assert false; exception when sqlstate 'NR429' then null; end;
+  perform registry.api_publish(tb, 'contract', 'bob', 'mine', jsonb_build_object('version', '1', 'files', files)); -- another user has their own counter
+  update registry.limit_rules set max = 20 where name = 'publish';
+
+  -- limits: sizes and counts
+  update registry.limit_rules set max = 10 where name = 'version_bytes';
+  begin perform registry.api_publish(ta, 'contract', 'alice', 'big', jsonb_build_object('version', '1', 'files', files)); assert false; exception when sqlstate 'NR413' then null; end;
+  update registry.limit_rules set max = 2097152 where name = 'version_bytes';
+  update registry.limit_rules set max = 100 where name = 'account_bytes';
+  begin perform registry.api_publish(ta, 'contract', 'alice', 'big', jsonb_build_object('version', '1', 'files', files)); assert false; exception when sqlstate 'NR413' then null; end;
+  update registry.limit_rules set max = 52428800 where name = 'account_bytes';
+  update registry.limit_rules set max = 1 where name = 'items_per_account';
+  begin perform registry.api_publish(ta, 'contract', 'alice', 'one-too-many', jsonb_build_object('version', '1', 'files', files)); assert false; exception when sqlstate 'NR403' then null; end;
+  perform registry.api_publish(ta, 'contract', 'alice', 'limited', jsonb_build_object('version', '3', 'files', files)); -- a new version of an existing item is not a new item
+  update registry.limit_rules set max = 100 where name = 'items_per_account';
+  perform registry.api_create_token(ta, '{"name":"first"}');
+  update registry.limit_rules set max = 1 where name = 'active_tokens';
+  begin perform registry.api_create_token(ta, '{"name":"one-more"}'); assert false; exception when sqlstate 'NR403' then null; end;
+  update registry.limit_rules set max = 1 where name = 'orgs_per_user';
+  begin perform registry.api_create_org(ta, '{"handle":"second-org","name":"Second"}'); assert false; exception when sqlstate 'NR403' then null; end;
+  assert jsonb_array_length(registry.limits()) = (select count(*) from registry.limit_rules), 'limits() lists every rule';
+  assert registry.limits() -> 0 ? 'per_seconds', 'rates come first';
+
+  -- local mode: no limits, and a request without a token acts as the local user (but a wrong token is still refused)
+  perform set_config('registry.local_mode', 'on', true);
+  perform registry.sign_in('google', 'local-dev', 'local@localhost');
+  assert registry.me('') ->> 'email' = 'local@localhost', 'no token acts as the local user';
+  begin perform registry.me('wrong'); assert false; exception when sqlstate 'NR401' then null; end;
+  update registry.limit_rules set max = 1 where name = 'search';
+  perform registry.api_search('x'); perform registry.api_search('x'); perform registry.api_search('x');
+  assert registry.quota('version_bytes') > 1000000000, 'quotas are lifted';
+  perform registry.api_publish('', 'contract', 'local', 'tryout', jsonb_build_object('version', '1', 'files', files));
+  perform set_config('registry.local_mode', 'off', true);
+  begin perform registry.me(''); assert false; exception when sqlstate 'NR401' then null; end;
 end $$;
 rollback;
 select 'sql tests passed';

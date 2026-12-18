@@ -1,6 +1,8 @@
 import domain.postgres.postgres_client
 import domain.postgres.rows
 import std.config
+import std.text
+import domain.identity
 import std.http
 import usecase.api
 import domain.registry_store
@@ -21,11 +23,28 @@ import infra.lib_pg_connection
 import domain.rows
 import infra.client_postgres_rows
 
-class Main needs RegistryStore, HttpConfig, ConfigSources, HttpReply, IdentityVerifier {
-  fn main() -> Result<unit, text> needs Http, Env, Filesystem, Config {
+class Main needs RegistryStore, HttpConfig, PgConfig, ConfigSources, HttpReply, IdentityVerifier {
+  fn main() -> Result<unit, text> needs Http, Env, Filesystem, Config, Console {
     AppConfig.load()?
+    Main.local_setup()?
     http_serve(raw(HttpConfig.port()), Api.run, 0)
     Ok(())
+  }
+
+  private fn local_setup() -> Result<unit, text> needs Env, Console {
+    // Local mode lifts the limits and needs no login, so it starts only on a loopback address, says so on every start, and
+    // makes the user a request without a token acts as.
+    if !raw(PgConfig.local_mode()) {
+      Ok(())
+    } else if !contains(TextOps.words("127.0.0.1 localhost ::1"), env_or("HTTP_BIND", "127.0.0.1")) {
+      Err("REGISTRY_LOCAL_MODE lifts the limits and needs no login: it refuses to run on a public address (HTTP_BIND)")
+    } else {
+      err("LOCAL MODE: no limits and no login; every request without a token acts as the user `local`. Never use this on a shared host.")
+      match RegistryStore.sign_in(Provider("google"), Subject("local-dev"), Email("local@localhost")) {
+        Ok(_) => Ok(()),
+        Err(e) => Err("cannot create the local user: " + e),
+      }
+    }
   }
 }
 

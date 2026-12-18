@@ -44,4 +44,5 @@ contract RegistryStore {
   fn archive(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text>
   fn search(term: Term) -> Result<Payload, text>
   fn recent() -> Result<Payload, text>
+  fn limits() -> Result<Payload, text>
 }

@@ -18,6 +18,7 @@ export interface VersionDetail {
   published_by?: string; satisfies?: { ref: string; status: string }[];
 }
 export interface SearchResult { contracts: { owner: string; name: string }[]; packages: { owner: string; name: string }[] }
+export interface Limit { name: string; max: number; per_seconds: number | null; what: string }
 export interface RecentItem { kind: Kind; owner: string; name: string; version: string; description: string; created_at: string }
 export interface PublishBody extends Meta { version: string; description: string; files: SourceFile[]; satisfies?: string[]; dependencies?: string[] }
 
@@ -77,4 +78,5 @@ export const api = {
     request<{ yanked: boolean }>("POST", `/accounts/${handle}/${seg(kind)}/${name}/versions/${version}/${yanked ? "yank" : "unyank"}`),
   search: (term: string) => request<SearchResult>("GET", `/search/${term}`),
   recent: () => request<RecentItem[]>("GET", "/recent"),
+  limits: () => request<Limit[]>("GET", "/limits"),
 };
