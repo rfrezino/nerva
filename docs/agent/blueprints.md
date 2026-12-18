@@ -9,7 +9,7 @@ A blueprint is a published architecture: a project that carries the host, HTTP w
 | key | what it tells you |
 |-----|-------------------|
 | `read_first` | the files to open, in order (`ARCHITECTURE.md` first) |
-| `slots` | what you must write: `kind`, `class`, `write_to`, and `operations` with signatures |
+| `slots` | what you must write: `id` (what `fills` names), `kind`, `class`, `write_to`, and `operations` with signatures |
 | `owns` | `app`: what you write (`domain/`, `usecase/`, their tests, a contract slot's `infra` file); `blueprint`: what you leave alone |
 | `settings` | the environment settings the host reads, with defaults |
 | `parts` | exact packages and contracts with resolved versions, kinds, checksums and registry |
@@ -22,13 +22,15 @@ nerva blueprint explain <path>                # a readable layout
 nerva blueprint explain <path> --format=json  # the same document as JSON
 nerva blueprint explain <path> --write        # write <path>/BLUEPRINT.json
 nerva blueprint prompt <path>                 # a prompt for writing ARCHITECTURE.md
+nerva blueprint slots <app>                   # in an app: each slot and what fills it
+nerva blueprint add <slot> <app>              # a skeleton for an unfilled slot, with `fills` already written
 ```
 
 ## Slots and E0622
 
-A blueprint lists its slots in `nerva.toml`. A usecase slot names a starter class; the blueprint's host calls it by name (`run`) from its `handle`, and the app writes a `usecase` class of that name in `usecase/`. A contract slot names a contract and the `infra` class the composition binds; the app writes it in `infra/`. `nerva check` reports E0622 until each slot is filled, with the class and the signatures to write.
+A blueprint lists its slots in `nerva.toml`. A usecase slot names a starter class; the blueprint's host calls it by name (`run`) from its `handle`, and the app writes a `usecase` class of that name in `usecase/`. A contract slot names a contract and the `infra` class the composition binds; the app writes it in `infra/`. A class slot `{ class = "Routes", file = "host/routes.nrv" }` is a plain class the blueprint ships in an editable file (a table of routes): the app keeps it, with the functions listed, and it says `class Routes fills routes`. The app's class says which slot it covers with `fills <id>` after its header (the id is the slot class in snake_case: `SitePages` is `site_pages`), so the link is in the code: `nerva explain <Class>` prints `fills blueprint slot <id>`, a `fills` naming no slot is E0626, and two classes filling one slot is E0627. `nerva check` reports E0622 until each slot is filled by a class that says `fills`, with the class and the signatures to write.
 
-```toml
+```toml nerva.toml
 [project]
 type = "blueprint"
 
@@ -49,7 +51,7 @@ A service that loads configuration and serves HTTP puts both in its `host`: priv
 The starter files let the blueprint check and test itself; they are not copied to a new project. The class an app writes for that slot:
 
 ```nrv usecase/site_pages.nrv
-usecase SitePages "Renders the pages" {
+usecase SitePages "Renders the pages" fills site_pages {
   fn run(page: text) -> Result<text, text> { Ok("page " + page) }
 }
 ```

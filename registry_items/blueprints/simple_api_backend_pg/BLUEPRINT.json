@@ -68,6 +68,7 @@
   ],
   "slots": [
     {
+      "id": "app_local_user",
       "kind": "contract",
       "contract": "LocalUser",
       "class": "AppLocalUser",
@@ -83,6 +84,20 @@
         "infra/app_local_user.nrv",
         "tests/infra/app_local_user.nrvt"
       ]
+    },
+    {
+      "id": "routes",
+      "kind": "class",
+      "class": "Routes",
+      "file": "host/routes.nrv",
+      "write_to": "host/routes.nrv",
+      "operations": [
+        {
+          "name": "find",
+          "signature": "find(method: text, segments: List<text>) -> Result<Route, integer>"
+        }
+      ],
+      "starter": []
     }
   ],
   "features": [],
@@ -99,9 +114,9 @@
     "ARCHITECTURE.md",
     "nerva.toml",
     "domain/local_user.nrv",
+    "host/routes.nrv",
     "composition/main.nrv",
     "host/replies.nrv",
-    "host/routes.nrv",
     "host/server.nrv",
     "infra/app_http_config.nrv",
     "infra/app_local_user.nrv"

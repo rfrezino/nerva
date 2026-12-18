@@ -108,7 +108,7 @@ fn registry() -> String {
     server(vec![greeting(), served(&polite), served(&repo("examples/website_blueprint"))])
 }
 
-const USECASE: &str = "import domain.auth_provider\n\nusecase SitePages \"Renders my pages\" {\n  fn run(page: text, provider: ProviderName, token: Token) -> Result<text, text> {\n    Ok(\"mine \" + page)\n  }\n}\n";
+const USECASE: &str = "import domain.auth_provider\n\nusecase SitePages \"Renders my pages\" fills site_pages {\n  fn run(page: text, provider: ProviderName, token: Token) -> Result<text, text> {\n    Ok(\"mine \" + page)\n  }\n}\n";
 const USECASE_TEST: &str = "import usecase.site_pages\nimport domain.auth_provider\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"x\", ProviderName(\"\"), Token(\"\")) == Ok(\"mine x\")\n  }\n}\n";
 
 fn fill_slot(app: &Path) {

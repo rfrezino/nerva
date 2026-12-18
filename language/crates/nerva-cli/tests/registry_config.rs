@@ -29,9 +29,29 @@ fn server() -> (String, Arc<Mutex<Vec<String>>>) {
     std::thread::spawn(move || {
         for s in l.incoming() {
             let mut s = s.unwrap();
+            // the whole request, body included: replying and closing while the client still uploads resets the connection
+            let mut data = vec![];
             let mut buf = [0u8; 65536];
-            let n = s.read(&mut buf).unwrap_or(0);
-            let req = String::from_utf8_lossy(&buf[..n]).to_string();
+            let head_end = loop {
+                let n = s.read(&mut buf).unwrap_or(0);
+                data.extend_from_slice(&buf[..n]);
+                if let Some(i) = data.windows(4).position(|w| w == b"\r\n\r\n") {
+                    break i + 4;
+                }
+                if n == 0 {
+                    break data.len();
+                }
+            };
+            let head = String::from_utf8_lossy(&data[..head_end]).to_string();
+            let length: usize = head.lines().find_map(|l| l.to_lowercase().strip_prefix("content-length:").and_then(|v| v.trim().parse().ok())).unwrap_or(0);
+            while data.len() < head_end + length {
+                let n = s.read(&mut buf).unwrap_or(0);
+                if n == 0 {
+                    break;
+                }
+                data.extend_from_slice(&buf[..n]);
+            }
+            let req = head;
             let first = req.lines().next().unwrap_or("").to_string();
             let auth = req.lines().find(|l| l.to_lowercase().starts_with("authorization:")).unwrap_or("").to_string();
             l2.lock().unwrap().push(format!("{first} | {auth}"));

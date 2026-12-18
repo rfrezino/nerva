@@ -2,7 +2,7 @@ import domain.identity
 import domain.local_user
 import domain.registry_store
 
-infra AppLocalUser satisfies LocalUser needs RegistryStore {
+infra AppLocalUser satisfies LocalUser fills app_local_user needs RegistryStore {
   // The user a request without a token acts as in local mode.
 
   fn ensure() -> Result<unit, text> {

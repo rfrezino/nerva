@@ -117,6 +117,10 @@ pub(super) fn run(c: Ctx) -> i32 {
             out["extends"] = json!(p);
         }
     }
+    let slot = prog.files.iter().flat_map(|f| &f.items).find_map(|i| if let Item::Class(c) = i { c.fills.clone().filter(|_| c.name == sym) } else { None });
+    if let Some(id) = slot {
+        out["fills"] = json!(id);
+    }
     if args.iter().any(|a| a == "--refs") {
         let prefixes: &[&str] = if kind == "function" { &["fn:", "op:"] } else { &["class:", "impl:"] };
         let keys: Vec<String> = refs.resolve(&sym).into_iter().filter(|k| prefixes.iter().any(|p| k.starts_with(p))).collect();
@@ -201,6 +205,9 @@ fn print_text(v: &Value) {
     }
     if let Some(p) = v["extends"].as_str() {
         println!("  extends {p}");
+    }
+    if let Some(id) = v["fills"].as_str() {
+        println!("  fills blueprint slot {id}");
     }
     for f in v["fields"].as_array().into_iter().flatten() {
         let vis = match f["visibility"].as_str() {

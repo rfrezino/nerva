@@ -275,6 +275,18 @@ pub(super) fn run(c: Ctx) -> i32 {
         return refuse(d);
     }
 
+    // a function the blueprint's slot lists (`ops`) is part of what the blueprint calls: renaming it would break the slot
+    if decl.kind == "function" {
+        let (slots, _) = crate::project::slots(Path::new(path));
+        let required = slots.iter().any(|s| match s {
+            nerva_check::Slot::Usecase { class, ops } | nerva_check::Slot::Class { class, ops } => sym.strip_prefix(&format!("{class}.")).is_some_and(|f| ops.iter().any(|o| o.split('(').next() == Some(f))),
+            nerva_check::Slot::Contract { .. } => false,
+        });
+        if required {
+            return refuse(diag("E1104", at.as_ref(), NOWHERE, format!("cannot rename `{sym}`: a blueprint slot requires this function (`[blueprint] slots`); nothing was written"), "keep the name the blueprint expects, or change the slot in the blueprint first", &sources));
+        }
+    }
+
     // one edit per recorded site; the table, not the text, says where
     // a `self` site is a reference for `explain`, but its text is `self`, not the name
     let sites: Vec<_> = refs.family_sites(key).into_iter().filter(|s| s.kind != "self").collect();

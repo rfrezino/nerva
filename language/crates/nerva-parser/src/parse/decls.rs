@@ -256,6 +256,12 @@ impl P {
                 }
             }
         }
+        let (mut fills, mut fills_pos) = (None, None);
+        if self.kw("fills") {
+            self.bump();
+            let (slot, spos) = self.name()?;
+            (fills, fills_pos) = (Some(slot), Some(spos));
+        }
         let mut needs = vec![];
         if self.kw("needs") {
             self.bump();
@@ -360,7 +366,7 @@ impl P {
             }
         };
         self.cur_class = None;
-        Ok(Item::Class(ClassDecl { kind, name, pos, description, extends, extends_pos, satisfies, needs, lib, members, end }))
+        Ok(Item::Class(ClassDecl { kind, name, pos, description, extends, extends_pos, satisfies, fills, fills_pos, needs, lib, members, end }))
     }
 
     pub(super) fn app_decl(&mut self) -> R<Item> {

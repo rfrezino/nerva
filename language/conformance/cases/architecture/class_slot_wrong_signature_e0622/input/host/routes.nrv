@@ -1,0 +1,3 @@
+class Routes fills routes {
+  fn find(method: text, extra: text) -> text { method + extra }
+}

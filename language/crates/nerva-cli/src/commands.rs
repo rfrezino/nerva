@@ -61,7 +61,8 @@ fn analyse(path: &str, write_diags: Vec<Diagnostic>) -> Analysed {
     }
     out.2.extend(exports);
     // E0622: a slot of the blueprint this app came from, with no class of its own; it replaces the E0102 the bind to that class gives
-    let slots = nerva_check::slots(&out.0, &crate::project::slots(Path::new(path)));
+    let (slot_list, is_app) = crate::project::slots(Path::new(path));
+    let slots = nerva_check::slots(&out.0, &slot_list, is_app);
     out.2.retain(|d| !slots.iter().filter_map(|s| s.symbol.as_deref()).any(|c| match d.code.as_str() {
         "E0102" => d.symbol.as_deref() == Some(c),
         // a usecase slot that is not written also leaves the host's import and call of it unresolved

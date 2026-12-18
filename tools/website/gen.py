@@ -90,7 +90,7 @@ slots to write (nerva check reports E0622 until they exist):
     run(page: text, provider: ProviderName, token: Token) -> Result<text, text>
 
 $ nerva check my-site
-nerva.toml:1:1: error[E0622]: slot `SitePages` is not written: add `usecase SitePages "<what it does>"` in `usecase/` with these functions: run(page: text, provider: ProviderName, token: Token) -> Result<text, text>
+nerva.toml:1:1: error[E0622]: slot `site_pages` is not written: add `usecase SitePages "<what it does>" fills site_pages` in `usecase/` with these functions: run(page: text, provider: ProviderName, token: Token) -> Result<text, text>
 
 $ nerva blueprint plugin add auth GithubAuth my-site
 added GithubAuth to auth: infra/auth_provider_dispatch.nrv now routes to GoogleAuth, GithubAuth; the conformance test is tests/infra/github_auth.nrvt; run `nerva test my-site`""")
@@ -827,7 +827,7 @@ $ nerva check my-site        # E0622 until the slot is written
 $ nerva test my-site
 $ nerva run my-site
 $ nerva build my-site --out=my-site.bin"""
-    slot = """usecase SitePages "Renders the pages" {
+    slot = """usecase SitePages "Renders the pages" fills site_pages {
   fn run(page: text) -> Result<text, text> { Ok("page " + page) }
 }"""
     toml = """[project]

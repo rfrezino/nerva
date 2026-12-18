@@ -567,7 +567,7 @@ slots to write (nerva check reports E0622 until they exist):
     run(page: text, provider: ProviderName, token: Token) -&gt; Result&lt;text, text&gt;
 
 $ nerva check my-site
-nerva.toml:1:1: error[E0622]: slot `SitePages` is not written: add `usecase SitePages &quot;&lt;what it does&gt;&quot;` in `usecase/` with these functions: run(page: text, provider: ProviderName, token: Token) -&gt; Result&lt;text, text&gt;
+nerva.toml:1:1: error[E0622]: slot `site_pages` is not written: add `usecase SitePages &quot;&lt;what it does&gt;&quot; fills site_pages` in `usecase/` with these functions: run(page: text, provider: ProviderName, token: Token) -&gt; Result&lt;text, text&gt;
 
 $ nerva blueprint plugin add auth GithubAuth my-site
 added GithubAuth to auth: infra/auth_provider_dispatch.nrv now routes to GoogleAuth, GithubAuth; the conformance test is tests/infra/github_auth.nrvt; run `nerva test my-site`</code></pre><div class="why2"><p><b>For people</b>A blueprint is the architecture as source you can read and change.</p><p><b>For agents</b>The wiring is in your own <code>composition/</code>, so replacing one part is editing one <code>bind</code> line; a slot you have not written is a check error that names it.</p></div></div></details></div></section>

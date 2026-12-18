@@ -44,6 +44,7 @@
   ],
   "slots": [
     {
+      "id": "site_pages",
       "kind": "usecase",
       "class": "SitePages",
       "file": "usecase/site_pages.nrv",

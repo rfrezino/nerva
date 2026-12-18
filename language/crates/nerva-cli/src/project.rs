@@ -51,22 +51,26 @@ pub fn type_name(t: ProjectType) -> &'static str {
     }
 }
 
-/// The slots an app must fill: `[blueprint] slots` of its manifest, when `[project] blueprint` records where it came from.
-pub fn slots(dir: &Path) -> Vec<Slot> {
-    let Ok(text) = std::fs::read_to_string(dir.join("nerva.toml")) else { return vec![] };
-    let Ok(table) = text.parse::<toml::Table>() else { return vec![] };
-    if table.get("project").and_then(|p| p.get("blueprint")).is_none() {
-        return vec![];
-    }
+/// The slots of `[blueprint] slots`, and whether this project is an app that must fill them (`[project] blueprint` records where it came from).
+pub fn slots(dir: &Path) -> (Vec<Slot>, bool) {
+    let Ok(text) = std::fs::read_to_string(dir.join("nerva.toml")) else { return (vec![], false) };
+    let Ok(table) = text.parse::<toml::Table>() else { return (vec![], false) };
+    let app = table.get("project").and_then(|p| p.get("blueprint")).is_some();
     let list = table.get("blueprint").and_then(|b| b.get("slots")).and_then(|s| s.as_array()).cloned().unwrap_or_default();
-    list.iter().filter_map(slot).collect()
+    (list.iter().filter_map(slot).collect(), app)
 }
 
 /// `{ contract, class }` or `{ usecase, ops }`; `ops` are the signatures `nerva new --from` read from the blueprint's starter class.
 fn slot(s: &toml::Value) -> Option<Slot> {
     if let Some(class) = s.get("usecase") {
-        let ops = s.get("ops")?.as_array()?.iter().filter_map(|o| o.as_str().map(String::from)).collect();
+        // a blueprint lists the starter `file` instead; its signatures are written into the app by `new --from`
+        let ops = s.get("ops").and_then(|o| o.as_array()).into_iter().flatten().filter_map(|o| o.as_str().map(String::from)).collect();
         return Some(Slot::Usecase { class: class.as_str()?.into(), ops });
     }
-    Some(Slot::Contract { contract: s.get("contract")?.as_str()?.into(), class: s.get("class")?.as_str()?.into() })
+    let class: String = s.get("class")?.as_str()?.into();
+    if s.get("contract").is_none() {
+        let ops = s.get("ops").and_then(|o| o.as_array()).into_iter().flatten().filter_map(|o| o.as_str().map(String::from)).collect();
+        return Some(Slot::Class { class, ops });
+    }
+    Some(Slot::Contract { contract: s.get("contract")?.as_str()?.into(), class })
 }

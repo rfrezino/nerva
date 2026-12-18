@@ -448,7 +448,7 @@ fn round_trip(root: &Path, rel: &str, cap: usize) -> (usize, usize) {
         let (code, v) = json(&["rename", d, sym, &new]);
         if code != 0 {
             let c = v["diagnostics"].as_array().unwrap().iter().map(|x| x["code"].as_str().unwrap()).collect::<Vec<_>>();
-            assert!(c.iter().all(|c| ["E1101", "E1102", "E1103"].contains(c)), "{rel}: renaming {sym}: {v}");
+            assert!(c.iter().all(|c| ["E1101", "E1102", "E1103", "E1104"].contains(c)), "{rel}: renaming {sym}: {v}");
             assert_eq!(contents(&dir), before, "{rel}: {sym}: a refusal writes nothing");
             refused += 1;
             continue;

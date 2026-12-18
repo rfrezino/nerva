@@ -5,7 +5,7 @@ type Route { op: text, status: integer, params: Map<text, text> }
 
 type Request { method: text, segments: List<text> }
 
-class Routes {
+class Routes fills routes {
   // The HTTP map of the API: one row per route, in one place. A row is `METHOD pattern operation success-status`; a pattern is
   // the path after `/api/v1/`, where `:name` takes any segment into the parameter `name` and `:name(a|b)` takes only `a` or `b`.
   // `Server` turns the operation into a usecase call. A path that fits a row with another method is 405, one that fits none is 404.

@@ -3,7 +3,7 @@ type = "app"
 blueprint = "local.simple_api_backend_pg@0.1.0"
 
 [blueprint]
-slots = [{ contract = "LocalUser", class = "AppLocalUser" }]
+slots = [{ contract = "LocalUser", class = "AppLocalUser" }, { class = "Routes", ops = ["find(method: text, segments: List<text>) -> Result<Route, integer>"] }]
 
 [packages]
 google_sign_in = "../../registry_items/packages/google_sign_in"

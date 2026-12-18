@@ -195,9 +195,9 @@ fn app_manifest(blueprint: &toml::Table, usage: &serde_json::Value, from: &str, 
     // the slots as the app's checker needs them: the signatures come from BLUEPRINT.json, which `publish` checked against the code
     let slots: Vec<String> = usage["slots"].as_array().into_iter().flatten().filter_map(|s| {
         let text = |k: &str| toml::Value::from(s[k].as_str().unwrap_or(""));
-        Some(if s["kind"] == "usecase" {
+        Some(if s["kind"] == "usecase" || s["kind"] == "class" {
             let ops: Vec<toml::Value> = s["operations"].as_array()?.iter().filter_map(|o| o["signature"].as_str().map(toml::Value::from)).collect();
-            format!("  {{ usecase = {}, ops = {} }},\n", text("class"), toml::Value::Array(ops))
+            format!("  {{ {} = {}, ops = {} }},\n", if s["kind"] == "usecase" { "usecase" } else { "class" }, text("class"), toml::Value::Array(ops))
         } else {
             format!("  {{ contract = {}, class = {} }},\n", text("contract"), text("class"))
         })

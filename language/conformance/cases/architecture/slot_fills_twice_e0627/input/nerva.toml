@@ -1,0 +1,6 @@
+[project]
+type = "app"
+blueprint = "acme.site@0.1.0"
+
+[blueprint]
+slots = [{ contract = "Pages", class = "SitePages" }]

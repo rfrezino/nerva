@@ -128,7 +128,7 @@ fn nrv_blocks(name: &str, text: &str) -> Vec<(String, String)> {
                 body.push_str(line);
                 body.push('\n');
             }
-        } else if let Some(info) = line.strip_prefix("```nrv") {
+        } else if let Some(info) = line.strip_prefix("```nrv").or_else(|| line.strip_prefix("```toml").filter(|i| i.starts_with(' '))) {
             let path = info.trim();
             assert!(info.starts_with(' ') && !path.is_empty(), "{name}.md: an nrv fence needs a path (```nrv main.nrv), found `{line}`");
             assert!(!blocks.iter().any(|b| b.0 == path), "{name}.md: duplicate nrv path {path}");

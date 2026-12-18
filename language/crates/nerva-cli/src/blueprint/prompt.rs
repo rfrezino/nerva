@@ -19,7 +19,7 @@ pub fn render(f: &Facts) -> String {
     o += &format!("- description: {}\n", f.description);
     o += &format!("- parts:\n{}", list(f.parts.iter().map(|p| format!("{}@{} ({}, wanted {})", p.reference, p.version, p.kind, p.requirement)).collect()));
     o += &format!("- binds (contract -> implementation):\n{}", list(f.provides.iter().map(|(c, i)| format!("{c} -> {i}")).collect()));
-    o += &format!("- slots the app fills:\n{}", list(f.slots.iter().map(|s| format!("{} slot `{}`, written in {}: {}", s.kind, s.class, s.write_to, s.operations.iter().map(|o| o.1.clone()).collect::<Vec<_>>().join("; "))).collect()));
+    o += &format!("- slots the app fills:\n{}", list(f.slots.iter().map(|s| format!("{} slot `{}` (the declaration says `fills {}`), written in {}: {}", s.kind, s.class, nerva_check::snake_case(&s.class), s.write_to, s.operations.iter().map(|o| o.1.clone()).collect::<Vec<_>>().join("; "))).collect()));
     o += &format!("- features (chosen with `nerva new --from <ref> --with=<name> --without=<name>`):\n{}", list(f.features.iter().map(|x| format!("{} ({}): {}; adds files {}, binds {}", x.name, if x.default { "on by default" } else { "off by default" }, x.description, x.files.join(" "), x.binds.join(" "))).collect()));
     o += &format!("- plugin points (more implementations of a contract):\n{}", list(f.plugin_points.iter().map(|x| format!("{} for contract `{}`: {}; default {}; add with `{}`", x.name, x.contract, x.operations.iter().map(|o| o.1.clone()).collect::<Vec<_>>().join("; "), x.default.join(", "), x.add_command)).collect()));
     o += &format!("- settings read:\n{}", list(f.settings.iter().map(|s| format!("{} (in {}){}", s.name, s.function, s.default.as_ref().map(|d| format!(", default {d:?}")).unwrap_or_default())).collect()));

@@ -16,7 +16,7 @@ pub struct Part {
 }
 
 pub struct SlotFact {
-    /// `usecase` (the app writes a `usecase` class) or `contract` (the app writes an `infra` class that satisfies it).
+    /// `usecase` (the app writes a `usecase` class), `contract` (the app writes an `infra` class that satisfies it) or `class` (a plain class the blueprint ships in an editable file and the app keeps).
     pub kind: &'static str,
     pub contract: Option<String>,
     pub class: String,
@@ -179,7 +179,7 @@ impl Facts {
 }
 
 fn slot_json(s: &SlotFact) -> J {
-    let mut f = vec![("kind", J::s(s.kind))];
+    let mut f = vec![("id", J::s(&nerva_check::snake_case(&s.class))), ("kind", J::s(s.kind))];
     if let Some(c) = &s.contract {
         f.push(("contract", J::s(c)));
     }
@@ -292,7 +292,8 @@ fn slots(p: &Program, table: &toml::Table, dir: &Path) -> Result<Vec<SlotFact>, 
         let (kind, contract, class) = match (text("usecase"), text("contract"), text("class")) {
             (Some(u), None, _) => ("usecase", None, u),
             (None, Some(c), Some(k)) => ("contract", Some(c), k),
-            _ => return Err("[blueprint] slots: each slot is `{ usecase = \"Name\", file = \"usecase/name.nrv\" }` or `{ contract = \"Name\", class = \"Class\" }`".into()),
+            (None, None, Some(k)) => ("class", None, k),
+            _ => return Err("[blueprint] slots: each slot is `{ usecase = \"Name\", file = \"usecase/name.nrv\" }`, `{ contract = \"Name\", class = \"Class\" }` or `{ class = \"Name\", file = \"host/name.nrv\" }`".into()),
         };
         let (file, write_to, operations) = if let Some(c) = &contract {
             let (f, ops) = contract_ops(p, c).ok_or_else(|| format!("[blueprint] slots: contract `{c}` is not declared in the project"))?;
@@ -302,9 +303,10 @@ fn slots(p: &Program, table: &toml::Table, dir: &Path) -> Result<Vec<SlotFact>, 
             if !dir.join(&f).is_file() {
                 return Err(format!("[blueprint] slots: the starter file `{f}` of slot `{class}` does not exist"));
             }
-            let ops = nerva_check::usecase_signatures(p, &class);
+            let want_kind = if kind == "usecase" { nerva_parser::DeclKind::Usecase } else { nerva_parser::DeclKind::Class };
+            let ops = nerva_check::class_signatures(p, want_kind, &class);
             if ops.is_empty() {
-                return Err(format!("[blueprint] slots: `{f}` has no `usecase {class}` with public functions"));
+                return Err(format!("[blueprint] slots: `{f}` has no `{} {class}` with public functions", want_kind.keyword()));
             }
             (f.clone(), f, ops)
         };
