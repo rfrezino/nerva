@@ -64,7 +64,9 @@ An `infra` is plumbing that implements a contract, in `infra/`: `infra Name ["wh
 | called directly (`Name.op(...)`) from anything but itself: use the contract | E0505 |
 | called directly from another infra | E0506 |
 
-Private functions are allowed as helpers (`Name.helper()` from its own operations); public ones are the contract operations. `nerva check <path>` moves the file for E0510 like a usecase.
+Private functions are allowed as helpers (`Name.helper()` from its own operations); public ones are the contract operations. A host that serves HTTP stays readable by keeping its table of routes (`METHOD pattern operation status` rows) and its error-to-status mapping in plain pure classes beside it in `host/` (no fields, no `needs`), so `Server` only loads, guards, serves and turns an operation into a usecase `run`; the registry service shows it (`host/routes.nrv`, `host/replies.nrv`).
+
+`nerva check <path>` moves the file for E0510 like a usecase.
 
 ```nrv domain/time_source.nrv
 contract TimeSource {

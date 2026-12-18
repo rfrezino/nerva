@@ -1,0 +1,64 @@
+import std.map
+import std.text
+
+type Route { op: text, status: integer, params: Map<text, text> }
+
+type Request { method: text, segments: List<text> }
+
+class Routes {
+  // The HTTP map of the API: one row per route, in one place. A row is `METHOD pattern operation success-status`; a pattern is
+  // the path after `/api/v1/`, where `:name` takes any segment into the parameter `name` and `:name(a|b)` takes only `a` or `b`.
+  // `Server` turns the operation into a usecase call. A path that fits a row with another method is 405, one that fits none is 404.
+
+  fn find(method: text, segments: List<text>) -> Result<Route, integer> {
+    self.scan(self.table(), 0, Request(method, segments), false)
+  }
+
+  private fn fit(pattern: List<text>, segments: List<text>, at: integer, params: Map<text, text>) -> Option<Map<text, text>> {
+    if at == count(pattern) {
+      Some(params)
+    } else {
+      let want = column(pattern, at)
+      let got = column(segments, at)
+      if !TextOps.starts_with(want, ":") {
+        if want == got { self.fit(pattern, segments, at + 1, params) } else { None }
+      } else {
+        let named = TextOps.split(TextOps.remove_prefix(want, ":"), "(")
+        let allowed = column(TextOps.split(column(named, 1), ")"), 0)
+        if allowed != "" && !contains(TextOps.split(allowed, "|"), got) {
+          None
+        } else {
+          self.fit(pattern, segments, at + 1, MapOps.set(params, column(named, 0), got))
+        }
+      }
+    }
+  }
+
+  private fn row(rows: List<text>, at: integer, row: text, request: Request, other_method: bool) -> Result<Route, integer> {
+    let cells = TextOps.words(row)
+    let pattern = TextOps.split(column(cells, 1), "/")
+    let status = to_integer(column(cells, 3)) ?? 500
+    let fits = if count(pattern) == count(request.segments) {
+      self.fit(pattern, request.segments, 0, MapOps.new())
+    } else {
+      None
+    }
+    match fits {
+      None => self.scan(rows, at + 1, request, other_method),
+      Some(params) => if column(cells, 0) == request.method {
+        Ok(Route(column(cells, 2), status, params))
+      } else {
+        self.scan(rows, at + 1, request, true)
+      },
+    }
+  }
+
+  private fn scan(rows: List<text>, at: integer, request: Request, other_method: bool) -> Result<Route, integer> {
+    match get(rows, at) {
+      None => if other_method { Err(405) } else { Err(404) },
+      Some(row) => self.row(rows, at, row, request, other_method),
+    }
+  }
+
+  private fn table() -> List<text> { ["GET healthz healthz 200"] }
+}

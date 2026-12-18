@@ -4,9 +4,17 @@ import std.http
 import domain.http_config
 import domain.pg_config
 import domain.local_user
-import domain.identity
+import host.routes
+import host.replies
 
 host Server "Loads the configuration, guards local mode, then serves the API over HTTP on the configured port" needs HttpConfig, PgConfig, LocalUser, ConfigSources {
+  // The HTTP entry of the API; the one place that knows about requests and statuses. A request goes:
+  //   handle   /healthz, or a path under /api/v1/ (anything else is 404)
+  //   route    refuses an empty path segment, then asks `Routes.find` (host/routes.nrv, the table of every route) which
+  //            operation the method and path name: 404 for no such path, 405 for a path with another method
+  //   call     turns the operation into a usecase `run`; `reply` gives its Ok the route's status, `Replies.failure` its Err
+  // Usecases hold the rules and never see HTTP. To add a route: a row in `Routes.table`, an arm in `call`, a usecase.
+
   fn run() -> Result<unit, text> needs Http, Env, Filesystem, Config, Console {
     self.load()?
     self.local_setup()?
@@ -14,12 +22,21 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
     Ok(())
   }
 
-  private fn handle(method: text, path: text, body: text, auth: text) -> HttpResponse {
-    // The HTTP side. Add a route per usecase: match the method and path, call the usecase's `run`, give its result a status.
+  private fn call(route: Route) -> HttpResponse {
+    // The operation `Routes.table` names, as a usecase `run` wrapped in `reply`. Add an arm per route.
+    match route.op {
+      "healthz" => self.reply(route.status, Ok("{\"ok\": true}")),
+      _ => Replies.not_found(),
+    }
+  }
+
+  private fn handle(method: text, path: text, _body: text, _auth: text) -> HttpResponse {
     if path == "/healthz" {
       HttpResponse(200, "{\"ok\": true}")
+    } else if TextOps.starts_with(path, "/api/v1/") {
+      self.route(method, TextOps.split(TextOps.remove_prefix(path, "/api/v1/"), "/"))
     } else {
-      HttpResponse(404, "{\"error\": \"not found\"}")
+      Replies.not_found()
     }
   }
 
@@ -40,6 +57,25 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
       match LocalUser.ensure() {
         Ok(_) => Ok(()),
         Err(e) => Err("cannot create the local user: " + e),
+      }
+    }
+  }
+
+  private fn reply(status: integer, result: Result<text, text>) -> HttpResponse {
+    match result {
+      Ok(value) => HttpResponse(status, value),
+      Err(e) => Replies.failure(e),
+    }
+  }
+
+  private fn route(method: text, segments: List<text>) -> HttpResponse {
+    if contains(segments, "") {
+      HttpResponse(400, "{\"error\": \"empty path segment\"}")
+    } else {
+      match Routes.find(method, segments) {
+        Ok(found) => self.call(found),
+        Err(405) => HttpResponse(405, "{\"error\": \"method not allowed here\"}"),
+        Err(_) => Replies.not_found(),
       }
     }
   }

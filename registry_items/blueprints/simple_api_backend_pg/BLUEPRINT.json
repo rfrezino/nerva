@@ -100,6 +100,8 @@
     "nerva.toml",
     "domain/local_user.nrv",
     "composition/main.nrv",
+    "host/replies.nrv",
+    "host/routes.nrv",
     "host/server.nrv",
     "infra/app_http_config.nrv",
     "infra/app_local_user.nrv"
@@ -112,6 +114,7 @@
       "tests/usecase/**",
       "infra/app_local_user.nrv",
       "composition/main.nrv",
+      "host/routes.nrv",
       "host/server.nrv"
     ],
     "blueprint": [
@@ -126,6 +129,7 @@
   },
   "editable": [
     "composition/main.nrv",
+    "host/routes.nrv",
     "host/server.nrv"
   ],
   "architecture": {

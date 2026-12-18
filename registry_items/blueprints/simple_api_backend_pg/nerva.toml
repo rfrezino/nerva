@@ -15,6 +15,6 @@ pg_calls = "../../packages/pg_calls"
 google_sign_in = "../../packages/google_sign_in"
 
 [blueprint]
-editable = ["composition/main.nrv", "host/server.nrv"]
+editable = ["composition/main.nrv", "host/routes.nrv", "host/server.nrv"]
 slots = [{ contract = "LocalUser", class = "AppLocalUser" }]
 starter = ["infra/app_local_user.nrv", "tests/infra/app_local_user.nrvt"]

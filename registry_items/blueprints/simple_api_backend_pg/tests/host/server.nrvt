@@ -1,3 +1,4 @@
+import host.replies
 import domain.google_config
 import infra.app_google_config
 import std.text
@@ -92,5 +93,22 @@ test for Server {
     bind LocalUser to AppLocalUser
     assert Server.handle("GET", "/healthz", "", "").status == 200
     assert Server.handle("GET", "/nope", "", "").status == 404
+  }
+
+  test "Requests are routed through the table" {
+    bind PgConfig to AppPgConfig
+    bind HttpConfig to AppHttpConfig
+    bind LocalUser to AppLocalUser
+    assert Server.handle("GET", "/healthz", "", "").status == 200
+    assert Server.handle("GET", "/api/v1/healthz", "", "").status == 200
+    assert Server.handle("POST", "/api/v1/healthz", "", "").status == 405
+    assert Server.handle("GET", "/api/v1/nothing", "", "").status == 404
+    assert Server.handle("GET", "/api/v1//healthz", "", "").status == 400
+    assert Server.handle("GET", "/other", "", "").status == 404
+  }
+
+  test "A failure keeps the status the store gave it" {
+    assert Replies.failure("409:taken").status == 409
+    assert Replies.failure("boom").status == 500
   }
 }

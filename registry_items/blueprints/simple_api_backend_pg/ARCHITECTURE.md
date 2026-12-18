@@ -14,7 +14,7 @@ A small HTTP JSON API whose data rules live in Postgres functions and whose call
 
 ## Layers
 
-`domain/` holds the contracts (`HttpConfig`, `LocalUser`, plus the ones in the packages). `usecase/` holds the app's usecases, one functionality each with `run` as its only public function. `infra/` holds the implementations (`AppHttpConfig`, `AppLocalUser`). `host/` holds `Server`, the entry point to the outside world (configuration, the local-mode guard, `http_serve`). `composition/` holds the `bind` lines. A server is started only from a `host` (E0623); `infra` may still call other servers with `needs Http`. Dependencies point inward: composition to infra to usecase to domain.
+`domain/` holds the contracts (`HttpConfig`, `LocalUser`, plus the ones in the packages). `usecase/` holds the app's usecases, one functionality each with `run` as its only public function. `infra/` holds the implementations (`AppHttpConfig`, `AppLocalUser`). `host/` holds `Server`, the entry point to the outside world (configuration, the local-mode guard, `http_serve`), and the two pure helpers it uses: `Routes` (the table of routes) and `Replies` (a store failure as an HTTP answer). `composition/` holds the `bind` lines. A server is started only from a `host` (E0623); `infra` may still call other servers with `needs Http`. Dependencies point inward: composition to infra to usecase to domain.
 
 ## Parts
 
@@ -25,11 +25,13 @@ A small HTTP JSON API whose data rules live in Postgres functions and whose call
 
 ## You own / the blueprint owns
 
-You own `domain/`, `usecase/`, their tests, `infra/app_local_user.nrv`, and the routes in `host/server.nrv` (its private `handle`: match a method and path, call a usecase's `run`, give the result a status). You also add your own store: a contract in `domain/`, its infra class, and one `bind` line in `composition/main.nrv` (and the contract in the `needs` of `Server` in `host/server.nrv`, because the usecases you call from `handle` need it). The blueprint owns the rest of `composition/`, the rest of `host/server.nrv`, `infra/app_http_config.nrv` and the packages' wiring; change the configuration defaults in `host/server.nrv` only to fit your database.
+You own `domain/`, `usecase/`, their tests, `infra/app_local_user.nrv`, and the routes: the table in `host/routes.nrv` and the arms of `call` in `host/server.nrv` (an operation name to a usecase's `run`). You also add your own store: a contract in `domain/`, its infra class, and one `bind` line in `composition/main.nrv` (and the contract in the `needs` of `Server` in `host/server.nrv`, because the usecases you call from `call` need it). The blueprint owns the rest of `composition/`, the rest of `host/server.nrv`, `infra/app_http_config.nrv` and the packages' wiring; change the configuration defaults in `host/server.nrv` only to fit your database.
 
 ## Extension points
 
-Routes: `Server.handle(method, path, body, auth)` in `host/server.nrv` answers `/healthz` and 404. A usecase never returns `HttpResponse` (E0624) and has one public function, `run` (E0625); the host maps its result to a status.
+Life of a request: `Server.handle` takes `/healthz` or a path under `/api/v1/` (anything else is 404); `route` refuses an empty segment and asks `Routes.find` which operation the method and path name (404 for no such path, 405 for a path with another method); `call` runs that operation's usecase `run`; `reply` gives its Ok the route's status and `Replies.failure` turns its Err (`"<status>:<message>"`) into a status. Nothing else in the host knows about HTTP, and a usecase never returns `HttpResponse` (E0624) and has one public function, `run` (E0625).
+
+To add a route, three edits: a row in `Routes.table` (`METHOD pattern operation status`, where `:name` takes a path segment into the parameter `name` and `:name(a|b)` only `a` or `b`), an arm in `call` (`"greet" => self.reply(route.status, Greet.run(...))`, reading parameters with `route.params`), and the usecase. A function stays small (W0704): when `call` has about seven arms, end it with `_ => self.call_more(...)` and continue in a second flat match.
 
 ```nrv
 usecase Greet "Says hello" {

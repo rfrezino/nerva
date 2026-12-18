@@ -1,3 +1,4 @@
+import std.map
 import usecase.me
 import usecase.create_token
 import usecase.list_tokens
@@ -18,6 +19,8 @@ import usecase.recent
 import usecase.limits
 import usecase.sign_in_google
 import std.json
+import host.routes
+import host.replies
 import domain.pg_calls.pg_connection
 import std.config
 import std.text
@@ -29,6 +32,14 @@ import domain.identity
 import domain.registry_store
 
 host Server "Loads the configuration, guards local mode, then serves the API over HTTP on the configured port" needs HttpConfig, PgConfig, LocalUser, ConfigSources, HttpReply, IdentityVerifier, RegistryStore {
+  // The HTTP entry of the registry API; the one place that knows about requests and statuses. A request goes:
+  //   handle    /healthz, or a path under /api/v1/ (anything else is 404)
+  //   route     refuses an empty path segment, then asks `Routes.find` (host/routes.nrv, the table of every route) which
+  //             operation the method and path name: 404 for no such path, 405 for a path with another method
+  //   call      turns the operation into a usecase `run`, with the arguments taken from the path (`call`, `call_account`, `call_item`)
+  //   reply     gives the usecase's Ok the route's status, and its Err a status through `Replies.failure`
+  // Usecases hold the rules and never see HTTP. To add a route: a row in `Routes.table`, an arm in `call`, a usecase.
+
   fn run() -> Result<unit, text> needs Http, Env, Filesystem, Config, Console {
     self.load()?
     self.local_setup()?
@@ -36,58 +47,67 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
     Ok(())
   }
 
-  private fn account_op(method: text, p: List<text>, n: integer) -> text {
-    if n == 2 {
-      self.verb(method, "GET", "get_account")
-    } else if column(p, 2) == "members" {
-      self.member_op(method, n)
-    } else {
-      self.item_op(method, self.kind(column(p, 2)), p, n)
-    }
-  }
-
   private fn archive_bytes(result: Result<Payload, text>, disposition: text) -> HttpResponse {
     match result {
       Ok(hex) => HttpReply.bytes(200, "application/gzip", disposition, raw(hex)),
-      Err(e) => self.failure(e),
+      Err(e) => Replies.failure(e),
     }
   }
 
   private fn archive_reply(result: Result<Payload, text>, name: text, version: text) -> HttpResponse {
     // The archive as bytes; the name and version are echoed into a header, so refuse a quote or newline in them.
     if count(TextOps.split(name + version, "\"")) > 1 || count(TextOps.split(name + version, "\n")) > 1 {
-      self.not_found()
+      Replies.not_found()
     } else {
       self.archive_bytes(result, "attachment; filename=\"" + name + "-" + version + ".nrvpkg\"")
     }
   }
 
-  private fn dispatch(op: text, p: List<text>, body: text, token: text) -> HttpResponse {
-    if op == "404" {
-      self.not_found()
-    } else if op == "405" {
-      HttpResponse(405, "{\"error\": \"method not allowed here\"}")
-    } else {
-      self.run_account(op, p, body, token)
+  private fn call(route: Route, token: text, body: text) -> HttpResponse {
+    // The operation `Routes.table` names, as a usecase `run` (three flat matches: a function stays small). A path
+    // parameter is read by the name the table gives it.
+    let t = Token(token)
+    match route.op {
+      "me" => self.reply(route.status, Me.run(t)),
+      "healthz" => HttpResponse(200, "{\"ok\": true}"),
+      "recent" => self.reply(route.status, Recent.run()),
+      "limits" => self.reply(route.status, Limits.run()),
+      "sign_in_google" => self.sign_in_google(body),
+      "search" => self.reply(route.status, Search.run(Term(self.param(route, "term")))),
+      "create_org" => self.reply(route.status, CreateOrg.run(t, Body(body))),
+      _ => self.call_account(route, token, body),
     }
   }
 
-  private fn escape(message: text) -> text {
-    // JSON string escaping for backslash, quote and newline (the messages can echo a few user-supplied characters).
-    TextOps.join(TextOps.split(TextOps.join(TextOps.split(TextOps.join(TextOps.split(message, "\\"), "\\\\"), "\""), "\\\""), "\n"), "\\n")
+  private fn call_account(route: Route, token: text, body: text) -> HttpResponse {
+    let t = Token(token)
+    let handle = AccountHandle(self.param(route, "handle"))
+    match route.op {
+      "list_tokens" => self.reply(route.status, ListTokens.run(t)),
+      "create_token" => self.reply(route.status, CreateToken.run(t, Body(body))),
+      "revoke_token" => self.reply(route.status, RevokeToken.run(t, TokenId(self.param(route, "token_id")))),
+      "get_account" => self.reply(route.status, GetAccount.run(t, handle)),
+      "put_member" => self.reply(route.status, PutMember.run(t, handle, Body(body))),
+      "remove_member" => self.reply(route.status, RemoveMember.run(t, handle, Email(self.param(route, "email")))),
+      _ => self.call_item(route, token, body),
+    }
   }
 
-  private fn failure(reason: text) -> HttpResponse {
-    // "<status>:<message>" from the store becomes that status with {"error": message}; anything else is a 500.
-    let parts = TextOps.split(reason, ":")
-    let code = column(parts, 0)
-    match to_integer(code) {
-      Some(status) => if self.known(status) {
-        HttpResponse(status, "{\"error\": \"" + self.escape(TextOps.remove_prefix(reason, code + ":")) + "\"}")
-      } else {
-        HttpResponse(500, "{\"error\": \"internal error\"}")
-      },
-      None => HttpResponse(500, "{\"error\": \"internal error\"}"),
+  private fn call_item(route: Route, token: text, body: text) -> HttpResponse {
+    let t = Token(token)
+    let kind = Kind(self.kind(self.param(route, "kind")))
+    let handle = AccountHandle(self.param(route, "handle"))
+    let name = ItemName(self.param(route, "name"))
+    let version = VersionNo(self.param(route, "version"))
+    match route.op {
+      "list_items" => self.reply(route.status, ListItems.run(kind, handle)),
+      "get_item" => self.reply(route.status, GetItem.run(kind, handle, name)),
+      "publish" => self.reply(route.status, Publish.run(t, kind, handle, name, Body(body))),
+      "get_version" => self.reply(route.status, GetVersion.run(kind, handle, name, version)),
+      "archive" => self.archive_reply(Archive.run(t, kind, handle, name, version), self.param(route, "name"), self.param(route, "version")),
+      "withdraw" => self.reply(route.status, Withdraw.run(t, kind, handle, name, version)),
+      "restore" => self.reply(route.status, Restore.run(t, kind, handle, name, version)),
+      _ => Replies.not_found(),
     }
   }
 
@@ -97,16 +117,8 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
     } else if TextOps.starts_with(path, "/api/v1/") {
       self.route(method, TextOps.split(TextOps.remove_prefix(path, "/api/v1/"), "/"), body, TextOps.remove_prefix(auth, "Bearer "))
     } else {
-      self.not_found()
+      Replies.not_found()
     }
-  }
-
-  private fn item_op(method: text, kind: text, p: List<text>, n: integer) -> text {
-    if kind == "" {
-      "404"
-    } else if n == 3 {
-      self.verb(method, "GET", "list_items")
-    } else if n == 4 { self.verb(method, "GET", "get_item") } else { self.version_op(method, p, n) }
   }
 
   private fn kind(plural: text) -> text {
@@ -115,10 +127,6 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
     } else if plural == "packages" {
       "package"
     } else if plural == "blueprints" { "blueprint" } else { "" }
-  }
-
-  private fn known(status: integer) -> bool {
-    contains(TextOps.words("400 401 403 404 409 413 422 429"), to_text(status))
   }
 
   private fn load() -> Result<unit, text> needs Env, Filesystem, Config {
@@ -142,37 +150,7 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
     }
   }
 
-  private fn member_op(method: text, n: integer) -> text {
-    if n == 3 {
-      self.verb(method, "PUT", "put_member")
-    } else if n == 4 { self.verb(method, "DELETE", "remove_member") } else { "404" }
-  }
-
-  private fn not_found() -> HttpResponse { HttpResponse(404, "{\"error\": \"not found\"}") }
-
-  private fn op(method: text, p: List<text>) -> text {
-    let n = count(p)
-    let root = column(p, 0)
-    if root == "accounts" {
-      self.account_op(method, p, n)
-    } else if n == 1 { self.root_op(method, root) } else { self.pair_op(method, root, n) }
-  }
-
-  private fn pair_named(method: text, root: text) -> text {
-    if root == "tokens" {
-      self.verb(method, "DELETE", "revoke_token")
-    } else if root == "search" { self.verb(method, "GET", "search") } else { "404" }
-  }
-
-  private fn pair_op(method: text, root: text, n: integer) -> text {
-    if n != 2 {
-      "404"
-    } else if root == "auth" {
-      self.verb(method, "POST", "sign_in_google")
-    } else {
-      self.pair_named(method, root)
-    }
-  }
+  private fn param(route: Route, name: text) -> text { MapOps.get(route.params, name) ?? "" }
 
   private fn reply(status: integer, result: Result<Payload, text>) -> HttpResponse {
     match result {
@@ -181,123 +159,19 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
       } else {
         HttpResponse(status, raw(value))
       },
-      Err(e) => self.failure(e),
+      Err(e) => Replies.failure(e),
     }
   }
 
-  private fn root_op(method: text, root: text) -> text {
-    if root == "me" { self.verb(method, "GET", "me") } else { self.root_op_more(method, root) }
-  }
-
-  private fn root_op_last(method: text, root: text) -> text {
-    if root == "healthz" {
-      self.verb(method, "GET", "healthz")
-    } else if root == "recent" {
-      self.verb(method, "GET", "recent")
-    } else if root == "limits" { self.verb(method, "GET", "limits") } else { "404" }
-  }
-
-  private fn root_op_more(method: text, root: text) -> text {
-    if root == "orgs" {
-      self.verb(method, "POST", "create_org")
-    } else if root == "tokens" { self.tokens_op(method) } else { self.root_op_last(method, root) }
-  }
-
-  private fn route(method: text, p: List<text>, body: text, token: text) -> HttpResponse {
-    // Pure routing first: the path and verb give the name of one store operation (or "404" / "405"); only then is the
-    // store called, so a wrong verb never reaches it.
-    if contains(p, "") {
+  private fn route(method: text, segments: List<text>, body: text, token: text) -> HttpResponse {
+    if contains(segments, "") {
       HttpResponse(400, "{\"error\": \"empty path segment\"}")
     } else {
-      self.dispatch(self.op(method, p), p, body, token)
-    }
-  }
-
-  private fn run_account(op: text, p: List<text>, body: text, token: text) -> HttpResponse {
-    let handle = column(p, 1)
-    let kind = self.kind(column(p, 2))
-    if op == "get_account" {
-      self.reply(200, GetAccount.run(Token(token), AccountHandle(handle)))
-    } else if op == "put_member" {
-      self.reply(200, PutMember.run(Token(token), AccountHandle(handle), Body(body)))
-    } else if op == "remove_member" {
-      self.reply(204, RemoveMember.run(Token(token), AccountHandle(handle), Email(column(p, 3))))
-    } else {
-      self.run_item(op, kind, p, body, token)
-    }
-  }
-
-  private fn run_action(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse {
-    if op == "archive" {
-      self.archive_reply(Archive.run(Token(token), Kind(kind), AccountHandle(column(p, 1)), ItemName(column(p, 3)), VersionNo(column(p, 5))), column(p, 3), column(p, 5))
-    } else if op == "withdraw" {
-      self.reply(200, Withdraw.run(Token(token), Kind(kind), AccountHandle(column(p, 1)), ItemName(column(p, 3)), VersionNo(column(p, 5))))
-    } else if op == "restore" {
-      self.reply(200, Restore.run(Token(token), Kind(kind), AccountHandle(column(p, 1)), ItemName(column(p, 3)), VersionNo(column(p, 5))))
-    } else {
-      self.run_root(op, p, body, token)
-    }
-  }
-
-  private fn run_item(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse {
-    let handle = column(p, 1)
-    let name = column(p, 3)
-    if op == "list_items" {
-      self.reply(200, ListItems.run(Kind(kind), AccountHandle(handle)))
-    } else if op == "get_item" {
-      self.reply(200, GetItem.run(Kind(kind), AccountHandle(handle), ItemName(name)))
-    } else {
-      self.run_version(op, kind, p, body, token)
-    }
-  }
-
-  private fn run_last(op: text, p: List<text>, token: text) -> HttpResponse {
-    if op == "revoke_token" {
-      self.reply(204, RevokeToken.run(Token(token), TokenId(column(p, 1))))
-    } else if op == "search" {
-      self.reply(200, Search.run(Term(column(p, 1))))
-    } else {
-      self.run_status(op)
-    }
-  }
-
-  private fn run_misc(op: text, p: List<text>, body: text, token: text) -> HttpResponse {
-    if op == "create_org" {
-      self.reply(201, CreateOrg.run(Token(token), Body(body)))
-    } else if op == "list_tokens" {
-      self.reply(200, ListTokens.run(Token(token)))
-    } else if op == "create_token" {
-      self.reply(201, CreateToken.run(Token(token), Body(body)))
-    } else {
-      self.run_last(op, p, token)
-    }
-  }
-
-  private fn run_root(op: text, p: List<text>, body: text, token: text) -> HttpResponse {
-    if op == "sign_in_google" {
-      self.sign_in_google(body)
-    } else if op == "me" {
-      self.reply(200, Me.run(Token(token)))
-    } else {
-      self.run_misc(op, p, body, token)
-    }
-  }
-
-  private fn run_status(op: text) -> HttpResponse {
-    if op == "recent" {
-      self.reply(200, Recent.run())
-    } else if op == "limits" {
-      self.reply(200, Limits.run())
-    } else if op == "healthz" { HttpResponse(200, "{\"ok\": true}") } else { self.not_found() }
-  }
-
-  private fn run_version(op: text, kind: text, p: List<text>, body: text, token: text) -> HttpResponse {
-    if op == "get_version" {
-      self.reply(200, GetVersion.run(Kind(kind), AccountHandle(column(p, 1)), ItemName(column(p, 3)), VersionNo(column(p, 5))))
-    } else if op == "publish" {
-      self.reply(201, Publish.run(Token(token), Kind(kind), AccountHandle(column(p, 1)), ItemName(column(p, 3)), Body(body)))
-    } else {
-      self.run_action(op, kind, p, body, token)
+      match Routes.find(method, segments) {
+        Ok(found) => self.call(found, token, body),
+        Err(405) => HttpResponse(405, "{\"error\": \"method not allowed here\"}"),
+        Err(_) => Replies.not_found(),
+      }
     }
   }
 
@@ -313,37 +187,5 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
     } else {
       self.reply(200, SignInGoogle.run(IdToken(credential)))
     }
-  }
-
-  private fn tokens_op(method: text) -> text {
-    if method == "GET" { "list_tokens" } else { self.verb(method, "POST", "create_token") }
-  }
-
-  private fn verb(method: text, want: text, name: text) -> text {
-    if method == want { name } else { "405" }
-  }
-
-  private fn version_action_op(method: text, action: text) -> text {
-    if action == "archive" {
-      self.verb(method, "GET", "archive")
-    } else if action == "withdraw" {
-      self.verb(method, "POST", "withdraw")
-    } else if action == "restore" { self.verb(method, "POST", "restore") } else { "404" }
-  }
-
-  private fn version_op(method: text, p: List<text>, n: integer) -> text {
-    if column(p, 4) != "versions" {
-      "404"
-    } else if n == 5 {
-      self.verb(method, "POST", "publish")
-    } else if n == 6 {
-      self.verb(method, "GET", "get_version")
-    } else {
-      self.version_tail(method, p, n)
-    }
-  }
-
-  private fn version_tail(method: text, p: List<text>, n: integer) -> text {
-    if n == 7 { self.version_action_op(method, column(p, 6)) } else { "404" }
   }
 }
