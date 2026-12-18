@@ -1,3 +1,4 @@
+import domain.pg_calls.pg_connection
 import std.http
 import domain.identity
 import domain.registry_store
@@ -6,7 +7,7 @@ import std.text
 
 usecase Api "Routes a registry HTTP request to the store and maps its status" needs RegistryStore, HttpReply, IdentityVerifier {
   // Routing and status mapping only. Data rules (validation, roles, hashing) live in the database functions;
-  // every path segment still reaches SQL only as an escaped literal (see infra/lib_pg_connection.nrv).
+  // every path segment still reaches SQL only as an escaped literal (see registry_items/packages/pg_calls).
 
   fn run(method: text, path: text, body: text, auth: text) -> HttpResponse {
     if path == "/healthz" {

@@ -63,7 +63,7 @@ services:
         - { action: sync+restart, path: ./infrastructure, target: /app/services/registry/infrastructure }
         - { action: sync+restart, path: ./composition, target: /app/services/registry/composition }
         - { action: sync+restart, path: ./nerva.toml, target: /app/services/registry/nerva.toml }
-        - { action: sync+restart, path: ../../packages/postgres, target: /app/packages/postgres }
+        - { action: sync+restart, path: ../../registry_items/packages/postgres, target: /app/registry_items/packages/postgres }
         - { action: rebuild, path: ../../language }
         - { action: rebuild, path: ../../Cargo.toml }
         - { action: rebuild, path: ../../Cargo.lock }

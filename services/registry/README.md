@@ -6,7 +6,7 @@ The Nerva package registry. People and companies sign in with Google, create org
 |---|---|
 | API (Nerva, layers + composition root) | `usecase/`, `infra/`, `composition/`, `tests/` |
 | Data rules (PL/pgSQL, Postgres 16) | `db/migrations`, tested by `db/tests/functions.sql` |
-| Postgres client (libpq FFI) | `../../packages/postgres` |
+| Generic plumbing | blueprint `../../registry_items/blueprints/simple_api_backend_pg` (its `ARCHITECTURE.md` explains the layers; this app was made from it and owns the files); packages `../../registry_items/packages/postgres` (libpq FFI), `pg_calls` (SQL function calls), `google_sign_in` (ID token verification) |
 | Web app (Vite, React, TypeScript) | `web/` |
 | API description | `api/openapi.yaml` |
 
@@ -23,7 +23,7 @@ make -C services/registry/web install typecheck test build
 
 Needs Docker, `psql`, libpq, Rust, Node 20+ and Tilt. Your own Postgres is not touched.
 
-API configuration (schema in `composition/app_config.nrv`; sources: optional `registry.env` file, then the environment, last wins; a bad value stops startup listing every problem, RFC-025): `PG_HOST` (127.0.0.1), `PG_PORT` (5433), `PG_USER` (postgres), `PG_PASSWORD` (registry), `PG_DBNAME` (registry), `PORT` (8080), `GOOGLE_CLIENT_ID` (required, no default: the API refuses to start without it), `GOOGLE_ALLOWED_DOMAIN` (empty: any verified Google account; a Workspace domain such as `example.com` restricts sign-in to it). Routes are listed in `api/openapi.yaml`; the base path is `/api/v1`, auth is `Authorization: Bearer <token>`.
+API configuration (schema in `host/server.nrv`; sources: optional `app.env` file, then the environment, last wins; a bad value stops startup listing every problem, RFC-025): `PG_HOST` (127.0.0.1), `PG_PORT` (5433), `PG_USER` (postgres), `PG_PASSWORD` (registry), `PG_DBNAME` (registry), `PORT` (8080), `GOOGLE_CLIENT_ID` (required, no default: the API refuses to start without it), `GOOGLE_ALLOWED_DOMAIN` (empty: any verified Google account; a Workspace domain such as `example.com` restricts sign-in to it). Routes are listed in `api/openapi.yaml`; the base path is `/api/v1`, auth is `Authorization: Bearer <token>`.
 
 ## Run with Docker Compose
 
@@ -35,7 +35,7 @@ For development use Compose Watch instead (`up` once, then `watch`; or just `wat
 ```
 docker compose -f services/registry/compose.yaml watch
 ```
-Editing a `.nrv` file (or `nerva.toml`, `packages/postgres`) syncs it into the API container and restarts it (about 2 s);
+Editing a `.nrv` file (or `nerva.toml`, `registry_items/packages/postgres`) syncs it into the API container and restarts it (about 2 s);
 editing `web/src` rebuilds the web image; editing `language/` rebuilds the API image. The one-shot `migrate` service is not
 watched: after adding a migration run `docker compose -f services/registry/compose.yaml run --rm migrate`.
 
@@ -61,8 +61,8 @@ A package has `[project] type = "package"` (or `contract`) and a `[package]` tab
 nerva registry add local http://127.0.0.1:8080   # registries have names: global in ~/.nerva/config.toml, or [registries] in nerva.toml
 nerva registry default local
 echo "$KEY" | nerva login                    # an API key from Settings, read from stdin and stored in ~/.nerva/credentials.toml (0600)
-nerva package packages/mysql                 # writes mysql-0.1.0.nrvpkg and prints its sha256
-nerva publish packages/mysql --owner=acme    # uploads this version (versions are immutable)
+nerva package registry_items/packages/mysql                 # writes mysql-0.1.0.nrvpkg and prints its sha256
+nerva publish registry_items/packages/mysql --owner=acme    # uploads this version (versions are immutable)
 nerva fetch my-app                           # installs the archives into .nerva/deps (verified), uses nerva.lock if it still fits
 nerva fetch my-app --update                  # resolves the ranges again
 nerva build my-app --out=my-app-bin          # one executable; the dependencies are inside it
@@ -83,7 +83,7 @@ The account page lists Blueprints in their own section, and the page of a bluepr
 
 ## Sign in with Google
 
-The only way in. The web app shows Google's button, Google hands the browser a signed ID token, and the browser posts it to `POST /api/v1/auth/google`. The API (`infra/google_id_tokens.nrv`, rules in `domain/google_claims.nrv`) accepts it only when all of these hold:
+The only way in. The web app shows Google's button, Google hands the browser a signed ID token, and the browser posts it to `POST /api/v1/auth/google`. The API (`google_sign_in`'s `infra/google_id_tokens.nrv`, rules in `domain/google_claims.nrv`) accepts it only when all of these hold:
 
 - it is an `RS256` token (`none` and every other algorithm are refused before anything is read) whose signature verifies against Google's published keys, picked by `kid` (`HttpClientOps.get` and `HashOps.rsa_verify_sha256`, RFC-050);
 - `iss` is Google, `aud` is this registry's `GOOGLE_CLIENT_ID`, `exp` is in the future, and `email_verified` is true;
@@ -108,11 +108,11 @@ This is an experimental registry, so every write and read is bounded, and the se
 
 The API sees no client address, so a read with no token shares one counter with every other such read. A call that fails for another reason (404, 403, 401) is rolled back with its count: the limits bound the work that succeeds, and the per-address limit bounds raw volume. The limited functions are `registry.api_<name>`, which the API calls; the unprefixed ones are unlimited and are what the SQL tests call.
 
-**Local mode** (`REGISTRY_LOCAL_MODE=true`, on by default under `make start` and Tilt) lifts every limit and lets a request without a token act as the user `local`, so scripts and acceptance tests can publish at once (`scripts/local-smoke.sh` checks it against a running API; `scripts/smoke.sh` needs it off). A request with a wrong token is still refused. It is a setting of the database connection (`-c registry.local_mode=on`), never of a request; the API refuses to start in local mode on a non-loopback `HTTP_BIND` (so not under Compose), and prints a warning on every start. Never turn it on for a shared host.
+**Local mode** (`LOCAL_MODE=true`, on by default under `make start` and Tilt) lifts every limit and lets a request without a token act as the user `local`, so scripts and acceptance tests can publish at once (`scripts/local-smoke.sh` checks it against a running API; `scripts/smoke.sh` needs it off). A request with a wrong token is still refused. It is a setting of the database connection (`-c registry.local_mode=on`), never of a request; the API refuses to start in local mode on a non-loopback `HTTP_BIND` (so not under Compose), and prints a warning on every start. Never turn it on for a shared host.
 
 ## How it is split
 
-The interpreter has no JSON parser, hashing or randomness, so the data rules live in SQL functions (one per kind of call, `registry.*`): validation, token hashing (sha256), role checks, and the immutability trigger. Nerva owns routing, the status mapping (`NR403` from the database becomes HTTP 403), layering, composition and the tests. Every value reaches SQL as one `E'...'` literal (`PostgresRows.literal` in `packages/postgres`).
+The interpreter has no JSON parser, hashing or randomness, so the data rules live in SQL functions (one per kind of call, `registry.*`): validation, token hashing (sha256), role checks, and the immutability trigger. Nerva owns routing, the status mapping (`NR403` from the database becomes HTTP 403), layering, composition and the tests. Every value reaches SQL as one `E'...'` literal (`PostgresRows.literal` in `registry_items/packages/postgres`).
 
 ## Known limits
 

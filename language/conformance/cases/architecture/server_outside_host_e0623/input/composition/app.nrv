@@ -1,0 +1,9 @@
+import usecase.web
+
+class Main {
+  fn main() needs Http { http_serve(8080, Web.run, 0) }
+}
+
+composition App {
+  start Main.main
+}

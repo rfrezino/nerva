@@ -4,7 +4,7 @@ A blueprint is a published architecture: a project that carries the host, HTTP w
 
 ## Read this first
 
-`BLUEPRINT.json` (in the blueprint and in any project made from it) says what the blueprint uses, generated from `nerva.toml`, `nerva.lock` and the code, so it cannot disagree with them. Read it in this order:
+`BLUEPRINT.json` (in the blueprint only; `nerva new` does not copy it or `ARCHITECTURE.md` into the app) says what the blueprint uses, generated from `nerva.toml`, `nerva.lock` and the code, so it cannot disagree with them. Read it in this order:
 
 | key | what it tells you |
 |-----|-------------------|
@@ -41,6 +41,10 @@ owner = "acme"
 slots = [{ usecase = "SitePages", file = "usecase/site_pages.nrv" }]
 starter = ["usecase/site_pages.nrv", "tests/usecase/site_pages.nrvt"]
 ```
+
+Shared files: `[blueprint] editable = ["composition/main.nrv"]` lists blueprint files the app is expected to edit, usually the composition, where the app adds the `bind` lines and `needs` for its own contracts (a blueprint cannot name a contract only the app knows). They are copied once and are the app's afterwards; `BLUEPRINT.json` lists them under `editable` and in `owns.app`, and `nerva new` prints them.
+
+A service that loads configuration and serves HTTP puts both in its `host`: private `load` and `schema` functions read `config_load`, then `http_serve(port, Api.run, 0)`. A server is started only from a `host` (E0623); `infra` still calls other servers with `needs HttpClient`. Add the usecase's contracts to the host's `needs` (E0301).
 
 The starter files let the blueprint check and test itself; they are not copied to a new project. The class an app writes for that slot:
 
@@ -121,10 +125,10 @@ nerva new my-site --from acme.site            # the highest version; acme.site@^
 nerva check my-site                           # E0622 for every slot, with the signatures
 ```
 
-`nerva new` copies the blueprint's files except its starter files, writes `[project] type = "app"` and `blueprint = "acme.site@0.1.0"` with the slots still to fill, copies `[dependencies]`, writes `nerva.lock` (it runs `nerva fetch`) and `BLUEPRINT.json`, and prints the slots and the files to read first. Add `--registry=<name|url>` for another registry. After that the project is ordinary source: edit `domain/` and `usecase/` only (see `owns` in `BLUEPRINT.json`), write each slot, then `nerva check`, `nerva test`, `nerva run`.
+`nerva new` copies the blueprint's files except its starter files, writes `[project] type = "app"` and `blueprint = "acme.site@0.1.0"` with the slots still to fill, copies `[dependencies]`, and writes `nerva.lock` (it runs `nerva fetch`); `ARCHITECTURE.md` and `BLUEPRINT.json` stay with the blueprint, and it prints the slots and the files to read first. Add `--registry=<name|url>` for another registry. After that the project is ordinary source: edit `domain/` and `usecase/` only (see `owns` in the blueprint's `BLUEPRINT.json`), write each slot, then `nerva check`, `nerva test`, `nerva run`.
 
 ## Publishing one
 
-Parts in other folders: while a blueprint is being built, its contracts and packages may sit in folders next to it, listed under `[packages]` (`greeting = "../parts/greeting"`) as for an app. `BLUEPRINT.json` lists them with `registry` `folder:<path>` and the version read from the folder's own `nerva.toml`. `nerva new <dir> --from <folder>` copies them into the app as absolute paths, so that app belongs to this machine. `nerva publish` refuses a blueprint with `[packages]`: publish the parts to a registry and list them in `[dependencies]` first.
+Parts in other folders: while a blueprint is being built, its contracts and packages may sit in folders next to it, listed under `[packages]` (`greeting = "../parts/greeting"`) as for an app. `BLUEPRINT.json` lists them with `registry` `folder:<path>` and the version read from the folder's own `nerva.toml`. `nerva new <dir> --from <folder>` copies them into the app as paths relative to the app (keep the app and the parts in the same relative place). `nerva publish` refuses a blueprint with `[packages]`: publish the parts to a registry and list them in `[dependencies]` first.
 
 `ARCHITECTURE.md` is required, with these level-2 headings (checked, the prose is not): Context, Decisions, Layers, Parts, You own / the blueprint owns, Extension points, Operations, Replacing a part. `nerva blueprint prompt <path>` prints a prompt for an agent to write it from the facts the tool knows. `nerva package` and `publish` refuse a blueprint whose `BLUEPRINT.json` is missing or stale, or whose `nerva.lock` does not satisfy `[dependencies]`; they print the command to run (`nerva fetch <path>`, then `nerva blueprint explain <path> --write`).

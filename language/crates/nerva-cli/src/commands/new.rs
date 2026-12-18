@@ -87,7 +87,7 @@ pub(super) fn run_from(path: &str, reference: &str, args: &[String]) -> i32 {
         1
     };
     // a blueprint in a folder (`./site`, `../site`, `/abs/site`) is read like `nerva package` would, with no publish step
-    let folder = (reference.starts_with('.') || reference.starts_with('/')).then(|| Path::new(reference));
+    let folder = (reference.starts_with('.') || reference.starts_with('/') || Path::new(reference).join("nerva.toml").is_file()).then(|| Path::new(reference));
     let (key, version, files) = if let Some(d) = folder {
         match super::package::read_pkg(d) {
             Ok(p) if p.kind == "blueprint" => (format!("{}.{}", p.owner.as_deref().unwrap_or("local"), p.name), p.version, p.files),
@@ -119,12 +119,13 @@ pub(super) fn run_from(path: &str, reference: &str, args: &[String]) -> i32 {
     let (Some(mut manifest), Some(usage), true) = (manifest, usage, is_blueprint) else {
         return fail(format!("{key}@{version} is not a blueprint (it has no [project] type = \"blueprint\" and BLUEPRINT.json)"));
     };
-    // shortcut: parts in other folders (`[packages]`) are written into the app as absolute paths, so the app stays tied to this machine; upgrade when apps need to move
+    let app_abs = dir.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new(".")).canonicalize().map(|p| p.join(dir.file_name().unwrap_or_default())).unwrap_or_else(|_| dir.to_path_buf());
+    // parts in other folders (`[packages]`) are written relative to the new app, so the pair can move together
     if let (Some(d), Some(pk)) = (folder, manifest.get_mut("packages").and_then(|p| p.as_table_mut())) {
         for (name, v) in pk.iter_mut() {
             let rel = v.as_str().unwrap_or("").to_string();
             match d.join(&rel).canonicalize() {
-                Ok(abs) => *v = toml::Value::String(abs.to_string_lossy().into_owned()),
+                Ok(abs) => *v = toml::Value::String(relative_to(&app_abs, &abs)),
                 Err(_) => return fail(format!("part `{name}` points at {rel}, which does not exist next to {}", d.display())),
             }
         }
@@ -146,7 +147,7 @@ pub(super) fn run_from(path: &str, reference: &str, args: &[String]) -> i32 {
     let off: Vec<&features::Feature> = all.iter().filter(|f| !chosen.contains(&f.name)).collect();
     let on: Vec<&features::Feature> = all.iter().filter(|f| chosen.contains(&f.name)).collect();
     let left_out = |f: &str| off.iter().any(|x| x.files.iter().any(|y| y == f)) && !on.iter().any(|x| x.files.iter().any(|y| y == f));
-    for (p, c) in files.iter().filter(|f| f.0 != "nerva.toml" && !starter.contains(&f.0.as_str()) && !left_out(&f.0)) {
+    for (p, c) in files.iter().filter(|f| f.0 != "nerva.toml" && f.0 != "ARCHITECTURE.md" && f.0 != "BLUEPRINT.json" && !starter.contains(&f.0.as_str()) && !left_out(&f.0)) {
         let c = if p.starts_with("composition/") && p.ends_with(".nrv") { features::filter(c, &off) } else { c.clone() };
         let target = dir.join(p);
         if let Err(e) = std::fs::create_dir_all(target.parent().unwrap_or(dir)).and_then(|_| std::fs::write(&target, c)) {
@@ -175,6 +176,7 @@ pub(super) fn run_from(path: &str, reference: &str, args: &[String]) -> i32 {
             return fail(format!("cannot write {path}/nerva.toml: {e}"));
         }
     }
+    println!("ARCHITECTURE.md and BLUEPRINT.json belong to the blueprint and are not copied: read them in {reference}");
     print!("{}", guide(dir, path, &usage, &all, &chosen, &active));
     0
 }
@@ -231,6 +233,15 @@ fn app_manifest(blueprint: &toml::Table, usage: &serde_json::Value, from: &str, 
     out
 }
 
+/// `to` as a path relative to the folder `from` (both absolute): `../../packages/x`.
+fn relative_to(from: &Path, to: &Path) -> String {
+    let (a, b): (Vec<_>, Vec<_>) = (from.components().collect(), to.components().collect());
+    let common = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let mut out: Vec<String> = vec!["..".into(); a.len() - common];
+    out.extend(b[common..].iter().map(|c| c.as_os_str().to_string_lossy().into_owned()));
+    out.join("/")
+}
+
 /// What an agent needs after `new --from`: the slots to write, the files to read, the next command.
 fn guide(dir: &Path, path: &str, usage: &serde_json::Value, all: &[features::Feature], chosen: &[String], active: &std::collections::BTreeMap<String, Vec<String>>) -> String {
     let mut out = String::new();
@@ -251,8 +262,12 @@ fn guide(dir: &Path, path: &str, usage: &serde_json::Value, all: &[features::Fea
             out += &format!("    {}\n", o["signature"].as_str().unwrap_or(""));
         }
     }
+    let editable: Vec<&str> = usage["editable"].as_array().into_iter().flatten().filter_map(|f| f.as_str()).collect();
+    if !editable.is_empty() {
+        out += &format!("edit (the blueprint copied these once; add your own binds and needs): {}\n", editable.join(", "));
+    }
     let first: Vec<&str> = usage["read_first"].as_array().into_iter().flatten().filter_map(|f| f.as_str()).filter(|f| dir.join(f).is_file()).collect();
-    out += "read first (BLUEPRINT.json has the full facts):\n";
+    out += "read first (in this app; the blueprint's BLUEPRINT.json has the full facts):\n";
     for (i, f) in first.iter().enumerate() {
         out += &format!("  {}. {f}\n", i + 1);
     }

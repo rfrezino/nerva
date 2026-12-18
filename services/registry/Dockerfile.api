@@ -7,14 +7,16 @@ COPY language ./language
 RUN cargo build --release -p nerva-cli
 
 FROM debian:bookworm-slim
-# libpq5 is the Postgres client library the packages/postgres FFI binding loads; curl serves the health check.
+# libpq5 is the Postgres client library the registry_items/packages/postgres FFI binding loads; curl serves the health check.
 RUN apt-get update && apt-get install -y --no-install-recommends libpq5 curl ca-certificates && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 nerva
 WORKDIR /app
 COPY --from=build /src/target/release/nerva /usr/local/bin/nerva
-# nerva.toml points at ../../packages/postgres, so the layout under /app mirrors the repository
+# nerva.toml points at ../../registry_items/packages/<name>, so the layout under /app mirrors the repository
 COPY services/registry ./services/registry
-COPY packages/postgres ./packages/postgres
+COPY registry_items/packages/postgres ./registry_items/packages/postgres
+COPY registry_items/packages/pg_calls ./registry_items/packages/pg_calls
+COPY registry_items/packages/google_sign_in ./registry_items/packages/google_sign_in
 USER nerva
 ENV PORT=8080 HTTP_BIND=0.0.0.0
 EXPOSE 8080

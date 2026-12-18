@@ -15,8 +15,8 @@ NERVA_TOKEN=$("$(dirname "$0")/session.sh" "sub-cli$N" "cli$N@x.io")
 [ -n "$NERVA_TOKEN" ] || die "sign-in"
 export NERVA_TOKEN NERVA_REGISTRY="$URL"
 
-"$NERVA" publish "$ROOT/packages/mysql" --owner="cli$N" >/dev/null && ok "publish a package"
-if "$NERVA" publish "$ROOT/packages/mysql" --owner="cli$N" >/dev/null 2>&1; then die "a second publish must fail"; fi; ok "versions are immutable"
+"$NERVA" publish "$ROOT/registry_items/packages/mysql" --owner="cli$N" >/dev/null && ok "publish a package"
+if "$NERVA" publish "$ROOT/registry_items/packages/mysql" --owner="cli$N" >/dev/null 2>&1; then die "a second publish must fail"; fi; ok "versions are immutable"
 
 mkdir -p "$W/app/composition"
 cat > "$W/app/composition/app.nrv" <<'EOF'
@@ -62,7 +62,7 @@ SHA=$(shasum -a 256 "$W/a.nrvpkg" | cut -d' ' -f1)
 curl -s "$API/mysql/versions/0.1.0" | grep -q "\"archive_sha256\": \"$SHA\"" && ok "archive bytes match archive_sha256"
 
 # ranges, the lock and withdraw
-cp -R "$ROOT/packages/mysql" "$W/mysql2"
+cp -R "$ROOT/registry_items/packages/mysql" "$W/mysql2"
 sed -i.bak 's/^version = "0.1.0"/version = "0.1.1"/' "$W/mysql2/nerva.toml" && rm -f "$W/mysql2/nerva.toml.bak"
 "$NERVA" publish "$W/mysql2" --owner="cli$N" >/dev/null && ok "publish 0.1.1"
 proj() { mkdir -p "$W/$1"; printf '[dependencies]\nmysql = "%s"\n' "$2" > "$W/$1/nerva.toml"; }
@@ -89,7 +89,7 @@ if "$NERVA" publish "$W/none" >/dev/null 2>"$W/err"; then die "publish with an u
 grep -q "cannot be resolved" "$W/err" && ok "publish refuses an unsatisfiable dependency range"
 
 # two packages that each ship domain/ and infrastructure/ files, used together
-"$NERVA" publish "$ROOT/packages/postgres" --owner="cli$N" >/dev/null && ok "publish postgres"
+"$NERVA" publish "$ROOT/registry_items/packages/postgres" --owner="cli$N" >/dev/null && ok "publish postgres"
 mkdir -p "$W/both/composition"
 cat > "$W/both/composition/app.nrv" <<'EOF'
 import usecase.mysql_client

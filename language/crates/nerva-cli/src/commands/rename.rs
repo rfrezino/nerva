@@ -331,6 +331,13 @@ pub(super) fn run(c: Ctx) -> i32 {
     if !errs.is_empty() {
         return refuse(undone(&errs));
     }
+    // blueprint slots in nerva.toml name contracts, usecases and classes: keep them in step
+    if let Ok(before) = std::fs::read_to_string(Path::new(path).join("nerva.toml")) {
+        let after = ["contract", "usecase", "class"].iter().fold(before.clone(), |t, k| t.replace(&format!("{k} = \"{}\"", decl.bare), &format!("{k} = \"{new}\"")));
+        if after != before {
+            edited.push(("nerva.toml".into(), before, after));
+        }
+    }
     let comments: usize = sources.iter().map(|(n, t)| nerva_lexer::lex_with_comments(n, t).2.iter().filter(|c| c.text.contains(&decl.bare)).count()).sum();
     if !dry {
         if let Err(d) = write_all(Path::new(path), &edited, &sources) {

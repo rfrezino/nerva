@@ -1,2 +1,14 @@
+[project]
+type = "app"
+blueprint = "local.simple_api_backend_pg@0.1.0"
+
+[blueprint]
+slots = [
+  { usecase = "Api", ops = ["run(method: text, path: text, body: text, auth: text) -> HttpResponse"] },
+  { contract = "LocalUser", class = "AppLocalUser" },
+]
+
 [packages]
-postgres = "../../packages/postgres"
+google_sign_in = "../../registry_items/packages/google_sign_in"
+pg_calls = "../../registry_items/packages/pg_calls"
+postgres = "../../registry_items/packages/postgres"

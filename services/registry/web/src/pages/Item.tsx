@@ -4,7 +4,7 @@ import Markdown from "react-markdown";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, type ItemDetail, type Kind, type VersionDetail } from "../api";
 import { useAuth } from "../auth";
-import { Badge, Button, Card, Select, cn } from "../components/ui";
+import { Badge, Button, Card, KindBadge, KindIcon, Select, cn } from "../components/ui";
 import { Empty, ErrorMsg, Loading, formatSize, linkClass, timeAgo, useLoad } from "../ui";
 
 // The page is a resource path: /<owner>/<kind>s/<name>[/versions[/<version>]][/<section>[/<file path>]]
@@ -252,7 +252,7 @@ export function Item({ kind }: { kind: Kind }) {
         <>
           <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">{handle}.{name} <Badge tone={kind === "package" ? "muted" : "primary"}>{kind}</Badge></h1>
+              <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight"><KindIcon kind={kind} />{handle}.{name} <KindBadge kind={kind} /></h1>
               <p className="mt-1 text-muted-foreground">{current?.description || "No description."}</p>
               {current?.meta?.keywords && <p className="mt-3 flex flex-wrap gap-1.5">{current.meta.keywords.map((k) => <Badge key={k}>#{k}</Badge>)}</p>}
             </div>

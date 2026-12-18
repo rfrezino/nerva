@@ -165,7 +165,7 @@ mysql = "owner.mysql@^0.1"
 
 # or a folder in the same repository
 [packages]
-mysql = "../../packages/mysql"
+mysql = "../../registry_items/packages/mysql"
 ```
 
 ```text

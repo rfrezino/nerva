@@ -99,7 +99,7 @@ st("r052", "RFC-052", "Named registries", "pkg", 34, "Keeping a private registry
    """nerva registry add acme https://registry.acme.example
 nerva registry default acme
 echo "$KEY" | nerva login acme
-nerva publish packages/mysql
+nerva publish registry_items/packages/mysql
 
 # nerva.toml
 [dependencies]

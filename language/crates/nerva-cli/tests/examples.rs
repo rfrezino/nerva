@@ -96,7 +96,7 @@ fn native_example_calls_libc_through_a_contract() {
 
 #[test]
 fn mysql_package_checks_and_tests_against_the_real_client_library() {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../packages/mysql");
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../registry_items/packages/mysql");
     let run = |c: &str| Command::new(env!("CARGO_BIN_EXE_nerva")).args([c]).arg(dir).output().unwrap();
     assert!(run("check").status.success());
     // needs libmysqlclient at the path named in the package (macOS Homebrew mysql-client)
@@ -165,7 +165,7 @@ fn package_archive_is_reproducible_and_leaves_tests_out() {
     let dir = std::env::temp_dir().join(format!("nerva-pkg"));
     std::fs::create_dir_all(&dir).unwrap();
     let nerva = env!("CARGO_BIN_EXE_nerva");
-    let pkg = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../packages/mysql");
+    let pkg = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../registry_items/packages/mysql");
     let package = |name: &str| {
         let out = dir.join(name);
         let r = std::process::Command::new(nerva).arg("package").arg(&pkg).arg(format!("--out={}", out.display())).output().unwrap();

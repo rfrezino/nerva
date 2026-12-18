@@ -1,0 +1,8 @@
+import usecase.api
+
+test for Api {
+  test "healthz answers and anything else is 404" {
+    assert Api.run("GET", "/healthz", "", "").status == 200
+    assert Api.run("GET", "/nope", "", "").status == 404
+  }
+}

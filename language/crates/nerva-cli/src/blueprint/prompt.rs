@@ -38,7 +38,7 @@ mod tests {
 
     #[test]
     fn names_every_heading() {
-        let f = Facts { name: "acme.site".into(), version: "0.1.0".into(), description: "d".into(), nerva: String::new(), parts: vec![], provides: vec![], slots: vec![], features: vec![], plugin_points: vec![], stale: vec![], settings: vec![], read_first: vec![], owns_app: vec![], owns_blueprint: vec![] };
+        let f = Facts { name: "acme.site".into(), version: "0.1.0".into(), description: "d".into(), nerva: String::new(), parts: vec![], provides: vec![], slots: vec![], features: vec![], plugin_points: vec![], stale: vec![], settings: vec![], read_first: vec![], owns_app: vec![], owns_blueprint: vec![], editable: vec![] };
         let p = render(&f);
         assert!(HEADINGS.iter().all(|h| p.contains(&format!("## {h}"))));
     }

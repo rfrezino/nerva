@@ -1,0 +1,12 @@
+[project]
+type = "package"
+
+[package]
+name = "pg_calls"
+version = "0.1.0"
+description = "Calls SQL functions of one Postgres schema and returns their text result, over packages/postgres."
+license = "MIT"
+keywords = ["postgres", "sql", "functions"]
+
+[packages]
+postgres = "../postgres"

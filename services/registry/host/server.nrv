@@ -1,0 +1,44 @@
+import std.config
+import std.text
+import std.http
+import usecase.api
+import domain.http_config
+import domain.pg_config
+import domain.local_user
+import domain.identity
+import domain.registry_store
+
+host Server "Loads the configuration, guards local mode, then serves the API over HTTP on the configured port" needs HttpConfig, PgConfig, LocalUser, ConfigSources, HttpReply, IdentityVerifier, RegistryStore {
+  fn run() -> Result<unit, text> needs Http, Env, Filesystem, Config, Console {
+    Server.load()?
+    Server.local_setup()?
+    http_serve(raw(HttpConfig.port()), Api.run, 0)
+    Ok(())
+  }
+
+  private fn load() -> Result<unit, text> needs Env, Filesystem, Config {
+    // Sources in order, the last wins: app.env (optional), then the environment.
+    config_load(concat(ConfigSources.from_file("app.env"), ConfigSources.from_env()), Server.schema())
+  }
+
+  private fn local_setup() -> Result<unit, text> needs Env, Console {
+    // Local mode lifts the limits and needs no login, so it starts only on a loopback address, says so on every start, and
+    // makes the user a request without a token acts as.
+    if !raw(PgConfig.local_mode()) {
+      Ok(())
+    } else if !contains(TextOps.words("127.0.0.1 localhost ::1"), env_or("HTTP_BIND", "127.0.0.1")) {
+      Err("LOCAL_MODE lifts the limits and needs no login: it refuses to run on a public address (HTTP_BIND)")
+    } else {
+      err("LOCAL MODE: no limits and no login; every request without a token acts as the local user. Never use this on a shared host.")
+      match LocalUser.ensure() {
+        Ok(_) => Ok(()),
+        Err(e) => Err("cannot create the local user: " + e),
+      }
+    }
+  }
+
+  private fn schema() -> List<text> {
+    // The one list of everything the API configures, with its defaults. Add a key here, then to a config contract.
+    TextOps.lines("PORT:integer=8080\nPG_HOST:text=127.0.0.1\nPG_PORT:integer=5433\nPG_USER:text=postgres\nPG_PASSWORD:secret=registry\nPG_DBNAME:text=registry\nGOOGLE_CLIENT_ID:text\nGOOGLE_ALLOWED_DOMAIN:text=\nPG_SCHEMA:text=registry\nLOCAL_MODE:bool=false")
+  }
+}

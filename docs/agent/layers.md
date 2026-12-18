@@ -14,6 +14,7 @@ A file's layer is its top-level folder. Inner to outer: `domain`, `usecase`, `in
 | `class`, `usecase`, `infra` or `host` may declare `needs A, B` after its header (after `satisfies`): contracts every function of it depends on, so the functions do not repeat them; a capability there is E0620, capabilities stay per function | E0620 |
 | A contract and a class that `satisfies` it never share a file: whoever imports the contract would import the implementation's imports too (`domain/` and `infra/` already separate them) | E0617 |
 | `env_or`, `env_get`, `env_list`, `args`, `config_load`, `needs Env`, `needs Args` are for a `host` (the process entry point) and the composition root only: usecase, infra and plain layered classes get E0606, the host passes values on as parameters | E0606 |
+| `http_serve` and `tcp_serve` (starting a server) are called only from a `host`: a usecase, infra, plain layered class or composition class gets E0623; code outside the layers (a flat `main.nrv`) is free | E0623 |
 
 When an inner layer needs something an outer one provides, declare a contract in the inner layer and bind the implementation in `composition/` (the `suggested_fix` says so). `nerva new <path>` creates all folders plus `composition/main.nrv`.
 

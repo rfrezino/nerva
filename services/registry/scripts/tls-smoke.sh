@@ -48,7 +48,7 @@ export NERVA_REGISTRY=https://localhost:8443
 NERVA_TOKEN=$("$(dirname "$0")/session.sh" "sub-tls$N" "tls$N@x.io")
 [ -n "$NERVA_TOKEN" ] || die "sign-in"
 export NERVA_TOKEN
-NERVA_CA_BUNDLE="$W/ca.pem" "$NERVA" publish "$ROOT/packages/mysql" --owner="tls$N" >/dev/null && ok "publish through HTTPS with the CA bundle"
+NERVA_CA_BUNDLE="$W/ca.pem" "$NERVA" publish "$ROOT/registry_items/packages/mysql" --owner="tls$N" >/dev/null && ok "publish through HTTPS with the CA bundle"
 
 mkdir -p "$W/app"
 printf '[dependencies]\nmysql = "tls%s.mysql@0.1.0"\n' "$N" > "$W/app/nerva.toml"

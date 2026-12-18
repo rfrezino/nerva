@@ -2,7 +2,7 @@ import { Search as SearchIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
-import { Badge, Button, Card, Input } from "../components/ui";
+import { Button, Card, Input, KindBadge, KindIcon, kindEdge } from "../components/ui";
 import { Empty, Loading, SectionTitle, useLoad } from "../ui";
 
 export function Home() {
@@ -30,10 +30,11 @@ export function Home() {
         <ul className="grid gap-3 sm:grid-cols-2">
           {recent.map((r) => (
             <li key={`${r.kind}/${r.owner}/${r.name}/${r.version}`}>
-              <Card className="h-full p-4 transition-colors hover:border-primary/50">
+              <Card className={`h-full p-4 transition-colors hover:border-primary/50 ${kindEdge(r.kind)}`}>
                 <div className="flex items-center justify-between gap-2">
-                  <Link to={`/${r.owner}/${r.kind}s/${r.name}`} className="font-medium text-primary hover:underline">{r.owner}.{r.name}</Link>
-                  <Badge tone={r.kind === "package" ? "muted" : "primary"}>{r.kind}</Badge>
+                  <KindIcon kind={r.kind} />
+                  <Link to={`/${r.owner}/${r.kind}s/${r.name}`} className="mr-auto font-medium text-primary hover:underline">{r.owner}.{r.name}</Link>
+                  <KindBadge kind={r.kind} />
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">{r.version}</p>
                 {r.description && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{r.description}</p>}

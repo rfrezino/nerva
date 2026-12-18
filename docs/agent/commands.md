@@ -96,7 +96,7 @@ redis = { ref = "owner.redis@^2", registry = "acme" }   # a named registry; a ba
 
 # or, from a folder, instead of the line above
 [packages]
-mysql = "../../packages/mysql"
+mysql = "../../registry_items/packages/mysql"
 ```
 
 ## Reference

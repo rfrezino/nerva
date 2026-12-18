@@ -1,0 +1,54 @@
+import domain.postgres.postgres_client
+import domain.postgres.rows
+import domain.pg_config
+import domain.pg_connection
+import std.text
+
+infra LibPgConnection satisfies PgConnection {
+  // `select <schema>.<function>(<args>)::text`, every argument already a SQL literal.
+
+  fn call(function: SqlFunction, args: List<SqlLiteral>) -> Result<Payload, text> needs PostgresClient, PgConfig, PostgresRows {
+    LibPgConnection.query("select " + raw(PgConfig.schema()) + "." + raw(function) + "(" + TextOps.join(args, ", ") + ")::text")
+  }
+
+  fn json_arg(value: SqlValue) -> SqlLiteral needs PostgresRows {
+    SqlLiteral(PostgresRows.literal(raw(value)) + "::jsonb")
+  }
+
+  fn text_arg(value: SqlValue) -> SqlLiteral needs PostgresRows {
+    SqlLiteral(PostgresRows.literal(raw(value)))
+  }
+
+  private fn conninfo() -> text needs PgConfig {
+    // Connection settings come from the PgConfig contract (PG_HOST, PG_PORT, PG_USER, PG_PASSWORD, PG_DBNAME).
+    "host=" + raw(PgConfig.host()) + " port=" + to_text(raw(PgConfig.port())) + " user=" + raw(PgConfig.user()) + " password=" + reveal(PgConfig.password()) + " dbname=" + raw(PgConfig.dbname()) + " connect_timeout=5" + LibPgConnection.local_option()
+  }
+
+  private fn local_option() -> text needs PgConfig {
+    // Local mode is a setting of the connection, so it can never come from a request: the database lifts its limits and lets a
+    // request without a token act as the local user (a database function reads it, e.g. the registry's db/migrations/0010_limits.sql).
+    if raw(PgConfig.local_mode()) {
+      " options='-c " + raw(PgConfig.schema()) + ".local_mode=on'"
+    } else {
+      ""
+    }
+  }
+
+  private fn query(sql: text) -> Result<Payload, text> needs PostgresClient, PgConfig, PostgresRows {
+    // One connection per call (classes have no fields, so no pool). The connection and the result are released on every path.
+    let conn = PostgresClient.PQconnectdb(LibPgConnection.conninfo())
+    if PostgresClient.PQstatus(conn) != 0 {
+      PostgresClient.PQfinish(conn)
+      Err("500:database unavailable")
+    } else {
+      let res = PostgresClient.PQexec(conn, sql)
+      let out = PostgresRows.check(res)
+      PostgresClient.PQclear(res)
+      PostgresClient.PQfinish(conn)
+      match out {
+        Ok(json) => Ok(Payload(json)),
+        Err(e) => Err(e),
+      }
+    }
+  }
+}

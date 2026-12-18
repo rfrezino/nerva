@@ -74,6 +74,8 @@ pub struct Facts {
     pub settings: Vec<Setting>,
     pub read_first: Vec<String>,
     pub owns_app: Vec<String>,
+    /// Blueprint files the app is expected to edit (it adds its own binds, for example); copied once, then the app's.
+    pub editable: Vec<String>,
     pub owns_blueprint: Vec<String>,
 }
 
@@ -146,6 +148,15 @@ impl J {
 impl Facts {
     /// The `BLUEPRINT.json` document, keys in the order of the spec. New sections (features, plugin points) are added in their own function.
     pub fn json(&self) -> J {
+        let J::O(mut fields) = self.json_base() else { unreachable!() };
+        if !self.editable.is_empty() {
+            let at = fields.iter().position(|(k, _)| *k == "architecture").unwrap_or(fields.len());
+            fields.insert(at, ("editable", J::strs(&self.editable)));
+        }
+        J::O(fields)
+    }
+
+    fn json_base(&self) -> J {
         J::O(vec![
             ("schema_version", J::I(SCHEMA_VERSION)),
             ("blueprint", J::O(vec![("name", J::s(&self.name)), ("version", J::s(&self.version)), ("description", J::s(&self.description)), ("nerva", J::s(&self.nerva))])),
@@ -406,6 +417,11 @@ pub fn collect(dir: &Path) -> Result<Facts, String> {
     let (features, plugin_points, stale) = extras(&program, &table, dir)?;
     let mut owns_app: Vec<String> = ["domain/**", "usecase/**", "tests/domain/**", "tests/usecase/**"].map(String::from).to_vec();
     owns_app.extend(slots.iter().filter(|s| s.kind == "contract").map(|s| s.write_to.clone()));
+    let editable: Vec<String> = table.get("blueprint").and_then(|b| b.get("editable")).and_then(|s| s.as_array()).into_iter().flatten().filter_map(|s| s.as_str().map(String::from)).collect();
+    if let Some(missing) = editable.iter().find(|f| !dir.join(f).is_file()) {
+        return Err(format!("[blueprint] editable lists `{missing}`, which does not exist"));
+    }
+    owns_app.extend(editable.iter().cloned());
     let read_first = read_first(dir, &slots);
     Ok(Facts {
         name,
@@ -421,6 +437,7 @@ pub fn collect(dir: &Path) -> Result<Facts, String> {
         settings: settings(&program),
         read_first,
         owns_app,
+        editable,
         owns_blueprint: ["host/**", "infra/**", "composition/**", "tests/host/**", "tests/infra/**", "ARCHITECTURE.md", "BLUEPRINT.json"].map(String::from).to_vec(),
     })
 }
@@ -451,5 +468,6 @@ pub fn text(f: &Facts) -> String {
     section("read first", f.read_first.iter().enumerate().map(|(i, p)| format!("{}. {p}", i + 1)).collect());
     section("the app owns", f.owns_app.clone());
     section("the blueprint owns", f.owns_blueprint.clone());
+    section("the app edits (shared)", f.editable.clone());
     o
 }

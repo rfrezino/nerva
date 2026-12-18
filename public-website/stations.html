@@ -552,7 +552,7 @@ mysql = &quot;owner.mysql@^0.1&quot;</code></pre><div class="why2"><p><b>For peo
 <details class="stop" id="r052" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-052</span><h4>Do you keep a registry token in an environment variable, and have no way to say which package comes from which registry?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> One address and one token for everything means a private package and a public one cannot live in the same project, and the token ends up in shell history and CI logs.</p><p><b>With Nerva: Keeping a private registry and a public one apart, and a key out of your shell.</b> A single registry address and one token in the environment cannot say which package comes from where. Registries have names, in a global file or in the app's <code>nerva.toml</code>, <code>nerva login</code> stores a key per registry, and a dependency can name its registry.</p><pre><code>nerva registry add acme https://registry.acme.example
 nerva registry default acme
 echo &quot;$KEY&quot; | nerva login acme
-nerva publish packages/mysql
+nerva publish registry_items/packages/mysql
 
 # nerva.toml
 [dependencies]

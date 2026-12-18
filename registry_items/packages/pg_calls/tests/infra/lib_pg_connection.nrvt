@@ -1,0 +1,26 @@
+import domain.postgres.postgres_client
+import domain.postgres.rows
+import domain.pg_config
+import domain.pg_connection
+import infra.app_pg_config
+import infra.lib_pg_connection
+import infra.fixed_postgres_client
+import infra.client_postgres_rows
+
+test for LibPgConnection {
+  test "A call returns the cell of the result" {
+    bind Config to FixedConfig("PG_HOST=h\nPG_PORT=1\nPG_USER=u\nPG_PASSWORD=p\nPG_DBNAME=d\nPG_SCHEMA=app\nLOCAL_MODE=false")
+    bind PgConfig to AppPgConfig
+    bind PostgresClient to FixedPostgresClient
+    bind PostgresRows to ClientPostgresRows
+    bind PgConnection to LibPgConnection
+    assert PgConnection.call(SqlFunction("search"), [PgConnection.text_arg(SqlValue("x"))]) == Ok(Payload("{\"ok\":true}"))
+  }
+
+  test "Arguments are quoted literals, json ones are cast" {
+    bind PostgresRows to ClientPostgresRows
+    bind PgConnection to LibPgConnection
+    assert PgConnection.text_arg(SqlValue("a'b")) == SqlLiteral("E'a\\'b'")
+    assert PgConnection.json_arg(SqlValue("{}")) == SqlLiteral("E'{}'::jsonb")
+  }
+}

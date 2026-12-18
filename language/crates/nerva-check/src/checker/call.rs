@@ -205,6 +205,7 @@ impl Ck {
         }
         if matches!(name, "http_serve" | "tcp_serve") && !self.external {
             self.serve_handler(name, args);
+            self.serve_in_host(name, pos);
         }
         self.visible(name, &sig.module, pos);
         self.concrete_call(name, &sig, pos);
@@ -315,6 +316,17 @@ impl Ck {
             }
             _ => {}
         }
+    }
+
+    /// E0623: a server is the process boundary, so a layered or composition file starts one only from a `host`.
+    fn serve_in_host(&mut self, name: &str, pos: Pos) {
+        let in_host = self.in_fn.split('.').next().is_some_and(|c| matches!(self.kinds.get(c), Some(DeclKind::Host)));
+        let layer = layer_of(&self.module);
+        if in_host || !layer.is_some_and(|l| l == COMPOSITION || LAYERS.contains(&l)) {
+            return;
+        }
+        let msg = format!("`{name}` starts a server outside a `host`; the entry point to the outside world is a `host`");
+        self.push(self.d("E0623", pos, msg).symbol(name).fix("move it into a `host` in `host/` (`host Server { fn run() ... }`) and `start Server` in the composition"));
     }
 
     fn visibility_check(&mut self, name: &str, sig: &Sig, pos: Pos) {

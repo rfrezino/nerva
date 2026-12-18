@@ -22,7 +22,7 @@ db-reset:
 	$(MAKE) db-up db-migrate
 
 test-package: db-reset
-	cd $(ROOT) && cargo run -q -p nerva-cli -- test packages/postgres
+	cd $(ROOT) && cargo run -q -p nerva-cli -- test registry_items/packages/postgres && cargo run -q -p nerva-cli -- test registry_items/packages/pg_calls && cargo run -q -p nerva-cli -- test registry_items/packages/google_sign_in
 	psql -X -q -v ON_ERROR_STOP=1 -f db/tests/functions.sql
 
 .PHONY: test-api
@@ -49,7 +49,7 @@ smoke: db-reset
 
 # The dev stack under Tilt: Postgres in Docker, migrations, the API on 8080 and the web app on http://localhost:5173.
 # Local mode is on here (no limits, no login: a request without a token acts as the user `local`), so scripts and acceptance tests
-# can publish at once; `REGISTRY_LOCAL_MODE=false make start` runs it like production.
+# can publish at once; `LOCAL_MODE=false make start` runs it like production.
 # `GOOGLE_CLIENT_ID=<id> make start` for real Google sign-in; without it a placeholder id is used and the button will not work.
 .PHONY: start stop
 start:

@@ -111,9 +111,9 @@ No warning or recommendation is added. `docs/agent/errors.md` table gets the E02
 - **Performance**: none on programs that do not use enums; an enum compare is a string compare of the variant name in the interpreter (acceptable; an integer tag is a later optimisation).
 
 ## Migration of existing packages and examples
-Nothing is forced: `Result<T, text>` stays valid, so existing programs and `docs/agent` blocks keep passing. Counts of `Err(` sites today: `examples/rosedb` 72 (9 test files), `examples/items_api` 16, `services/registry` 17, `packages/postgres` 6, `packages/mysql` 1, `examples/billing` 1, `examples/coreutils` 41 source files that pass OS text through. Only rosedb has a caller that parses error text. Migration is limited to:
+Nothing is forced: `Result<T, text>` stays valid, so existing programs and `docs/agent` blocks keep passing. Counts of `Err(` sites today: `examples/rosedb` 72 (9 test files), `examples/items_api` 16, `services/registry` 17, `registry_items/packages/postgres` 6, `registry_items/packages/mysql` 1, `examples/billing` 1, `examples/coreutils` 41 source files that pass OS text through. Only rosedb has a caller that parses error text. Migration is limited to:
 - `examples/rosedb`: `RecordCodec` (`CodecError`, ten assertions in `tests/application/record_codec.nrv` and `log_tail.nrv`), `LogTail.is_torn` (drops `contains_text` and the message parse), and the two callers of the message (`Recovery`, `App`). `Hint` and `Store` errors (`hint mismatch`, `key not found`) have no branching caller and stay `text`. GAPS rows 12 and 20 are marked closed in that change. The README line that describes torn-tail detection is updated.
-- `services/registry`, `packages/postgres`, `packages/mysql`, `items_api`, `coreutils`: no change; revisit only when a caller branches on error text.
+- `services/registry`, `registry_items/packages/postgres`, `registry_items/packages/mysql`, `items_api`, `coreutils`: no change; revisit only when a caller branches on error text.
 - `docs/agent`, `.okf` (the OKF bundle is edited in the same change per project convention, as in RFC-033/034), and the formatter tests.
 
 ## Security and performance

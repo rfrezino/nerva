@@ -1,0 +1,5 @@
+contract LocalUser {
+  // Local mode (LOCAL_MODE=true) lifts the limits and needs no login, so a request without a token acts as one user. `ensure`
+  // makes that user in the app's own store; the host calls it once at start, only in local mode and only on a loopback address.
+  fn ensure() -> Result<unit, text>
+}

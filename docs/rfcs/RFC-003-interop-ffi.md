@@ -27,7 +27,7 @@ class SystemLibc satisfies Libc {
 - `nerva inspect` and the IR report `"unsafe": true` per function. Tests that call the real library bind `Native` to `RealNative`, which puts them in the `unpure` category.
 - The interpreter resolves symbols with `dlopen`/`dlsym` and calls them with up to 8 one-register arguments. Unix only.
 - Not built: structs, floats, 32-bit ints, returned text, owned foreign memory with a release function, callbacks, a symbol name different from the function name, sandboxing. A real driver such as `libmysqlclient` needs most of these; the first one to add is owned foreign pointers.
-- Examples: `examples/native` (libc) and `packages/mysql` (libmysqlclient: connect, query, result rows, error, close; run once by hand against a MySQL 9.4 server, the committed tests need none). Reading a `char**` row uses the built-in `row_fields(row, n)`, which returns `List<Option<text>>` (`None` is SQL NULL), needs `Native` and trusts the address, so a wrong pointer crashes the process.
+- Examples: `examples/native` (libc) and `registry_items/packages/mysql` (libmysqlclient: connect, query, result rows, error, close; run once by hand against a MySQL 9.4 server, the committed tests need none). Reading a `char**` row uses the built-in `row_fields(row, n)`, which returns `List<Option<text>>` (`None` is SQL NULL), needs `Native` and trusts the address, so a wrong pointer crashes the process.
 
 ## Alternatives considered
 - FFI anywhere: simplest, destroys the capability and impact-analysis guarantees.

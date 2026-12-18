@@ -29,7 +29,7 @@ Keywords are the layer (RFC-038): `usecase` in `usecase/`, `infra` in `infra/`, 
 
 | File | Role |
 |---|---|
-| `nerva.toml` | uses `packages/mysql` |
+| `nerva.toml` | uses `registry_items/packages/mysql` |
 | `usecase/item_store.nrv` | `ItemId` and the `ItemStore` contract |
 | `usecase/create_item.nrv`, `list_items.nrv`, `get_item.nrv`, `update_item.nrv`, `delete_item.nrv`, `migrate_items.nrv` | one usecase per item action; each `run` calls `ItemStore` |
 | `usecase/route_item_request.nrv` | `RouteItemRequest.run`: routing and status codes; calls the item usecases |

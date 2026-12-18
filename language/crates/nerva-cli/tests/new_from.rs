@@ -130,12 +130,13 @@ fn scaffolds_an_app_that_must_fill_its_slots() {
     let o = nerva(&["new", "--from", "acme.site", a, &format!("--registry={url}")]);
     assert!(o.status.success(), "{}", err(&o));
     let text = out(&o);
-    for want in ["created", "from acme.site@0.1.0", "slots to write", "usecase SitePages in usecase/site_pages.nrv", "run(method: text, path: text, body: text) -> HttpResponse", "read first", "1. ARCHITECTURE.md", "ARCHITECTURE.md sections: Context, Decisions", "next: nerva check"] {
+    for want in ["created", "from acme.site@0.1.0", "slots to write", "usecase SitePages in usecase/site_pages.nrv", "run(method: text, path: text, body: text) -> HttpResponse", "belong to the blueprint and are not copied", "ARCHITECTURE.md sections: Context, Decisions", "next: nerva check"] {
         assert!(text.contains(want), "{want}\n{text}");
     }
-    for kept in ["host/serve.nrv", "composition/app.nrv", "ARCHITECTURE.md", "BLUEPRINT.json", "README.md", "domain", "usecase"] {
+    for kept in ["host/serve.nrv", "composition/app.nrv", "README.md", "domain", "usecase"] {
         assert!(app.join(kept).exists(), "{kept}");
     }
+    assert!(!app.join("ARCHITECTURE.md").exists() && !app.join("BLUEPRINT.json").exists(), "the blueprint keeps its own documents");
     assert!(!app.join("usecase/site_pages.nrv").exists(), "a starter file is not copied");
     let manifest = std::fs::read_to_string(app.join("nerva.toml")).unwrap();
     for want in ["type = \"app\"", "blueprint = \"acme.site@0.1.0\"", &format!("nerva = \"{pin}\""), "usecase = \"SitePages\"", "run(method: text, path: text, body: text) -> HttpResponse"] {

@@ -1,0 +1,9 @@
+import domain.local_user
+import infra.app_local_user
+
+test for AppLocalUser {
+  test "The starter makes no user" {
+    bind LocalUser to AppLocalUser
+    assert LocalUser.ensure() == Ok(())
+  }
+}

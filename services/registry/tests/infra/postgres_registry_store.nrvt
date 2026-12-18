@@ -15,7 +15,7 @@ test for PostgresRegistryStore {
   test "Search runs against the database or reports it unavailable" {
     bind Native to RealNative
     bind Database to RealDatabase
-    bind Config to FixedConfig("PG_HOST=127.0.0.1\nPG_PORT=5433\nPG_USER=postgres\nPG_PASSWORD=registry\nPG_DBNAME=registry\nREGISTRY_LOCAL_MODE=false")
+    bind Config to FixedConfig("PG_HOST=127.0.0.1\nPG_PORT=5433\nPG_USER=postgres\nPG_PASSWORD=registry\nPG_DBNAME=registry\nPG_SCHEMA=registry\nLOCAL_MODE=false")
     bind PgConfig to AppPgConfig
     bind PostgresClient to LibPq
     bind PgConnection to LibPgConnection
@@ -31,7 +31,7 @@ test for PostgresRegistryStore {
   test "Quotes in values do not escape the literal" {
     bind Native to RealNative
     bind Database to RealDatabase
-    bind Config to FixedConfig("PG_HOST=127.0.0.1\nPG_PORT=5433\nPG_USER=postgres\nPG_PASSWORD=registry\nPG_DBNAME=registry\nREGISTRY_LOCAL_MODE=false")
+    bind Config to FixedConfig("PG_HOST=127.0.0.1\nPG_PORT=5433\nPG_USER=postgres\nPG_PASSWORD=registry\nPG_DBNAME=registry\nPG_SCHEMA=registry\nLOCAL_MODE=false")
     bind PgConfig to AppPgConfig
     bind PostgresClient to LibPq
     bind PgConnection to LibPgConnection

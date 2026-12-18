@@ -1,0 +1,13 @@
+import std.http
+
+usecase Api "Routes an HTTP request; the app replaces this starter" {
+  // `auth` is the Authorization header (empty when absent). Reached only through `run`, which the host serves.
+
+  fn run(method: text, path: text, body: text, auth: text) -> HttpResponse {
+    if path == "/healthz" {
+      HttpResponse(200, "{\"ok\": true}")
+    } else {
+      HttpResponse(404, "{\"error\": \"not found\"}")
+    }
+  }
+}

@@ -167,6 +167,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0620 | a class-level `needs` names a capability | declare `needs <Capability>` on the functions that use it |
 | E0621 | a comment on its own line sits outside every scope | put it inside the function, or in the first lines after the class `{`; or delete it |
 | E0622 | an app scaffolded from a blueprint (`[project] blueprint`) has a slot (`[blueprint] slots`) that is not filled: a contract slot has no `infra` class that satisfies the contract, a usecase slot has no `usecase` class of that name with the functions the blueprint's host calls; the message gives the class and the signatures | write `infra <Name> satisfies <Contract>` in `infra/`, or `usecase <Name>` with the listed functions in `usecase/` |
+| E0623 | `http_serve` or `tcp_serve` called in a layered file or in `composition/` outside a `host` | move the serving into a `host` in `host/` and `start` it; `infra` calls other servers with `needs HttpClient` |
 | E0701 | function outside a class | move it into a class |
 | E0702 | test outside a `test for` block | wrap it |
 | E0703 | test file not at `tests/<source path>.nrvt` | move it |

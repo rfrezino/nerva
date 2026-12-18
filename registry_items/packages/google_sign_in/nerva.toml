@@ -1,0 +1,9 @@
+[project]
+type = "package"
+
+[package]
+name = "google_sign_in"
+version = "0.1.0"
+description = "Verifies Google ID tokens (RS256) and applies the claim rules, with a fixed verifier for tests."
+license = "MIT"
+keywords = ["google", "sign-in", "jwt"]

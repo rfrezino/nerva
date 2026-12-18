@@ -1,2 +1,2 @@
 [packages]
-mysql = "../../packages/mysql"
+mysql = "../../registry_items/packages/mysql"

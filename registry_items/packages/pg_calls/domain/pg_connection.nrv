@@ -1,0 +1,13 @@
+type Payload = text
+
+type SqlFunction = text
+
+type SqlLiteral = text
+
+type SqlValue = text
+
+contract PgConnection {
+  fn call(function: SqlFunction, args: List<SqlLiteral>) -> Result<Payload, text>
+  fn json_arg(value: SqlValue) -> SqlLiteral
+  fn text_arg(value: SqlValue) -> SqlLiteral
+}

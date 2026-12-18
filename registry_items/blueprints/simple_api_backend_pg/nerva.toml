@@ -1,0 +1,20 @@
+[project]
+type = "blueprint"
+
+[package]
+name = "simple_api_backend_pg"
+version = "0.1.0"
+owner = "local"
+description = "An HTTP service over Postgres functions with Google sign-in: the blueprint owns configuration, the host, local mode and the wiring; the app writes its store, its Api usecase and the local user."
+license = "MIT"
+keywords = ["http", "postgres", "google", "blueprint"]
+
+[packages]
+postgres = "../../packages/postgres"
+pg_calls = "../../packages/pg_calls"
+google_sign_in = "../../packages/google_sign_in"
+
+[blueprint]
+editable = ["composition/main.nrv", "host/server.nrv"]
+slots = [{ usecase = "Api", file = "usecase/api.nrv" }, { contract = "LocalUser", class = "AppLocalUser" }]
+starter = ["usecase/api.nrv", "tests/usecase/api.nrvt", "infra/app_local_user.nrv", "tests/infra/app_local_user.nrvt"]

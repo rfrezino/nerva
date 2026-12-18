@@ -1,0 +1,54 @@
+# simple_api_backend_pg
+
+## Context
+
+A small HTTP JSON API whose data rules live in Postgres functions and whose callers sign in with a Google ID token. The service itself only routes requests, maps `"<status>:<message>"` errors to HTTP statuses and calls one SQL function per operation. It is not for services that need an ORM, several databases, or sign-in providers other than Google.
+
+## Decisions
+
+- Postgres through libpq (the `postgres` and `pg_calls` packages). Refused: an in-process store, because the rules (roles, hashing, validation) belong next to the data and are tested there.
+- Every database operation is a call to `<schema>.<function>(...)` with arguments already escaped as SQL literals by `PgConnection`. Refused: building SQL in the app, which makes injection a per-call risk.
+- Sign-in is a Google ID token verified in `google_sign_in` (RS256 against Google's published keys, then the claims). Refused: sessions issued by the blueprint, because the app owns its accounts.
+- Configuration is read once in `composition/` (`AppConfig`, `PORT`, `PG_*`, `GOOGLE_*`, `LOCAL_MODE`, file `app.env` then the environment) and reaches the code through config contracts. Refused: reading the environment inside a layer (E0606).
+- Local mode (`LOCAL_MODE=true`) lifts limits and login for development. It starts only on a loopback `HTTP_BIND` and is a setting of the database connection, never of a request. Refused: a header or a flag a request can set.
+
+## Layers
+
+`domain/` holds the contracts (`HttpConfig`, `LocalUser`, plus the ones in the packages). `usecase/` holds `Api`. `infra/` holds the implementations (`AppHttpConfig`, `AppLocalUser`). `composition/` holds `AppConfig`, the `Main` entry (configuration, the local-mode guard, `http_serve`) and the `bind` lines. Dependencies point inward: composition to infra to usecase to domain.
+
+## Parts
+
+- `postgres` (package): `PostgresClient` -> `LibPq`, `PostgresRows` -> `ClientPostgresRows`.
+- `pg_calls` (package): `PgConnection` -> `LibPgConnection`, `PgConfig` -> `AppPgConfig`.
+- `google_sign_in` (package): `GoogleConfig` -> `AppGoogleConfig`, `IdentityVerifier` -> `GoogleIdTokens`.
+- Blueprint: `HttpConfig` -> `AppHttpConfig`, `LocalUser` -> `AppLocalUser`.
+
+## You own / the blueprint owns
+
+You own `domain/`, `usecase/api.nrv`, their tests, and `infra/app_local_user.nrv`. You also add your own store: a contract in `domain/`, its infra class, and one `bind` line in `composition/main.nrv` (and the contract in the `needs` of `Main`, because `Api.run` needs it). The blueprint owns the rest of `composition/`, `infra/app_http_config.nrv` and the packages' wiring; change the configuration defaults in `composition/app_config.nrv` only to fit your database.
+
+## Extension points
+
+Slot `Api` (usecase): `run(method: text, path: text, body: text, auth: text) -> HttpResponse`; `auth` is the Authorization header.
+
+```nrv
+usecase Api "Routes requests" {
+  fn run(method: text, path: text, body: text, auth: text) -> HttpResponse { HttpResponse(200, "{}") }
+}
+```
+
+Slot `LocalUser` (contract, class `AppLocalUser` in `infra/app_local_user.nrv`): `ensure() -> Result<unit, text>` makes the user a tokenless request acts as in local mode.
+
+```nrv
+infra AppLocalUser satisfies LocalUser {
+  fn ensure() -> Result<unit, text> { Ok(()) }
+}
+```
+
+## Operations
+
+Settings: `PORT` (8080), `PG_HOST`, `PG_PORT`, `PG_USER`, `PG_PASSWORD`, `PG_DBNAME`, `PG_SCHEMA`, `GOOGLE_CLIENT_ID` (required), `GOOGLE_ALLOWED_DOMAIN`, `LOCAL_MODE`, `HTTP_BIND`. A bad value stops startup listing every problem. Local mode prints a warning on every start. A database that cannot be reached answers `500:database unavailable`.
+
+## Replacing a part
+
+Change one `bind` line in `composition/main.nrv`, for example `bind IdentityVerifier to FixedIdentityVerifier` for an offline run. The new class must satisfy the same contract and keep the `"<status>:<message>"` error format.

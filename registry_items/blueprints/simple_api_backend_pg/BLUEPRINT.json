@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "blueprint": {
+    "name": "local.simple_api_backend_pg",
+    "version": "0.1.0",
+    "description": "An HTTP service over Postgres functions with Google sign-in: the blueprint owns configuration, the host, local mode and the wiring; the app writes its store, its Api usecase and the local user.",
+    "nerva": ""
+  },
+  "parts": [
+    {
+      "ref": "google_sign_in",
+      "requirement": "folder",
+      "version": "0.1.0",
+      "kind": "package",
+      "sha256": "",
+      "registry": "folder:../../packages/google_sign_in"
+    },
+    {
+      "ref": "pg_calls",
+      "requirement": "folder",
+      "version": "0.1.0",
+      "kind": "package",
+      "sha256": "",
+      "registry": "folder:../../packages/pg_calls"
+    },
+    {
+      "ref": "postgres",
+      "requirement": "folder",
+      "version": "0.1.0",
+      "kind": "package",
+      "sha256": "",
+      "registry": "folder:../../packages/postgres"
+    }
+  ],
+  "provides": [
+    {
+      "contract": "PostgresClient",
+      "implementation": "LibPq"
+    },
+    {
+      "contract": "PgConnection",
+      "implementation": "LibPgConnection"
+    },
+    {
+      "contract": "PostgresRows",
+      "implementation": "ClientPostgresRows"
+    },
+    {
+      "contract": "PgConfig",
+      "implementation": "AppPgConfig"
+    },
+    {
+      "contract": "HttpConfig",
+      "implementation": "AppHttpConfig"
+    },
+    {
+      "contract": "GoogleConfig",
+      "implementation": "AppGoogleConfig"
+    },
+    {
+      "contract": "IdentityVerifier",
+      "implementation": "GoogleIdTokens"
+    },
+    {
+      "contract": "LocalUser",
+      "implementation": "AppLocalUser"
+    }
+  ],
+  "slots": [
+    {
+      "kind": "usecase",
+      "class": "Api",
+      "file": "usecase/api.nrv",
+      "write_to": "usecase/api.nrv",
+      "operations": [
+        {
+          "name": "run",
+          "signature": "run(method: text, path: text, body: text, auth: text) -> HttpResponse"
+        }
+      ],
+      "starter": [
+        "usecase/api.nrv",
+        "tests/usecase/api.nrvt"
+      ]
+    },
+    {
+      "kind": "contract",
+      "contract": "LocalUser",
+      "class": "AppLocalUser",
+      "file": "domain/local_user.nrv",
+      "write_to": "infra/app_local_user.nrv",
+      "operations": [
+        {
+          "name": "ensure",
+          "signature": "ensure() -> Result<unit, text>"
+        }
+      ],
+      "starter": [
+        "infra/app_local_user.nrv",
+        "tests/infra/app_local_user.nrvt"
+      ]
+    }
+  ],
+  "features": [],
+  "plugin_points": [],
+  "settings": [
+    {
+      "name": "HTTP_BIND",
+      "function": "Server.local_setup",
+      "file": "host/server.nrv",
+      "default": "127.0.0.1"
+    }
+  ],
+  "read_first": [
+    "ARCHITECTURE.md",
+    "nerva.toml",
+    "usecase/api.nrv",
+    "domain/local_user.nrv",
+    "composition/main.nrv",
+    "host/server.nrv",
+    "infra/app_http_config.nrv",
+    "infra/app_local_user.nrv"
+  ],
+  "owns": {
+    "app": [
+      "domain/**",
+      "usecase/**",
+      "tests/domain/**",
+      "tests/usecase/**",
+      "infra/app_local_user.nrv",
+      "composition/main.nrv",
+      "host/server.nrv"
+    ],
+    "blueprint": [
+      "host/**",
+      "infra/**",
+      "composition/**",
+      "tests/host/**",
+      "tests/infra/**",
+      "ARCHITECTURE.md",
+      "BLUEPRINT.json"
+    ]
+  },
+  "editable": [
+    "composition/main.nrv",
+    "host/server.nrv"
+  ],
+  "architecture": {
+    "file": "ARCHITECTURE.md",
+    "headings": [
+      "Context",
+      "Decisions",
+      "Layers",
+      "Parts",
+      "You own / the blueprint owns",
+      "Extension points",
+      "Operations",
+      "Replacing a part"
+    ]
+  }
+}

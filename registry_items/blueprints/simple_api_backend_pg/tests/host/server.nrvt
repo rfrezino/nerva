@@ -1,0 +1,95 @@
+import domain.google_config
+import infra.app_google_config
+import std.text
+import host.server
+import domain.http_config
+import domain.local_user
+import domain.pg_config
+import domain.identity
+import infra.app_http_config
+import infra.app_local_user
+import infra.app_pg_config
+import infra.fixed_identity_verifier
+
+test for Server {
+  test "main loads the configuration and serves" {
+    bind Http to MemHttp
+    bind Env to FixedEnv("GOOGLE_CLIENT_ID=abc.apps.googleusercontent.com")
+    bind Filesystem to MemFs
+    bind Config to MemConfig
+    bind Console to MemConsole
+    bind PgConfig to AppPgConfig
+    bind HttpConfig to AppHttpConfig
+    bind LocalUser to AppLocalUser
+    bind IdentityVerifier to FixedIdentityVerifier
+    assert Server.run() == Ok(())
+  }
+
+  test "local mode refuses a public address" {
+    bind Http to MemHttp
+    bind Env to FixedEnv("GOOGLE_CLIENT_ID=a.apps.googleusercontent.com LOCAL_MODE=true HTTP_BIND=0.0.0.0")
+    bind Filesystem to MemFs
+    bind Config to MemConfig
+    bind Console to MemConsole
+    bind PgConfig to AppPgConfig
+    bind HttpConfig to AppHttpConfig
+    bind LocalUser to AppLocalUser
+    bind IdentityVerifier to FixedIdentityVerifier
+    let refused = match Server.run() {
+      Ok(_) => false,
+      Err(e) => TextOps.starts_with(e, "LOCAL_MODE lifts"),
+    }
+    assert refused
+  }
+
+  test "local mode on a loopback address makes the local user" {
+    bind Http to MemHttp
+    bind Env to FixedEnv("GOOGLE_CLIENT_ID=a.apps.googleusercontent.com LOCAL_MODE=true")
+    bind Filesystem to MemFs
+    bind Config to MemConfig
+    bind Console to MemConsole
+    bind PgConfig to AppPgConfig
+    bind HttpConfig to AppHttpConfig
+    bind LocalUser to AppLocalUser
+    bind IdentityVerifier to FixedIdentityVerifier
+    assert Server.run() == Ok(())
+  }
+
+  test "Environment overrides the file and defaults fill the rest" {
+    bind Env to FixedEnv("PG_PORT=5432 GOOGLE_CLIENT_ID=abc.apps.googleusercontent.com")
+    bind Filesystem to MemFs
+    bind Config to MemConfig
+    bind Http to MemHttp
+    bind Console to MemConsole
+    bind HttpConfig to AppHttpConfig
+    bind LocalUser to AppLocalUser
+    bind IdentityVerifier to FixedIdentityVerifier
+    bind PgConfig to AppPgConfig
+    bind GoogleConfig to AppGoogleConfig
+    assert write_file("app.env", "# local\nPG_PORT=1111\nPG_HOST=db") == Ok(())
+    assert Server.run() == Ok(())
+    assert PgConfig.port() == PgPort(5432)
+    assert PgConfig.host() == PgHost("db")
+    assert PgConfig.user() == PgUser("postgres")
+    assert GoogleConfig.client_id() == GoogleClientId("abc.apps.googleusercontent.com")
+    assert GoogleConfig.allowed_domain() == AllowedDomain("")
+    assert PgConfig.local_mode() == LocalMode(false)
+  }
+
+  test "Every problem is reported at once and no secret is printed" {
+    bind Env to FixedEnv("PG_PORT=abc PORT=x PG_PASSWORD=hunter2")
+    bind Filesystem to MemFs
+    bind Config to MemConfig
+    bind Http to MemHttp
+    bind Console to MemConsole
+    bind HttpConfig to AppHttpConfig
+    bind LocalUser to AppLocalUser
+    bind IdentityVerifier to FixedIdentityVerifier
+    bind PgConfig to AppPgConfig
+    let message = match Server.run() {
+      Ok(_) => "",
+      Err(e) => e,
+    }
+    assert message == "PORT must be an integer, found `x`\nPG_PORT must be an integer, found `abc`\nGOOGLE_CLIENT_ID is required (text) but not set"
+  }
+}
