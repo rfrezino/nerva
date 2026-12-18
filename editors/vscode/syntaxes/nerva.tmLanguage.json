@@ -1,0 +1,25 @@
+{
+  "scopeName": "source.nerva",
+  "name": "Nerva",
+  "patterns": [
+    { "name": "comment.line.double-slash.nerva", "match": "//.*$" },
+    { "name": "string.quoted.triple.nerva", "begin": "\"\"\"", "end": "\"\"\"" },
+    { "name": "string.quoted.double.nerva", "begin": "\"", "end": "\"",
+      "patterns": [{ "name": "constant.character.escape.nerva", "match": "\\\\." }] },
+    { "match": "\\b(fn)\\s+([A-Za-z_]\\w*)",
+      "captures": { "1": { "name": "keyword.declaration.nerva" }, "2": { "name": "entity.name.function.nerva" } } },
+    { "match": "\\b(class|usecase|infra|host|contract|composition|type)\\s+([A-Za-z_]\\w*)",
+      "captures": { "1": { "name": "keyword.declaration.nerva" }, "2": { "name": "entity.name.type.nerva" } } },
+    { "match": "\\b(test)\\s+(for)\\s+([A-Za-z_]\\w*)",
+      "captures": { "1": { "name": "keyword.declaration.nerva" }, "2": { "name": "keyword.control.nerva" }, "3": { "name": "entity.name.type.nerva" } } },
+    { "name": "keyword.declaration.nerva", "match": "\\b(import|test|private|protected|needs|satisfies|bind|start|to)\\b" },
+    { "name": "keyword.control.nerva", "match": "\\b(if|else|match|for|in|return|let|assert|with)\\b" },
+    { "name": "keyword.operator.word.nerva", "match": "\\bnot\\b" },
+    { "name": "constant.language.nerva", "match": "\\b(true|false|None|Some|Ok|Err)\\b" },
+    { "name": "support.type.nerva", "match": "\\b(integer|decimal|text|bool|unit|List|Map|Set|Option|Result|Secret|Mutex|RwLock|Any)\\b" },
+    { "name": "constant.numeric.nerva", "match": "\\b\\d+(\\.\\d+)?\\b" },
+    { "name": "entity.name.type.nerva", "match": "\\b[A-Z][A-Za-z0-9_]*\\b" },
+    { "name": "keyword.operator.nerva", "match": "->|=>|==|!=|<=|>=|&&|\\|\\||\\.\\.|\\?\\?|[|!+\\-*?=<>]" },
+    { "name": "entity.name.function.call.nerva", "match": "\\b[a-z_]\\w*(?=\\()" }
+  ]
+}
