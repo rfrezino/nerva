@@ -17,6 +17,18 @@ impl P {
     }
 
     /// `??` is two adjacent `?` tokens.
+    /// At `{`: is this a dictionary literal (RFC-051) and not a block? `{k: v` with a literal or a name as the key (a block never
+    /// starts that way), or `{}` where `empty` allows it (a match arm `=> {}` stays an empty block).
+    fn dict_ahead(&self, empty: bool) -> bool {
+        let at = |n: usize| self.toks.get(self.p + n).map(|t| &t.tok);
+        match at(1) {
+            Some(Tok::Sym("}")) => empty,
+            Some(Tok::Str(_) | Tok::Int(_) | Tok::Dec(_)) => matches!(at(2), Some(Tok::Sym(":"))),
+            Some(Tok::Ident(s)) => !KEYWORDS.contains(&s.as_str()) && matches!(at(2), Some(Tok::Sym(":"))),
+            _ => false,
+        }
+    }
+
     fn at_coalesce(&self) -> bool {
         let (a, b) = (self.cur(), self.toks.get(self.p + 1));
         self.sym("?") && b.is_some_and(|b| matches!(b.tok, Tok::Sym("?")) && b.line == a.line && b.col == a.col + 1)
@@ -145,6 +157,20 @@ impl P {
                 self.want("]")?;
                 ExprKind::List { items }
             }
+            Tok::Sym("{") if self.dict_ahead(true) => {
+                self.bump();
+                let mut items = vec![];
+                while !self.sym("}") {
+                    items.push(self.expr()?);
+                    self.want(":")?;
+                    items.push(self.expr()?);
+                    if !self.eat(",") {
+                        break;
+                    }
+                }
+                self.want("}")?;
+                ExprKind::Dict { items }
+            }
             Tok::Sym("-") => {
                 self.bump();
                 let e = self.postfix()?;
@@ -201,7 +227,7 @@ impl P {
                     let apos = self.pos();
                     let pat = self.pat()?;
                     self.want("=>")?;
-                    let body = if self.sym("{") {
+                    let body = if self.sym("{") && !self.dict_ahead(false) {
                         let at = self.pos();
                         Expr { pos: at, kind: ExprKind::Block { body: self.block()? } }
                     } else {

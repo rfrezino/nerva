@@ -79,6 +79,17 @@ st("r042", "RFC-042", "Hygiene", "lang", 23, "Warnings for what a review would s
    """$ nerva check .
 api.nrv:4:6: warning[W0715]: `Api.archive_old` is never called
 main.nrv:4:26: warning[W0713]: the project serves HTTP but has no layer folders: every file is at the top level""")
+st("r051", "RFC-051", "Dict literals", "lang", 33, "Writing a dictionary, or a JSON document, the way you would in Python",
+   "A dictionary was a chain of <code>MapOps.set</code> calls, and JSON was a string full of escaped quotes the compiler could not check. <code>{\"name\": \"publish\", \"max\": 20}</code> builds a <code>Map</code>, and with text keys and mixed values it is a document <code>Json.encode</code> writes out, nested lists, dictionaries and options included.",
+   """import std.json
+
+type Limit { name: text, max: integer }
+
+class Limits {
+  fn document(l: Limit) -> text {
+    Json.encode({"name": l.name, "max": l.max, "tags": ["x"], "nested": {"k": 1}})
+  }
+}""")
 st("r050", "RFC-050", "HTTP client", "lang", 32, "Calling another service, and checking a signature",
    "A program could serve HTTP but not make a request, and could not verify an RSA signature. <code>HttpClientOps</code> makes one HTTP or HTTPS request over the new <code>HttpClient</code> capability, and <code>HashOps.rsa_verify_sha256</code> checks an RS256 signature, the one a JWT carries. A test binds <code>FixedHttpClient</code> and never touches the network.",
    """import std.webclient
@@ -449,6 +460,7 @@ SPIN = {
 "r001": ("Which of your functions touch the disk, the network or the clock?", "Side effects hide inside helpers, so a test that looked pure is flaky and a refactor changes behaviour."),
 "r012": ("Has one async call spread through half of your signatures?", "Async colours every caller, and a background task nobody joined is a bug you find late."),
 "r011": ("Has a list ever changed under you after you passed it to a function?", "Shared mutable data means every call site has to be read to know what a value is now."),
+"r051": ("Do you build a dictionary one call at a time, or write JSON as a string full of backslashes?", "A chain of set calls hides the shape, and an escaped string is not checked: a missing quote is found when something parses it."),
 "r050": ("Does your program need to call another service, or check a signed token, and find the language has no way to?", "Without a client and a signature check, sign-in with an outside provider needs a proxy in front of the program, or a library that bypasses the language's own effect tracking."),
 "r049": ("Do you open the use case folder to learn what a service does, and wade through data shapes and ports first?", "A folder that mixes the rules, the data and the ports makes a reader sort them by eye, and a reviewer cannot tell a rule from a shape by where it lives."),
 "r048": ("How many review turns has your team spent on an unused or missing import?", "The tool knows the exact line to add or remove and still hands it back, so every change pays a round trip for something with one right answer."),
@@ -509,6 +521,7 @@ WHY = {
 "r001": ("A signature says what a function can touch, so you know before opening it.", "An agent sees the needed capabilities in the signature and cannot reach the outside world by accident."),
 "r012": ("Tasks cannot outlive their scope, so there are no stray background tasks to hunt for.", "One concurrency shape instead of a choice between threads, async and callbacks."),
 "r011": ("A list passed to a function is not changed behind your back.", "No aliasing for an agent to reason about when it edits a call site."),
+"r051": ("A dictionary looks like the JSON it becomes.", "<code>{\"a\": 1}</code> is a map you can read at a glance and a document you can encode, with keys and values checked."),
 "r050": ("A request out of the program is a capability in the signature, with a double for tests.", "<code>needs HttpClient</code> shows which functions reach a server, and a test binds canned answers instead of the network."),
 "r049": ("Usecases in one folder, what they talk about in another.", "Opening <code>usecase/</code> lists what the service does and <code>domain/</code> lists what it talks about; the toolchain moves a misfiled file for you."),
 "r048": ("The toolchain writes what it can prove; you write the program.", "Imports follow from the names used, so an agent never edits them and a reviewer never reads them as a decision."),

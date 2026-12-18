@@ -18,6 +18,10 @@ impl Printer {
                 let a: Option<Vec<String>> = items.iter().map(|a| self.inline(a, 0)).collect();
                 format!("[{}]", a?.join(", "))
             }
+            ExprKind::Dict { items } => {
+                let a: Option<Vec<String>> = items.chunks(2).map(|kv| Some(format!("{}: {}", self.inline(&kv[0], 0)?, self.inline(&kv[1], 0)?))).collect();
+                format!("{{{}}}", a?.join(", "))
+            }
             ExprKind::Update { ty, base, fields, .. } => {
                 let f: Option<Vec<String>> = fields.iter().map(|f| self.inline(&f.value, 0).map(|v| format!(", {}: {v}", f.name))).collect();
                 format!("{ty}(..{}{})", self.inline(base, 0)?, f?.concat())
@@ -84,6 +88,18 @@ impl Printer {
                 self.out.push('[');
                 self.list(items, ind);
                 self.out.push(']');
+            }
+            ExprKind::Dict { items } => {
+                self.out.push('{');
+                for (k, kv) in items.chunks(2).enumerate() {
+                    if k > 0 {
+                        self.out.push_str(", ");
+                    }
+                    self.expr(&kv[0], 0, ind);
+                    self.out.push_str(": ");
+                    self.expr(&kv[1], 0, ind);
+                }
+                self.out.push('}');
             }
             ExprKind::MethodCall { recv, name, args, .. } => {
                 self.expr(recv, 8, ind);

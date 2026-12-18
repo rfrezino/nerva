@@ -14,6 +14,7 @@ pub fn render_expr(e: &Expr) -> String {
         ExprKind::Call { callee, args } => format!("{callee}({})", list(args)),
         ExprKind::Update { ty, base, fields, .. } => format!("{ty}(..{}{})", render_expr(base), fields.iter().map(|f| format!(", {}: {}", f.name, render_expr(&f.value))).collect::<String>()),
         ExprKind::List { items } => format!("[{}]", list(items)),
+        ExprKind::Dict { items } => format!("{{{}}}", items.chunks(2).map(|kv| format!("{}: {}", render_expr(&kv[0]), render_expr(&kv[1]))).collect::<Vec<_>>().join(", ")),
         ExprKind::MethodCall { recv, name, args, .. } => format!("{}.{name}({})", render_expr(recv), list(args)),
         ExprKind::Spawn { callee, args, .. } => format!("spawn {callee}({})", list(args)),
         ExprKind::Binary { op, left, right } => format!("{} {} {}", render_expr(left), op_text(*op), render_expr(right)),

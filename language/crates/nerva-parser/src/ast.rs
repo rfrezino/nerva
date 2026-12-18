@@ -446,6 +446,8 @@ pub enum ExprKind {
     Update { ty: String, #[serde(skip)] ty_pos: Pos, base: Box<Expr>, fields: Vec<UpdateField> },
     /// `[a, b]`: a list literal; `[]` is the empty list.
     List { items: Vec<Expr> },
+    /// `{k: v, ...}`: a dictionary literal (RFC-051); `items` is the keys and values alternating, so its length is even; `{}` is the empty one.
+    Dict { items: Vec<Expr> },
     Binary { op: BinOp, left: Box<Expr>, right: Box<Expr> },
     If { cond: Box<Expr>, then: Block, els: Block },
     Match { scrutinee: Box<Expr>, arms: Vec<Arm> },

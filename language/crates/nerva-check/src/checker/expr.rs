@@ -34,6 +34,29 @@ impl Ck {
                 }
                 Ty::List(Box::new(elem))
             }
+            ExprKind::Dict { items } => {
+                let (mut kt, mut vt, mut mixed) = (Ty::Any, Ty::Any, false);
+                for (n, kv) in items.chunks(2).enumerate() {
+                    let (k, v) = (self.expr(&kv[0]), self.expr(&kv[1]));
+                    if n == 0 {
+                        (kt, vt) = (k, v);
+                        if !self.key_type(&kt) {
+                            self.push(self.d("E0201", kv[0].pos, format!("a dictionary key is integer, text, bool, an enum or an alias of one, found {kt}")).fix("key it by an id or a name"));
+                        }
+                        continue;
+                    }
+                    self.want(&k, &kt, kv[0].pos);
+                    if !compat(&v, &vt) {
+                        mixed = true;
+                    }
+                }
+                if mixed && kt == Ty::Text {
+                    vt = Ty::Any; // values of different types: a document for `Json.encode`, not a typed Map
+                } else if mixed {
+                    self.push(self.d("E0201", e.pos, "the values of a dictionary have different types").fix("values of different types need text keys (a JSON object); or make the values one type"));
+                }
+                Ty::Map(Box::new(kt), Box::new(vt))
+            }
             ExprKind::Update { ty, ty_pos, base, fields } => self.update_expr(ty, *ty_pos, base, fields, e.pos),
             ExprKind::MethodCall { recv, name, name_pos, args } => self.method_expr(recv, name, *name_pos, args, e.pos),
             ExprKind::Spawn { callee, callee_pos, args } => {

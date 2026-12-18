@@ -12,7 +12,7 @@
 | `List<T>` | `[1, 2]`, `range(3)` | immutable; `append` and `concat` return new lists |
 | `Option<T>` | `Some(x)`, `None` | `get`, `find`, `to_integer` return one |
 | `Result<T, E>` | `Ok(x)`, `Err(e)` | the only error mechanism; see `nerva docs errors` |
-| `Map<K, V>`, `Set<T>` | `MapOps.new()`, `SetOps.new()` | immutable, ordered; built with `MapOps` and `SetOps` (`nerva docs syntax`) |
+| `Map<K, V>`, `Set<T>` | `{"a": 1}` or `MapOps.new()`, `SetOps.new()` | immutable, ordered; built with `MapOps` and `SetOps` (`nerva docs syntax`) |
 | `Secret` | from `config_secret` | prints as `<secret>`; `reveal(s)` is the only way to the text |
 | `Handle<T>` (what `spawn` returns), `Mutex`, `RwLock` | | concurrency (`scope`, `spawn`, `join`) |
 
@@ -95,6 +95,37 @@ test for Lines {
     assert count(Lines.add(Lines.none(), Line("c", 3))) == 1
     assert get(Lines.two(), 1) == Some(Line("b", 2))
     assert [1, 2] == append([1], 2)
+  }
+}
+```
+
+## Dictionary literals
+
+`{"a": 1, "b": 2}` builds a `Map` (`{}` is the empty one; in a `match` arm write `MapOps.new()`, because `=> {}` is an empty block). Keys are one type (integer, text, bool, an enum or an alias of one) and values are one type, typed by the first entry (E0201 otherwise). When the keys are text and the values differ in type (`{"name": "p", "max": 20, "tags": ["a"], "ok": true}`) it is a document for `Json.encode`: the values are checked for a JSON form but not for type, so build JSON this way and read data back with a record and `Json.decode`, not with `MapOps.get`. A `Map` is ordered by key, so `Json.encode` writes the keys sorted, not in the order written. Raw text `"""..."""` takes no escapes, which suits a JSON fixture: `"""{"a": 1}"""`.
+
+```nrv dict_literals.nrv
+import std.json
+
+type Limit { name: text, max: integer }
+
+class Limits {
+  fn counts() -> Map<text, integer> { {"a": 1, "b": 2} }
+
+  fn document(l: Limit) -> text {
+    Json.encode({"name": l.name, "max": l.max, "tags": ["x"], "nested": {"k": 1}})
+  }
+}
+```
+
+```nrv tests/dict_literals.nrvt
+import dict_literals
+import std.json
+
+test for Limits {
+  test "A dictionary encodes as a JSON object" {
+    assert Json.encode(Limits.counts()) == "{\"a\":1,\"b\":2}"
+    assert Limits.document(Limit("p", 3)) == "{\"max\":3,\"name\":\"p\",\"nested\":{\"k\":1},\"tags\":[\"x\"]}"
+    assert Limits.counts() == {"b": 2, "a": 1}
   }
 }
 ```

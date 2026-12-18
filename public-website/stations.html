@@ -430,7 +430,16 @@ class Keys {
   fn fetch(url: text) -&gt; Result&lt;text, text&gt; needs HttpClientOps, HttpClient {
     HttpClientOps.get(url)
   }
-}</code></pre><div class="why2"><p><b>For people</b>A request out of the program is a capability in the signature, with a double for tests.</p><p><b>For agents</b><code>needs HttpClient</code> shows which functions reach a server, and a test binds canned answers instead of the network.</p></div></div></details></div></section>
+}</code></pre><div class="why2"><p><b>For people</b>A request out of the program is a capability in the signature, with a double for tests.</p><p><b>For agents</b><code>needs HttpClient</code> shows which functions reach a server, and a test binds canned answers instead of the network.</p></div></div></details>
+<details class="stop" id="r051" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-051</span><h4>Do you build a dictionary one call at a time, or write JSON as a string full of backslashes?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A chain of set calls hides the shape, and an escaped string is not checked: a missing quote is found when something parses it.</p><p><b>With Nerva: Writing a dictionary, or a JSON document, the way you would in Python.</b> A dictionary was a chain of <code>MapOps.set</code> calls, and JSON was a string full of escaped quotes the compiler could not check. <code>{"name": "publish", "max": 20}</code> builds a <code>Map</code>, and with text keys and mixed values it is a document <code>Json.encode</code> writes out, nested lists, dictionaries and options included.</p><pre><code>import std.json
+
+type Limit { name: text, max: integer }
+
+class Limits {
+  fn document(l: Limit) -&gt; text {
+    Json.encode({&quot;name&quot;: l.name, &quot;max&quot;: l.max, &quot;tags&quot;: [&quot;x&quot;], &quot;nested&quot;: {&quot;k&quot;: 1}})
+  }
+}</code></pre><div class="why2"><p><b>For people</b>A dictionary looks like the JSON it becomes.</p><p><b>For agents</b><code>{"a": 1}</code> is a map you can read at a glance and a document you can encode, with keys and values checked.</p></div></div></details></div></section>
 <section class="tt" id="line-agent" style="--c:#1f8f3f"><header><span class="bar"></span><div><h3>Agents: ask the toolchain</h3><p>Anything with a definite answer comes from the compiler's own tables, not from reading files. The model spends tokens on the work only a model can do.</p></div></header>
 <div class="stops"><details class="stop" id="r017" data-line="agent" style="--c:#1f8f3f"><summary><span class="no">RFC-017</span><h4>Does your agent read documentation for the version of the language you are using?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Docs on the web drift from the compiler you run, and an agent writes code for a version you do not have.</p><p><b>With Nerva: The manual ships in the binary.</b> <code>nerva docs</code> prints a short description of the language, compiled into the toolchain, so it always matches the compiler in use. An agent reads it once instead of the RFCs.</p><pre><code>$ nerva docs --list
 core     the language in one page (default)

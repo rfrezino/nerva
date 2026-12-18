@@ -138,7 +138,7 @@ fn fold(stmts: Vec<Stmt>, guard: Vec<bool>, tail: Option<Box<Expr>>, end: Pos, t
 fn fix_expr(e: &mut Expr, tail: bool) {
     match &mut e.kind {
         ExprKind::Unit | ExprKind::Int { .. } | ExprKind::Dec { .. } | ExprKind::Str { .. } | ExprKind::Bool { .. } | ExprKind::Var { .. } => {}
-        ExprKind::Call { args, .. } | ExprKind::Spawn { args, .. } | ExprKind::List { items: args } => args.iter_mut().for_each(|a| fix_expr(a, false)),
+        ExprKind::Call { args, .. } | ExprKind::Spawn { args, .. } | ExprKind::List { items: args } | ExprKind::Dict { items: args } => args.iter_mut().for_each(|a| fix_expr(a, false)),
         ExprKind::Update { base, fields, .. } => {
             fix_expr(base, false);
             fields.iter_mut().for_each(|f| fix_expr(&mut f.value, false));

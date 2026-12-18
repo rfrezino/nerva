@@ -133,6 +133,16 @@ impl<'a> Interp<'a> {
                 }
                 Ok(Value::list(vs))
             }
+            ExprKind::Dict { items } => {
+                let mut m = im::OrdMap::new();
+                for kv in items.chunks(2) {
+                    let k = self.eval(&kv[0])?;
+                    let v = self.eval(&kv[1])?;
+                    let key = Key::of(&k).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, "a dictionary key is an integer, text, bool, a record of those or an enum variant".into()))?;
+                    m.insert(key, v);
+                }
+                Ok(Value::Map(m))
+            }
             ExprKind::Update { base, fields, .. } => {
                 let Value::Rec(n, mut fs) = self.eval(base)? else { return Err(Ctl::Fail(ErrorKind::Internal, "a record update on a non-record".into())) };
                 for f in fields {
