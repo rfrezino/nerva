@@ -661,7 +661,7 @@ STD_GROUPS = [
     ("Numbers and time", ["num", "datetime", "duration"]),
     ("Collections and values", ["list", "map", "set", "option", "result", "error"]),
     ("Security, identity and diagnostics", ["hash", "tokens", "log"]),
-    ("Talking to the outside", ["http", "webclient", "process", "config"]),
+    ("Talking to the outside", ["http", "route", "webclient", "process", "config"]),
 ]
 STD_ABOUT = {  # module -> what it is for, in a sentence a reader without the docs can use
     "text": "Trim, split, pad, search, replace and case. Every operation is by characters, not bytes.",
@@ -688,6 +688,7 @@ STD_ABOUT = {  # module -> what it is for, in a sentence a reader without the do
     "log": "Levelled log lines you can read back in a test.",
     "http": "The reply type an HTTP handler returns.",
     "process": "Run another program, with a time limit.",
+    "route": "A route table as data: method, path and handler, with the handler's signature binding path, token and body.",
     "webclient": "Make an HTTP or HTTPS request and get the answer as text; a test gives it canned answers.",
     "config": "Read settings from the environment or a file, later sources winning.",
 }

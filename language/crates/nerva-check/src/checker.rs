@@ -59,6 +59,7 @@ struct Ck {
     records: HashMap<String, Vec<(String, Ty)>>,
     parents: HashMap<String, String>, // class -> its parent (`extends`)
     fn_instance: HashSet<String>,     // `Class.fn` whose first parameter is `self`
+    fn_params: HashMap<String, Vec<String>>, // `Class.fn` to its parameter names, for the route binding (E0631)
     class_fields: HashMap<String, Vec<FieldInfo>>, // classes with fields: their instances are shared references
     module: String,
     imports: Vec<String>,
@@ -99,6 +100,7 @@ pub fn check_refs(p: &Program) -> (Vec<Diagnostic>, Refs) {
         records: HashMap::new(),
         parents: HashMap::new(),
         fn_instance: HashSet::new(),
+        fn_params: HashMap::new(),
         class_fields: HashMap::new(),
         module: String::new(),
         imports: vec![],

@@ -31,6 +31,7 @@ mod fs;
 mod hof;
 mod json;
 pub(crate) mod io;
+mod router;
 mod serve;
 mod url;
 mod text;

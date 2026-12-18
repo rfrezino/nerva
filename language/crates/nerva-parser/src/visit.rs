@@ -102,7 +102,7 @@ pub fn walk_expr<V: Visit + ?Sized>(v: &mut V, e: &Expr) {
 }
 
 /// Built-ins that take a function name (`map(xs, Words.upper)`, `fold(xs, 0, Sum.add)`, `ListOps.find_by(xs, Task.id_of, 7)`), not a value.
-pub const FN_ARG_BUILTINS: [&str; 16] = ["ListOps.try_fold", "ListOps.map_with", "ResultOps.map_err", "map", "filter", "all", "any", "fold", "ListOps.group_by", "ListOps.count_by", "ListOps.sort_by", "ListOps.sort_by_desc", "ListOps.find_by", "ListOps.filter_by", "ListOps.remove_by", "ListOps.replace_by"];
+pub const FN_ARG_BUILTINS: [&str; 22] = ["RouteOps.get", "RouteOps.post", "RouteOps.put", "RouteOps.patch", "RouteOps.delete", "RouteOps.on_error", "ListOps.try_fold", "ListOps.map_with", "ResultOps.map_err", "map", "filter", "all", "any", "fold", "ListOps.group_by", "ListOps.count_by", "ListOps.sort_by", "ListOps.sort_by_desc", "ListOps.find_by", "ListOps.filter_by", "ListOps.remove_by", "ListOps.replace_by"];
 
 /// Position of the function-name argument: 1 for `map|filter|all|any`, 2 for `fold`; None for any other name.
 pub fn fn_arg_index(name: &str) -> Option<usize> {
@@ -129,7 +129,7 @@ pub fn type_arg_index(name: &str) -> Option<usize> {
 /// Number of arguments such a call takes (the callback is last).
 pub fn fn_arg_arity(name: &str) -> usize {
     match name {
-        "ListOps.find_by" | "ListOps.filter_by" | "ListOps.remove_by" | "ListOps.replace_by" => 3,
+        "RouteOps.get" | "RouteOps.post" | "RouteOps.put" | "RouteOps.patch" | "RouteOps.delete" | "ListOps.find_by" | "ListOps.filter_by" | "ListOps.remove_by" | "ListOps.replace_by" => 3,
         _ => fn_arg_index(name).map_or(0, |i| i + 1),
     }
 }

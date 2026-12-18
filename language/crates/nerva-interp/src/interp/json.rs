@@ -96,7 +96,7 @@ fn key_text(k: &Key) -> String {
     }
 }
 
-fn quote(s: &str) -> String {
+pub(super) fn quote(s: &str) -> String {
     serde_json::to_string(s).unwrap_or_default()
 }
 
@@ -117,6 +117,15 @@ impl<'a> Interp<'a> {
             Ok(v) => Value::OkV(Box::new(v)),
             Err(e) => Value::ErrV(Box::new(Value::Str(e))),
         })
+    }
+
+    /// Strict JSON text decoded as `t` (used by the router for request bodies and path parameters).
+    pub(super) fn decode_raw(&self, raw: &str, t: &TypeRef) -> Result<Value, String> {
+        parse(raw).and_then(|j| self.decode(&j, t, "$"))
+    }
+
+    pub(super) fn encode_value(&self, v: &Value) -> Result<String, Ctl> {
+        self.encode(v)
     }
 
     /// `Json.pretty(doc)`: `Err` when `doc` is not valid JSON.

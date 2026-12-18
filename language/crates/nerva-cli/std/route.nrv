@@ -1,0 +1,26 @@
+import std.http
+
+type RawJson = text
+
+type RouteEntry { method: text, path: text, handler: text, description: text, status: integer, failure: text }
+
+contract RouteOps {
+  // A route table is data: `RouteOps.get("/items/:id", GetItem.run, "Reads one item")` names the handler as a function (a usecase's `run`).
+  // Every `:name` of the path is a parameter of the handler, a `Token` parameter is the bearer token, the one other parameter is the JSON body.
+  fn get(path: text, handler: text, description: text) -> RouteEntry
+  fn post(path: text, handler: text, description: text) -> RouteEntry
+  fn put(path: text, handler: text, description: text) -> RouteEntry
+  fn patch(path: text, handler: text, description: text) -> RouteEntry
+  fn delete(path: text, handler: text, description: text) -> RouteEntry
+  // The status of a success: 200 by default.
+  fn created(route: RouteEntry) -> RouteEntry
+  fn no_content(route: RouteEntry) -> RouteEntry
+  // `failure(e)` turns the Err of every handler of the table into an `HttpResponse`.
+  fn on_error(routes: List<RouteEntry>, failure: text) -> List<RouteEntry>
+}
+
+contract RouterOps {
+  // Finds the route of a request, takes the path parameters, the bearer token and the JSON body the handler declares, calls it and
+  // answers its Ok as JSON with the route's status. No route is 404, a route with another method 405, a bad parameter or body 422.
+  fn handle(routes: List<RouteEntry>, method: text, path: text, body: text, auth: text) -> HttpResponse
+}

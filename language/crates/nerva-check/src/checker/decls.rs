@@ -57,6 +57,7 @@ impl Ck {
                             if d.params.first().is_some_and(|p| p.name == "self") {
                                 self.fn_instance.insert(d.name.clone());
                             }
+                            self.fn_params.insert(d.name.clone(), d.params.iter().map(|p| p.name.clone()).collect());
                             self.fns.insert(d.name.clone(), Sig { params, ret, needs, module: self.module.clone(), visibility: d.visibility, class: d.name.split('.').next().unwrap_or_default().to_string() });
                             let bare = d.name.rsplit('.').next().unwrap_or(&d.name);
                             self.decl(format!("fn:{}", d.name), "function", d.pos, bare, d.foreign.is_some());

@@ -96,6 +96,7 @@ impl<'a> Interp<'a> {
             "std_csv_parse" | "std_csv_write" if !self.fns.contains_key(name) => return self.csv(name, &args),
             "std_json_at" | "std_json_text_at" | "std_json_integer_at" | "std_json_decimal_at" | "std_json_bool_at" | "std_json_length_at" | "std_json_keys_at" | "std_json_set_at" | "std_json_remove_at" | "std_json_merge" | "std_json_compact" if !self.fns.contains_key(name) => return self.jsonpath(name, &args),
             "std_json_pretty" if !self.fns.contains_key(name) => return self.json_pretty(&args),
+            "std_router_handle" if !self.fns.contains_key(name) => return self.router(&args),
             "std_to_json" | "std_from_json" | "std_from_json_list" if !self.fns.contains_key(name) => return self.json(name, &args),
             "to_decimal" => {
                 return match &args[0] {

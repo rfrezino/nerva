@@ -23,6 +23,7 @@ mod review;
 mod run;
 mod test;
 mod toolchain;
+mod routes;
 mod usecases;
 
 pub(crate) use fetch::{locked_parts, unpack_raw};
@@ -263,6 +264,7 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         "publish" => publish::run(c),
         "review" => review::run(c),
         "usecases" => usecases::run(c),
+        "routes" => routes::run(c),
         _ => {
             eprintln!("{USAGE}");
             2

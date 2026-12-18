@@ -10,6 +10,12 @@ impl Ck {
     /// stay sound without effect polymorphism.
     pub(super) fn fn_arg(&mut self, name: &str, args: &[Expr], ats: &[Ty]) -> Ty {
         let full = name;
+        if matches!(full, "RouteOps.get" | "RouteOps.post" | "RouteOps.put" | "RouteOps.patch" | "RouteOps.delete") {
+            return self.route_handler(args, ats);
+        }
+        if full == "RouteOps.on_error" {
+            return self.route_errors(args, ats);
+        }
         let name = name.rsplit('.').next().unwrap_or(name); // `Lists.sort_by` is checked as `sort_by`
         let ci = fn_arg_index(full).unwrap_or(1);
         let want_params = ci;
@@ -197,5 +203,83 @@ impl Ck {
                 self.refs.unresolved_handlers.push(s);
             }
         }
+    }
+
+    /// The function a route names, resolved like a callback: exists, visible, its `needs` charged to the caller.
+    fn route_fn(&mut self, arg: &Expr, hint: &str) -> Option<(String, Sig)> {
+        let at = arg.pos;
+        let ExprKind::Var { name: f } = &arg.kind else {
+            self.push(self.d("E0201", at, "a route names its handler as a function, not a value").fix(hint.to_string()));
+            return None;
+        };
+        if self.lookup(f.split('.').next().unwrap_or(f)).is_some() {
+            self.push(self.d("E0201", at, format!("`{f}` is a local value, not a function")).symbol(f).fix(hint.to_string()));
+            return None;
+        }
+        let Some(sig) = self.fns.get(f.as_str()).cloned() else {
+            self.push(self.d("E0101", at, format!("unknown function `{f}`")).symbol(f).fix(hint.to_string()));
+            return None;
+        };
+        let before = self.diags.len();
+        self.use_fn(f, at, "fn_ref");
+        self.visible(f, &sig.module, at);
+        if self.diags.len() == before {
+            self.private_check(f, &sig, at);
+        }
+        for cap in &sig.needs {
+            self.need(cap, f, at);
+        }
+        Some((f.clone(), sig))
+    }
+
+    /// `RouteOps.get|post|put|patch|delete("/items/:id", GetItem.run, "Reads one item")`: the path is a literal, every `:name` in it is
+    /// a parameter of the handler (text or integer), the other parameters are the bearer `Token` and at most one body (E0630 to E0632).
+    fn route_handler(&mut self, args: &[Expr], ats: &[Ty]) -> Ty {
+        self.want(&ats[0], &Ty::Text, args[0].pos);
+        self.want(&ats[2], &Ty::Text, args[2].pos);
+        let route = Ty::Named("RouteEntry".into());
+        let ExprKind::Str { value: path } = &args[0].kind else {
+            self.push(self.d("E0630", args[0].pos, "a route path is a text literal: the toolchain reads it to list the routes and check the handler").fix("write the path in quotes, e.g. `RouteOps.get(\"/items/:id\", GetItem.run, \"Reads one item\")`"));
+            return route;
+        };
+        let Some((f, sig)) = self.route_fn(&args[1], "pass a function name, e.g. `RouteOps.get(\"/items/:id\", GetItem.run, \"Reads one item\")`") else { return route };
+        let at = args[1].pos;
+        let layered = layer_of(&self.module).is_some_and(|l| LAYERS.contains(&l));
+        if layered && !(self.kinds.get(&sig.class) == Some(&DeclKind::Usecase) && f.ends_with(".run")) {
+            self.push(self.d("E0515", at, format!("route handler `{f}`: in a layered project a route runs a usecase's `run`")).symbol(&f).fix("name a usecase's `run`; the usecase holds the logic and takes domain values"));
+        }
+        let names = self.fn_params.get(&f).cloned().unwrap_or_default();
+        let wanted: Vec<&str> = path.split('/').filter_map(|s| s.strip_prefix(':')).map(|n| n.split('(').next().unwrap_or(n)).collect();
+        for p in &wanted {
+            match names.iter().position(|n| n == p) {
+                None => self.push(self.d("E0631", args[0].pos, format!("route `{path}` takes `:{p}`, but `{f}` has no parameter `{p}` (its parameters: {})", names.join(", "))).symbol(&f).fix(format!("name a parameter of `{f}` like the path segment, or rename the segment"))),
+                Some(i) => {
+                    let ok = |t: &Ty| matches!(t, Ty::Text | Ty::Int | Ty::Any) || matches!(t, Ty::Named(n) if matches!(self.types.get(n), Some(Ty::Text | Ty::Int)));
+                    if !ok(&sig.params[i]) {
+                        self.push(self.d("E0632", at, format!("path parameter `{p}` of `{f}` is {}: a path segment is text or an integer (or an alias of one)", sig.params[i])).symbol(&f));
+                    }
+                }
+            }
+        }
+        let body: Vec<&String> = names.iter().zip(&sig.params).filter(|(n, t)| !wanted.contains(&n.as_str()) && !matches!(t, Ty::Named(n) if n == "Token")).map(|(n, _)| n).collect();
+        if body.len() > 1 {
+            self.push(self.d("E0632", at, format!("`{f}` takes {} parameters that are neither in the path nor a `Token`: {}; a request has one body", body.len(), body.iter().map(|b| b.as_str()).collect::<Vec<_>>().join(", "))).symbol(&f).fix("take one record as the body"));
+        }
+        if !matches!(sig.ret, Ty::Res(..) | Ty::Any) {
+            self.push(self.d("E0201", at, format!("route handler `{f}` must return a Result, it returns {}", sig.ret)).symbol(&f));
+        }
+        route
+    }
+
+    /// `RouteOps.on_error(routes, Replies.failure)`: `failure(e)` turns the handlers' error into an `HttpResponse`.
+    fn route_errors(&mut self, args: &[Expr], ats: &[Ty]) -> Ty {
+        self.want(&ats[0], &Ty::List(Box::new(Ty::Named("RouteEntry".into()))), args[0].pos);
+        let Some((f, sig)) = self.route_fn(&args[1], "pass a function name, e.g. `RouteOps.on_error(routes, Replies.failure)`") else { return ats[0].clone() };
+        let at = args[1].pos;
+        if sig.params.len() != 1 {
+            self.push(self.d("E0202", at, format!("`{f}` takes {} parameter(s), an error handler takes 1 (the error)", sig.params.len())).symbol(&f));
+        }
+        self.want(&sig.ret, &Ty::Named("HttpResponse".into()), at);
+        ats[0].clone()
     }
 }
