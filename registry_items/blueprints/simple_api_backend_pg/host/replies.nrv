@@ -18,8 +18,6 @@ class Replies {
     }
   }
 
-  fn not_found() -> HttpResponse { HttpResponse(404, "{\"error\": \"not found\"}") }
-
   private fn escape(message: text) -> text {
     // JSON string escaping for backslash, quote and newline (the messages can echo a few user-supplied characters).
     TextOps.join(TextOps.split(TextOps.join(TextOps.split(TextOps.join(TextOps.split(message, "\\"), "\\\\"), "\""), "\\\""), "\n"), "\\n")

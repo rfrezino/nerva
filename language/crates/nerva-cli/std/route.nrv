@@ -1,8 +1,6 @@
 import std.http
 
-type RawJson = text
-
-type RouteEntry { method: text, path: text, handler: text, description: text, status: integer, failure: text }
+type RouteEntry { method: text, path: text, handler: text, description: text, status: integer, failure: text, raw: bool }
 
 contract RouteOps {
   // A route table is data: `RouteOps.get("/items/:id", GetItem.run, "Reads one item")` names the handler as a function (a usecase's `run`).
@@ -15,6 +13,8 @@ contract RouteOps {
   // The status of a success: 200 by default.
   fn created(route: RouteEntry) -> RouteEntry
   fn no_content(route: RouteEntry) -> RouteEntry
+  // The handler's Ok is text that already is JSON (a store's document): answer it as it is, not as a JSON string.
+  fn raw_json(route: RouteEntry) -> RouteEntry
   // `failure(e)` turns the Err of every handler of the table into an `HttpResponse`.
   fn on_error(routes: List<RouteEntry>, failure: text) -> List<RouteEntry>
 }

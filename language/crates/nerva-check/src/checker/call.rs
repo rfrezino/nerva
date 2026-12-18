@@ -329,7 +329,7 @@ impl Ck {
         self.push(self.d("E0623", pos, msg).symbol(name).fix("move it into a `host` in `host/` (`host Server { fn run() ... }`) and `start Server` in the composition"));
     }
 
-    fn visibility_check(&mut self, name: &str, sig: &Sig, pos: Pos) {
+    pub(super) fn visibility_check(&mut self, name: &str, sig: &Sig, pos: Pos) {
         if !sig.visibility.is_public() && !self.may_use(sig.visibility, &sig.class) {
             let (c, v) = (&sig.class, sig.visibility.keyword());
             if sig.visibility == Visibility::Protected {

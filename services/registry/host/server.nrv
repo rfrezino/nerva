@@ -1,24 +1,5 @@
-import std.map
-import usecase.me
-import usecase.create_token
-import usecase.list_tokens
-import usecase.revoke_token
-import usecase.create_org
-import usecase.get_account
-import usecase.put_member
-import usecase.remove_member
-import usecase.list_items
-import usecase.get_item
-import usecase.get_version
-import usecase.publish
-import usecase.withdraw
-import usecase.restore
 import usecase.archive
-import usecase.search
-import usecase.recent
-import usecase.limits
-import usecase.sign_in_google
-import std.json
+import std.route
 import host.routes
 import host.replies
 import domain.pg_calls.pg_connection
@@ -32,19 +13,22 @@ import domain.identity
 import domain.registry_store
 
 host Server "Loads the configuration, guards local mode, then serves the API over HTTP on the configured port" needs HttpConfig, PgConfig, LocalUser, ConfigSources, HttpReply, IdentityVerifier, RegistryStore {
-  // The HTTP entry of the registry API; the one place that knows about requests and statuses. A request goes:
-  //   handle    /healthz, or a path under /api/v1/ (anything else is 404)
-  //   route     refuses an empty path segment, then asks `Routes.find` (host/routes.nrv, the table of every route) which
-  //             operation the method and path name: 404 for no such path, 405 for a path with another method
-  //   call      turns the operation into a usecase `run`, with the arguments taken from the path (`call`, `call_account`, `call_item`)
-  //   reply     gives the usecase's Ok the route's status, and its Err a status through `Replies.failure`
-  // Usecases hold the rules and never see HTTP. To add a route: a row in `Routes.table`, an arm in `call`, a usecase.
+  // The HTTP entry of the registry API; the one place that knows about requests and statuses. `handle` gives the route table
+  // (`Routes.table`, host/routes.nrv) and the request to the router: the path and each handler's parameters pick the route
+  // (404 no such path, 405 another method, 422 a path value or body that does not fit), a handler's Ok gets the route's status
+  // and its Err a status through `Replies.failure`. The archive download answers before the table because it is bytes, not JSON.
+  // Usecases hold the rules and never see HTTP. To add a route: a row in `Routes.table` naming a usecase's `run`.
 
   fn run() -> Result<unit, text> needs Http, Env, Filesystem, Config, Console {
     self.load()?
     self.local_setup()?
     http_serve(raw(HttpConfig.port()), self.handle, 0)
     Ok(())
+  }
+
+  private fn archive(segments: List<text>, token: text) -> HttpResponse {
+    let result = Archive.run(Token(token), Kind(self.kind(column(segments, 2))), AccountHandle(column(segments, 1)), ItemName(column(segments, 3)), VersionNo(column(segments, 5)))
+    self.archive_reply(result, column(segments, 3), column(segments, 5))
   }
 
   private fn archive_bytes(result: Result<Payload, text>, disposition: text) -> HttpResponse {
@@ -63,70 +47,24 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
     }
   }
 
-  private fn call(route: Route, token: text, body: text) -> HttpResponse {
-    // The operation `Routes.table` names, as a usecase `run` (three flat matches: a function stays small). A path
-    // parameter is read by the name the table gives it.
-    let t = Token(token)
-    match route.op {
-      "me" => self.reply(route.status, Me.run(t)),
-      "healthz" => HttpResponse(200, "{\"ok\": true}"),
-      "recent" => self.reply(route.status, Recent.run()),
-      "limits" => self.reply(route.status, Limits.run()),
-      "sign_in_google" => self.sign_in_google(body),
-      "search" => self.reply(route.status, Search.run(Term(self.param(route, "term")))),
-      "create_org" => self.reply(route.status, CreateOrg.run(t, Body(body))),
-      _ => self.call_account(route, token, body),
-    }
-  }
-
-  private fn call_account(route: Route, token: text, body: text) -> HttpResponse {
-    let t = Token(token)
-    let handle = AccountHandle(self.param(route, "handle"))
-    match route.op {
-      "list_tokens" => self.reply(route.status, ListTokens.run(t)),
-      "create_token" => self.reply(route.status, CreateToken.run(t, Body(body))),
-      "revoke_token" => self.reply(route.status, RevokeToken.run(t, TokenId(self.param(route, "token_id")))),
-      "get_account" => self.reply(route.status, GetAccount.run(t, handle)),
-      "put_member" => self.reply(route.status, PutMember.run(t, handle, Body(body))),
-      "remove_member" => self.reply(route.status, RemoveMember.run(t, handle, Email(self.param(route, "email")))),
-      _ => self.call_item(route, token, body),
-    }
-  }
-
-  private fn call_item(route: Route, token: text, body: text) -> HttpResponse {
-    let t = Token(token)
-    let kind = Kind(self.kind(self.param(route, "kind")))
-    let handle = AccountHandle(self.param(route, "handle"))
-    let name = ItemName(self.param(route, "name"))
-    let version = VersionNo(self.param(route, "version"))
-    match route.op {
-      "list_items" => self.reply(route.status, ListItems.run(kind, handle)),
-      "get_item" => self.reply(route.status, GetItem.run(kind, handle, name)),
-      "publish" => self.reply(route.status, Publish.run(t, kind, handle, name, Body(body))),
-      "get_version" => self.reply(route.status, GetVersion.run(kind, handle, name, version)),
-      "archive" => self.archive_reply(Archive.run(t, kind, handle, name, version), self.param(route, "name"), self.param(route, "version")),
-      "withdraw" => self.reply(route.status, Withdraw.run(t, kind, handle, name, version)),
-      "restore" => self.reply(route.status, Restore.run(t, kind, handle, name, version)),
-      _ => Replies.not_found(),
-    }
-  }
-
   private fn handle(method: text, path: text, body: text, auth: text) -> HttpResponse {
-    if path == "/healthz" {
-      HttpResponse(200, "{\"ok\": true}")
-    } else if TextOps.starts_with(path, "/api/v1/") {
-      self.route(method, TextOps.split(TextOps.remove_prefix(path, "/api/v1/"), "/"), body, TextOps.remove_prefix(auth, "Bearer "))
+    let segments = TextOps.split(TextOps.remove_prefix(path, "/api/v1/"), "/")
+    if method == "GET" && self.is_archive(segments) && TextOps.starts_with(path, "/api/v1/") {
+      self.archive(segments, TextOps.remove_prefix(auth, "Bearer "))
     } else {
-      Replies.not_found()
+      RouterOps.handle(RouteOps.on_error(Routes.table(), Replies.failure), method, path, body, auth)
     }
+  }
+
+  private fn is_archive(segments: List<text>) -> bool {
+    // GET accounts/<handle>/<kind>/<name>/versions/<version>/archive
+    count(segments) == 7 && column(segments, 0) == "accounts" && column(segments, 4) == "versions" && column(segments, 6) == "archive" && contains(TextOps.words("contracts packages blueprints"), column(segments, 2))
   }
 
   private fn kind(plural: text) -> text {
     if plural == "contracts" {
       "contract"
-    } else if plural == "packages" {
-      "package"
-    } else if plural == "blueprints" { "blueprint" } else { "" }
+    } else if plural == "packages" { "package" } else { "blueprint" }
   }
 
   private fn load() -> Result<unit, text> needs Env, Filesystem, Config {
@@ -150,42 +88,8 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
     }
   }
 
-  private fn param(route: Route, name: text) -> text { MapOps.get(route.params, name) ?? "" }
-
-  private fn reply(status: integer, result: Result<Payload, text>) -> HttpResponse {
-    match result {
-      Ok(value) => if status == 204 {
-        HttpResponse(204, "")
-      } else {
-        HttpResponse(status, raw(value))
-      },
-      Err(e) => Replies.failure(e),
-    }
-  }
-
-  private fn route(method: text, segments: List<text>, body: text, token: text) -> HttpResponse {
-    if contains(segments, "") {
-      HttpResponse(400, "{\"error\": \"empty path segment\"}")
-    } else {
-      match Routes.find(method, segments) {
-        Ok(found) => self.call(found, token, body),
-        Err(405) => HttpResponse(405, "{\"error\": \"method not allowed here\"}"),
-        Err(_) => Replies.not_found(),
-      }
-    }
-  }
-
   private fn schema() -> List<text> {
     // The one list of everything the API configures, with its defaults. Add a key here, then to a config contract.
     TextOps.lines("PORT:integer=8080\nPG_HOST:text=127.0.0.1\nPG_PORT:integer=5433\nPG_USER:text=postgres\nPG_PASSWORD:secret=registry\nPG_DBNAME:text=registry\nGOOGLE_CLIENT_ID:text\nGOOGLE_ALLOWED_DOMAIN:text=\nPG_SCHEMA:text=registry\nLOCAL_MODE:bool=false")
-  }
-
-  private fn sign_in_google(body: text) -> HttpResponse {
-    let credential = Json.get(body, "credential") ?? ""
-    if credential == "" {
-      HttpResponse(422, "{\"error\": \"credential is required\"}")
-    } else {
-      self.reply(200, SignInGoogle.run(IdToken(credential)))
-    }
   }
 }

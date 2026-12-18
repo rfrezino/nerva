@@ -1,13 +1,7 @@
-import std.map
 import host.routes
 
 test for Routes {
-  test "A path takes its parameters by name" {
-    assert Routes.find("GET", ["healthz"]) == Ok(Route("healthz", 200, MapOps.new()))
-  }
-
-  test "A known path with another method is 405, an unknown path 404" {
-    assert Routes.find("POST", ["healthz"]) == Err(405)
-    assert Routes.find("GET", ["nothing"]) == Err(404)
+  test "The table names the health routes" {
+    assert count(Routes.table()) == 2
   }
 }

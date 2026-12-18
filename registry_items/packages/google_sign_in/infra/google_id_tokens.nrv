@@ -1,4 +1,4 @@
-import domain.google_claims
+import infra.google_claims
 import domain.google_config
 import domain.identity
 import std.encoding

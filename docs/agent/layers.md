@@ -33,6 +33,8 @@ When an inner layer needs something an outer one provides, declare a contract in
 
 ## Usecases
 
+Rules and orchestration stay free of the edge (E0633): a `domain` or `usecase` file does not import `std.json`, `jsonlines`, `csv`, `url`, `encoding`, `regex`, `hash`, `config`, `webclient`, `http` or `route`. Compute with the logic modules (`list`, `map`, `set`, `text`, `num`, `option`, `result`, `char`, `fmt`, `duration`, `datetime`, `path`, `error`); a usecase takes and returns domain values (a document from a store is plain text), and the `host` encodes, decodes and picks statuses, so a CLI host can serve the same usecase.
+
 A `usecase` is business logic with a name and a description, in `usecase/`: `usecase Name "what it does" { ... }` (a multi-line description uses `"""`). It imports `domain` and `usecase`. `usecase/` holds usecases only: types, enums, contracts and plain classes go in `domain/` (E0520; `nerva check` moves a file that holds no usecase there and fixes its importers, a file that mixes both is split by hand).
 
 A plain `class` is a pure helper: in `domain/` it may hold fields (an entity) but no function with `needs`; in `infra/` or `host/` it has neither fields nor `needs` and sits beside its callers. Any other plain class there is W0711: make it a `usecase`, `infra` or `host`, or remove the needs and fields. A plain class in `usecase/` is E0520: move it to `domain/`.
@@ -64,7 +66,7 @@ An `infra` is plumbing that implements a contract, in `infra/`: `infra Name ["wh
 | called directly (`Name.op(...)`) from anything but itself: use the contract | E0505 |
 | called directly from another infra | E0506 |
 
-Private functions are allowed as helpers (`Name.helper()` from its own operations); public ones are the contract operations. A host that serves HTTP stays readable by keeping its table of routes (`METHOD pattern operation status` rows) and its error-to-status mapping in plain pure classes beside it in `host/` (no fields, no `needs`), so `Server` only loads, guards, serves and turns an operation into a usecase `run`; the registry service shows it (`host/routes.nrv`, `host/replies.nrv`).
+Private functions are allowed as helpers (`Name.helper()` from its own operations); public ones are the contract operations. A host that serves HTTP stays readable by keeping its route table (`RouteOps` rows naming a usecase's `run`, `nerva docs std`) and its error-to-status mapping in plain pure classes beside it in `host/` (no fields, no `needs`), so `Server` only loads, guards and serves through `RouterOps.handle`; the registry service shows it (`host/routes.nrv`, `host/replies.nrv`; `nerva routes .` lists the table).
 
 `nerva check <path>` moves the file for E0510 like a usecase.
 

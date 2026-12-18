@@ -1,29 +1,7 @@
-import std.map
 import host.routes
 
 test for Routes {
-  test "A path takes its parameters by name" {
-    let found = Routes.find("GET", ["accounts", "acme", "packages", "pg", "versions", "1.0.0"])
-    assert match found {
-      Ok(r) => r.op == "get_version" && r.status == 200 && MapOps.get(r.params, "handle") == Some("acme") && MapOps.get(r.params, "version") == Some("1.0.0"),
-      Err(_) => false,
-    }
-  }
-
-  test "A kind outside the list is no route" {
-    assert Routes.find("GET", ["accounts", "acme", "widgets"]) == Err(404)
-  }
-
-  test "A known path with another method is 405, an unknown path 404" {
-    assert Routes.find("DELETE", ["me"]) == Err(405)
-    assert Routes.find("GET", ["nothing"]) == Err(404)
-    assert Routes.find("GET", ["accounts"]) == Err(404)
-  }
-
-  test "A route keeps the success status the table gives it" {
-    assert match Routes.find("DELETE", ["tokens", "7"]) {
-      Ok(r) => r.op == "revoke_token" && r.status == 204,
-      Err(_) => false,
-    }
+  test "The table lists every JSON route once" {
+    assert count(Routes.table()) == 20
   }
 }

@@ -1,66 +1,42 @@
-import std.map
-import std.text
-
-type Route { op: text, status: integer, params: Map<text, text> }
-
-type Request { method: text, segments: List<text> }
+import std.route
+import usecase.me
+import usecase.create_token
+import usecase.list_tokens
+import usecase.revoke_token
+import usecase.create_org
+import usecase.get_account
+import usecase.put_member
+import usecase.remove_member
+import usecase.list_items
+import usecase.get_item
+import usecase.get_version
+import usecase.publish
+import usecase.withdraw
+import usecase.restore
+import usecase.search
+import usecase.recent
+import usecase.limits
+import usecase.health
+import usecase.sign_in_google
 
 class Routes fills routes {
-  // The HTTP map of the API: one row per route, in one place. A row is `METHOD pattern operation success-status`; a pattern is
-  // the path after `/api/v1/`, where `:name` takes any segment into the parameter `name` and `:name(a|b)` takes only `a` or `b`.
-  // `Server` turns the operation into a usecase call. A path that fits a row with another method is 405, one that fits none is 404.
+  // The HTTP map of the API: one row per route, in one place, each naming the usecase's `run` that answers it. A `:name` in the
+  // path is the parameter of that name on `run`, `:kind(contracts=contract|...)` takes only the listed segments and gives `run` the
+  // value after `=`, a `Token` parameter is the bearer token and the one other parameter is the request body. `raw_json` says the
+  // usecase's text already is JSON. `nerva routes .` lists the table. `Server` also answers the archive download, which is bytes,
+  // before the table.
 
-  fn find(method: text, segments: List<text>) -> Result<Route, integer> {
-    self.scan(self.table(), 0, Request(method, segments), false)
+  fn table() -> List<RouteEntry> { self.api(self.account()) }
+
+  private fn account() -> List<RouteEntry> {
+    self.items([RouteOps.raw_json(RouteOps.get("/api/v1/accounts/:handle", GetAccount.run, "Reads an account")), RouteOps.raw_json(RouteOps.put("/api/v1/accounts/:handle/members", PutMember.run, "Adds or changes a member")), RouteOps.raw_json(RouteOps.no_content(RouteOps.delete("/api/v1/accounts/:handle/members/:email", RemoveMember.run, "Removes a member")))])
   }
 
-  private fn fit(pattern: List<text>, segments: List<text>, at: integer, params: Map<text, text>) -> Option<Map<text, text>> {
-    if at == count(pattern) {
-      Some(params)
-    } else {
-      let want = column(pattern, at)
-      let got = column(segments, at)
-      if !TextOps.starts_with(want, ":") {
-        if want == got { self.fit(pattern, segments, at + 1, params) } else { None }
-      } else {
-        let named = TextOps.split(TextOps.remove_prefix(want, ":"), "(")
-        let allowed = column(TextOps.split(column(named, 1), ")"), 0)
-        if allowed != "" && !contains(TextOps.split(allowed, "|"), got) {
-          None
-        } else {
-          self.fit(pattern, segments, at + 1, MapOps.set(params, column(named, 0), got))
-        }
-      }
-    }
+  private fn api(more: List<RouteEntry>) -> List<RouteEntry> {
+    concat([RouteOps.get("/healthz", Health.run, "Liveness"), RouteOps.get("/api/v1/healthz", Health.run, "Liveness under the API prefix"), RouteOps.raw_json(RouteOps.get("/api/v1/me", Me.run, "The signed-in account")), RouteOps.raw_json(RouteOps.get("/api/v1/recent", Recent.run, "The newest versions")), RouteOps.raw_json(RouteOps.get("/api/v1/limits", Limits.run, "The limits that apply")), RouteOps.raw_json(RouteOps.get("/api/v1/search/:term", Search.run, "Searches items by term")), RouteOps.raw_json(RouteOps.post("/api/v1/auth/google", SignInGoogle.run, "Signs in with a Google ID token")), RouteOps.raw_json(RouteOps.created(RouteOps.post("/api/v1/orgs", CreateOrg.run, "Creates an organisation"))), RouteOps.raw_json(RouteOps.get("/api/v1/tokens", ListTokens.run, "Lists the account tokens")), RouteOps.raw_json(RouteOps.created(RouteOps.post("/api/v1/tokens", CreateToken.run, "Creates a token"))), RouteOps.raw_json(RouteOps.no_content(RouteOps.delete("/api/v1/tokens/:token_id", RevokeToken.run, "Revokes a token")))], more)
   }
 
-  private fn row(rows: List<text>, at: integer, row: text, request: Request, other_method: bool) -> Result<Route, integer> {
-    let cells = TextOps.words(row)
-    let pattern = TextOps.split(column(cells, 1), "/")
-    let status = to_integer(column(cells, 3)) ?? 500
-    let fits = if count(pattern) == count(request.segments) {
-      self.fit(pattern, request.segments, 0, MapOps.new())
-    } else {
-      None
-    }
-    match fits {
-      None => self.scan(rows, at + 1, request, other_method),
-      Some(params) => if column(cells, 0) == request.method {
-        Ok(Route(column(cells, 2), status, params))
-      } else {
-        self.scan(rows, at + 1, request, true)
-      },
-    }
-  }
-
-  private fn scan(rows: List<text>, at: integer, request: Request, other_method: bool) -> Result<Route, integer> {
-    match get(rows, at) {
-      None => if other_method { Err(405) } else { Err(404) },
-      Some(row) => self.row(rows, at, row, request, other_method),
-    }
-  }
-
-  private fn table() -> List<text> {
-    ["GET me me 200", "GET healthz healthz 200", "GET recent recent 200", "GET limits limits 200", "POST auth/:provider sign_in_google 200", "POST orgs create_org 201", "GET tokens list_tokens 200", "POST tokens create_token 201", "DELETE tokens/:token_id revoke_token 204", "GET search/:term search 200", "GET accounts/:handle get_account 200", "PUT accounts/:handle/members put_member 200", "DELETE accounts/:handle/members/:email remove_member 204", "GET accounts/:handle/:kind(contracts|packages|blueprints) list_items 200", "GET accounts/:handle/:kind(contracts|packages|blueprints)/:name get_item 200", "POST accounts/:handle/:kind(contracts|packages|blueprints)/:name/versions publish 201", "GET accounts/:handle/:kind(contracts|packages|blueprints)/:name/versions/:version get_version 200", "GET accounts/:handle/:kind(contracts|packages|blueprints)/:name/versions/:version/archive archive 200", "POST accounts/:handle/:kind(contracts|packages|blueprints)/:name/versions/:version/withdraw withdraw 200", "POST accounts/:handle/:kind(contracts|packages|blueprints)/:name/versions/:version/restore restore 200"]
+  private fn items(more: List<RouteEntry>) -> List<RouteEntry> {
+    concat(more, [RouteOps.raw_json(RouteOps.get("/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)", ListItems.run, "Lists the items of one kind")), RouteOps.raw_json(RouteOps.get("/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name", GetItem.run, "Reads one item")), RouteOps.raw_json(RouteOps.created(RouteOps.post("/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name/versions", Publish.run, "Publishes a version"))), RouteOps.raw_json(RouteOps.get("/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name/versions/:version", GetVersion.run, "Reads one version")), RouteOps.raw_json(RouteOps.post("/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name/versions/:version/withdraw", Withdraw.run, "Withdraws a version")), RouteOps.raw_json(RouteOps.post("/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name/versions/:version/restore", Restore.run, "Restores a withdrawn version"))])
   }
 }

@@ -17,10 +17,10 @@ class Api {
     Err("404:no such item")
   }
   fn add(body: NewItem) -> Result<Item, text> { Ok(Item(1, body.name)) }
-  fn kinds(kind: text, raw_body: text) -> Result<RawJson, text> { Ok(RawJson("[\"" + kind + "\"," + raw_body + "]")) }
+  fn kinds(kind: text, raw_body: text) -> Result<text, text> { Ok("[\"" + kind + "\"," + raw_body + "]") }
   fn secret(token: Token) -> Result<text, text> { Ok(raw(token)) }
   fn table() -> List<RouteEntry> {
-    [RouteOps.get("/items/:id", Api.get_item, "one item"), RouteOps.created(RouteOps.post("/items", Api.add, "add")), RouteOps.get("/secret", Api.secret, "echo token"), RouteOps.post("/k/:kind(a|b)", Api.kinds, "raw")]
+    [RouteOps.get("/items/:id", Api.get_item, "one item"), RouteOps.created(RouteOps.post("/items", Api.add, "add")), RouteOps.get("/secret", Api.secret, "echo token"), RouteOps.raw_json(RouteOps.post("/k/:kind(a=x|b=y)", Api.kinds, "raw"))]
   }
   fn show(method: text, path: text, body: text, auth: text) -> text {
     let r = RouterOps.handle(Api.table(), method, path, body, auth)
@@ -60,7 +60,7 @@ fn out(cmd: &mut Command) -> String {
 
 #[test]
 fn routes_run_and_build_alike() {
-    let want = "200 {\"id\":7,\"name\":\"seven\"}\n404 {\"error\":\"no such item\"}\n422\n405\n404\n201 {\"id\":1,\"name\":\"a\"}\n422\n200 \"abc\"\n200 [\"a\",{\"x\":1}]\n404\n";
+    let want = "200 {\"id\":7,\"name\":\"seven\"}\n404 {\"error\":\"no such item\"}\n422\n405\n404\n201 {\"id\":1,\"name\":\"a\"}\n422\n200 \"abc\"\n200 [\"x\",{\"x\":1}]\n404\n";
     let dir = project("run", MAIN);
     assert_eq!(out(Command::new(BIN).arg("run").arg(&dir)), want);
     let bin = dir.join("app");

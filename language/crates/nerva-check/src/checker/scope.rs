@@ -1,6 +1,10 @@
 use super::*;
 
 /// Standard modules whose contracts are pure and ambient (RFC-043); the older `std.http` and `std.config` still need a `needs`.
+/// Std modules that are about an edge, not about rules: a `domain` or `usecase` file does not import them (E0633). A usecase that
+/// needs one asks a domain contract that an `infra` (formats, config, client) or the `host` (delivery) implements.
+const EDGE_STD: [(&str, &str); 11] = [("std.json", "a data format"), ("std.jsonlines", "a data format"), ("std.csv", "a data format"), ("std.url", "a data format"), ("std.encoding", "a data format"), ("std.regex", "pattern matching on raw input"), ("std.hash", "cryptographic primitives"), ("std.config", "configuration sources"), ("std.webclient", "an outside service"), ("std.http", "HTTP delivery"), ("std.route", "HTTP delivery")];
+
 const PURE_STD: [&str; 21] = ["std.route", "std.option", "std.result", "std.jsonlines", "std.error", "std.regex", "std.char", "std.duration", "std.hash", "std.map", "std.set", "std.json", "std.datetime", "std.url", "std.encoding", "std.list", "std.text", "std.num", "std.path", "std.fmt", "std.csv"];
 
 impl Ck {
@@ -35,6 +39,10 @@ impl Ck {
                 if !f.external && im.from.is_none() && own.contains(&im.path) {
                     let site = self.site(im.pos, im.path.chars().count() as u32, "import");
                     self.refs.add(format!("module:{}", im.path), site);
+                }
+                if let (false, Some(l), Some((_, what))) = (f.external, layer_of(&me).filter(|l| matches!(*l, "domain" | "usecase")), EDGE_STD.iter().find(|(m, _)| *m == im.path)) {
+                    let msg = format!("{l} module `{me}` imports `{}` ({what}): rules and orchestration do not know the edge", im.path);
+                    self.push(self.d("E0633", im.pos, msg).symbol(&im.path).fix("return domain values and let the `host` (delivery) or an `infra` (formats, config, services) do it; a usecase reaches it through a domain contract"));
                 }
                 if let (Some(from), Some(to)) = (layer_of(&me), layer_of(&im.path)) {
                     if rank(to) > rank(from) {

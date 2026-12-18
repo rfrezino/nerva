@@ -205,7 +205,7 @@ impl Ck {
         }
     }
 
-    /// The function a route names, resolved like a callback: exists, visible, its `needs` charged to the caller.
+    /// The function a route names, resolved like a callback: exists, visible.
     fn route_fn(&mut self, arg: &Expr, hint: &str) -> Option<(String, Sig)> {
         let at = arg.pos;
         let ExprKind::Var { name: f } = &arg.kind else {
@@ -224,11 +224,9 @@ impl Ck {
         self.use_fn(f, at, "fn_ref");
         self.visible(f, &sig.module, at);
         if self.diags.len() == before {
-            self.private_check(f, &sig, at);
+            self.visibility_check(f, &sig, at); // naming a usecase is what a route table is for: only calling is restricted (E0514)
         }
-        for cap in &sig.needs {
-            self.need(cap, f, at);
-        }
+        // a route table is data: the host that dispatches it declares the `needs` of the handlers
         Some((f.clone(), sig))
     }
 

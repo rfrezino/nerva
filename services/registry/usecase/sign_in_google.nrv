@@ -3,11 +3,15 @@ import domain.identity
 import domain.registry_store
 
 usecase SignInGoogle "Checks the Google token, then makes the session" needs RegistryStore, IdentityVerifier {
-  fn run(credential: IdToken) -> Result<Payload, text> {
+  fn run(body: SignIn) -> Result<Payload, text> {
     // The verifier checks the signed token Google gave the browser; the store turns the identity into a session.
-    match IdentityVerifier.verify(credential) {
-      Ok(who) => RegistryStore.sign_in(Provider("google"), who.subject, who.email),
-      Err(e) => Err(e),
+    if body.credential == "" {
+      Err("422:credential is required")
+    } else {
+      match IdentityVerifier.verify(IdToken(body.credential)) {
+        Ok(who) => RegistryStore.sign_in(Provider("google"), who.subject, who.email),
+        Err(e) => Err(e),
+      }
     }
   }
 }

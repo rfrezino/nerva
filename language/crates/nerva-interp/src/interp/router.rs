@@ -1,7 +1,7 @@
 //! `std_router_handle(routes, method, path, body, auth)`: the typed route table (`std.route`) dispatched in one place.
 //! A route is `RouteEntry { method, path, handler, description, status, failure }`; the handler's signature says what the
 //! request must carry: `:name` path parameters by name, a `Token` parameter takes the bearer token, the one other
-//! parameter is the JSON body (a `text` body is the raw request text, and an `Ok` of type `RawJson` is written as is).
+//! parameter is the JSON body (a `text` body is the raw request text, and the Ok of a `raw_json` route is text written as is).
 use super::json::quote;
 use super::*;
 
@@ -23,11 +23,17 @@ fn matches(pattern: &str, path: &str) -> Option<Vec<(String, String)>> {
     for (p, x) in ps.iter().zip(xs) {
         match p.strip_prefix(':') {
             Some(name) => {
+                // `:kind(contracts=contract|packages=package)` takes only the listed segments and gives the handler the value after `=`
                 let (name, allowed) = name.split_once('(').map_or((name, None), |(n, a)| (n, Some(a.trim_end_matches(')'))));
-                if x.is_empty() || allowed.is_some_and(|a| !a.split('|').any(|v| v == x)) {
-                    return None;
-                }
-                out.push((name.to_string(), x.to_string()));
+                let value = match allowed {
+                    None => Some(x),
+                    Some(a) => a.split('|').find_map(|v| match v.split_once('=') {
+                        Some((seg, val)) => (seg == x).then_some(val),
+                        None => (v == x).then_some(x),
+                    }),
+                };
+                let Some(value) = value.filter(|_| !x.is_empty()) else { return None };
+                out.push((name.to_string(), value.to_string()));
             }
             None if *p == x => {}
             None => return None,
@@ -102,8 +108,8 @@ impl<'a> Interp<'a> {
                 let _ = v;
                 response(204, String::new())
             }
-            Value::OkV(v) => match (&*v, decl.ret.as_ref().and_then(|r| r.args.first())) {
-                (Value::Str(raw), Some(t)) if self.is_named(t, "RawJson") => response(status, raw.clone()),
+            Value::OkV(v) => match (&*v, field(route, "raw")) {
+                (Value::Str(raw), Some(Value::Bool(true))) => response(status, raw.clone()),
                 _ => response(status, self.encode_value(&v)?),
             },
             Value::ErrV(e) => {

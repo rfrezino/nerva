@@ -172,6 +172,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0630 | a `RouteOps` path is not a text literal | write the path as a literal: `RouteOps.get("/items/:id", Api.get, "...")` |
 | E0631 | a `:name` path segment has no handler parameter of that name | add the parameter, or fix the path |
 | E0632 | a path parameter is not text or integer, or the handler has more than one body parameter | take the body as one record; a `Token` parameter is the bearer token |
+| E0633 | a `domain` or `usecase` file imports an edge module (`std.json`, `jsonlines`, `csv`, `url`, `encoding`, `regex`, `hash`, `config`, `webclient`, `http`, `route`) | return domain values and let the `host` (delivery) or an `infra` (formats, config, services) do it; a usecase reaches it through a domain contract |
 | E0623 | `http_serve` or `tcp_serve` called in a layered file or in `composition/` outside a `host` | move the serving into a `host` in `host/` and `start` it; `infra` calls other servers with `needs HttpClient` |
 | E0624 | a `usecase` function takes or returns `HttpResponse`, or declares `needs HttpReply` | the `host` routes the request and builds the response; the usecase takes and returns domain values |
 | E0625 | a `usecase` has a public function other than `run` | make it `private fn`, or move it to its own usecase |

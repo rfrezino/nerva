@@ -1,0 +1,5 @@
+import std.json
+
+usecase Web "Encodes a result" {
+  fn run(path: text) -> text { Json.encode(path) }
+}

@@ -93,8 +93,8 @@
       "write_to": "host/routes.nrv",
       "operations": [
         {
-          "name": "find",
-          "signature": "find(method: text, segments: List<text>) -> Result<Route, integer>"
+          "name": "table",
+          "signature": "table() -> List<RouteEntry>"
         }
       ],
       "starter": []

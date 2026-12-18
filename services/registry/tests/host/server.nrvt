@@ -249,14 +249,14 @@ test for Server {
     assert r18.status == 405
   }
 
-  test "Empty segments are 400" {
+  test "Empty segments are no route" {
     bind RegistryStore to FixedRegistryStore
     bind PgConfig to AppPgConfig
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
     let r19 = Server.handle("GET", "/api/v1/accounts//contracts", "", "")
-    assert r19.status == 400
+    assert r19.status == 404
   }
 
   test "Search errors come from the store" {
@@ -328,7 +328,7 @@ test for Server {
     let none = Server.handle("GET", "/api/v1/accounts/a/packages/p/versions/0/archive", "", "")
     assert none.status == 404
     let post = Server.handle("POST", "/api/v1/accounts/a/packages/p/versions/1/archive", "", "tok")
-    assert post.status == 405
+    assert post.status == 404
     let gone = Server.handle("GET", "/api/v1/accounts/a/packages/p/versions/1/download", "", "")
     assert gone.status == 404
     let y = Server.handle("POST", "/api/v1/accounts/a/packages/p/versions/1/withdraw", "", "tok")
