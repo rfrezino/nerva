@@ -1,0 +1,5 @@
+import domain.pages
+
+infra SitePages satisfies Pages {
+  fn home() -> text { "hello" }
+}

@@ -1,0 +1,9 @@
+import infra.null_audit_log
+import domain.audit_log
+
+test for NullAuditLog {
+  test "recording an event does nothing and does not fail" {
+    bind AuditLog to NullAuditLog
+    AuditLog.record(AuditEvent("login"))
+  }
+}

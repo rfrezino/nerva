@@ -1,0 +1,35 @@
+import host.server
+import infra.state_site_info
+import infra.local_polite_greeting.polite_greeter
+import infra.auth_provider_dispatch
+import domain.site_info
+import infra.null_audit_log
+import domain.auth_provider
+import domain.audit_log
+import domain.local_greeting.greeter
+
+test for Server {
+  test "run stores SITE_TITLE and serves on the port from PORT" {
+    bind Http to MemHttp
+    bind Env to FixedEnv("PORT=9000 SITE_TITLE=Shop")
+    bind State to MemState
+    bind SiteInfo to StateSiteInfo
+    bind Greeter to PoliteGreeter
+    bind AuthProviders to AuthProviderDispatch
+    bind AuditLog to NullAuditLog
+    Server.run()
+    assert state_get("site_title", "") == "Shop"
+    assert Server.port() == 9000
+  }
+
+  test "the port defaults to 8080 when PORT is unset or not a number" {
+    bind SiteInfo to StateSiteInfo
+    bind Greeter to PoliteGreeter
+    bind AuthProviders to AuthProviderDispatch
+    bind AuditLog to NullAuditLog
+    bind Env to FixedEnv("HOME=/h")
+    assert Server.port() == 8080
+    bind Env to FixedEnv("PORT=abc")
+    assert Server.port() == 8080
+  }
+}

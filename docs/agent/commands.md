@@ -54,20 +54,37 @@ AddTodo  (usecase/add_todo.nrv)
 
 ## Packages
 
-A package is source in a folder with a `nerva.toml`. `kind` says what it publishes: `contract` is an interface alone (a `contract` and its `type`s) that anyone may implement; `package` is ready-made `infra` that satisfies contracts, with the contracts and types it needs. A package never declares a `usecase` or a `host` (E0519).
+A package is source in a folder with a `nerva.toml`. `[project] type` says what it is: `app` (no `[package]`), `blueprint` (a published architecture; it may carry a host, usecases, infra and a composition), or what it publishes: `contract` is an interface alone (a `contract` and its `type`s) that anyone may implement; `package` is ready-made `infra` that satisfies contracts, with the contracts and types it needs. A package or contract never declares a `usecase` or a `host` (E0519). `kind` under `[package]` is gone; a `[package]` without `[project] type` is refused. A blueprint also needs an `ARCHITECTURE.md` with eight `##` sections (Context, Decisions, Layers, Parts, You own / the blueprint owns, Extension points, Operations, Replacing a part); `package` ships it and `publish` refuses without it.
 
 ```toml
+[project]
+type = "package"
+
 [package]
 name = "mysql"
 version = "0.1.0"
-kind = "package"
 description = "MySQL over libmysqlclient (FFI), with an in-memory fake for tests."
 license = "MIT"
 ```
 
 ```text
 nerva package .     # check, then write mysql-0.1.0.nrvpkg
-nerva publish .     # upload to the registry (NERVA_TOKEN, NERVA_REGISTRY)
+nerva publish .     # upload to the registry (the API key from `nerva login`)
+```
+
+Publishing is done only from the CLI. Registries have names, like Cargo's: global in `~/.nerva/config.toml`, or in the app's `nerva.toml` (the project wins on the same name). Which one a command uses: `--registry=<name|url>`, then `NERVA_REGISTRY`, then `default-registry`, then `http://127.0.0.1:8080`. `NERVA_TOKEN` overrides a stored key (CI).
+
+```text
+nerva registry add acme https://registry.acme.example
+nerva registry default acme
+echo "$KEY" | nerva login acme    # the key never goes in an argument; it is checked, then stored (mode 0600)
+```
+
+```toml
+# nerva.toml of an app
+default-registry = "acme"
+[registries]
+acme = "https://registry.acme.example"
 ```
 
 A project uses one from the registry or from a folder, then `nerva fetch .` installs it into `.nerva/deps` and writes `nerva.lock`; bind its `infra` to the contract in the composition as for any other:
@@ -75,6 +92,7 @@ A project uses one from the registry or from a folder, then `nerva fetch .` inst
 ```toml
 [dependencies]
 mysql = "owner.mysql@^0.1"
+redis = { ref = "owner.redis@^2", registry = "acme" }   # a named registry; a bare string uses the default
 
 # or, from a folder, instead of the line above
 [packages]
@@ -99,8 +117,13 @@ mysql = "../../packages/mysql"
 | `review <path> <base-commit>` | what changed since a git commit, as business (in full), plumbing (one line each) and needs a human; see Review a diff |
 | `build <path> --out=<file>` | one self-contained executable; formats own files first like `check` (`--read-only` skips it); behaves exactly like `nerva run`; it has no CLI of its own |
 | `new <path> [--service]` | create a project with the layer folders and `composition/main.nrv`; `--service` instead writes a working layered HTTP service (a hit counter) with tests and an executable `run.sh`; for a small project do not use it: make a directory with `main.nrv` at the root |
+| `new <path> --from <owner.name>[@req] [--registry=<name\|url>] [--with=<f,...>] [--without=<f,...>]` | start from a published blueprint: copies its files (not its starter files, nor those of a feature that is off), its `[dependencies]`, records `[project] blueprint` and `features`, runs `fetch`, prints the slots to write and the files to read first; `nerva check` fails with E0622 until the slots are written (`nerva docs blueprints`) |
 | `fetch <path>` | install dependencies listed in `nerva.toml` into `.nerva/deps` and write `nerva.lock` |
-| `package <path>`, `publish <path>` | build and upload a package to the registry |
+| `blueprint plugin add <point> <Class> [<path>]`, `blueprint plugin list [<path>]` | in a project made from a blueprint: switch a class of `infra/` on for a plugin point (regenerates the dispatcher, writes its conformance test, runs `check`, undoes everything if it fails) or list the active ones (`nerva docs blueprints`) |
+| `blueprint explain <path> [--format=json] [--write]`, `blueprint prompt <path>` | print or write `BLUEPRINT.json` (what a blueprint uses: parts, slots, settings, read-first files, ownership) or print the prompt for its `ARCHITECTURE.md` (`nerva docs blueprints`) |
+| `package <path>`, `publish <path> [--registry=<name\|url>]` | build a package; upload it to a registry (the API key comes from `login`) |
+| `registry add <name> <url>`, `remove <name>`, `default <name>`, `list` | named registries kept in `~/.nerva/config.toml` |
+| `login [<registry>]`, `logout [<registry>]` | store (key read from stdin) or forget an API key in `~/.nerva/credentials.toml` |
 | `toolchain list`, `toolchain fetch [<version>]` | installed toolchains; download one |
 | `docs [<topic>\|--list]` | this documentation; `docs std` is an index of the standard library, `docs std <name>` (for example `json`) one library in full, `docs std all` every library |
 | `--version` | the toolchain version |

@@ -1,0 +1,10 @@
+import infra.console_audit_log
+import domain.audit_log
+
+test for ConsoleAuditLog {
+  test "an event is printed with the audit prefix" {
+    bind Console to MemConsole
+    bind AuditLog to ConsoleAuditLog
+    AuditLog.record(AuditEvent("login"))
+  }
+}

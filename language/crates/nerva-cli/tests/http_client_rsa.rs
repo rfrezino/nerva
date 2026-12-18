@@ -16,7 +16,21 @@ fn serve() -> u16 {
         for s in l.incoming() {
             let mut s = s.unwrap();
             let mut buf = [0u8; 4096];
-            let n = s.read(&mut buf).unwrap();
+            let mut n = s.read(&mut buf).unwrap();
+            // headers and body can arrive in separate segments: read the body the request promises before answering
+            loop {
+                let head = String::from_utf8_lossy(&buf[..n]).to_string();
+                let want = head.to_lowercase().split("content-length:").nth(1).and_then(|r| r.trim_start().split("\r\n").next()?.parse::<usize>().ok()).unwrap_or(0);
+                let have = head.split("\r\n\r\n").nth(1).map_or(0, str::len);
+                if !head.contains("\r\n\r\n") || have < want {
+                    match s.read(&mut buf[n..]) {
+                        Ok(m) if m > 0 => n += m,
+                        _ => break,
+                    }
+                } else {
+                    break;
+                }
+            }
             let req = String::from_utf8_lossy(&buf[..n]).to_string();
             let (status, body) = if req.starts_with("GET /ok") {
                 ("200 OK", "pong".to_string())

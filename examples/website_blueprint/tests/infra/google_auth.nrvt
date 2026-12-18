@@ -1,0 +1,21 @@
+import infra.google_auth
+import domain.auth_provider
+
+test for GoogleAuth {
+  test "GoogleAuth names itself, accepts nothing for an empty token" {
+    assert raw(GoogleAuth.provider()) != ""
+    let refused = match GoogleAuth.verify(Token("")) {
+      Some(s) => false,
+      None => true,
+    }
+    assert refused
+  }
+
+  test "the fixed demo token signs in" {
+    let who = match GoogleAuth.verify(Token("google-demo-token")) {
+      Some(s) => raw(s),
+      None => "",
+    }
+    assert who == "demo-user"
+  }
+}

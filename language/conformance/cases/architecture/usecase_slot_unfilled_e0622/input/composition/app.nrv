@@ -1,0 +1,5 @@
+import host.serve
+
+composition Site {
+  start Serve
+}

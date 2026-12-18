@@ -1,0 +1,5 @@
+type SiteTitle = text
+
+contract SiteInfo {
+  fn title() -> SiteTitle
+}

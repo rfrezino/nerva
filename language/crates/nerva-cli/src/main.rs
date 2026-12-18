@@ -1,8 +1,10 @@
+mod blueprint;
 mod bundle;
 mod commands;
 mod ir;
 mod load;
 mod output;
+mod project;
 mod registry;
 mod toolchain;
 mod watch;

@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 struct V {
     pkg: &'static str,
     version: &'static str,
-    yanked: bool,
+    withdrawn: bool,
     deps: Vec<&'static str>,
     /// what the registry claims the files are (its source_sha256)
     files: Vec<(String, String)>,
@@ -19,7 +19,7 @@ struct V {
 }
 
 fn v(pkg: &'static str, version: &'static str) -> V {
-    V { pkg, version, yanked: false, deps: vec![], files: vec![("usecase/x.nrv".into(), format!("// {pkg} {version}\n")), ("nerva.toml".into(), "x".into())], archive_files: None, raw_path: None }
+    V { pkg, version, withdrawn: false, deps: vec![], files: vec![("usecase/x.nrv".into(), format!("// {pkg} {version}\n")), ("nerva.toml".into(), "x".into())], archive_files: None, raw_path: None }
 }
 
 fn checksum(files: &[(String, String)]) -> String {
@@ -68,13 +68,13 @@ fn server(vs: Vec<V>) -> (String, Arc<Mutex<Vec<String>>>) {
             let of = |pkg: &str| -> Vec<&V> { vs.iter().filter(|x| x.pkg == pkg).collect() };
             match rest[..] {
                 [pkg] if !of(pkg).is_empty() => {
-                    let info: Vec<_> = of(pkg).iter().map(|x| serde_json::json!({"version": x.version, "yanked": x.yanked})).collect();
+                    let info: Vec<_> = of(pkg).iter().map(|x| serde_json::json!({"version": x.version, "withdrawn": x.withdrawn})).collect();
                     respond(&mut s, "200 OK", "application/json", serde_json::json!({"version_info": info}).to_string().as_bytes());
                 }
                 [pkg, "versions", ver] | [pkg, "versions", ver, "archive"] => match of(pkg).into_iter().find(|x| x.version == ver) {
                     Some(x) if rest.len() == 3 => {
                         let deps: Vec<String> = x.deps.iter().map(|d| d.to_string()).collect();
-                        let body = serde_json::json!({"version": x.version, "yanked": x.yanked, "dependencies": deps, "source_sha256": checksum(&x.files), "archive_sha256": hex::encode(Sha256::digest(archive(x)))});
+                        let body = serde_json::json!({"version": x.version, "withdrawn": x.withdrawn, "dependencies": deps, "source_sha256": checksum(&x.files), "archive_sha256": hex::encode(Sha256::digest(archive(x)))});
                         respond(&mut s, "200 OK", "application/json", body.to_string().as_bytes());
                     }
                     Some(x) => respond(&mut s, "200 OK", "application/gzip", &archive(x)),
@@ -105,13 +105,13 @@ fn lock(dir: &PathBuf) -> String {
 }
 
 fn mysql_versions() -> Vec<V> {
-    let mut yanked = v("mysql", "1.3.0");
-    yanked.yanked = true;
-    vec![v("mysql", "1.0.0"), v("mysql", "1.2.0"), yanked, v("mysql", "2.0.0")]
+    let mut withdrawn = v("mysql", "1.3.0");
+    withdrawn.withdrawn = true;
+    vec![v("mysql", "1.0.0"), v("mysql", "1.2.0"), withdrawn, v("mysql", "2.0.0")]
 }
 
 #[test]
-fn a_range_picks_the_highest_version_that_is_not_yanked() {
+fn a_range_picks_the_highest_version_that_is_not_withdrawn() {
     let (url, _) = server(mysql_versions());
     let dir = project("range", "m = \"o.mysql@^1\"");
     let (ok, err) = fetch(&dir, &url, &[]);
@@ -219,3 +219,26 @@ fn a_package_that_needs_a_newer_nerva_than_the_pin_is_refused() {
 }
 
 mod common;
+
+#[test]
+fn a_dependency_can_name_its_registry_and_the_lock_remembers_it() {
+    let (default_url, default_log) = server(vec![v("mysql", "1.0.0")]);
+    let (other_url, other_log) = server(vec![v("redis", "2.0.0")]);
+    let dir = project("named", "m = \"o.mysql@^1\"\nr = { ref = \"o.redis@^2\", registry = \"other\" }");
+    let home = dir.join("home");
+    let text = std::fs::read_to_string(dir.join("nerva.toml")).unwrap();
+    std::fs::write(dir.join("nerva.toml"), format!("[registries]\nother = \"{other_url}\"\n{text}")).unwrap();
+    let run = || std::process::Command::new(env!("CARGO_BIN_EXE_nerva")).arg("fetch").arg(&dir).arg(format!("--registry={default_url}")).env("NERVA_HOME", &home).env_remove("NERVA_TOKEN").output().unwrap();
+    let out = run();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(default_log.lock().unwrap().iter().all(|p| p.contains("/mysql")), "{:?}", default_log.lock().unwrap());
+    assert!(other_log.lock().unwrap().iter().all(|p| p.contains("/redis")) && !other_log.lock().unwrap().is_empty());
+    let l = lock(&dir);
+    assert!(l.contains(&format!("registry = \"{other_url}\"")) && l.contains(&format!("registry = \"{default_url}\"")), "{l}");
+    // the lock still fits: a second fetch asks no one for versions, only for the archives
+    let listings = |log: &Arc<Mutex<Vec<String>>>| log.lock().unwrap().iter().filter(|p| p.ends_with("/redis") || p.ends_with("/mysql")).count();
+    let before = listings(&default_log) + listings(&other_log);
+    assert!(run().status.success());
+    assert_eq!(listings(&default_log) + listings(&other_log), before);
+    std::fs::remove_dir_all(&dir).ok();
+}

@@ -60,7 +60,7 @@ fn start_names_the_entry_and_the_binary_always_runs_it() {
 #[test]
 fn a_package_that_exports_a_usecase_is_e0519_for_its_consumer() {
     let d = tmp("pkg");
-    write(&d, "pay/nerva.toml", "[package]\nname = \"pay\"\nversion = \"0.1.0\"\n");
+    write(&d, "pay/nerva.toml", "[project]\ntype = \"package\"\n\n[package]\nname = \"pay\"\nversion = \"0.1.0\"\n");
     write(&d, "pay/usecase/charge.nrv", "usecase Charge \"Charges\" {\n  fn run(n: integer) -> integer { n }\n}\n");
     write(&d, "app/nerva.toml", "[packages]\npay = \"../pay\"\n");
     write(&d, "app/main.nrv", MAIN);

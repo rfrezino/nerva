@@ -1,0 +1,5 @@
+type AuditEvent = text
+
+contract AuditLog {
+  fn record(event: AuditEvent)
+}

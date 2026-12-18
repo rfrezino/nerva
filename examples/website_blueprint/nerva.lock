@@ -1,0 +1,19 @@
+# Written by `nerva fetch`. Do not edit.
+roots = ["local.greeting@0.1.0", "local.polite_greeting@0.1.0"]
+
+[[package]]
+owner = "local"
+name = "greeting"
+version = "0.1.0"
+sha256 = "0890cf659c787fabc01105e9d24f0cbf0b17ff271db15fd4621f093a57740e03"
+dependencies = []
+registry = "http://127.0.0.1:8080"
+kind = "contract"
+
+[[package]]
+owner = "local"
+name = "polite_greeting"
+version = "0.1.0"
+sha256 = "6aef6e95437d82a55588c39cc41a040414845c6b00ddaf6dfc667351f63fba3c"
+dependencies = ["local.greeting@0.1.0"]
+registry = "http://127.0.0.1:8080"

@@ -1,0 +1,12 @@
+import domain.auth_provider
+
+class GoogleAuth {
+  fn provider() -> ProviderName { ProviderName("google") }
+
+  fn verify(token: Token) -> Option<Subject> {
+    if raw(token) == "google-demo-token" {
+      return Some(Subject("demo-user"))
+    }
+    None
+  }
+}

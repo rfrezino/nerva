@@ -1,0 +1,5 @@
+import domain.greeter
+
+class PoliteGreeter satisfies Greeter {
+  fn greet(who: Person) -> Greeting { Greeting("Good day, " + raw(who) + ".") }
+}

@@ -1,0 +1,10 @@
+[project]
+type = "contract"
+
+[package]
+name = "greeting"
+version = "0.1.0"
+owner = "local"
+description = "A Greeter contract: say hello to someone."
+license = "MIT"
+keywords = ["demo", "greeting"]

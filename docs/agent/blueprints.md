@@ -1,0 +1,128 @@
+# Blueprints
+
+A blueprint is a published architecture: a project that carries the host, HTTP wiring, infra and composition, and leaves *slots* for the app's own classes. `nerva.toml` says what a project is with `[project] type = "app" | "contract" | "package" | "blueprint"`. A blueprint is checked and published like a package, but it may carry a `host`, `usecase`, `infra` and a `composition` (a package may not, E0519). The app that starts from one owns every file afterwards.
+
+## Read this first
+
+`BLUEPRINT.json` (in the blueprint and in any project made from it) says what the blueprint uses, generated from `nerva.toml`, `nerva.lock` and the code, so it cannot disagree with them. Read it in this order:
+
+| key | what it tells you |
+|-----|-------------------|
+| `read_first` | the files to open, in order (`ARCHITECTURE.md` first) |
+| `slots` | what you must write: `kind`, `class`, `write_to`, and `operations` with signatures |
+| `owns` | `app`: what you write (`domain/`, `usecase/`, their tests, a contract slot's `infra` file); `blueprint`: what you leave alone |
+| `settings` | the environment settings the host reads, with defaults |
+| `parts` | exact packages and contracts with resolved versions, kinds, checksums and registry |
+| `provides` | the `bind` lines of the composition: contract to implementation |
+| `features` | optional parts: `name`, `default`, and what each `adds` (files, binds, dependencies, plugs) |
+| `plugin_points` | where more implementations of a contract plug in: `contract`, `operations`, `default`, `add_command` |
+
+```
+nerva blueprint explain <path>                # a readable layout
+nerva blueprint explain <path> --format=json  # the same document as JSON
+nerva blueprint explain <path> --write        # write <path>/BLUEPRINT.json
+nerva blueprint prompt <path>                 # a prompt for writing ARCHITECTURE.md
+```
+
+## Slots and E0622
+
+A blueprint lists its slots in `nerva.toml`. A usecase slot names a starter class; the blueprint's host calls it by name (`run`), and the app writes a `usecase` class of that name in `usecase/`. A contract slot names a contract and the `infra` class the composition binds; the app writes it in `infra/`. `nerva check` reports E0622 until each slot is filled, with the class and the signatures to write.
+
+```toml
+[project]
+type = "blueprint"
+
+[package]
+name = "site"
+version = "0.1.0"
+owner = "acme"
+
+[blueprint]
+slots = [{ usecase = "SitePages", file = "usecase/site_pages.nrv" }]
+starter = ["usecase/site_pages.nrv", "tests/usecase/site_pages.nrvt"]
+```
+
+The starter files let the blueprint check and test itself; they are not copied to a new project. The class an app writes for that slot:
+
+```nrv usecase/site_pages.nrv
+import std.http
+
+usecase SitePages "Renders the pages" {
+  fn run(method: text, path: text, body: text) -> HttpResponse { HttpResponse(200, "page {path}") }
+}
+```
+
+## Features
+
+A blueprint names optional parts under `[blueprint.features]`; each is a set of files, its own `[dependencies]` keys and the `bind` lines it adds to `composition/`. The blueprint itself has every feature on, so it checks and tests all of its code. `nerva new --from` keeps what is chosen: the defaults, plus `--with=a,b`, minus `--without=c`; an unknown name is exit 2 listing the valid ones. What is chosen is recorded as `[project] features`. A feature off drops its files, its binds and its dependencies, or swaps its bind for the `otherwise` class the blueprint always ships (for a contract the host still needs).
+
+```toml
+[blueprint.features]
+google_auth = { default = true, description = "Sign in with Google", files = ["infra/google_auth.nrv"] }
+audit_log = { description = "Print audit events", files = ["infra/console_audit_log.nrv"], binds = ["AuditLog=ConsoleAuditLog"], otherwise = ["AuditLog=NullAuditLog"] }
+```
+
+```
+nerva new my-site --from acme.site --without=google_auth --with=audit_log
+```
+
+A feature is chosen when the project is made (a composition is source); there is no command to change it later. What can change while the program runs is a setting read from the environment (`settings` in `BLUEPRINT.json`).
+
+## Plugin points
+
+A plugin point lets the app add implementations of a contract, such as another sign-in. The blueprint declares it under `[blueprint.plugins]` with the contract and a conformance test (text with `{class}` and `{module}`), and writes the contract `AuthProvider` plus a set contract `AuthProviders` in `domain/`. A plugin is a plain `class` in the app's `infra/` with the contract's functions (an `infra` is never called directly, E0505, and a package's class cannot be called from an `infra`, E0616); a generated `infra/<contract>_dispatch.nrv` routes by `provider()`. Never edit the generated file.
+
+```nrv domain/auth_provider.nrv
+type ProviderName = text
+
+type ProviderList = text
+
+type Token = text
+
+type Subject = text
+
+contract AuthProvider {
+  fn provider() -> ProviderName
+  fn verify(token: Token) -> Option<Subject>
+}
+
+contract AuthProviders {
+  fn names() -> ProviderList
+  fn verify(provider: ProviderName, token: Token) -> Option<Subject>
+}
+```
+
+```nrv infra/github_auth.nrv
+import domain.auth_provider
+
+class GithubAuth {
+  fn provider() -> ProviderName { ProviderName("github") }
+
+  fn verify(token: Token) -> Option<Subject> {
+    if raw(token) == "github-demo-token" {
+      return Some(Subject("octo"))
+    }
+    None
+  }
+}
+```
+
+```
+nerva blueprint plugin add auth GithubAuth    # in the project folder, or give its path last
+nerva blueprint plugin list
+```
+
+`add` lists the class under `[project.plugins]`, regenerates the dispatcher, writes `tests/infra/github_auth.nrvt` from the conformance test, runs `nerva check` and restores everything if it fails. A set contract operation is `names()` or takes `provider` first and returns `Option<...>`.
+
+## Using one
+
+```
+nerva new my-site --from acme.site            # the highest version; acme.site@^0.1 picks a range
+nerva check my-site                           # E0622 for every slot, with the signatures
+```
+
+`nerva new` copies the blueprint's files except its starter files, writes `[project] type = "app"` and `blueprint = "acme.site@0.1.0"` with the slots still to fill, copies `[dependencies]`, writes `nerva.lock` (it runs `nerva fetch`) and `BLUEPRINT.json`, and prints the slots and the files to read first. Add `--registry=<name|url>` for another registry. After that the project is ordinary source: edit `domain/` and `usecase/` only (see `owns` in `BLUEPRINT.json`), write each slot, then `nerva check`, `nerva test`, `nerva run`.
+
+## Publishing one
+
+`ARCHITECTURE.md` is required, with these level-2 headings (checked, the prose is not): Context, Decisions, Layers, Parts, You own / the blueprint owns, Extension points, Operations, Replacing a part. `nerva blueprint prompt <path>` prints a prompt for an agent to write it from the facts the tool knows. `nerva package` and `publish` refuse a blueprint whose `BLUEPRINT.json` is missing or stale, or whose `nerva.lock` does not satisfy `[dependencies]`; they print the command to run (`nerva fetch <path>`, then `nerva blueprint explain <path> --write`).

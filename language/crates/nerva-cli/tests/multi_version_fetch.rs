@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 struct V {
     pkg: &'static str,
     version: &'static str,
-    yanked: bool,
+    withdrawn: bool,
     deps: Vec<&'static str>,
     /// what the registry claims the files are (its source_sha256)
     files: Vec<(String, String)>,
@@ -19,7 +19,7 @@ struct V {
 }
 
 fn v(pkg: &'static str, version: &'static str) -> V {
-    V { pkg, version, yanked: false, deps: vec![], files: vec![("usecase/x.nrv".into(), format!("// {pkg} {version}\n")), ("nerva.toml".into(), "x".into())], archive_files: None, raw_path: None }
+    V { pkg, version, withdrawn: false, deps: vec![], files: vec![("usecase/x.nrv".into(), format!("// {pkg} {version}\n")), ("nerva.toml".into(), "x".into())], archive_files: None, raw_path: None }
 }
 
 fn checksum(files: &[(String, String)]) -> String {
@@ -68,13 +68,13 @@ fn server(vs: Vec<V>) -> (String, Arc<Mutex<Vec<String>>>) {
             let of = |pkg: &str| -> Vec<&V> { vs.iter().filter(|x| x.pkg == pkg).collect() };
             match rest[..] {
                 [pkg] if !of(pkg).is_empty() => {
-                    let info: Vec<_> = of(pkg).iter().map(|x| serde_json::json!({"version": x.version, "yanked": x.yanked})).collect();
+                    let info: Vec<_> = of(pkg).iter().map(|x| serde_json::json!({"version": x.version, "withdrawn": x.withdrawn})).collect();
                     respond(&mut s, "200 OK", "application/json", serde_json::json!({"version_info": info}).to_string().as_bytes());
                 }
                 [pkg, "versions", ver] | [pkg, "versions", ver, "archive"] => match of(pkg).into_iter().find(|x| x.version == ver) {
                     Some(x) if rest.len() == 3 => {
                         let deps: Vec<String> = x.deps.iter().map(|d| d.to_string()).collect();
-                        let body = serde_json::json!({"version": x.version, "yanked": x.yanked, "dependencies": deps, "source_sha256": checksum(&x.files), "archive_sha256": hex::encode(Sha256::digest(archive(x)))});
+                        let body = serde_json::json!({"version": x.version, "withdrawn": x.withdrawn, "dependencies": deps, "source_sha256": checksum(&x.files), "archive_sha256": hex::encode(Sha256::digest(archive(x)))});
                         respond(&mut s, "200 OK", "application/json", body.to_string().as_bytes());
                     }
                     Some(x) => respond(&mut s, "200 OK", "application/gzip", &archive(x)),

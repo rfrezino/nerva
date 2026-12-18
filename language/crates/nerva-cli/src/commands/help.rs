@@ -14,7 +14,7 @@ const COMMANDS: [(&str, &[(&str, &str)]); 6] = [
     (
         "Start",
         &[
-            ("new <dir> [--service]", "a layered project; --service adds a working HTTP service with tests"),
+            ("new <dir> [--service|--from <ref>]", "a layered project; --service: HTTP; --from: blueprint (--with, --without: features)"),
             ("docs [topic]", "the language reference (nerva docs --list; docs std <name> for one library)"),
         ],
     ),
@@ -34,8 +34,13 @@ const COMMANDS: [(&str, &[(&str, &str)]); 6] = [
         "Packages",
         &[
             ("fetch <path>", "install the dependencies in nerva.toml"),
+            ("blueprint explain|prompt <path>", "BLUEPRINT.json (what a blueprint uses; --write) or the ARCHITECTURE.md prompt"),
+            ("blueprint plugin add|list", "add a class to a blueprint plugin point, or list the active ones"),
             ("package <path>", "build a package"),
-            ("publish <path>", "upload a package to the registry"),
+            ("publish <path>", "upload a package to a registry (--registry=<name|url>)"),
+            ("login [<registry>]", "store an API key (read from stdin) for a registry"),
+            ("logout [<registry>]", "forget the stored API key"),
+            ("registry add|remove|default|list", "named registries (global in ~/.nerva/config.toml, or [registries] in nerva.toml)"),
         ],
     ),
     (

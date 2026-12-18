@@ -1,0 +1,12 @@
+import infra.state_site_info
+import domain.site_info
+
+test for StateSiteInfo {
+  test "the title defaults when the host stored none" {
+    bind State to MemState
+    bind SiteInfo to StateSiteInfo
+    assert raw(SiteInfo.title()) == "My site"
+    state_set("site_title", "Shop")
+    assert raw(SiteInfo.title()) == "Shop"
+  }
+}

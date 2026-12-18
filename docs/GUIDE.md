@@ -133,16 +133,18 @@ Every diagnostic has a stable code and a `fix:`. A new joiner and an agent get t
 
 Nerva has a package manager and a registry (`services/registry`), and what you can publish is different from most ecosystems: **a package can be a contract (an interface), not only an implementation.**
 
-- `kind = "contract"`: publishes the interface alone (a `contract` and its `type`s). Anyone can write an implementation that satisfies it, and consumers depend on the interface, not on one vendor's code.
-- `kind = "package"`: publishes ready-made implementations (an `infra` that satisfies a contract, with the types and contracts it needs). Packages export `infra`, `contract` and `type`; a package that declares a `usecase` or a `host` is E0519, because business logic and entry points belong to the application.
+- `type = "contract"` (under `[project]`): publishes the interface alone (a `contract` and its `type`s). Anyone can write an implementation that satisfies it, and consumers depend on the interface, not on one vendor's code.
+- `type = "package"` (under `[project]`): publishes ready-made implementations (an `infra` that satisfies a contract, with the types and contracts it needs). Packages export `infra`, `contract` and `type`; a package that declares a `usecase` or a `host` is E0519, because business logic and entry points belong to the application.
 
-The manifest is the `[package]` table of `nerva.toml` (the optional `satisfies` key names the contracts a package implements):
+The manifest is `[project] type` and the `[package]` table of `nerva.toml` (the optional `satisfies` key names the contracts a package implements):
 
 ```toml nerva.toml
+[project]
+type = "package"
+
 [package]
 name = "mysql"
 version = "0.1.0"
-kind = "package"
 description = "MySQL over libmysqlclient (FFI), with an in-memory fake for tests."
 license = "MIT"
 keywords = ["mysql", "database", "ffi"]

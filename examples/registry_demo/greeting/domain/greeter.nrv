@@ -1,0 +1,7 @@
+type Person = text
+
+type Greeting = text
+
+contract Greeter {
+  fn greet(who: Person) -> Greeting
+}

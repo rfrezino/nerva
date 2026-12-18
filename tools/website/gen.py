@@ -79,6 +79,32 @@ st("r042", "RFC-042", "Hygiene", "lang", 23, "Warnings for what a review would s
    """$ nerva check .
 api.nrv:4:6: warning[W0715]: `Api.archive_old` is never called
 main.nrv:4:26: warning[W0713]: the project serves HTTP but has no layer folders: every file is at the top level""")
+st("r053", "RFC-053", "Blueprints", "pkg", 35, "Starting from an architecture, not from an empty folder",
+   "A package is one part, but the value of an architecture is which parts and how they are bound. A blueprint is a published project that carries the host, the infra and the composition, and leaves slots for your <code>domain/</code> and <code>usecase/</code> code. <code>nerva new --from</code> writes it as plain source you then own; <code>BLUEPRINT.json</code> tells an agent the exact parts, the slots and what to read first. Features are chosen when the project is made, and a plugin point takes more implementations of a contract.",
+   """$ nerva new my-site --from local.site
+created my-site from local.site@0.2.1
+features: audit_log (off), google_auth (on)
+plugin point auth (AuthProvider): GoogleAuth; add more with `nerva blueprint plugin add auth <Class> my-site`
+slots to write (nerva check reports E0622 until they exist):
+  usecase SitePages in usecase/site_pages.nrv
+    run(method: text, path: text, body: text) -> HttpResponse
+
+$ nerva check my-site
+nerva.toml:1:1: error[E0622]: slot `SitePages` is not written: add `usecase SitePages "<what it does>"` in `usecase/` with these functions: run(method: text, path: text, body: text) -> HttpResponse
+
+$ nerva blueprint plugin add auth GithubAuth my-site
+added GithubAuth to auth: infra/auth_provider_dispatch.nrv now routes to GoogleAuth, GithubAuth; the conformance test is tests/infra/github_auth.nrvt; run `nerva test my-site`""")
+st("r052", "RFC-052", "Named registries", "pkg", 34, "Keeping a private registry and a public one apart, and a key out of your shell",
+   "A single registry address and one token in the environment cannot say which package comes from where. Registries have names, in a global file or in the app's <code>nerva.toml</code>, <code>nerva login</code> stores a key per registry, and a dependency can name its registry.",
+   """nerva registry add acme https://registry.acme.example
+nerva registry default acme
+echo "$KEY" | nerva login acme
+nerva publish packages/mysql
+
+# nerva.toml
+[dependencies]
+mysql = "owner.mysql@^0.1"
+redis = { ref = "owner.redis@^2", registry = "other" }""")
 st("r051", "RFC-051", "Dict literals", "lang", 33, "Writing a dictionary, or a JSON document, the way you would in Python",
    "A dictionary was a chain of <code>MapOps.set</code> calls, and JSON was a string full of escaped quotes the compiler could not check. <code>{\"name\": \"publish\", \"max\": 20}</code> builds a <code>Map</code>, and with text keys and mixed values it is a document <code>Json.encode</code> writes out, nested lists, dictionaries and options included.",
    """import std.json
@@ -216,11 +242,13 @@ st("r025", "RFC-025", "Config", "arch", 18, "Configuration read once, through na
 
 # ---- Packages
 st("r002", "RFC-002", "Interfaces", "pkg arch", 21, "Interfaces and implementations are separate packages",
-   "A package can be a contract on its own (<code>kind = \"contract\"</code>) or ready-made implementations of one (<code>kind = \"package\"</code>). Teams can agree on an interface first and implement it separately; consumers depend on the interface, not on a vendor. Packages export <code>infra</code>, <code>contract</code> and <code>type</code>, never a <code>usecase</code> or a <code>host</code> (E0519).",
-   """[package]
+   "A package can be a contract on its own (<code>type = \"contract\"</code>) or ready-made implementations of one (<code>type = \"package\"</code>). Teams can agree on an interface first and implement it separately; consumers depend on the interface, not on a vendor. Packages export <code>infra</code>, <code>contract</code> and <code>type</code>, never a <code>usecase</code> or a <code>host</code> (E0519).",
+   """[project]
+type = "package"
+
+[package]
 name = "mysql"
 version = "0.1.0"
-kind = "package"
 description = "MySQL over libmysqlclient (FFI), with an in-memory fake for tests."
 license = "MIT\"""")
 st("r015", "RFC-015", "As source", "pkg", 23, "Published as source, checked by hash",
@@ -233,8 +261,8 @@ st("r003", "RFC-003", "FFI", "pkg", 25, "C libraries, behind a contract",
 st("d31", "Decision 31", "Versions", "pkg", 27, "Two versions of a package, side by side",
    "Each version is its own instance with private dependencies, chosen in the import. Types of different versions are distinct, with no adapters.",
    """import usecase.x from owner.name version "^1.0" as v1""")
-st("d29", "Decision 29", "Lock and yank", "pkg", 29, "Exact dependencies, yank without deleting",
-   "Dependencies are <code>owner.name@requirement</code> in <code>[dependencies]</code>. A lock that satisfies the manifest is authoritative, and yanking hides a version without deleting it.",
+st("d29", "Decision 29", "Lock and withdraw", "pkg", 29, "Exact dependencies, withdraw without deleting",
+   "Dependencies are <code>owner.name@requirement</code> in <code>[dependencies]</code>. A lock that satisfies the manifest is authoritative, and withdrawing hides a version without deleting it.",
    """[dependencies]
 mysql = "owner.mysql@^0.1\"""")
 
@@ -460,6 +488,8 @@ SPIN = {
 "r001": ("Which of your functions touch the disk, the network or the clock?", "Side effects hide inside helpers, so a test that looked pure is flaky and a refactor changes behaviour."),
 "r012": ("Has one async call spread through half of your signatures?", "Async colours every caller, and a background task nobody joined is a bug you find late."),
 "r011": ("Has a list ever changed under you after you passed it to a function?", "Shared mutable data means every call site has to be read to know what a value is now."),
+"r053": ("Does every new service start by copying the composition of the last one, and drift from it the same week?", "The choice of parts and the order they are bound in is the architecture, and a copied file has no owner, no version and no way to say what changed."),
+"r052": ("Do you keep a registry token in an environment variable, and have no way to say which package comes from which registry?", "One address and one token for everything means a private package and a public one cannot live in the same project, and the token ends up in shell history and CI logs."),
 "r051": ("Do you build a dictionary one call at a time, or write JSON as a string full of backslashes?", "A chain of set calls hides the shape, and an escaped string is not checked: a missing quote is found when something parses it."),
 "r050": ("Does your program need to call another service, or check a signed token, and find the language has no way to?", "Without a client and a signature check, sign-in with an outside provider needs a proxy in front of the program, or a library that bypasses the language's own effect tracking."),
 "r049": ("Do you open the use case folder to learn what a service does, and wade through data shapes and ports first?", "A folder that mixes the rules, the data and the ports makes a reader sort them by eye, and a reviewer cannot tell a rule from a shape by where it lives."),
@@ -521,6 +551,8 @@ WHY = {
 "r001": ("A signature says what a function can touch, so you know before opening it.", "An agent sees the needed capabilities in the signature and cannot reach the outside world by accident."),
 "r012": ("Tasks cannot outlive their scope, so there are no stray background tasks to hunt for.", "One concurrency shape instead of a choice between threads, async and callbacks."),
 "r011": ("A list passed to a function is not changed behind your back.", "No aliasing for an agent to reason about when it edits a call site."),
+"r053": ("A blueprint is the architecture as source you can read and change.", "The wiring is in your own <code>composition/</code>, so replacing one part is editing one <code>bind</code> line; a slot you have not written is a check error that names it."),
+"r052": ("Registries have names, keys are stored per registry, and a dependency says where it comes from.", "<code>nerva login</code> reads the key from stdin, <code>publish</code> sends the right one, and <code>nerva.lock</code> remembers each package's registry."),
 "r051": ("A dictionary looks like the JSON it becomes.", "<code>{\"a\": 1}</code> is a map you can read at a glance and a document you can encode, with keys and values checked."),
 "r050": ("A request out of the program is a capability in the signature, with a double for tests.", "<code>needs HttpClient</code> shows which functions reach a server, and a test binds canned answers instead of the network."),
 "r049": ("Usecases in one folder, what they talk about in another.", "Opening <code>usecase/</code> lists what the service does and <code>domain/</code> lists what it talks about; the toolchain moves a misfiled file for you."),
@@ -546,7 +578,7 @@ WHY = {
 "r015": ("What you fetch is what you can read.", "Source plus a checksum means an agent can read a dependency's code, not only its docs."),
 "r003": ("Unsafe code lives in one marked place, behind a contract.", "The unsafe surface is small and labelled, so an agent knows what needs a human's attention."),
 "d31": ("Upgrade one part of an application at a time.", "The version is explicit in the import, so there is no guessing which version a call uses."),
-"d29": ("A lock file makes builds repeatable, and a yanked version leaves new installs without breaking old ones.", "Exact, locked dependencies mean the agent works against what the build will use."),
+"d29": ("A lock file makes builds repeatable, and a withdrawn version leaves new installs without breaking old ones.", "Exact, locked dependencies mean the agent works against what the build will use."),
 "r017": ("The docs ship with the compiler you run, so they match it.", "An agent reads a small, versioned manual first instead of guessing the language from memory."),
 "r026": ("Ask who uses a thing and what covers it, and get an answer.", "Structure questions are answered by the toolchain, so tokens go to the change, not to reading the repository."),
 "r029": ("A rename changes every use or none.", "No grep and manual edits: the command refuses rather than leave a half rename."),

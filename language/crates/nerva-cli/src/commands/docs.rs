@@ -12,6 +12,7 @@ const TOPICS: &[(&str, &str, &str)] = &[
     ("tests", "test files, blocks, selection and failures", include_str!("../../../../../docs/agent/tests.md")),
     ("errors", "the Result idiom, reading diagnostics, every error code", include_str!("../../../../../docs/agent/errors.md")),
     ("commands", "every command and the check, test, run loop", include_str!("../../../../../docs/agent/commands.md")),
+    ("blueprints", "blueprints: BLUEPRINT.json, slots (E0622), explain and prompt", include_str!("../../../../../docs/agent/blueprints.md")),
 ];
 
 pub(super) fn run(args: &[String]) -> i32 {

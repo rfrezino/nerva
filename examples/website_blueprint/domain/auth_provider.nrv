@@ -1,0 +1,17 @@
+type ProviderName = text
+
+type ProviderList = text
+
+type Token = text
+
+type Subject = text
+
+contract AuthProvider {
+  fn provider() -> ProviderName
+  fn verify(token: Token) -> Option<Subject>
+}
+
+contract AuthProviders {
+  fn names() -> ProviderList
+  fn verify(provider: ProviderName, token: Token) -> Option<Subject>
+}

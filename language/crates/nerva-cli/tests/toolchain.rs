@@ -21,8 +21,8 @@ fn tmp(name: &str) -> PathBuf {
 fn project(dir: &Path, name: &str, pin: Option<&str>) -> PathBuf {
     let p = dir.join(name);
     std::fs::create_dir_all(&p).unwrap();
-    let pin = pin.map(|v| format!("[project]\nnerva = \"{v}\"\n")).unwrap_or_default();
-    std::fs::write(p.join("nerva.toml"), format!("{pin}[package]\nname = \"x\"\nversion = \"1.0.0\"\n")).unwrap();
+    let pin = pin.map(|v| format!("nerva = \"{v}\"\n")).unwrap_or_default();
+    std::fs::write(p.join("nerva.toml"), format!("[project]\ntype = \"package\"\n{pin}\n[package]\nname = \"x\"\nversion = \"1.0.0\"\n")).unwrap();
     p
 }
 

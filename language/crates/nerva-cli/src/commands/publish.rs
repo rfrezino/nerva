@@ -3,7 +3,7 @@ use crate::{output::emit, registry};
 use std::path::Path;
 
 /// `nerva publish <dir> [--owner=<handle>] [--registry=<url>]`: checks the project and uploads this version.
-/// Needs `NERVA_TOKEN` in the environment. Versions are immutable, so publishing twice is an error.
+/// The API key comes from `nerva login` (or `NERVA_TOKEN`); `--registry=` takes a name or a URL. Versions are immutable, so publishing twice is an error.
 pub(super) fn run(c: Ctx) -> i32 {
     let Ctx { args, path, json, diags, failed, .. } = c;
     if failed {
@@ -26,8 +26,15 @@ pub(super) fn run(c: Ctx) -> i32 {
             return fail(format!("dependencies cannot be resolved: {m}"));
         }
     }
-    let url = format!("{}/accounts/{owner}/{}s/{}/versions", registry::base(args), pkg.kind, pkg.name);
-    match registry::post(&url, &pkg.body) {
+    let (reg, key) = match registry::config::Registries::load(Path::new(path)).and_then(|r| r.pick(args)) {
+        Ok(p) => p,
+        Err(m) => return fail(m),
+    };
+    let Some(token) = registry::config::token(&key) else {
+        return fail(format!("no API key for {key}: run `nerva login{}` (or set NERVA_TOKEN)", if key == reg { format!(" --registry={reg}") } else { format!(" {key}") }));
+    };
+    let url = format!("{}/accounts/{owner}/{}s/{}/versions", registry::api(&reg), pkg.kind, pkg.name);
+    match registry::post(&url, &pkg.body, &token) {
         Ok(_) => {
             println!("published {owner}.{}@{} ({} {} files)", pkg.name, pkg.version, pkg.files.len(), pkg.kind);
             0

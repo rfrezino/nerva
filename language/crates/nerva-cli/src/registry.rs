@@ -5,11 +5,12 @@ use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::sync::{Arc, OnceLock};
 
+pub(crate) mod config;
 pub(crate) mod semver;
 
-pub(crate) fn base(args: &[String]) -> String {
-    let url = args.iter().find_map(|a| a.strip_prefix("--registry=")).map(str::to_string).or_else(|| std::env::var("NERVA_REGISTRY").ok());
-    format!("{}/api/v1", url.unwrap_or_else(|| "http://127.0.0.1:8080".into()).trim_end_matches('/'))
+/// The API root of a registry URL.
+pub(crate) fn api(url: &str) -> String {
+    format!("{}/api/v1", url.trim_end_matches('/'))
 }
 
 /// `owner.name@version`, or `owner.name@requirement` (the third part is whatever follows the first `@`).
@@ -96,9 +97,8 @@ pub(crate) fn get_bytes(url: &str, token: Option<&str>) -> Result<Vec<u8>, Strin
     Ok(out)
 }
 
-/// The token comes from the environment, never from an argument that lands in shell history.
-pub(crate) fn post(url: &str, body: &serde_json::Value) -> Result<serde_json::Value, String> {
-    let token = std::env::var("NERVA_TOKEN").map_err(|_| "set NERVA_TOKEN to an API token".to_string())?;
+/// The token comes from `nerva login` or `NERVA_TOKEN`, never from an argument that lands in shell history.
+pub(crate) fn post(url: &str, body: &serde_json::Value, token: &str) -> Result<serde_json::Value, String> {
     finish(agent()?.post(url).set("Authorization", &format!("Bearer {token}")).send_string(&body.to_string()))
 }
 

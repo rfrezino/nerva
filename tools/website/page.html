@@ -405,10 +405,12 @@ usecase/note.nrv:1:1: error[E0621]: comment outside a scope: a comment lives ins
           <p class="more"><a href="#r002">See interfaces as packages</a></p>
         </div>
 <pre><code><span class="cm"># nerva.toml of an interface anyone can implement</span>
+[project]
+type = "contract"
+
 [package]
 name = "todo_store"
 version = "1.0.0"
-kind = "contract"
 
 <span class="cm"># your app picks an implementation in one line</span>
 composition Todos {

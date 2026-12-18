@@ -1,0 +1,5 @@
+import usecase.site_pages
+
+host Serve "Serves the pages on 127.0.0.1, on the port in PORT (8080 when unset)" {
+  fn run() needs Http { http_serve(8080, SitePages.run, 0) }
+}

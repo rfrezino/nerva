@@ -1,0 +1,30 @@
+import usecase.site_pages
+import infra.state_site_info
+import infra.auth_provider_dispatch
+import infra.local_polite_greeting.polite_greeter
+import domain.site_info
+import domain.auth_provider
+import domain.local_greeting.greeter
+
+test for SitePages {
+  test "serves the home and about pages, 404 elsewhere" {
+    bind State to MemState
+    bind SiteInfo to StateSiteInfo
+    bind Greeter to PoliteGreeter
+    bind AuthProviders to AuthProviderDispatch
+    state_set("site_title", "Shop")
+    assert SitePages.run("GET", "/", "").body == "Shop: Good day, visitor."
+    assert SitePages.run("GET", "/about", "").body == "about Shop"
+    assert SitePages.run("GET", "/nope", "").status == 404
+  }
+
+  test "login goes to the provider named in the path" {
+    bind State to MemState
+    bind SiteInfo to StateSiteInfo
+    bind Greeter to PoliteGreeter
+    bind AuthProviders to AuthProviderDispatch
+    assert SitePages.run("POST", "/login/google", "google-demo-token").body == "signed in as demo-user"
+    assert SitePages.run("POST", "/login/google", "wrong").status == 401
+    assert SitePages.run("POST", "/login/nobody", "google-demo-token").status == 401
+  }
+}

@@ -144,7 +144,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0517 | `host` with no public `run`, or another public function | add `fn run()`; make the others `private` |
 | E0516 | `infra` that satisfies no contract | declare a contract in `domain/` and add `satisfies` |
 | E0518 | usecases call each other in a cycle | move the shared logic into a third usecase function |
-| E0519 | a package (a project whose `nerva.toml` has `[package]`, or one you import) declares a `usecase` or a `host`; packages export `infra`, `contract` and `type` | export a `contract` and an `infra` that satisfies it |
+| E0519 | a package (a project whose `[project] type` is `package` or `contract`, or one you import) declares a `usecase` or a `host`; packages export `infra`, `contract` and `type` | export a `contract` and an `infra` that satisfies it |
 | E0601 | contract needed but never bound | add `bind C to Impl` to the `composition` (or the test) |
 | E0602 | contract bound twice | keep one |
 | E0603 | class does not match its contract | align operation names and signatures |
@@ -166,6 +166,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0619 | a contract operation `needs` something that is not a capability | name capabilities only |
 | E0620 | a class-level `needs` names a capability | declare `needs <Capability>` on the functions that use it |
 | E0621 | a comment on its own line sits outside every scope | put it inside the function, or in the first lines after the class `{`; or delete it |
+| E0622 | an app scaffolded from a blueprint (`[project] blueprint`) has a slot (`[blueprint] slots`) that is not filled: a contract slot has no `infra` class that satisfies the contract, a usecase slot has no `usecase` class of that name with the functions the blueprint's host calls; the message gives the class and the signatures | write `infra <Name> satisfies <Contract>` in `infra/`, or `usecase <Name>` with the listed functions in `usecase/` |
 | E0701 | function outside a class | move it into a class |
 | E0702 | test outside a `test for` block | wrap it |
 | E0703 | test file not at `tests/<source path>.nrvt` | move it |

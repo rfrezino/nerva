@@ -1,0 +1,197 @@
+//! `nerva new <dir> --from <owner.name>` against a canned in-process registry (std sockets, no network).
+use sha2::{Digest, Sha256};
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+const HEADINGS: [&str; 8] = ["Context", "Decisions", "Layers", "Parts", "You own / the blueprint owns", "Extension points", "Operations", "Replacing a part"];
+const MANIFEST: &str = "[project]\ntype = \"blueprint\"\n\n[package]\nname = \"site\"\nversion = \"0.1.0\"\nowner = \"acme\"\ndescription = \"A tiny site\"\n\n[blueprint]\nslots = [{ usecase = \"SitePages\", file = \"usecase/site_pages.nrv\" }]\nstarter = [\"usecase/site_pages.nrv\", \"tests/usecase/site_pages.nrvt\"]\n";
+const LOCK: &str = "roots = [\"acme.pay@1.0.0\"]\n\n[[package]]\nowner = \"acme\"\nname = \"pay\"\nversion = \"1.0.0\"\nsha256 = \"abc\"\ndependencies = []\nregistry = \"http://127.0.0.1:9/api/v1\"\n";
+
+fn nerva(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_nerva")).args(args).env_remove("NERVA_TOKEN").env_remove("NERVA_REGISTRY").output().unwrap()
+}
+
+fn out(o: &Output) -> String {
+    String::from_utf8_lossy(&o.stdout).into_owned()
+}
+
+fn err(o: &Output) -> String {
+    String::from_utf8_lossy(&o.stderr).into_owned()
+}
+
+fn scratch(name: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("nerva-newfrom-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    d
+}
+
+/// A blueprint project in a folder, ready for `nerva package`.
+fn blueprint(name: &str, manifest: &str, lock: Option<&str>) -> PathBuf {
+    let d = scratch(name);
+    let arch: String = HEADINGS.iter().map(|h| format!("## {h}\ntext\n")).collect();
+    let mut files = vec![
+        ("nerva.toml", manifest.to_string()),
+        ("ARCHITECTURE.md", arch),
+        ("README.md", "A tiny site\n".into()),
+        ("host/serve.nrv", "import usecase.site_pages\n\nhost Serve \"Serves the pages on the port in PORT\" {\n  fn run() needs Http, Env { http_serve(Serve.port(), SitePages.run, 0) }\n\n  private fn port() -> integer needs Env {\n    match to_integer(env_or(\"PORT\", \"8080\")) {\n      Some(n) => n,\n      None => 8080,\n    }\n  }\n}\n".into()),
+        ("usecase/site_pages.nrv", "import std.http\n\nusecase SitePages \"Renders the pages\" {\n  fn run(method: text, path: text, body: text) -> HttpResponse { HttpResponse(200, \"page {path}\") }\n}\n".into()),
+        ("tests/usecase/site_pages.nrvt", "import usecase.site_pages\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"GET\", \"/\", \"\").status == 200\n  }\n}\n".into()),
+        ("composition/app.nrv", "import host.serve\n\ncomposition Site {\n  start Serve\n}\n".into()),
+    ];
+    if let Some(l) = lock {
+        files.push(("nerva.lock", l.to_string()));
+    }
+    for (p, c) in files {
+        let f = d.join(p);
+        std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+        std::fs::write(f, c).unwrap();
+    }
+    d
+}
+
+/// One served version: what `nerva package --body` would publish (files and archive).
+struct Served {
+    key: &'static str,
+    version: String,
+    files: Vec<(String, String)>,
+    archive: Vec<u8>,
+}
+
+fn checksum(files: &[(String, String)]) -> String {
+    let mut f = files.to_vec();
+    f.sort_by(|a, b| a.0.as_bytes().cmp(b.0.as_bytes()));
+    hex::encode(Sha256::digest(f.iter().map(|(p, c)| format!("{p}\u{1}{c}")).collect::<Vec<_>>().join("\u{2}").as_bytes()))
+}
+
+/// Packages a project folder with the real `nerva package --body`; `explain --write` first for a blueprint.
+fn served(key: &'static str, dir: &Path, write_usage: bool) -> Served {
+    if write_usage {
+        assert!(nerva(&["blueprint", "explain", "--write", dir.to_str().unwrap()]).status.success());
+    }
+    let o = nerva(&["package", dir.to_str().unwrap(), "--body"]);
+    assert!(o.status.success(), "{}", err(&o));
+    let body: serde_json::Value = serde_json::from_str(&out(&o)).unwrap();
+    let files = body["files"].as_array().unwrap().iter().map(|f| (f["path"].as_str().unwrap().to_string(), f["content"].as_str().unwrap().to_string())).collect();
+    Served { key, version: body["version"].as_str().unwrap().to_string(), files, archive: hex::decode(body["archive"].as_str().unwrap()).unwrap() }
+}
+
+fn respond(s: &mut std::net::TcpStream, status: &str, ctype: &str, body: &[u8]) {
+    let _ = write!(s, "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+    let _ = s.write_all(body);
+}
+
+/// Serves the packages of owner `acme`; returns the base URL.
+fn server(vs: Vec<Served>) -> String {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for s in listener.incoming() {
+            let Ok(mut s) = s else { continue };
+            let mut buf = [0u8; 4096];
+            let n = s.read(&mut buf).unwrap_or(0);
+            let path = String::from_utf8_lossy(&buf[..n]).split_whitespace().nth(1).unwrap_or("").to_string();
+            let rest: Vec<&str> = path.strip_prefix("/api/v1/accounts/acme/packages/").unwrap_or("").split('/').collect();
+            let of = |name: &str| -> Vec<&Served> { vs.iter().filter(|x| x.key == format!("acme.{name}")).collect() };
+            match rest[..] {
+                [pkg] if !of(pkg).is_empty() => {
+                    let info: Vec<_> = of(pkg).iter().map(|x| serde_json::json!({"version": x.version, "withdrawn": false})).collect();
+                    respond(&mut s, "200 OK", "application/json", serde_json::json!({"version_info": info}).to_string().as_bytes());
+                }
+                [pkg, "versions", ver] | [pkg, "versions", ver, "archive"] => match of(pkg).into_iter().find(|x| x.version == ver) {
+                    Some(x) if rest.len() == 3 => {
+                        let body = serde_json::json!({"version": x.version, "withdrawn": false, "dependencies": [], "source_sha256": checksum(&x.files), "archive_sha256": hex::encode(Sha256::digest(&x.archive))});
+                        respond(&mut s, "200 OK", "application/json", body.to_string().as_bytes());
+                    }
+                    Some(x) => respond(&mut s, "200 OK", "application/gzip", &x.archive),
+                    None => respond(&mut s, "404 Not Found", "application/json", b"{\"error\":\"no such version\"}"),
+                },
+                _ => respond(&mut s, "404 Not Found", "application/json", b"{\"error\":\"not found\"}"),
+            }
+        }
+    });
+    url
+}
+
+#[test]
+fn scaffolds_an_app_that_must_fill_its_slots() {
+    // a blueprint that pins the toolchain passes the pin on
+    let pin = out(&nerva(&["--version"])).trim().trim_start_matches("nerva ").to_string();
+    let url = server(vec![served("acme.site", &blueprint("src1", &MANIFEST.replace("type = \"blueprint\"\n", &format!("type = \"blueprint\"\nnerva = \"{pin}\"\n")), None), true)]);
+    let app = scratch("app1");
+    let a = app.to_str().unwrap();
+    // `--from <ref>` may come before the path, and a bare owner.name takes the highest version
+    let o = nerva(&["new", "--from", "acme.site", a, &format!("--registry={url}")]);
+    assert!(o.status.success(), "{}", err(&o));
+    let text = out(&o);
+    for want in ["created", "from acme.site@0.1.0", "slots to write", "usecase SitePages in usecase/site_pages.nrv", "run(method: text, path: text, body: text) -> HttpResponse", "read first", "1. ARCHITECTURE.md", "ARCHITECTURE.md sections: Context, Decisions", "next: nerva check"] {
+        assert!(text.contains(want), "{want}\n{text}");
+    }
+    for kept in ["host/serve.nrv", "composition/app.nrv", "ARCHITECTURE.md", "BLUEPRINT.json", "README.md", "domain", "usecase"] {
+        assert!(app.join(kept).exists(), "{kept}");
+    }
+    assert!(!app.join("usecase/site_pages.nrv").exists(), "a starter file is not copied");
+    let manifest = std::fs::read_to_string(app.join("nerva.toml")).unwrap();
+    for want in ["type = \"app\"", "blueprint = \"acme.site@0.1.0\"", &format!("nerva = \"{pin}\""), "usecase = \"SitePages\"", "run(method: text, path: text, body: text) -> HttpResponse"] {
+        assert!(manifest.contains(want), "{want}\n{manifest}");
+    }
+    assert!(!manifest.contains("[package]") && !manifest.contains("starter"), "{manifest}");
+    // the new project fails with E0622 until the slot is written, then checks and tests
+    let o = nerva(&["check", "--read-only", a]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(err(&o).contains("E0622") && err(&o).contains("SitePages"), "{}", err(&o));
+    std::fs::write(app.join("usecase/site_pages.nrv"), "import std.http\n\nusecase SitePages \"Renders my pages\" {\n  fn run(method: text, path: text, body: text) -> HttpResponse { HttpResponse(200, \"mine {path}\") }\n}\n").unwrap();
+    std::fs::create_dir_all(app.join("tests/usecase")).unwrap();
+    std::fs::write(app.join("tests/usecase/site_pages.nrvt"), "import usecase.site_pages\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"GET\", \"/x\", \"\").status == 200\n  }\n}\n").unwrap();
+    let o = nerva(&["check", "--read-only", a]);
+    assert!(o.status.success(), "{}{}", out(&o), err(&o));
+    let o = nerva(&["test", a]);
+    assert!(o.status.success(), "{}{}", out(&o), err(&o));
+}
+
+#[test]
+fn copies_the_parts_and_fetches_them() {
+    let pay_files = vec![("infra/pay.nrv".to_string(), "// pay\n".to_string()), ("nerva.toml".to_string(), "x".to_string())];
+    let mut tar = tar::Builder::new(flate2::write::GzEncoder::new(vec![], flate2::Compression::default()));
+    for (p, c) in &pay_files {
+        let mut h = tar::Header::new_gnu();
+        h.set_size(c.len() as u64);
+        h.set_mode(0o644);
+        h.set_cksum();
+        tar.append_data(&mut h, format!("pay-1.0.0/{p}"), c.as_bytes()).unwrap();
+    }
+    let pay = Served { key: "acme.pay", version: "1.0.0".into(), files: pay_files, archive: tar.into_inner().unwrap().finish().unwrap() };
+    let manifest = format!("{MANIFEST}\n[dependencies]\npay = \"acme.pay@^1\"\n");
+    let url = server(vec![served("acme.site", &blueprint("src2", &manifest, Some(LOCK)), true), pay]);
+    let app = scratch("app2");
+    let o = nerva(&["new", app.to_str().unwrap(), "--from=acme.site@^0.1", &format!("--registry={url}")]);
+    assert!(o.status.success(), "{}{}", out(&o), err(&o));
+    let m = std::fs::read_to_string(app.join("nerva.toml")).unwrap();
+    assert!(m.contains("[dependencies]") && m.contains("pay = \"acme.pay@^1\""), "{m}");
+    assert!(std::fs::read_to_string(app.join("nerva.lock")).unwrap().contains("acme") && app.join(".nerva/deps/acme.pay@1.0.0/infra/pay.nrv").exists());
+}
+
+#[test]
+fn refuses_what_is_not_a_blueprint_or_cannot_be_used() {
+    let pkg = scratch("plain");
+    std::fs::create_dir_all(pkg.join("infra")).unwrap();
+    std::fs::write(pkg.join("nerva.toml"), "[project]\ntype = \"package\"\n\n[package]\nname = \"plain\"\nversion = \"1.0.0\"\nowner = \"acme\"\n").unwrap();
+    std::fs::write(pkg.join("infra/x.nrv"), "type Cents = integer\n").unwrap();
+    let url = server(vec![served("acme.plain", &pkg, false), served("acme.site", &blueprint("src3", MANIFEST, None), true)]);
+    let reg = format!("--registry={url}");
+    let app = scratch("app3");
+    let a = app.to_str().unwrap();
+    let o = nerva(&["new", a, "--from", "acme.plain", &reg]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(err(&o).contains("not a blueprint") && !app.exists(), "{}", err(&o));
+    let o = nerva(&["new", a, "--from", "acme.site@^9", &reg]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(err(&o).contains("no version of acme.site") && err(&o).contains("0.1.0"), "{}", err(&o));
+    assert_eq!(nerva(&["new", a, "--from", "acme.site", "--service", &reg]).status.code(), Some(2));
+    assert_eq!(nerva(&["new", a, "--from", "nonsense", &reg]).status.code(), Some(2));
+    assert_eq!(nerva(&["new", a, "--from"]).status.code(), Some(2));
+    std::fs::create_dir_all(&app).unwrap();
+    let o = nerva(&["new", a, "--from", "acme.site", &reg]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(err(&o).contains("already exists"));
+}

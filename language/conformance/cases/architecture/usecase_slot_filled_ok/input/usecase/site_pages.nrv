@@ -1,0 +1,5 @@
+import std.http
+
+usecase SitePages "Renders the pages" {
+  fn run(method: text, path: text, body: text) -> HttpResponse { HttpResponse(200, "page {path}") }
+}

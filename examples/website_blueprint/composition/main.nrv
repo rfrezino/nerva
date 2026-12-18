@@ -1,0 +1,17 @@
+import host.server
+import infra.state_site_info
+import infra.local_polite_greeting.polite_greeter
+import infra.auth_provider_dispatch
+import infra.console_audit_log
+import domain.site_info
+import domain.auth_provider
+import domain.audit_log
+import domain.local_greeting.greeter
+
+composition Site {
+  bind SiteInfo to StateSiteInfo
+  bind Greeter to PoliteGreeter
+  bind AuthProviders to AuthProviderDispatch
+  bind AuditLog to ConsoleAuditLog
+  start Server
+}

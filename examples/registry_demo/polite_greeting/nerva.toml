@@ -1,0 +1,14 @@
+[project]
+type = "package"
+
+[package]
+name = "polite_greeting"
+version = "0.1.0"
+owner = "local"
+description = "A polite Greeter."
+license = "MIT"
+keywords = ["demo", "greeting"]
+satisfies = ["local.greeting@0.1.0"]
+
+[dependencies]
+greeting = "local.greeting@0.1.0"

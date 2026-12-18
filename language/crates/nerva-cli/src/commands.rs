@@ -3,6 +3,7 @@ use nerva_diagnostics::Diagnostic;
 use nerva_parser::Program;
 use std::path::Path;
 
+mod blueprint;
 mod build;
 mod check;
 mod docs;
@@ -16,6 +17,7 @@ mod new;
 mod package;
 mod place;
 mod publish;
+mod registries;
 mod rename;
 mod review;
 mod run;
@@ -23,7 +25,7 @@ mod test;
 mod toolchain;
 mod usecases;
 
-pub(crate) use fetch::unpack_raw;
+pub(crate) use fetch::{locked_parts, unpack_raw};
 
 /// What every subcommand that loads a program works from.
 struct Ctx<'a> {
@@ -52,12 +54,21 @@ fn analyse(path: &str, write_diags: Vec<Diagnostic>) -> Analysed {
     diags.extend(write_diags);
     let mut out = analyse_parsed(raw, diags, sources);
     // E0519 needs the manifest, which a parsed program does not carry
-    let own_package = std::fs::read_to_string(Path::new(path).join("nerva.toml")).ok().and_then(|t| t.parse::<toml::Table>().ok()).is_some_and(|t| t.contains_key("package"));
+    let own_package = crate::project::project_type(Path::new(path)).is_ok_and(crate::project::is_exporting_package);
     let mut exports = nerva_check::package_exports(&out.0, own_package);
     for d in &mut exports {
         d.source = out.3.iter().find(|(n, _)| *n == d.file).and_then(|(_, t)| t.lines().nth(d.line.saturating_sub(1) as usize)).map(|t| t.trim_end().to_string());
     }
     out.2.extend(exports);
+    // E0622: a slot of the blueprint this app came from, with no class of its own; it replaces the E0102 the bind to that class gives
+    let slots = nerva_check::slots(&out.0, &crate::project::slots(Path::new(path)));
+    out.2.retain(|d| !slots.iter().filter_map(|s| s.symbol.as_deref()).any(|c| match d.code.as_str() {
+        "E0102" => d.symbol.as_deref() == Some(c),
+        // a usecase slot that is not written also leaves the host's import and call of it unresolved
+        "E0101" => d.message.contains(&format!("`{c}.")) || d.message.contains(&format!("usecase.{}`", nerva_check::snake_case(c))),
+        _ => false,
+    }));
+    out.2.extend(slots);
     if !out.2.iter().any(|d| d.is_error()) {
         let mut hygiene = nerva_check::hygiene(&out.0, &out.4, own_package);
         for d in &mut hygiene {
@@ -151,10 +162,19 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
     if args.first().is_some_and(|a| a == "toolchain") {
         return toolchain::run(&args);
     }
+    if args.first().is_some_and(|a| matches!(a.as_str(), "registry" | "login" | "logout")) {
+        return registries::run(&args);
+    }
+    if args.first().is_some_and(|a| a == "blueprint") {
+        return blueprint::run(&args);
+    }
     if args.first().is_some_and(|a| a == "docs") {
         return docs::run(&args);
     }
-    let (Some(cmd), Some(path)) = (args.first(), args.iter().skip(1).find(|a| !a.starts_with("--"))) else {
+    // the value after `--from <ref>` is not the project path
+    let from_at = args.iter().position(|a| a == "--from");
+    let from_ref = args.iter().find_map(|a| a.strip_prefix("--from=").map(String::from)).or_else(|| from_at.and_then(|i| args.get(i + 1)).cloned());
+    let (Some(cmd), Some(path)) = (args.first(), args.iter().enumerate().skip(1).find(|(i, a)| !a.starts_with("--") && Some(*i) != from_at.map(|f| f + 1)).map(|(_, a)| a)) else {
         eprintln!("{USAGE}");
         return 2;
     };
@@ -172,6 +192,12 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
             Ok(_) => {}
         }
     }
+    if cmd != "new" && Path::new(path).is_dir() {
+        if let Err(m) = crate::project::project_type(Path::new(path)) {
+            eprintln!("nerva: {m}");
+            return 2;
+        }
+    }
     if args.iter().any(|a| a == "--watch") {
         if cmd != "check" {
             eprintln!("--watch is only supported by check");
@@ -181,6 +207,13 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         crate::watch::watch(Path::new(path), || run(once.clone()));
     }
     match cmd.as_str() {
+        "new" if args.iter().any(|a| a == "--from" || a.starts_with("--from=")) => {
+            let Some(r) = from_ref.filter(|r| !r.starts_with("--")) else {
+                eprintln!("nerva new: --from needs a blueprint (owner.name[@requirement])");
+                return 2;
+            };
+            return new::run_from(path, &r, &args);
+        }
         "new" => return new::run(path, args.iter().any(|a| a == "--service")),
         "fetch" => return fetch::run(&args, path),
         _ => {}

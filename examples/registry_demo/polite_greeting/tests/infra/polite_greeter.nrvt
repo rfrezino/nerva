@@ -1,0 +1,9 @@
+import domain.greeter
+import infra.polite_greeter
+
+test for PoliteGreeter {
+  test "Greets politely" {
+    bind Greeter to PoliteGreeter
+    assert raw(Greeter.greet(Person("Ada"))) == "Good day, Ada."
+  }
+}

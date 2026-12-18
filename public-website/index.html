@@ -227,7 +227,7 @@ table.caps th,table.caps td{text-align:left;padding:8px 12px 8px 0;border-bottom
       <p><b>With Nerva.</b> What if the language guided design the way Rust guides memory, and was built around how agents work rather than adapted to them afterwards? That is the aim: the first language designed for agents to develop in. Where business logic lives, how it reaches a database, where a test goes and what a function may touch are part of the language. When code drifts, the compiler says where and how to fix it. Because it knows the structure, it also answers questions about it, the same way every time.</p>
       <p class="bet"><b>Our bet.</b> With the design in the compiler instead of in the prompt, any model, even a smaller, cheaper one, can write code a senior would accept. Nerva is the experiment to find out, and this page will show numbers only once they are measured.</p>
       <div class="cta"><a class="btn solid" href="#try">Try it</a><a class="btn ghost" href="#agents">What agents get</a></div>
-      <p class="fine">Nerva is an experiment, not a product. The code and the command output on this page were run, and the 52 stations cover every RFC and decision record in the repository.</p>
+      <p class="fine">Nerva is an experiment, not a product. The code and the command output on this page were run, and the 54 stations cover every RFC and decision record in the repository.</p>
     </div>
   </section>
 
@@ -405,10 +405,12 @@ usecase/note.nrv:1:1: error[E0621]: comment outside a scope: a comment lives ins
           <p class="more"><a href="stations.html#r002">See interfaces as packages</a></p>
         </div>
 <pre><code><span class="cm"># nerva.toml of an interface anyone can implement</span>
+[project]
+type = "contract"
+
 [package]
 name = "todo_store"
 version = "1.0.0"
-kind = "contract"
 
 <span class="cm"># your app picks an implementation in one line</span>
 composition Todos {

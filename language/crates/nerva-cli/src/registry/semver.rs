@@ -164,13 +164,13 @@ fn comparator(c: &str, out: &mut Vec<(Op, Version)>) -> Result<(), String> {
     Ok(())
 }
 
-/// The highest version satisfying every requirement. Yanked versions are skipped unless a requirement names
+/// The highest version satisfying every requirement. Withdrawn versions are skipped unless a requirement names
 /// one exact version, which still installs (with a warning from the caller).
 pub(crate) fn pick(reqs: &[Req], versions: &[(String, bool)]) -> Option<String> {
-    let best = |allow_yanked: bool| {
+    let best = |allow_withdrawn: bool| {
         versions
             .iter()
-            .filter(|(_, yanked)| allow_yanked || !yanked)
+            .filter(|(_, withdrawn)| allow_withdrawn || !withdrawn)
             .filter_map(|(s, _)| Version::parse(s).ok().map(|v| (v, s)))
             .filter(|(v, _)| reqs.iter().all(|r| r.matches(v)))
             .max_by(|a, b| a.0.cmp(&b.0))
@@ -231,12 +231,12 @@ mod tests {
     }
 
     #[test]
-    fn pick_takes_the_highest_non_yanked() {
+    fn pick_takes_the_highest_non_withdrawn() {
         let vs: Vec<(String, bool)> = [("1.0.0", false), ("1.2.0", false), ("1.3.0", true), ("2.0.0", false), ("1.10.0", false)].iter().map(|(v, y)| (v.to_string(), *y)).collect();
         assert_eq!(pick(&[Req::parse("^1").unwrap()], &vs).as_deref(), Some("1.10.0"));
         assert_eq!(pick(&[Req::parse("^1").unwrap(), Req::parse("<1.2.0").unwrap()], &vs).as_deref(), Some("1.0.0"));
         assert_eq!(pick(&[Req::parse("3").unwrap()], &vs), None);
-        assert_eq!(pick(&[Req::parse("1.3.0").unwrap()], &vs).as_deref(), Some("1.3.0"), "an exact requirement may name a yanked version");
-        assert_eq!(pick(&[Req::parse("~1.3").unwrap()], &vs), None, "a range never picks a yanked version");
+        assert_eq!(pick(&[Req::parse("1.3.0").unwrap()], &vs).as_deref(), Some("1.3.0"), "an exact requirement may name a withdrawn version");
+        assert_eq!(pick(&[Req::parse("~1.3").unwrap()], &vs), None, "a range never picks a withdrawn version");
     }
 }
