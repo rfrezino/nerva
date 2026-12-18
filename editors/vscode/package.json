@@ -2,7 +2,7 @@
   "name": "nerva-language",
   "displayName": "Nerva",
   "description": "Syntax highlighting for the Nerva language (.nrv, .nrvt)",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "nerva",
   "engines": { "vscode": "^1.60.0" },
   "categories": ["Programming Languages"],
