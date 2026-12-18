@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nerva: blueprints</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#14263f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Nerva: Code with intent">
+<meta property="og:description" content="An experimental backend language built for AI agents: the design lives in the compiler, so even small models write well-structured code, and agents ask the toolchain instead of reading the repository.">
+<meta name="description" content="Nerva is an experimental backend language built for AI agents to develop in. The design lives in the compiler, so even small models write well-structured code. Every RFC and decision, as the problem it answers.">
+<style>
+:root{
+  --ground:#edf0f2; --paper:#f8fafb; --ink:#14263f; --mute:#47566b; --rule:#cbd3da;
+  --lang:#d4402a; --arch:#1d4a9a; --pkg:#7b4bb7; --agent:#1f8f3f; --tool:#c98a00; --test:#17897f;
+  --sans:"Helvetica Neue",Helvetica,"Nimbus Sans","Liberation Sans",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--bar-h,68px) + 16px);scrollbar-color:var(--ink) var(--ground)}
+body{margin:0;background:var(--ground);color:var(--ink);font:18px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+::selection{background:#f4b400;color:var(--ink)}
+a{color:inherit}
+p,li{text-wrap:pretty}
+h1,h2,h3,h4{text-wrap:balance}
+.skip{position:absolute;left:-9999px;top:8px;background:var(--ink);color:var(--ground);padding:8px 14px;border-radius:4px;z-index:20}
+.skip:focus{left:16px}
+.pain>div,.pain>pre,.try .cols>div,.why>div{min-width:0}
+a:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 32px}
+code{font-family:var(--mono);font-size:.88em;background:rgba(20,38,63,.08);padding:1px 5px;border-radius:3px}
+pre code{background:none;padding:0;font-size:inherit}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:10;background:var(--ground);border-bottom:1px solid transparent;transition:border-color .2s}
+.topbar.scrolled{border-bottom-color:var(--rule)}
+.top{display:flex;align-items:center;gap:28px;height:68px}
+.mark{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;letter-spacing:-.02em;text-decoration:none}
+.mark img{display:block}
+.top nav{margin-left:auto;display:flex;gap:26px;font-size:16px;font-weight:600}
+.top nav a{text-decoration:none;border-bottom:2px solid transparent;padding:4px 0}
+.top nav a:hover{border-color:var(--ink)}
+
+/* hero */
+.hero{padding:20px 0 8px}
+.hero h1{font-size:clamp(44px,8vw,96px);line-height:.98;letter-spacing:-.04em;font-weight:800;margin:0;max-width:11em;text-wrap:balance}
+.hero .sub{display:flex;gap:48px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-top:28px}
+.hero p.lead{font-size:clamp(19px,2.1vw,24px);line-height:1.45;max-width:28em;margin:0;color:var(--ink)}
+.cta{display:flex;gap:14px;flex-wrap:wrap}
+.btn{display:inline-block;padding:14px 26px;border-radius:999px;font-weight:700;font-size:17px;text-decoration:none;border:3px solid var(--ink);transition:background .2s cubic-bezier(.16,1,.3,1),color .2s cubic-bezier(.16,1,.3,1)}
+.btn.solid{background:var(--ink);color:var(--ground)}
+.btn.solid:hover{background:var(--arch);border-color:var(--arch)}
+.btn.ghost:hover{background:var(--ink);color:var(--ground)}
+.flag{display:inline-block;font-weight:700;font-size:12.5px;line-height:1.4;background:#f4b400;color:var(--ink);padding:2px 10px;border-radius:999px;white-space:nowrap}
+
+/* pains */
+.pains{padding:72px 0 16px}
+.pains>h2{font-size:clamp(30px,3.6vw,46px);line-height:1.05;letter-spacing:-.03em;margin:0 0 36px;font-weight:800;max-width:18em;text-wrap:balance}
+.pain{display:grid;grid-template-columns:5fr 7fr;gap:12px 64px;padding:30px 0 34px;border-top:2px solid var(--ink)}
+.pain h3{font-size:clamp(22px,2.3vw,30px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+.pain p{margin:0 0 10px;max-width:30em}
+.pain p a{font-weight:700}
+.pain p code,.pain li code{white-space:nowrap}
+.pain ul{margin:0 0 10px;padding-left:1.1em;max-width:30em}
+.pain li{margin:0 0 4px}
+.pain p.more{margin-top:6px}
+.pain .cm{color:var(--mute)}
+.pain p.cost{color:var(--mute)}
+.pain p b{color:var(--ink)}
+.pain pre{grid-column:auto;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;align-self:start}
+.pain .cmd{color:var(--arch);font-weight:700}
+.why .cta{margin:28px 0 24px}
+.pain>pre{position:sticky;top:24px}
+.ttnav{position:sticky;top:var(--bar-h,68px);z-index:2;display:flex;flex-wrap:wrap;gap:6px 22px;padding:12px 0;margin:0 0 40px;background:var(--ground);border-bottom:1px solid var(--rule);font-weight:700;font-size:15px}
+.ttnav a{text-decoration:none;display:flex;align-items:center;gap:8px}
+.ttnav a[aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:var(--c)}
+.ttnav a:hover{text-decoration:underline;text-underline-offset:3px}
+.ttnav i{width:18px;height:6px;border-radius:3px;background:var(--c)}
+.tt{scroll-margin-top:56px}
+.stop{scroll-margin-top:56px}
+
+
+/* why */
+.why{padding:88px 0 40px;display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:start}
+.why h2{font-size:clamp(30px,3.4vw,46px);line-height:1.05;letter-spacing:-.03em;margin:0;font-weight:800;text-wrap:balance;position:sticky;top:calc(var(--bar-h,68px) + 24px)}
+.why p{margin:0 0 18px;max-width:34em}
+.why p.cost{color:var(--mute)}
+.why p b{color:var(--ink)}
+.why p.bet{background:var(--paper);border:1px solid var(--rule);border-radius:4px;padding:16px 20px}
+.agents{padding:72px 0 24px}
+.agents>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+.agents>p.k{margin:0 0 36px;color:var(--mute);max-width:35em}
+.loop{list-style:none;margin:0 0 32px;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:32px 56px}
+.loop li{border-top:2px solid var(--ink);padding-top:16px;min-width:0}
+.loop h3{font-size:20px;line-height:1.25;margin:0 0 8px;font-weight:800;letter-spacing:-.01em}
+.loop p{margin:0 0 10px;font-size:16px;line-height:1.55}
+.loop p.cmds{line-height:1.9}
+.loop p.cmds code{white-space:nowrap}
+.agents pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.agents pre .cmd{color:var(--arch);font-weight:700}
+.agents p.after{margin:14px 0 0;max-width:35em}
+.why p.fine{color:var(--mute);font-size:16px}
+
+/* timetable */
+.timetable{padding:56px 0 24px}
+.timetable>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+.timetable>p.k{margin:0 0 32px;color:var(--mute);max-width:35em}
+.tt{margin:0 0 88px;scroll-margin-top:24px}
+.tt>header{display:grid;grid-template-columns:14px 1fr;gap:22px;margin-bottom:12px}
+.tt .bar{background:var(--c);border-radius:7px}
+.tt h3{font-size:clamp(26px,3vw,38px);line-height:1.1;letter-spacing:-.025em;margin:0 0 8px;font-weight:800}
+.tt header p{margin:0;max-width:35em;color:var(--mute)}
+.stops{margin-left:36px}
+.stop{border-top:1px solid var(--rule)}
+.stop:target>summary{background:linear-gradient(90deg,rgba(244,180,0,.22),transparent 70%)}
+.stop>summary{display:grid;grid-template-columns:170px 1fr 16px;gap:0 36px;align-items:baseline;padding:20px 0;cursor:pointer;list-style:none}
+.stop>summary::-webkit-details-marker{display:none}
+.stop>summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:2px}
+.stop .no{font:600 14px/1.5 var(--mono);color:var(--mute);letter-spacing:0;white-space:nowrap}
+.stop .no::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:9px}
+.stop h4{margin:0;font-size:20px;line-height:1.35;font-weight:800;letter-spacing:-.01em}
+.stop>summary:hover h4{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--c)}
+.stop .chev{align-self:center;width:9px;height:9px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg);transition:transform .25s cubic-bezier(.16,1,.3,1)}
+.stop[open] .chev{transform:rotate(-135deg)}
+.stop .body{display:grid;grid-template-columns:170px 1fr;gap:4px 36px;padding:0 0 28px}
+.stop .body>*{grid-column:2}
+.stop p{margin:0;max-width:35em}
+.stop p.cost{color:var(--mute);margin-bottom:8px}
+.stop p b{color:var(--ink)}
+.stop p.also{font-size:14px;color:var(--mute);margin-top:6px}
+.ttctl{display:flex;gap:18px;margin:-20px 0 28px;font-size:15px;font-weight:700}
+.ttctl button{font:inherit;color:var(--ink);background:none;border:0;padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.stop .note{font:600 12px/1.4 var(--sans);background:var(--rule);padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:2px}
+.why2{grid-column:2;display:grid;grid-template-columns:1fr 1fr;gap:12px 32px;margin-top:16px;max-width:52em}
+.why2 p{grid-column:auto;max-width:none;font-size:15.5px;line-height:1.5;color:var(--mute);margin:0}
+.why2 b{display:block;color:var(--ink);font-size:14px;letter-spacing:0;margin-bottom:2px}
+pre{grid-column:2;margin:14px 0 0;background:var(--paper);border:1px solid #14263f33;border-radius:4px;padding:16px 20px;overflow-x:auto;font:14px/1.55 var(--mono);color:var(--ink);tab-size:2}
+pre::-webkit-scrollbar{height:8px}pre::-webkit-scrollbar-thumb{background:var(--rule);border-radius:4px}
+
+/* try */
+.try{background:var(--ink);color:var(--ground);padding:96px 0 104px;margin-top:40px}
+.try h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 16px;font-weight:800}
+.try .cols{display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:start}
+.try p{margin:0 0 16px;max-width:30em;color:#cfd9e8}
+.try a{color:#f4b400}
+.try pre{background:#0c1829;border-color:#ffffff33;color:#edf0f2;margin:0 0 16px}
+.try pre::-webkit-scrollbar-thumb{background:#ffffff33}
+.try pre{scrollbar-color:#ffffff33 transparent}
+.try .dim{color:#9fb0c8}
+footer{padding:36px 0 56px;color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+
+@media (max-width:960px){
+  .loop{grid-template-columns:1fr;gap:24px}
+  .why h2{position:static}
+  .pain{grid-template-columns:1fr}
+  .why,.try .cols{grid-template-columns:1fr;gap:28px}
+  .why{padding-top:64px}
+  .stop>summary{grid-template-columns:1fr 16px;gap:4px 16px}
+  .stop .no{grid-column:1/-1}
+  .stop .body{grid-template-columns:1fr}
+  .stop .body>*,pre,.why2{grid-column:1}
+  .why2{grid-template-columns:1fr}
+  .stops{margin-left:0}
+  .top nav{display:none}
+  .top{flex-wrap:wrap;height:auto;padding:14px 0;gap:10px 16px}
+}
+@media (max-width:520px){
+  .flag{white-space:normal;border-radius:6px}
+  .wrap{padding:0 20px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.top nav a[aria-current=page]{border-color:var(--ink)}
+.std{padding:56px 0 24px}
+.std>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+.std>p.k{margin:0 0 24px;color:var(--mute);max-width:42em}
+.stdnav{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 8px;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);position:sticky;top:var(--bar-h,64px);background:var(--ground);z-index:5}
+.stdnav a{font-weight:700;text-decoration:none;border-bottom:2px solid transparent}
+.stdnav a:hover{border-color:var(--ink)}
+.std h3.grp{font-size:24px;letter-spacing:-.02em;margin:44px 0 14px;scroll-margin-top:calc(var(--bar-h,64px) + 56px)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;min-width:0}
+.card h4{margin:0 0 6px;font-size:16px}
+.card p{margin:0 0 8px;font-size:15px}
+.card p.ct{color:var(--mute);font-size:13px}
+.card summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--arch)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.chips code{font-size:12px;background:var(--ground);border:1px solid var(--rule);border-radius:3px;padding:1px 5px}
+table.caps{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:15px}
+table.caps th,table.caps td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.std .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.std .two>div{min-width:0}
+.std .fn{margin:0 0 4px;font-family:var(--mono);font-size:13px;color:var(--mute)}
+.std pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.std p.after{margin:14px 0 0;max-width:42em}
+@media (max-width:800px){.std .two{grid-template-columns:1fr}}
+.bpband{padding:56px 0 24px;border-top:1px solid var(--rule)}
+.bpband>h2{font-size:clamp(30px,3.8vw,48px);line-height:1.05;letter-spacing:-.03em;margin:0 0 24px;font-weight:800;max-width:24em}
+.bpcols{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+.bpcols>*{min-width:0}
+.bpcols pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.bp{padding:56px 0 24px}
+.bp>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+.bp>p.k{margin:0 0 24px;color:var(--mute);max-width:44em}
+.bp h3{font-size:24px;letter-spacing:-.02em;margin:44px 0 14px}
+.bp .cols2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.bp .cols2>*{min-width:0}
+.bp pre{margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bp figure{margin:0;background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.bp figcaption{color:var(--mute);font-size:15px;margin-top:10px}
+.bp svg{display:block;width:100%;height:auto}
+.bp svg text{font-family:var(--sans);fill:var(--ink)}
+.bp svg .t{font-size:15px;font-weight:800}
+.bp svg .s{font-size:12.5px}
+.bp svg .m{font-family:var(--mono);font-size:12px}
+.bp svg .l{font-size:12px;fill:var(--mute)}
+.bp svg .box{fill:#fff;stroke-width:2}
+.bp svg .arr{fill:none;stroke:var(--ink);stroke-width:1.6;marker-end:url(#ah)}
+.bp svg .arr.d{stroke-dasharray:5 4}
+.bp ol.flow{margin:0;padding-left:22px}
+.bp ol.flow li{margin:0 0 8px}
+.bp table.caps td:first-child,.bp table.caps th:first-child{width:34%}
+@media (max-width:800px){.bpcols,.bp .cols2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="skip" href="#blueprints">Skip to content</a>
+<div class="topbar">
+<div class="wrap">
+  <div class="top">
+    <a class="mark" href="index.html"><img src="favicon.svg" width="34" height="34" alt="">Nerva</a>
+    <span class="flag">Experimental Programming Language · built also for AI agents</span>
+    <nav aria-label="Pages"><a href="index.html">Overview</a><a href="blueprints.html" aria-current="page">Blueprints</a><a href="standard-library.html">Standard library</a><a href="stations.html">Every station</a><a href="index.html#try">Try it</a><a href="https://github.com/rfrezino/nerva">GitHub</a></nav>
+  </div>
+</div>
+</div>
+<div class="wrap">
+<section class="bp" id="blueprints"><h2>Blueprints: a whole platform, and you write the use cases</h2><p class="k">A package is one part. A blueprint is the choice of parts and how they are wired: the host, the infrastructure, the composition and the folders, published and versioned like a package. The app that starts from one writes only <code>domain/</code> and <code>usecase/</code>. Everything else is already there, checked and tested.</p><figure><svg viewBox="0 0 980 520" role="img" aria-labelledby="bpd-t bpd-d"><title id="bpd-t">How blueprints, packages and contracts relate</title><desc id="bpd-d">A registry publishes contracts, packages and blueprints. A package satisfies a contract. A blueprint depends on packages and binds contracts to them in its composition. nerva new --from copies a blueprint into an app that writes only the domain and the use cases, filling the blueprint's slots.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14263f"/></marker></defs>
+<rect x="10" y="10" width="960" height="52" rx="6" fill="#edf0f2" stroke="#cbd3da"/>
+<text class="t" x="28" y="32">Registry</text><text class="s" x="28" y="51">publishes three things, all versioned and checksummed: contracts, packages and blueprints</text>
+
+<rect class="box" x="30" y="110" width="250" height="110" rx="8" stroke="#1d4a9a"/>
+<text class="t" x="48" y="138" style="fill:#1d4a9a">Contract</text><text class="s" x="48" y="160">An interface: operations and types,</text><text class="s" x="48" y="178">no implementation.</text><text class="m" x="48" y="204">contract AuthProvider</text>
+
+<rect class="box" x="30" y="330" width="250" height="130" rx="8" stroke="#7b4bb7"/>
+<text class="t" x="48" y="358" style="fill:#7b4bb7">Package</text><text class="s" x="48" y="380">One part: an infra class that</text><text class="s" x="48" y="398">implements a contract.</text><text class="m" x="48" y="424">GoogleAuth satisfies</text><text class="m" x="48" y="442">AuthProvider</text>
+<path class="arr" d="M155 330V222"/><text class="l" x="165" y="282">satisfies</text>
+
+<rect class="box" x="360" y="100" width="300" height="370" rx="8" stroke="#d4402a" stroke-width="3"/>
+<text class="t" x="380" y="130" style="fill:#d4402a">Blueprint</text><text class="s" x="380" y="150">A whole platform, published as one project</text>
+<rect x="378" y="166" width="264" height="44" rx="5" fill="#f8fafb" stroke="#cbd3da"/><text class="m" x="390" y="185">host/</text><text class="s" x="390" y="201">starts the program, reads settings</text>
+<rect x="378" y="218" width="264" height="44" rx="5" fill="#f8fafb" stroke="#cbd3da"/><text class="m" x="390" y="237">infra/</text><text class="s" x="390" y="253">adapters; plugin points for more</text>
+<rect x="378" y="270" width="264" height="44" rx="5" fill="#f8fafb" stroke="#cbd3da"/><text class="m" x="390" y="289">composition/</text><text class="s" x="390" y="305">bind Contract to Implementation</text>
+<rect x="378" y="322" width="264" height="52" rx="5" fill="#fff6d6" stroke="#c98a00" stroke-width="2"/><text class="m" x="390" y="341">slots</text><text class="s" x="390" y="357">what the app must write (else E0622)</text>
+<text class="s" x="380" y="400">+ features you switch on or off</text>
+<text class="s" x="380" y="420">+ ARCHITECTURE.md (why) and</text><text class="s" x="380" y="438">   BLUEPRINT.json (what, for agents)</text>
+<path class="arr d" d="M280 165H360"/><text class="l" x="286" y="158">bound in</text><text class="l" x="286" y="182">composition</text>
+<path class="arr" d="M280 395H360"/><text class="l" x="288" y="388">depends on</text><text class="l" x="288" y="414">(pinned)</text>
+
+<rect class="box" x="740" y="100" width="230" height="370" rx="8" stroke="#1f8f3f" stroke-width="3"/>
+<text class="t" x="758" y="130" style="fill:#1f8f3f">Your app</text><text class="s" x="758" y="150">plain source, yours to change</text>
+<rect x="756" y="166" width="198" height="70" rx="5" fill="#e5f4e9" stroke="#1f8f3f" stroke-width="2"/><text class="m" x="768" y="188">domain/</text><text class="m" x="768" y="206">usecase/</text><text class="s" x="768" y="226">the only code you write</text>
+<rect x="756" y="248" width="198" height="104" rx="5" fill="#f8fafb" stroke="#cbd3da"/><text class="m" x="768" y="270">host/ infra/</text><text class="m" x="768" y="288">composition/</text><text class="s" x="768" y="310">copied from the blueprint,</text><text class="s" x="768" y="328">then owned by you</text>
+<text class="s" x="758" y="384">nerva.lock pins the parts</text>
+<text class="s" x="758" y="404">BLUEPRINT.json says what</text><text class="s" x="758" y="422">to read first</text>
+<path class="arr" d="M660 280H740"/><text class="l" x="664" y="270">nerva new</text><text class="l" x="668" y="296">--from</text>
+<path class="arr d" d="M740 200H660" style="stroke:#c98a00"/><text class="l" x="664" y="190">fills</text><text class="l" x="664" y="216">slots</text>
+</svg><figcaption>The registry publishes contracts, packages and blueprints. A blueprint depends on packages and binds their classes to contracts; <code>nerva new --from</code> copies it into an app, which fills the slots.</figcaption></figure><h3>The vocabulary</h3><table class="caps"><thead><tr><th>Piece</th><th>What it is</th><th>Where it lives</th></tr></thead><tbody><tr><td><b>Contract</b></td><td>An interface: operations and types, no code behind them. Anything that needs the outside world is one.</td><td><code>domain/</code>, or a published contract package</td></tr><tr><td><b>Package</b></td><td>One reusable part: an infra class that satisfies a contract (Postgres, a cache, a sign-in). A package may not start a program.</td><td>the registry, <code>[dependencies]</code></td></tr><tr><td><b>Composition</b></td><td>The only place that says which class answers which contract: <code>bind AuthProviders to AuthProviderDispatch</code>.</td><td><code>composition/</code></td></tr><tr><td><b>Blueprint</b></td><td>A published project that carries host, infra and composition, plus slots, features and plugin points.</td><td>the registry, <code>[project] type = "blueprint"</code></td></tr><tr><td><b>Slot</b></td><td>What the blueprint leaves for you: a use case its host calls by name, or an infra class for a contract.</td><td><code>[blueprint] slots</code></td></tr><tr><td><b>App</b></td><td>The project you get from <code>nerva new --from</code>. Plain source, yours.</td><td>your repository</td></tr></tbody></table><h3>From a blueprint to a running service</h3><div class="cols2"><div><ol class="flow"><li><b>Start.</b> <code>nerva new</code> downloads the blueprint, verifies its checksums, copies its files, writes <code>nerva.lock</code> and prints the slots and the files to read first.</li><li><b>Write the slot.</b> <code>nerva check</code> reports E0622 for every slot not written, with the class name and the signatures to write.</li><li><b>Own it.</b> From then on it is ordinary source. Replace a part by editing one <code>bind</code> line; nothing is hidden in an include.</li><li><b>Ship it.</b> The interpreter for development, a single binary for delivery; both give the same answers.</li></ol></div><div><pre><code>$ nerva new my-site --from local.site --without=google_auth --with=audit_log
+$ nerva check my-site        # E0622 until the slot is written
+$ nerva test my-site
+$ nerva run my-site
+$ nerva build my-site --out=my-site.bin</code></pre><p class="fn">usecase/site_pages.nrv, the one file the app writes</p><pre><code>import std.http
+
+usecase SitePages &quot;Renders the pages&quot; {
+  fn run(method: text, path: text, body: text) -&gt; HttpResponse { HttpResponse(200, &quot;page {path}&quot;) }
+}</code></pre></div></div><h3>What the blueprint owns, and what you own</h3><div class="cols2"><div><table class="caps"><thead><tr><th>You write</th></tr></thead><tbody><tr><td><code>domain/</code>: your types and contracts</td></tr><tr><td><code>usecase/</code>: what the system does</td></tr><tr><td>their tests</td></tr><tr><td>an <code>infra/</code> class, when a slot is a contract</td></tr></tbody></table></div><div><table class="caps"><thead><tr><th>The blueprint carries</th></tr></thead><tbody><tr><td><code>host/</code>: starts the program, reads settings</td></tr><tr><td><code>infra/</code> and <code>composition/</code>: the adapters and the wiring</td></tr><tr><td>the packages it depends on, at exact versions</td></tr><tr><td><code>ARCHITECTURE.md</code>: the decisions, and what you can replace</td></tr></tbody></table></div></div><h3>Features and plugin points</h3><p class="k">A <b>feature</b> is an optional part, chosen when the project is made (a composition is source, so there is no switch at run time): <code>--with=audit_log --without=google_auth</code>. A feature that is off drops its files, its binds and the dependencies only it needs, or swaps its bind for a fallback class the blueprint always ships. A <b>plugin point</b> takes more implementations of a contract: <code>nerva blueprint plugin add auth GithubAuth</code> lists the class, regenerates the dispatcher, writes its conformance test, runs the check and undoes everything if it fails.</p><pre><code>[project]
+type = &quot;blueprint&quot;
+
+[blueprint]
+slots = [{ usecase = &quot;SitePages&quot;, file = &quot;usecase/site_pages.nrv&quot; }]
+
+[blueprint.features]
+google_auth = { default = true, description = &quot;Sign in with Google&quot;, files = [&quot;infra/google_auth.nrv&quot;] }
+audit_log = { description = &quot;Print audit events&quot;, files = [&quot;infra/console_audit_log.nrv&quot;], binds = [&quot;AuditLog=ConsoleAuditLog&quot;], otherwise = [&quot;AuditLog=NullAuditLog&quot;] }</code></pre><h3>Built for agents</h3><p class="k">A blueprint ships <code>BLUEPRINT.json</code>, generated from <code>nerva.toml</code>, <code>nerva.lock</code> and the code, so it cannot disagree with them: the files to read first, the slots with their signatures, what you own, the settings with defaults, the exact parts, the binds, the features and the plugin points. <code>nerva blueprint explain</code> prints it, <code>nerva publish</code> refuses a blueprint whose file is stale or whose <code>ARCHITECTURE.md</code> lacks the required headings, and <code>nerva docs blueprints</code> is the manual for this version.</p><h3>Where it stands</h3><p class="k">Built and tested: the project types, slots, features, plugin points, <code>BLUEPRINT.json</code>, publishing to a registry and scaffolding back. There is one example blueprint so far, a layered website. An app cannot yet take a newer version of its blueprint, and one project holds one blueprint. The registry pages for blueprints have tests but have not yet been looked at in a browser.</p></section>
+</div>
+
+<section class="try" id="try">
+  <div class="wrap cols">
+    <div>
+      <h2>Try it</h2>
+      <p>Release builds of the <code>nerva</code> CLI are on the <a href="https://github.com/rfrezino/nerva/releases">releases page</a> for Linux (x64, arm64) and macOS (arm64). Or build it from source with Rust.</p>
+      <p>Then tell me what is wrong with it. A rough idea, a missing piece or a disagreement with one of the stations is the most useful feedback right now: <a href="https://github.com/rfrezino/nerva">open an issue on GitHub</a>, or write to me at <a href="mailto:rodrigofrezino@gmail.com">rodrigofrezino@gmail.com</a>.</p>
+    </div>
+    <div>
+<pre><code>cargo build --release -p nerva-cli
+target/release/nerva run examples/hello
+
+nerva new my_service          <span class="dim"># a project with the layer folders</span>
+nerva check my_service        <span class="dim"># types, effects, layers; fixes layout and format</span>
+nerva test my_service         <span class="dim"># run the tests</span>
+nerva run my_service          <span class="dim"># interpret it, no build step</span>
+nerva build my_service --out=app</code></pre>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><footer><span>Nerva: Code with intent. An experimental backend language built for AI agents.</span><span><a href="https://github.com/rfrezino/nerva">github.com/rfrezino/nerva</a> · <a href="mailto:rodrigofrezino@gmail.com">rodrigofrezino@gmail.com</a> · <a href="https://github.com/rfrezino/nerva/blob/main/LICENSE">MIT License</a></span></footer></div>
+
+<script>
+(function(){
+  var links={};[].slice.call(document.querySelectorAll('.ttnav a')).forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if(!('IntersectionObserver' in window)) return;
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting) return;
+    Object.keys(links).forEach(function(k){links[k].removeAttribute('aria-current');});
+    var a=links[e.target.id]; if(a) a.setAttribute('aria-current','true');});},{rootMargin:'-20% 0px -70% 0px'});
+  [].slice.call(document.querySelectorAll('.tt')).forEach(function(t){io.observe(t);});
+})();
+(function(){
+  var bar=document.querySelector('.topbar'); if(!bar) return;
+  function size(){document.documentElement.style.setProperty('--bar-h',bar.offsetHeight+'px');}
+  size(); window.addEventListener('resize',size);
+  window.addEventListener('scroll',function(){bar.classList.toggle('scrolled',window.scrollY>8);},{passive:true});
+})();
+(function(){
+  function openHash(){var id=location.hash.slice(1); if(!id) return; var el=document.getElementById(id);
+    if(el && el.tagName==='DETAILS'){el.open=true; el.scrollIntoView();}}
+  window.addEventListener('hashchange',openHash); openHash();
+  [].slice.call(document.querySelectorAll('.ttctl button')).forEach(function(b){b.addEventListener('click',function(){
+    var o=b.dataset.open==='1'; [].slice.call(document.querySelectorAll('details.stop')).forEach(function(d){d.open=o;});});});
+})();
+</script>
+</body>
+</html>

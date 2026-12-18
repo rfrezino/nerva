@@ -14,7 +14,7 @@ export function Home() {
     <section>
       <div className="py-10 text-center">
         <h1 className="text-4xl font-semibold tracking-tight">Nerva registry</h1>
-        <p className="mx-auto mt-3 max-w-lg text-muted-foreground">Find contracts and the packages that claim to satisfy them.</p>
+        <p className="mx-auto mt-3 max-w-lg text-muted-foreground">Find contracts, the packages that claim to satisfy them, and blueprints to start from.</p>
         <form onSubmit={submit} role="search" className="mx-auto mt-6 flex max-w-md gap-2">
           <label className="relative flex-1">
             <span className="sr-only">Search by owner or name</span>
@@ -33,7 +33,7 @@ export function Home() {
               <Card className="h-full p-4 transition-colors hover:border-primary/50">
                 <div className="flex items-center justify-between gap-2">
                   <Link to={`/${r.owner}/${r.kind}s/${r.name}`} className="font-medium text-primary hover:underline">{r.owner}.{r.name}</Link>
-                  <Badge tone={r.kind === "contract" ? "primary" : "muted"}>{r.kind}</Badge>
+                  <Badge tone={r.kind === "package" ? "muted" : "primary"}>{r.kind}</Badge>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">{r.version}</p>
                 {r.description && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{r.description}</p>}

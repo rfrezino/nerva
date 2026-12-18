@@ -33,7 +33,7 @@ class FixedRegistryStore satisfies RegistryStore {
     if raw(name) == "missing" {
       Err("404:no " + raw(kind) + " " + raw(name))
     } else {
-      Ok(Payload(Json.encode({"name": raw(name), "blueprint": raw(name) == "site"})))
+      Ok(Payload(Json.encode({"name": raw(name), "kind": raw(kind)})))
     }
   }
 

@@ -7,12 +7,12 @@ function Items({ handle, kind }: { handle: string; kind: Kind }) {
   const { data, error } = useLoad(() => api.items(handle, kind), `${handle}/${kind}`);
   return (
     <>
-      <SectionTitle>{kind === "contract" ? "Contracts" : "Packages"}</SectionTitle>
+      <SectionTitle>{{ contract: "Contracts", package: "Packages", blueprint: "Blueprints" }[kind]}</SectionTitle>
       <Loading error={error} ready={Boolean(data)} />
       {data && (data.length === 0 ? <Empty>None yet.</Empty> : (
         <Card className="p-0"><ul className="divide-y divide-border">{data.map((i) => (
           <li key={i.name} className="flex items-center justify-between px-5 py-3">
-            <Link to={`/${handle}/${kind}s/${i.name}`} className={linkClass}>{i.name}</Link>{i.blueprint && <> <Badge tone="primary">blueprint</Badge></>}
+            <Link to={`/${handle}/${kind}s/${i.name}`} className={linkClass}>{i.name}</Link>
             <span className="text-sm text-muted-foreground">
               {i.implementations !== undefined && <>{i.implementations} {i.implementations === 1 ? "implementation" : "implementations"}, </>}latest {i.latest ?? "none"} ({i.versions} versions)
             </span>
@@ -34,7 +34,7 @@ export function Account() {
           {data.name}{data.verified && <> <Badge tone="primary">verified</Badge></>}
         </PageTitle>
       )}
-      {data && <><Items handle={handle} kind="contract" /><Items handle={handle} kind="package" /></>}
+      {data && <><Items handle={handle} kind="contract" /><Items handle={handle} kind="package" /><Items handle={handle} kind="blueprint" /></>}
     </section>
   );
 }

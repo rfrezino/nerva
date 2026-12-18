@@ -194,6 +194,33 @@ table.caps th,table.caps td{text-align:left;padding:8px 12px 8px 0;border-bottom
 .std pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .std p.after{margin:14px 0 0;max-width:42em}
 @media (max-width:800px){.std .two{grid-template-columns:1fr}}
+.bpband{padding:56px 0 24px;border-top:1px solid var(--rule)}
+.bpband>h2{font-size:clamp(30px,3.8vw,48px);line-height:1.05;letter-spacing:-.03em;margin:0 0 24px;font-weight:800;max-width:24em}
+.bpcols{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+.bpcols>*{min-width:0}
+.bpcols pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.bp{padding:56px 0 24px}
+.bp>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+.bp>p.k{margin:0 0 24px;color:var(--mute);max-width:44em}
+.bp h3{font-size:24px;letter-spacing:-.02em;margin:44px 0 14px}
+.bp .cols2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.bp .cols2>*{min-width:0}
+.bp pre{margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bp figure{margin:0;background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.bp figcaption{color:var(--mute);font-size:15px;margin-top:10px}
+.bp svg{display:block;width:100%;height:auto}
+.bp svg text{font-family:var(--sans);fill:var(--ink)}
+.bp svg .t{font-size:15px;font-weight:800}
+.bp svg .s{font-size:12.5px}
+.bp svg .m{font-family:var(--mono);font-size:12px}
+.bp svg .l{font-size:12px;fill:var(--mute)}
+.bp svg .box{fill:#fff;stroke-width:2}
+.bp svg .arr{fill:none;stroke:var(--ink);stroke-width:1.6;marker-end:url(#ah)}
+.bp svg .arr.d{stroke-dasharray:5 4}
+.bp ol.flow{margin:0;padding-left:22px}
+.bp ol.flow li{margin:0 0 8px}
+.bp table.caps td:first-child,.bp table.caps th:first-child{width:34%}
+@media (max-width:800px){.bpcols,.bp .cols2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -203,7 +230,7 @@ table.caps th,table.caps td{text-align:left;padding:8px 12px 8px 0;border-bottom
   <div class="top">
     <a class="mark" href="index.html"><img src="favicon.svg" width="34" height="34" alt="">Nerva</a>
     <span class="flag">Experimental Programming Language · built also for AI agents</span>
-    <nav aria-label="Pages"><a href="index.html">Overview</a><a href="standard-library.html">Standard library</a><a href="stations.html" aria-current="page">Every station</a><a href="index.html#try">Try it</a><a href="https://github.com/rfrezino/nerva">GitHub</a></nav>
+    <nav aria-label="Pages"><a href="index.html">Overview</a><a href="blueprints.html">Blueprints</a><a href="standard-library.html">Standard library</a><a href="stations.html" aria-current="page">Every station</a><a href="index.html#try">Try it</a><a href="https://github.com/rfrezino/nerva">GitHub</a></nav>
   </div>
 </div>
 </div>

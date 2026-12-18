@@ -120,14 +120,14 @@ const version = {
   files: [{ path: "README.md", content: "# Hello\n\n<img src=x onerror=alert(1)> **bold**" }, { path: "a.nrv", content: "class A {}" }],
 };
 
-function mountItem(calls: string[] = []) {
+function mountItem(path = "/demo/packages/mysql", calls: string[] = []) {
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     calls.push(`${init?.method ?? "GET"} ${url}`);
     if (url.endsWith("/me")) return json(200, me);
     if (url.endsWith("/withdraw")) return json(200, { withdrawn: true });
     return json(200, url.endsWith("/versions/0.2.0") ? version : item);
   }));
-  return render(<MemoryRouter initialEntries={["/demo/packages/mysql"]}><AuthProvider><Routes><Route path="/:handle/packages/:name" element={<Item kind="package" />} /></Routes></AuthProvider></MemoryRouter>);
+  return render(<MemoryRouter initialEntries={[path]}><AuthProvider><Routes><Route path="/:handle/packages/:name/*" element={<Item kind="package" />} /></Routes></AuthProvider></MemoryRouter>);
 }
 
 test("a package page shows the readme, metadata, versions and contracts", async () => {
@@ -136,22 +136,35 @@ test("a package page shows the readme, metadata, versions and contracts", async 
   expect(container.querySelector("img")).toBeNull(); // README html is not rendered
   expect(screen.getByText("MIT")).toBeTruthy();
   expect(screen.getByText("2.0 KiB")).toBeTruthy();
-  fireEvent.click(screen.getByRole("tab", { name: "2 Versions" }));
-  expect(screen.getByText("0.1.0", { selector: "span" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("link", { name: "2 Versions" }));
+  expect(screen.getByRole("link", { name: "0.1.0" }).getAttribute("href")).toBe("/demo/packages/mysql/versions/0.1.0");
   expect(screen.getByText("withdrawn", { selector: "span" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("tab", { name: "Contracts (1)" }));
+  fireEvent.click(screen.getByRole("link", { name: "Contracts (1)" }));
   expect(screen.getByRole("link", { name: "demo.client@1.0.0" }).getAttribute("href")).toBe("/demo/contracts/client");
-  fireEvent.click(screen.getByRole("tab", { name: "Code" }));
+  fireEvent.click(screen.getByRole("link", { name: "Code" }));
   expect(screen.getByLabelText("file contents").textContent).toContain("# Hello");
+  expect(screen.getByRole("link", { name: "README.md" }).getAttribute("href")).toBe("/demo/packages/mysql/code/README.md"); // no version in the address: the latest
+});
+
+test("the address names the version, the section and the file", async () => {
+  mountItem("/demo/packages/mysql/versions/0.2.0/code/README.md");
+  expect(await screen.findByLabelText("file contents")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Code" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: "README.md" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("a file that is not in the version says so", async () => {
+  mountItem("/demo/packages/mysql/versions/0.2.0/code/nope.nrv");
+  expect((await screen.findByRole("alert")).textContent).toContain("No file nope.nrv");
 });
 
 test("a package page shows how to install it, its dependencies and its dependents", async () => {
   mountItem();
   await screen.findByRole("heading", { name: "Hello" });
   expect(screen.getByLabelText("install snippet").textContent).toBe('[dependencies]\nmysql = "demo.mysql@0.2.0"');
-  fireEvent.click(screen.getByRole("tab", { name: "Dependencies (1)" }));
+  fireEvent.click(screen.getByRole("link", { name: "Dependencies (1)" }));
   expect(screen.getByRole("link", { name: "acme.core@1.0.0" }).getAttribute("href")).toBe("/acme/packages/core");
-  fireEvent.click(screen.getByRole("tab", { name: "Dependents (1)" }));
+  fireEvent.click(screen.getByRole("link", { name: "Dependents (1)" }));
   expect(screen.getByRole("link", { name: "acme.shop" }).getAttribute("href")).toBe("/acme/packages/shop");
 });
 
@@ -162,7 +175,7 @@ test("only a member who may publish sees the withdraw button", async () => {
   cleanup();
   sessionStorage.setItem("token", "tok");
   vi.stubGlobal("fetch", vi.fn(async (url: string) => json(200, url.endsWith("/me") ? { email: "z@x.io", accounts: [{ handle: "other", kind: "person", role: "owner" }] } : url.endsWith("/versions/0.2.0") ? version : item)));
-  render(<MemoryRouter initialEntries={["/demo/packages/mysql"]}><AuthProvider><Routes><Route path="/:handle/packages/:name" element={<Item kind="package" />} /></Routes></AuthProvider></MemoryRouter>);
+  render(<MemoryRouter initialEntries={["/demo/packages/mysql"]}><AuthProvider><Routes><Route path="/:handle/packages/:name/*" element={<Item kind="package" />} /></Routes></AuthProvider></MemoryRouter>);
   await screen.findByRole("heading", { name: "Hello" });
   expect(screen.queryByRole("button", { name: "Withdraw this version" })).toBeNull();
 });
@@ -176,7 +189,7 @@ test("withdrawing posts to the withdraw route", async () => {
     if (url.endsWith("/withdraw")) return json(200, { withdrawn: true });
     return json(200, url.endsWith("/versions/0.2.0") ? version : item);
   }));
-  render(<MemoryRouter initialEntries={["/demo/packages/mysql"]}><AuthProvider><Routes><Route path="/:handle/packages/:name" element={<Item kind="package" />} /></Routes></AuthProvider></MemoryRouter>);
+  render(<MemoryRouter initialEntries={["/demo/packages/mysql"]}><AuthProvider><Routes><Route path="/:handle/packages/:name/*" element={<Item kind="package" />} /></Routes></AuthProvider></MemoryRouter>);
   fireEvent.click(await screen.findByRole("button", { name: "Withdraw this version" }));
   await waitFor(() => expect(calls).toContain("POST /api/v1/accounts/demo/packages/mysql/versions/0.2.0/withdraw"));
 });
@@ -221,12 +234,12 @@ test("a contract card says how many packages implement it", async () => {
 function mountBlueprint(blueprintJson: string) {
   const bpVersion = { ...version, name: "site", version: "0.1.0", dependencies: [], satisfies: [], files: [
     { path: "ARCHITECTURE.md", content: "# Site architecture" }, { path: "README.md", content: "# Readme text" }, { path: "BLUEPRINT.json", content: blueprintJson } ] };
-  const bpItem = { ...item, name: "site", versions: ["0.1.0"], version_info: [item.version_info[0]], blueprint: true };
+  const bpItem = { ...item, name: "site", versions: ["0.1.0"], version_info: [item.version_info[0]] };
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url.endsWith("/me")) return json(200, me);
     return json(200, url.endsWith("/versions/0.1.0") ? bpVersion : bpItem);
   }));
-  return render(<MemoryRouter initialEntries={["/demo/packages/site"]}><AuthProvider><Routes><Route path="/:handle/packages/:name" element={<Item kind="package" />} /></Routes></AuthProvider></MemoryRouter>);
+  return render(<MemoryRouter initialEntries={["/demo/blueprints/site"]}><AuthProvider><Routes><Route path="/:handle/blueprints/:name/*" element={<Item kind="blueprint" />} /></Routes></AuthProvider></MemoryRouter>);
 }
 
 const manifest = JSON.stringify({ schema_version: 1,
@@ -238,9 +251,9 @@ test("a blueprint page shows the badge, the Architecture tab first, and its part
   mountBlueprint(manifest);
   await screen.findByRole("heading", { name: "Site architecture" });
   expect(screen.getAllByText("blueprint").length).toBeGreaterThan(0);
-  expect(screen.getAllByRole("tab").map((t) => t.textContent).slice(0, 3)).toEqual(["Architecture", "Parts and Slots", "Readme"]);
+  expect(Array.from(screen.getByRole("navigation", { name: "Sections" }).querySelectorAll("a")).map((t) => t.textContent).slice(0, 3)).toEqual(["Architecture", "Parts and Slots", "Readme"]);
   expect(screen.getByLabelText("install snippet").textContent).toBe("nerva new my-app --from demo.site");
-  fireEvent.click(screen.getByRole("tab", { name: "Parts and Slots" }));
+  fireEvent.click(screen.getByRole("link", { name: "Parts and Slots" }));
   expect(screen.getByText("acme.postgres")).toBeTruthy();
   expect(screen.getByText("1.2.0")).toBeTruthy();
   expect(screen.getByText("fn home() -> text")).toBeTruthy();
@@ -251,6 +264,6 @@ test("a blueprint page shows the badge, the Architecture tab first, and its part
 test("a malformed BLUEPRINT.json falls back to the file text", async () => {
   mountBlueprint("{not json");
   await screen.findByRole("heading", { name: "Site architecture" });
-  fireEvent.click(screen.getByRole("tab", { name: "Parts and Slots" }));
+  fireEvent.click(screen.getByRole("link", { name: "Parts and Slots" }));
   expect(screen.getByLabelText("BLUEPRINT.json").textContent).toBe("{not json");
 });

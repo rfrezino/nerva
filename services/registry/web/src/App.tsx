@@ -41,8 +41,9 @@ export function App() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/search/:term" element={<Search />} />
           <Route path="/:handle" element={<Account />} />
-          <Route path="/:handle/contracts/:name" element={<Item kind="contract" />} />
-          <Route path="/:handle/packages/:name" element={<Item kind="package" />} />
+          <Route path="/:handle/contracts/:name/*" element={<Item kind="contract" />} />
+          <Route path="/:handle/packages/:name/*" element={<Item kind="package" />} />
+          <Route path="/:handle/blueprints/:name/*" element={<Item kind="blueprint" />} />
           <Route path="*" element={<p role="alert">Page not found.</p>} />
         </Routes>
       </main>

@@ -77,9 +77,9 @@ Verified (2026-12-07, Chrome against the Compose stack): as the owner the Item p
 
 ## Blueprints
 
-A blueprint is a package flagged at its first publish (`nerva publish` sends `"blueprint": true` for `[project] type = "blueprint"`). Its files may include `ARCHITECTURE.md` and `BLUEPRINT.json` (the other packages accept only `.nrv`, `nerva.toml`, `README.md`). The flag is stored on the package (migration `0013_blueprints.sql`), shows as `blueprint` in the item list and item detail, and cannot change between versions (409). A blueprint without `ARCHITECTURE.md` is refused (422); contracts ignore the flag.
+A blueprint is its own kind of item, beside contracts and packages: `nerva publish` sends `[project] type = "blueprint"` to `/accounts/<owner>/blueprints/<name>/versions` (tables `blueprints` and `blueprint_versions`, migration `0014_blueprint_kind.sql`). Its files may include `ARCHITECTURE.md` (required, 422 without) and `BLUEPRINT.json`; contracts and packages refuse both. The registry keeps no dependency graph for a blueprint (its `[dependencies]` stay in its `nerva.toml`), and `nerva fetch` never resolves one: `nerva new my-app --from owner.name` (or `--from http://localhost:5173/<owner>/blueprints/<name>`) reads blueprints only.
 
-The web page of a blueprint shows a `blueprint` badge, the **Architecture** tab first (`ARCHITECTURE.md`), then **Parts and Slots** (read from `BLUEPRINT.json`: parts with versions, slots with operation signatures, settings, features, plugin points, read-first list; a malformed file is shown as text), and the install card shows `nerva new my-app --from owner.name`. Search and the home list do not mark blueprints yet.
+The account page lists Blueprints in their own section, and the page of a blueprint (`/<owner>/blueprints/<name>`) shows the **Architecture** tab first (`ARCHITECTURE.md`), then **Parts and Slots** (read from `BLUEPRINT.json`: parts with versions, slots with operation signatures, settings, features, plugin points, read-first list; a malformed file is shown as text), and the install card shows `nerva new my-app --from owner.name`. Search lists blueprints in their own group.
 
 ## Sign in with Google
 

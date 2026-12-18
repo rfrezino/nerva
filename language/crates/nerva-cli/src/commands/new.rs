@@ -45,7 +45,24 @@ pub(super) fn run(path: &str, service: bool) -> i32 {
     0
 }
 
-/// `nerva new <dir> --from <owner.name>[@req] [--registry=<name|url>] [--with=a,b] [--without=c]` (RFC-053): a project made from a published blueprint.
+/// A registry web URL (`http://host/<owner>/blueprints/<name>[@req]`, or without `blueprints/`) as `owner.name[@req]`,
+/// with its origin as `--registry=` unless one is given. Anything else passes through.
+fn from_url(reference: &str, args: &[String]) -> Result<(String, Vec<String>), String> {
+    let Some((scheme, rest)) = reference.split_once("://") else { return Ok((reference.into(), args.to_vec())) };
+    let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+    let parts: Vec<&str> = path.trim_end_matches('/').split('/').collect();
+    let (owner, name) = match parts.as_slice() {
+        [o, "blueprints", n] | [o, n] if !o.is_empty() && *n != "blueprints" => (*o, *n),
+        _ => return Err(format!("a blueprint URL needs the package: {scheme}://{host}/<owner>/blueprints/<name>")),
+    };
+    let mut args = args.to_vec();
+    if !args.iter().any(|a| a.starts_with("--registry=")) {
+        args.push(format!("--registry={scheme}://{host}"));
+    }
+    Ok((format!("{owner}.{name}"), args))
+}
+
+/// `nerva new <dir> --from <owner.name>[@req]|<folder> [--registry=<name|url>] [--with=a,b] [--without=c]` (RFC-053): a project made from a published blueprint.
 /// The new project is ordinary source; it records `[project] blueprint` and the slots it still has to fill, and nothing else ties it to the blueprint.
 pub(super) fn run_from(path: &str, reference: &str, args: &[String]) -> i32 {
     let dir = Path::new(path);
@@ -57,33 +74,61 @@ pub(super) fn run_from(path: &str, reference: &str, args: &[String]) -> i32 {
         eprintln!("nerva new: --service and --from cannot be used together");
         return 2;
     }
-    let (key, req) = match parse_ref(reference) {
-        Some((o, n, r)) => (format!("{o}.{n}"), r),
-        None if reference.contains('.') && !reference.contains('@') => (reference.to_string(), "*".to_string()),
-        None => {
-            eprintln!("nerva new: --from takes owner.name or owner.name@requirement, not `{reference}`");
+    let (reference, args) = match from_url(reference, args) {
+        Ok(x) => x,
+        Err(m) => {
+            eprintln!("nerva new: {m}");
             return 2;
         }
     };
+    let (reference, args) = (reference.as_str(), args.as_slice());
     let fail = |m: String| {
         eprintln!("nerva new: {m}");
         1
     };
-    let req = match Req::parse(&req) {
-        Ok(r) => r,
-        Err(m) => return fail(m),
-    };
-    let (version, files) = match fetch::download_matching(args, &key, &req) {
-        Ok(f) => f,
-        Err(m) => return fail(m),
+    // a blueprint in a folder (`./site`, `../site`, `/abs/site`) is read like `nerva package` would, with no publish step
+    let folder = (reference.starts_with('.') || reference.starts_with('/')).then(|| Path::new(reference));
+    let (key, version, files) = if let Some(d) = folder {
+        match super::package::read_pkg(d) {
+            Ok(p) if p.kind == "blueprint" => (format!("{}.{}", p.owner.as_deref().unwrap_or("local"), p.name), p.version, p.files),
+            Ok(p) => return fail(format!("{} is not a blueprint (it is a {})", d.display(), p.kind)),
+            Err(m) => return fail(format!("{}: {m}", d.display())),
+        }
+    } else {
+        let (key, req) = match parse_ref(reference) {
+            Some((o, n, r)) => (format!("{o}.{n}"), r),
+            None if reference.contains('.') && !reference.contains('@') => (reference.to_string(), "*".to_string()),
+            None => {
+                eprintln!("nerva new: --from takes owner.name, owner.name@requirement, a registry URL or a folder, not `{reference}`");
+                return 2;
+            }
+        };
+        let req = match Req::parse(&req) {
+            Ok(r) => r,
+            Err(m) => return fail(m),
+        };
+        match fetch::download_matching(args, &key, &req) {
+            Ok((version, files)) => (key, version, files),
+            Err(m) => return fail(m),
+        }
     };
     let file = |name: &str| files.iter().find(|f| f.0 == name).map(|f| f.1.as_str());
     let manifest = file("nerva.toml").and_then(|t| t.parse::<toml::Table>().ok());
     let is_blueprint = manifest.as_ref().and_then(|m| m.get("project")?.get("type")?.as_str()) == Some("blueprint");
     let usage: Option<serde_json::Value> = file("BLUEPRINT.json").and_then(|t| serde_json::from_str(t).ok());
-    let (Some(manifest), Some(usage), true) = (manifest, usage, is_blueprint) else {
+    let (Some(mut manifest), Some(usage), true) = (manifest, usage, is_blueprint) else {
         return fail(format!("{key}@{version} is not a blueprint (it has no [project] type = \"blueprint\" and BLUEPRINT.json)"));
     };
+    // shortcut: parts in other folders (`[packages]`) are written into the app as absolute paths, so the app stays tied to this machine; upgrade when apps need to move
+    if let (Some(d), Some(pk)) = (folder, manifest.get_mut("packages").and_then(|p| p.as_table_mut())) {
+        for (name, v) in pk.iter_mut() {
+            let rel = v.as_str().unwrap_or("").to_string();
+            match d.join(&rel).canonicalize() {
+                Ok(abs) => *v = toml::Value::String(abs.to_string_lossy().into_owned()),
+                Err(_) => return fail(format!("part `{name}` points at {rel}, which does not exist next to {}", d.display())),
+            }
+        }
+    }
     let starter: Vec<&str> = manifest.get("blueprint").and_then(|b| b.get("starter")).and_then(|s| s.as_array()).into_iter().flatten().filter_map(|s| s.as_str()).collect();
     // features: the defaults, plus --with, minus --without; what a feature left out is not copied, not bound, not depended on
     let all = match features::parse(manifest.get("blueprint").and_then(|b| b.get("features"))) {
@@ -167,7 +212,7 @@ fn app_manifest(blueprint: &toml::Table, usage: &serde_json::Value, from: &str, 
     }
     // the parts and registries the blueprint names, as they are written there; a part only a feature that is off needs is left out
     let mut rest = toml::Table::new();
-    for k in ["default-registry", "registries", "dependencies"] {
+    for k in ["default-registry", "registries", "dependencies", "packages"] {
         if let Some(v) = blueprint.get(k) {
             rest.insert(k.into(), v.clone());
         }
@@ -248,6 +293,19 @@ fn plugin_files(dir: &Path, blueprint: &toml::Table, on: &[&features::Feature]) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_web_url_is_a_reference_and_a_registry() {
+        let none: Vec<String> = vec![];
+        for u in ["http://localhost:5173/local/blueprints/site@1", "http://localhost:5173/local/site@1"] {
+            let (r, a) = from_url(u, &none).unwrap();
+            assert_eq!((r.as_str(), a), ("local.site@1", vec!["--registry=http://localhost:5173".to_string()]));
+        }
+        assert!(from_url("http://localhost:5173/local", &none).is_err());
+        let own = vec!["--registry=x".to_string()];
+        assert_eq!(from_url("http://h/o/blueprints/n", &own).unwrap().1, own);
+        assert_eq!(from_url("o.n@1", &none).unwrap().0, "o.n@1");
+    }
 
     #[test]
     fn a_dependency_only_a_feature_that_is_off_needs_is_not_written() {

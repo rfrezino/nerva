@@ -1,23 +1,23 @@
 // Typed client for services/registry/api/openapi.yaml. Types mirror its schemas; keep them in step by review.
 export type Role = "owner" | "publisher" | "member";
-export type Kind = "contract" | "package";
+export type Kind = "contract" | "package" | "blueprint";
 export interface Session { token: string; id: number; account?: { handle: string; kind: string } }
 export interface Me { email: string; accounts: { handle: string; kind: "person" | "organization"; role: Role }[] }
 export interface TokenInfo { id: number; name: string; created_at: string }
 export interface NewToken { id: number; name: string; token: string }
 export interface Member { email: string; role: Role }
 export interface Account { handle: string; kind: "person" | "organization"; name: string; verified: boolean; members?: Member[] }
-export interface ItemSummary { name: string; latest: string | null; versions: number; implementations?: number; blueprint?: boolean }
+export interface ItemSummary { name: string; latest: string | null; versions: number; implementations?: number }
 export interface SatisfiedBy { owner: string; name: string; version: string; contract_version: string; status: string }
 export interface VersionInfo { version: string; created_at: string; size_bytes: number; license?: string; withdrawn: boolean; downloads: number }
-export interface ItemDetail { name: string; owner: string; versions: string[]; version_info: VersionInfo[]; downloads: number; blueprint?: boolean; satisfied_by?: SatisfiedBy[]; dependents?: { owner: string; name: string }[] }
+export interface ItemDetail { name: string; owner: string; versions: string[]; version_info: VersionInfo[]; downloads: number; satisfied_by?: SatisfiedBy[]; dependents?: { owner: string; name: string }[] }
 export interface Meta { license?: string; repository?: string; homepage?: string; keywords?: string[] }
 export interface SourceFile { path: string; content: string }
 export interface VersionDetail {
   owner: string; name: string; version: string; description: string; files: SourceFile[]; source_sha256: string; size_bytes: number; meta: Meta; withdrawn: boolean; downloads: number; dependencies?: string[]; created_at: string;
   published_by?: string; satisfies?: { ref: string; status: string }[];
 }
-export interface SearchResult { contracts: { owner: string; name: string }[]; packages: { owner: string; name: string }[] }
+export interface SearchResult { contracts: { owner: string; name: string }[]; packages: { owner: string; name: string }[]; blueprints: { owner: string; name: string }[] }
 export interface Limit { name: string; max: number; per_seconds: number | null; what: string }
 export interface RecentItem { kind: Kind; owner: string; name: string; version: string; description: string; created_at: string }
 
@@ -57,7 +57,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-const seg = (kind: Kind) => (kind === "contract" ? "contracts" : "packages");
+const seg = (kind: Kind) => `${kind}s`;
 
 export const api = {
   googleSignIn: (credential: string) => request<Session>("POST", "/auth/google", { credential }),

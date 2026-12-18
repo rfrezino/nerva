@@ -12,8 +12,6 @@ pub(super) struct Pkg {
     pub name: String,
     pub version: String,
     pub kind: String,
-    #[allow(dead_code)] // read by `new --from` in a later phase
-    pub blueprint: bool,
     pub owner: Option<String>,
     pub files: Vec<(String, String)>,
     pub body: serde_json::Value,
@@ -39,7 +37,7 @@ pub(super) fn read_pkg(dir: &Path) -> Result<Pkg, String> {
     let (kind, blueprint) = match crate::project::project_type(dir)? {
         crate::project::ProjectType::Contract => ("contract", false),
         crate::project::ProjectType::Package => ("package", false),
-        crate::project::ProjectType::Blueprint => ("package", true),
+        crate::project::ProjectType::Blueprint => ("blueprint", true),
         crate::project::ProjectType::App => return Err("nerva package needs `[project] type` contract, package or blueprint".into()),
     };
     let pkg = table.get("package").and_then(|p| p.as_table().cloned()).ok_or("nerva.toml needs a [package] table with name and version")?;
@@ -91,15 +89,13 @@ pub(super) fn read_pkg(dir: &Path) -> Result<Pkg, String> {
             body[k] = serde_json::to_value(v).unwrap_or_default();
         }
     }
-    if let Some(deps) = table.get("dependencies").and_then(|d| d.as_table()) {
+    // a blueprint's dependencies travel in its nerva.toml and are fetched by `nerva new --from`; the registry keeps no graph for them
+    if let Some(deps) = table.get("dependencies").and_then(|d| d.as_table()).filter(|_| !blueprint) {
         let refs: Vec<&str> = deps.values().filter_map(|v| v.as_str().or_else(|| v.get("ref")?.as_str())).collect();
         body["dependencies"] = serde_json::json!(refs);
     }
-    if blueprint {
-        body["blueprint"] = serde_json::json!(true);
-    }
     body["archive"] = serde_json::json!(hex::encode(archive_bytes(&name, &version, &files).map_err(|e| format!("cannot build the archive: {e}"))?));
-    Ok(Pkg { owner: text(&pkg, "owner"), name, version, kind: kind.into(), blueprint, files, body })
+    Ok(Pkg { owner: text(&pkg, "owner"), name, version, kind: kind.into(), files, body })
 }
 
 /// `nerva package <dir> [--out=<file>] [--body]`: checks the project, then writes `<name>-<version>.nrvpkg`

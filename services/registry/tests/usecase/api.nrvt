@@ -167,8 +167,8 @@ test for Api {
     assert r25.body == Json.encode({"version": "1.2"})
     let r26 = Api.run("GET", "/api/v1/accounts/a/contracts/missing", "", "")
     assert r26.status == 404
-    let bp = Api.run("GET", "/api/v1/accounts/a/packages/site", "", "")
-    assert bp.body == Json.encode({"name": "site", "blueprint": true})
+    let bp = Api.run("GET", "/api/v1/accounts/a/blueprints/site", "", "")
+    assert bp.body == Json.encode({"name": "site", "kind": "blueprint"})
   }
 
   test "Version actions route to the store" {

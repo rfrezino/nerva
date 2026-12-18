@@ -125,4 +125,6 @@ nerva check my-site                           # E0622 for every slot, with the s
 
 ## Publishing one
 
+Parts in other folders: while a blueprint is being built, its contracts and packages may sit in folders next to it, listed under `[packages]` (`greeting = "../parts/greeting"`) as for an app. `BLUEPRINT.json` lists them with `registry` `folder:<path>` and the version read from the folder's own `nerva.toml`. `nerva new <dir> --from <folder>` copies them into the app as absolute paths, so that app belongs to this machine. `nerva publish` refuses a blueprint with `[packages]`: publish the parts to a registry and list them in `[dependencies]` first.
+
 `ARCHITECTURE.md` is required, with these level-2 headings (checked, the prose is not): Context, Decisions, Layers, Parts, You own / the blueprint owns, Extension points, Operations, Replacing a part. `nerva blueprint prompt <path>` prints a prompt for an agent to write it from the facts the tool knows. `nerva package` and `publish` refuse a blueprint whose `BLUEPRINT.json` is missing or stale, or whose `nerva.lock` does not satisfy `[dependencies]`; they print the command to run (`nerva fetch <path>`, then `nerva blueprint explain <path> --write`).

@@ -788,13 +788,90 @@ def std_page():
              '<p class="after">The full reference, with every signature, is one command away: <code>nerva docs std</code> for the index, <code>nerva docs std json</code> for one library.</p></section>')
     return "".join(o)
 
+BP_SVG = r"""<svg viewBox="0 0 980 520" role="img" aria-labelledby="bpd-t bpd-d"><title id="bpd-t">How blueprints, packages and contracts relate</title><desc id="bpd-d">A registry publishes contracts, packages and blueprints. A package satisfies a contract. A blueprint depends on packages and binds contracts to them in its composition. nerva new --from copies a blueprint into an app that writes only the domain and the use cases, filling the blueprint's slots.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14263f"/></marker></defs>
+<rect x="10" y="10" width="960" height="52" rx="6" fill="#edf0f2" stroke="#cbd3da"/>
+<text class="t" x="28" y="32">Registry</text><text class="s" x="28" y="51">publishes three things, all versioned and checksummed: contracts, packages and blueprints</text>
+
+<rect class="box" x="30" y="110" width="250" height="110" rx="8" stroke="#1d4a9a"/>
+<text class="t" x="48" y="138" style="fill:#1d4a9a">Contract</text><text class="s" x="48" y="160">An interface: operations and types,</text><text class="s" x="48" y="178">no implementation.</text><text class="m" x="48" y="204">contract AuthProvider</text>
+
+<rect class="box" x="30" y="330" width="250" height="130" rx="8" stroke="#7b4bb7"/>
+<text class="t" x="48" y="358" style="fill:#7b4bb7">Package</text><text class="s" x="48" y="380">One part: an infra class that</text><text class="s" x="48" y="398">implements a contract.</text><text class="m" x="48" y="424">GoogleAuth satisfies</text><text class="m" x="48" y="442">AuthProvider</text>
+<path class="arr" d="M155 330V222"/><text class="l" x="165" y="282">satisfies</text>
+
+<rect class="box" x="360" y="100" width="300" height="370" rx="8" stroke="#d4402a" stroke-width="3"/>
+<text class="t" x="380" y="130" style="fill:#d4402a">Blueprint</text><text class="s" x="380" y="150">A whole platform, published as one project</text>
+<rect x="378" y="166" width="264" height="44" rx="5" fill="#f8fafb" stroke="#cbd3da"/><text class="m" x="390" y="185">host/</text><text class="s" x="390" y="201">starts the program, reads settings</text>
+<rect x="378" y="218" width="264" height="44" rx="5" fill="#f8fafb" stroke="#cbd3da"/><text class="m" x="390" y="237">infra/</text><text class="s" x="390" y="253">adapters; plugin points for more</text>
+<rect x="378" y="270" width="264" height="44" rx="5" fill="#f8fafb" stroke="#cbd3da"/><text class="m" x="390" y="289">composition/</text><text class="s" x="390" y="305">bind Contract to Implementation</text>
+<rect x="378" y="322" width="264" height="52" rx="5" fill="#fff6d6" stroke="#c98a00" stroke-width="2"/><text class="m" x="390" y="341">slots</text><text class="s" x="390" y="357">what the app must write (else E0622)</text>
+<text class="s" x="380" y="400">+ features you switch on or off</text>
+<text class="s" x="380" y="420">+ ARCHITECTURE.md (why) and</text><text class="s" x="380" y="438">   BLUEPRINT.json (what, for agents)</text>
+<path class="arr d" d="M280 165H360"/><text class="l" x="286" y="158">bound in</text><text class="l" x="286" y="182">composition</text>
+<path class="arr" d="M280 395H360"/><text class="l" x="288" y="388">depends on</text><text class="l" x="288" y="414">(pinned)</text>
+
+<rect class="box" x="740" y="100" width="230" height="370" rx="8" stroke="#1f8f3f" stroke-width="3"/>
+<text class="t" x="758" y="130" style="fill:#1f8f3f">Your app</text><text class="s" x="758" y="150">plain source, yours to change</text>
+<rect x="756" y="166" width="198" height="70" rx="5" fill="#e5f4e9" stroke="#1f8f3f" stroke-width="2"/><text class="m" x="768" y="188">domain/</text><text class="m" x="768" y="206">usecase/</text><text class="s" x="768" y="226">the only code you write</text>
+<rect x="756" y="248" width="198" height="104" rx="5" fill="#f8fafb" stroke="#cbd3da"/><text class="m" x="768" y="270">host/ infra/</text><text class="m" x="768" y="288">composition/</text><text class="s" x="768" y="310">copied from the blueprint,</text><text class="s" x="768" y="328">then owned by you</text>
+<text class="s" x="758" y="384">nerva.lock pins the parts</text>
+<text class="s" x="758" y="404">BLUEPRINT.json says what</text><text class="s" x="758" y="422">to read first</text>
+<path class="arr" d="M660 280H740"/><text class="l" x="664" y="270">nerva new</text><text class="l" x="668" y="296">--from</text>
+<path class="arr d" d="M740 200H660" style="stroke:#c98a00"/><text class="l" x="664" y="190">fills</text><text class="l" x="664" y="216">slots</text>
+</svg>"""
+
+def blueprint_page():
+    cmds = """$ nerva new my-site --from local.site --without=google_auth --with=audit_log
+$ nerva check my-site        # E0622 until the slot is written
+$ nerva test my-site
+$ nerva run my-site
+$ nerva build my-site --out=my-site.bin"""
+    slot = """import std.http
+
+usecase SitePages "Renders the pages" {
+  fn run(method: text, path: text, body: text) -> HttpResponse { HttpResponse(200, "page {path}") }
+}"""
+    toml = """[project]
+type = "blueprint"
+
+[blueprint]
+slots = [{ usecase = "SitePages", file = "usecase/site_pages.nrv" }]
+
+[blueprint.features]
+google_auth = { default = true, description = "Sign in with Google", files = ["infra/google_auth.nrv"] }
+audit_log = { description = "Print audit events", files = ["infra/console_audit_log.nrv"], binds = ["AuditLog=ConsoleAuditLog"], otherwise = ["AuditLog=NullAuditLog"] }"""
+    o = ['<section class="bp" id="blueprints"><h2>Blueprints: a whole platform, and you write the use cases</h2>'
+         '<p class="k">A package is one part. A blueprint is the choice of parts and how they are wired: the host, the infrastructure, the composition and the folders, published and versioned like a package. The app that starts from one writes only <code>domain/</code> and <code>usecase/</code>. Everything else is already there, checked and tested.</p>'
+         '<figure>' + BP_SVG + '<figcaption>The registry publishes contracts, packages and blueprints. A blueprint depends on packages and binds their classes to contracts; <code>nerva new --from</code> copies it into an app, which fills the slots.</figcaption></figure>']
+    o.append('<h3>The vocabulary</h3><table class="caps"><thead><tr><th>Piece</th><th>What it is</th><th>Where it lives</th></tr></thead><tbody>'
+             '<tr><td><b>Contract</b></td><td>An interface: operations and types, no code behind them. Anything that needs the outside world is one.</td><td><code>domain/</code>, or a published contract package</td></tr>'
+             '<tr><td><b>Package</b></td><td>One reusable part: an infra class that satisfies a contract (Postgres, a cache, a sign-in). A package may not start a program.</td><td>the registry, <code>[dependencies]</code></td></tr>'
+             '<tr><td><b>Composition</b></td><td>The only place that says which class answers which contract: <code>bind AuthProviders to AuthProviderDispatch</code>.</td><td><code>composition/</code></td></tr>'
+             '<tr><td><b>Blueprint</b></td><td>A published project that carries host, infra and composition, plus slots, features and plugin points.</td><td>the registry, <code>[project] type = "blueprint"</code></td></tr>'
+             '<tr><td><b>Slot</b></td><td>What the blueprint leaves for you: a use case its host calls by name, or an infra class for a contract.</td><td><code>[blueprint] slots</code></td></tr>'
+             '<tr><td><b>App</b></td><td>The project you get from <code>nerva new --from</code>. Plain source, yours.</td><td>your repository</td></tr></tbody></table>')
+    o.append('<h3>From a blueprint to a running service</h3><div class="cols2"><div><ol class="flow">'
+             '<li><b>Start.</b> <code>nerva new</code> downloads the blueprint, verifies its checksums, copies its files, writes <code>nerva.lock</code> and prints the slots and the files to read first.</li>'
+             '<li><b>Write the slot.</b> <code>nerva check</code> reports E0622 for every slot not written, with the class name and the signatures to write.</li>'
+             '<li><b>Own it.</b> From then on it is ordinary source. Replace a part by editing one <code>bind</code> line; nothing is hidden in an include.</li>'
+             '<li><b>Ship it.</b> The interpreter for development, a single binary for delivery; both give the same answers.</li></ol></div>'
+             f'<div><pre><code>{esc(cmds)}</code></pre><p class="fn">usecase/site_pages.nrv, the one file the app writes</p><pre><code>{esc(slot)}</code></pre></div></div>')
+    o.append('<h3>What the blueprint owns, and what you own</h3><div class="cols2"><div><table class="caps"><thead><tr><th>You write</th></tr></thead><tbody><tr><td><code>domain/</code>: your types and contracts</td></tr><tr><td><code>usecase/</code>: what the system does</td></tr><tr><td>their tests</td></tr><tr><td>an <code>infra/</code> class, when a slot is a contract</td></tr></tbody></table></div>'
+             '<div><table class="caps"><thead><tr><th>The blueprint carries</th></tr></thead><tbody><tr><td><code>host/</code>: starts the program, reads settings</td></tr><tr><td><code>infra/</code> and <code>composition/</code>: the adapters and the wiring</td></tr><tr><td>the packages it depends on, at exact versions</td></tr><tr><td><code>ARCHITECTURE.md</code>: the decisions, and what you can replace</td></tr></tbody></table></div></div>')
+    o.append('<h3>Features and plugin points</h3><p class="k">A <b>feature</b> is an optional part, chosen when the project is made (a composition is source, so there is no switch at run time): <code>--with=audit_log --without=google_auth</code>. A feature that is off drops its files, its binds and the dependencies only it needs, or swaps its bind for a fallback class the blueprint always ships. A <b>plugin point</b> takes more implementations of a contract: <code>nerva blueprint plugin add auth GithubAuth</code> lists the class, regenerates the dispatcher, writes its conformance test, runs the check and undoes everything if it fails.</p>'
+             f'<pre><code>{esc(toml)}</code></pre>')
+    o.append('<h3>Built for agents</h3><p class="k">A blueprint ships <code>BLUEPRINT.json</code>, generated from <code>nerva.toml</code>, <code>nerva.lock</code> and the code, so it cannot disagree with them: the files to read first, the slots with their signatures, what you own, the settings with defaults, the exact parts, the binds, the features and the plugin points. <code>nerva blueprint explain</code> prints it, <code>nerva publish</code> refuses a blueprint whose file is stale or whose <code>ARCHITECTURE.md</code> lacks the required headings, and <code>nerva docs blueprints</code> is the manual for this version.</p>')
+    o.append('<h3>Where it stands</h3><p class="k">Built and tested: the project types, slots, features, plugin points, <code>BLUEPRINT.json</code>, publishing to a registry and scaffolding back. There is one example blueprint so far, a layered website. An app cannot yet take a newer version of its blueprint, and one project holds one blueprint. The registry pages for blueprints have tests but have not yet been looked at in a browser.</p></section>')
+    return "".join(o)
+
 # ---- pages: the template is split once, each page is a tab in the top bar
 PAGE = open(os.path.join(HERE, "page.html")).read()
 TOP, rest = PAGE.split('<div class="wrap">\n\n  <header class="hero">', 1)
 OVERVIEW, rest = ("<div class=\"wrap\">\n\n  <header class=\"hero\">" + rest).split('  <section class="timetable"', 1)
 TT, rest = ('  <section class="timetable"' + rest).split("</div>\n\n<section class=\"try\"", 1)
 TRY_ONWARD = '<section class="try"' + rest  # try section, footer, scripts
-TABS = [("index.html", "Overview"), ("standard-library.html", "Standard library"), ("stations.html", "Every station")]
+TABS = [("index.html", "Overview"), ("blueprints.html", "Blueprints"), ("standard-library.html", "Standard library"), ("stations.html", "Every station")]
 OLD_NAV = re.search(r'<nav aria-label="Page">.*?</nav>', TOP, re.S).group(0)
 
 def page(active, skip, body, title=None):
@@ -812,6 +889,7 @@ overview = overview.replace('href="stations.html#r032">See standard contracts', 
 outs = {
     "index.html": page("index.html", "why", overview + '</div>\n\n' + TRY_ONWARD),
     "stations.html": page("stations.html", "timetable", '<div class="wrap">\n' + stations_body + "\n</div>\n\n" + TRY_ONWARD, "Nerva: every station"),
+    "blueprints.html": page("blueprints.html", "blueprints", '<div class="wrap">\n' + blueprint_page() + "\n</div>\n\n" + TRY_ONWARD, "Nerva: blueprints"),
     "standard-library.html": page("standard-library.html", "stdlib", '<div class="wrap">\n' + std_page() + "\n</div>\n\n" + TRY_ONWARD, "Nerva: the standard library"),
 }
 for f, h in outs.items():

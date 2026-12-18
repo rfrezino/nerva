@@ -213,15 +213,29 @@ fn read_lock(path: &Path) -> Lock {
 
 /// The dependencies of a blueprint's manifest as the lock resolved them (for `BLUEPRINT.json`): every entry of
 /// `[dependencies]` must have a root in `nerva.lock` whose version satisfies it, else the error says to run `nerva fetch`.
-pub(crate) fn locked_parts(dir: &Path) -> Result<Vec<crate::blueprint::manifest::Part>, String> {
-    let text = std::fs::read_to_string(dir.join("nerva.toml")).map_err(|_| "no nerva.toml in the project".to_string())?;
+fn dir_of(rel: &str, base: &Path) -> std::path::PathBuf {
+    base.join(rel).join("nerva.toml")
+}
+
+pub(crate) fn locked_parts(base: &Path) -> Result<Vec<crate::blueprint::manifest::Part>, String> {
+    let text = std::fs::read_to_string(base.join("nerva.toml")).map_err(|_| "no nerva.toml in the project".to_string())?;
     let table = text.parse::<toml::Table>().map_err(|_| "nerva.toml is not valid TOML".to_string())?;
     let entries: Vec<&toml::Value> = table.get("dependencies").and_then(|d| d.as_table()).into_iter().flat_map(|d| d.values()).collect();
-    if entries.is_empty() {
-        return Ok(vec![]);
+    // parts in other folders (`[packages]`): no lock, no registry; the version and kind are read from the folder's own manifest
+    let mut local = vec![];
+    for (name, dir) in table.get("packages").and_then(|p| p.as_table()).into_iter().flatten() {
+        let dir = dir.as_str().ok_or_else(|| format!("[packages] {name} must be a folder path"))?;
+        let m = std::fs::read_to_string(dir_of(dir, base)).ok().and_then(|t| t.parse::<toml::Table>().ok());
+        let field = |t: &str, k: &str| m.as_ref().and_then(|m| m.get(t)?.get(k)?.as_str().map(String::from)).unwrap_or_default();
+        let kind = if field("project", "type") == "contract" { "contract" } else { "package" };
+        local.push(crate::blueprint::manifest::Part { reference: name.clone(), requirement: "folder".into(), version: field("package", "version"), kind: kind.into(), sha256: String::new(), registry: format!("folder:{dir}") });
     }
-    let again = format!("run `nerva fetch {}`", dir.display());
-    let (roots, lock) = read_lock(&dir.join("nerva.lock"));
+    if entries.is_empty() {
+        local.sort_by(|a, b| a.reference.cmp(&b.reference));
+        return Ok(local);
+    }
+    let again = format!("run `nerva fetch {}`", base.display());
+    let (roots, lock) = read_lock(&base.join("nerva.lock"));
     let roots = roots.filter(|r| r.len() == entries.len()).ok_or_else(|| format!("nerva.lock is missing or does not match [dependencies]: {again}"))?;
     let mut parts = vec![];
     for e in entries {
@@ -236,6 +250,7 @@ pub(crate) fn locked_parts(dir: &Path) -> Result<Vec<crate::blueprint::manifest:
         let version = id.split_once('@').map_or("", |p| p.1).to_string();
         parts.push(crate::blueprint::manifest::Part { reference: key, requirement: req.text.clone(), version, kind: if *contract { "contract" } else { "package" }.into(), sha256: sha256.clone(), registry: registry.clone() });
     }
+    parts.extend(local);
     parts.sort_by(|a, b| (&a.reference, &a.version).cmp(&(&b.reference, &b.version)));
     Ok(parts)
 }
@@ -358,8 +373,10 @@ fn download(client: &Client, key: &str, v: &str, locked: Option<&str>, pin: Opti
 
 /// The highest non-withdrawn version of `owner.name` meeting `req` on the registry `args` name (`--registry=`, else the default),
 /// with its verified files: what `nerva new --from` starts from. Returns the version and the files.
+/// The newest version of a blueprint (its own kind on the registry, never a dependency) that satisfies `req`.
 pub(crate) fn download_matching(args: &[String], key: &str, req: &Req) -> Result<(String, Vec<(String, String)>), String> {
     let mut client = Client::new(args, Path::new("."))?;
+    client.kinds.borrow_mut().insert(key.into(), "blueprints");
     let default = client.default.clone();
     client.place(key, &default)?;
     let vs = client.versions_of(key)?;

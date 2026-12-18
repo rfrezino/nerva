@@ -173,6 +173,40 @@ paths:
       responses:
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Version' } } } }
         '404': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/blueprints:
+    get:
+      summary: Blueprints of an account
+      parameters: [{ $ref: '#/components/parameters/handle' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ItemSummary' } } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/blueprints/{name}:
+    get:
+      summary: A blueprint with its versions
+      parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/name' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/PackageDetail' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/blueprints/{name}/versions:
+    post:
+      summary: Publish a blueprint version; it needs ARCHITECTURE.md and may carry BLUEPRINT.json (owner or publisher)
+      security: [{ bearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/name' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PublishRequest' } } } }
+      responses:
+        '201': { description: created, content: { application/json: { schema: { $ref: '#/components/schemas/Published' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /accounts/{handle}/blueprints/{name}/versions/{version}:
+    get:
+      summary: One blueprint version with its files
+      parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/name' }, { $ref: '#/components/parameters/version' }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Version' } } } }
+        '404': { $ref: '#/components/responses/Error' }
   /accounts/{handle}/{kind}/{name}/versions/{version}/archive:
     get:
       summary: >-
@@ -225,7 +259,7 @@ components:
     id: { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9]+$' } }
     handle: { name: handle, in: path, required: true, schema: { type: string, pattern: '^[a-z][a-z0-9-]{1,38}$' } }
     name: { name: name, in: path, required: true, schema: { type: string, pattern: '^[a-z0-9][a-z0-9_-]{0,63}$' } }
-    kind: { name: kind, in: path, required: true, schema: { type: string, enum: [contracts, packages] } }
+    kind: { name: kind, in: path, required: true, schema: { type: string, enum: [contracts, packages, blueprints] } }
     version: { name: version, in: path, required: true, schema: { type: string, pattern: '^[0-9]+(\.[0-9]+){0,2}$' } }
   responses:
     Error:
@@ -261,7 +295,7 @@ components:
         name: { type: string }
         verified: { type: boolean }
         members: { type: array, items: { $ref: '#/components/schemas/Member' } }
-    ItemSummary: { type: object, required: [name, latest, versions], properties: { name: { type: string }, latest: { type: string, nullable: true }, versions: { type: integer }, implementations: { type: integer, description: contracts only; packages that claim to satisfy any version }, blueprint: { type: boolean, description: packages only; true for a blueprint } } }
+    ItemSummary: { type: object, required: [name, latest, versions], properties: { name: { type: string }, latest: { type: string, nullable: true }, versions: { type: integer }, implementations: { type: integer, description: contracts only; packages that claim to satisfy any version } } }
     ContractDetail:
       type: object
       required: [name, owner, versions, satisfied_by]
@@ -271,7 +305,6 @@ components:
         versions: { type: array, items: { type: string }, description: newest first }
         version_info: { type: array, items: { type: object, properties: { version: { type: string }, created_at: { type: string }, size_bytes: { type: integer }, license: { type: string, nullable: true }, withdrawn: { type: boolean }, downloads: { type: integer } } }, description: newest first }
         downloads: { type: integer, description: total over all versions }
-        blueprint: { type: boolean, description: 'packages only; true for a blueprint (item detail)' }
         satisfied_by:
           type: array
           items:
@@ -300,7 +333,6 @@ components:
         version: { type: string, pattern: '^[0-9]+(\.[0-9]+){0,2}$' }
         description: { type: string, maxLength: 2000 }
         files: { type: array, minItems: 1, maxItems: 200, items: { $ref: '#/components/schemas/File' }, description: total request limit 1 MiB }
-        blueprint: { type: boolean, description: 'packages only, optional; true marks a blueprint, needs ARCHITECTURE.md among the files. Set at first publish; a later version with a different flag is refused (409). Contracts ignore it.' }
         satisfies: { type: array, items: { type: string, example: 'acme.billing@1' }, description: packages only; each contract version must exist }
         dependencies: { type: array, maxItems: 50, items: { type: string, example: 'acme.core@^1.0' }, description: 'packages only; owner.name@requirement, requirement = `*` or comma-separated comparators (`^ ~ >= <= > < =` or a bare exact version) over N, N.N or N.N.N, up to 64 characters of [0-9.,<>=~^* ]; the package must exist, satisfiability is checked by the CLI' }
         archive: { type: string, description: 'optional hex of the .nrvpkg tar.gz (at most 8 MiB decoded, the server reads up to 4 MiB of request); nerva publish always sends it' }
@@ -331,7 +363,8 @@ components:
         satisfies: { type: array, items: { type: object, properties: { ref: { type: string }, status: { type: string, enum: [claimed] } } }, description: packages only }
     SearchResult:
       type: object
-      required: [contracts, packages]
+      required: [contracts, packages, blueprints]
       properties:
         contracts: { type: array, items: { type: object, properties: { owner: { type: string }, name: { type: string } } } }
         packages: { type: array, items: { type: object, properties: { owner: { type: string }, name: { type: string } } } }
+        blueprints: { type: array, items: { type: object, properties: { owner: { type: string }, name: { type: string } } } }

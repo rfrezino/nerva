@@ -1,24 +1,55 @@
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import Markdown from "react-markdown";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, type ItemDetail, type Kind, type VersionDetail } from "../api";
 import { useAuth } from "../auth";
 import { Badge, Button, Card, Select, cn } from "../components/ui";
 import { Empty, ErrorMsg, Loading, formatSize, linkClass, timeAgo, useLoad } from "../ui";
 
-type Tab = "architecture" | "parts" | "readme" | "code" | "versions" | "contracts" | "dependencies" | "dependents";
+// The page is a resource path: /<owner>/<kind>s/<name>[/versions[/<version>]][/<section>[/<file path>]]
+// (`versions` alone is the list of versions; a section without a version is about the latest one).
 
-function Code({ v }: { v: VersionDetail }) {
-  const [open, setOpen] = useState(0);
+function Code({ v, root, file }: { v: VersionDetail; root: string; file: string }) {
+  const paths = v.files.map((f) => f.path);
+  const open = v.files.find((f) => f.path === file) ?? (file ? undefined : v.files[0]);
+  const lines = open ? open.content.split("\n") : [];
+  const [copied, setCopied] = useState(false);
+  const copy = () => { void navigator.clipboard?.writeText(open?.content ?? "").then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); };
+  // files grouped under their folder, folders and files in path order
+  const sorted = [...paths].sort((a, b) => a.localeCompare(b));
+  let dir = "";
   return (
-    <>
-      <div role="tablist" aria-label="Files" className="flex flex-wrap gap-1 border-b border-border">{v.files.map((f, i) => (
-        <button key={f.path} role="tab" aria-selected={i === open} onClick={() => setOpen(i)}
-          className={cn("-mb-px cursor-pointer border-b-2 px-3 py-2 text-sm", i === open ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>{f.path}</button>
-      ))}</div>
-      <pre aria-label="file contents" className="max-h-[32rem] overflow-auto rounded-b-lg bg-muted p-4 font-mono text-xs leading-relaxed">{v.files[open]?.content}</pre>
-    </>
+    <div className="grid md:grid-cols-[14rem_1fr]">
+      <nav aria-label="Files" className="border-b border-border p-2 text-sm md:border-b-0 md:border-r">
+        {sorted.map((p) => {
+          const d = p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
+          const header = d !== dir ? <p className="mt-2 px-2 py-1 font-mono text-xs text-muted-foreground">{d || "/"}</p> : null;
+          dir = d;
+          return (
+            <div key={p}>{header}
+              <Link to={`${root}/${p}`} aria-current={p === open?.path ? "page" : undefined}
+                className={cn("block truncate rounded px-2 py-1 font-mono text-xs hover:bg-muted", d && "ml-3", p === open?.path ? "bg-muted font-semibold text-primary" : "text-foreground")}>{p.slice(d ? d.length + 1 : 0)}</Link>
+            </div>
+          );
+        })}
+      </nav>
+      <div className="min-w-0">
+        {!open ? <p role="alert" className="p-4 text-sm">No file {file} in this version.</p> : (
+          <>
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2 text-xs text-muted-foreground">
+              <code className="truncate text-foreground">{open.path}</code>
+              <span className="flex shrink-0 items-center gap-3">{lines.length} lines · {formatSize(new Blob([open.content]).size)}
+                <Button variant="outline" size="sm" onClick={copy}>{copied ? "Copied" : "Copy"}</Button></span>
+            </div>
+            <div className="flex max-h-[36rem] overflow-auto bg-muted font-mono text-xs leading-relaxed">
+              <pre aria-hidden className="select-none border-r border-border px-3 py-4 text-right text-muted-foreground">{lines.map((_, i) => i + 1).join("\n")}</pre>
+              <pre aria-label="file contents" className="flex-1 p-4">{open.content}</pre>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -83,14 +114,14 @@ function Sidebar({ v, handle, item, kind }: { v: VersionDetail; handle: string; 
           {v.meta.homepage && row("Homepage", ext(v.meta.homepage))}
         </dl>
       </Card>
-      {item.blueprint && (
+      {kind === "blueprint" && (
         <Card className="p-4">
           <h2 className="mb-1 font-semibold">Start a project</h2>
           <pre aria-label="install snippet" className="mt-2 overflow-auto rounded bg-muted p-2 font-mono text-xs">{`nerva new my-app --from ${v.owner}.${v.name}`}</pre>
           <p className="mt-2 text-xs text-muted-foreground">Writing a blueprint? <code>nerva blueprint prompt .</code> prints a prompt for ARCHITECTURE.md</p>
         </Card>
       )}
-      {kind === "package" && !item.blueprint && (
+      {kind === "package" && (
         <Card className="p-4">
           <h2 className="mb-1 font-semibold">Install</h2>
           <p className="text-xs text-muted-foreground">Add to your nerva.toml, then run <code>nerva fetch .</code></p>
@@ -143,38 +174,41 @@ function Parts({ v }: { v: VersionDetail }) {
   );
 }
 
-function Body({ handle, kind, version, v, item }: { handle: string; kind: Kind; version: string; v: VersionDetail; item: ItemDetail }) {
-  const bp = Boolean(item.blueprint);
-  const [tab, setTab] = useState<Tab>(bp ? "architecture" : "readme");
+type Section = "architecture" | "parts" | "readme" | "code" | "versions" | "contracts" | "dependencies" | "dependents";
+
+function Body({ handle, kind, version, v, item, section, file, base, root }: { handle: string; kind: Kind; version: string; v: VersionDetail; item: ItemDetail; section: Section; file: string; base: string; root: string }) {
+  const bp = kind === "blueprint";
   const arch = v.files.find((f) => f.path === "ARCHITECTURE.md");
   const readme = v.files.find((f) => f.path === "README.md");
   const claims = kind === "contract" ? (item.satisfied_by ?? []).length : (v.satisfies ?? []).length;
-  const tabs: [Tab, string][] = [["readme", "Readme"], ["code", "Code"], ["versions", `${item.versions.length} Versions`], ["contracts", kind === "contract" ? `Satisfied by (${claims})` : `Contracts (${claims})`]];
+  const tabs: [Section, string][] = [["readme", "Readme"], ["code", "Code"], ["versions", `${item.versions.length} Versions`], ["contracts", kind === "contract" ? `Satisfied by (${claims})` : `Contracts (${claims})`]];
   if (bp) tabs.unshift(["architecture", "Architecture"], ["parts", "Parts and Slots"]);
   if (kind === "package") tabs.push(["dependencies", `Dependencies (${(v.dependencies ?? []).length})`], ["dependents", `Dependents (${(item.dependents ?? []).length})`]);
+  // the list of versions and the dependents belong to the item, the rest to the version being shown
+  const href = (id: Section) => (id === "versions" || id === "dependents" ? `${base}/${id}` : `${root}/${id}`);
   return (
     <>
-      <div role="tablist" aria-label="Sections" className="mb-6 flex flex-wrap gap-1 border-b border-border">{tabs.map(([id, label]) => (
-        <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-          className={cn("-mb-px cursor-pointer border-b-2 px-4 py-2 text-sm", tab === id ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>{label}</button>
-      ))}</div>
+      <nav aria-label="Sections" className="mb-6 flex flex-wrap gap-1 border-b border-border">{tabs.map(([id, label]) => (
+        <Link key={id} to={href(id)} aria-current={section === id ? "page" : undefined}
+          className={cn("-mb-px border-b-2 px-4 py-2 text-sm", section === id ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>{label}</Link>
+      ))}</nav>
       <div className="grid gap-6 lg:grid-cols-[1fr_16rem]">
         <div className="min-w-0">
-          {tab === "architecture" && (arch ? <Card><div className="readme"><Markdown>{arch.content}</Markdown></div></Card> : <Empty>This version has no ARCHITECTURE.md.</Empty>)}
-          {tab === "parts" && <Parts v={v} />}
-          {tab === "readme" && (readme ? <Card><div className="readme"><Markdown>{readme.content}</Markdown></div></Card> : <Empty>This version has no README.md.</Empty>)}
-          {tab === "code" && <Card className="p-0"><Code v={v} /></Card>}
-          {tab === "versions" && (
+          {section === "architecture" && (arch ? <Card><div className="readme"><Markdown>{arch.content}</Markdown></div></Card> : <Empty>This version has no ARCHITECTURE.md.</Empty>)}
+          {section === "parts" && <Parts v={v} />}
+          {section === "readme" && (readme ? <Card><div className="readme"><Markdown>{readme.content}</Markdown></div></Card> : <Empty>This version has no README.md.</Empty>)}
+          {section === "code" && <Card className="p-0"><Code v={v} root={`${root}/code`} file={file} /></Card>}
+          {section === "versions" && (
             <Card className="p-0"><ul className="divide-y divide-border">{item.version_info.map((i) => (
               <li key={i.version} className="flex items-center justify-between gap-3 px-5 py-3">
-                <span className={cn("font-medium", i.version === version && "text-primary", i.withdrawn && "line-through")}>{i.version}{i.withdrawn && <> <Badge tone="warning">withdrawn</Badge></>}</span>
-                <span className="text-sm text-muted-foreground">{timeAgo(i.created_at)} · {formatSize(i.size_bytes)} · {i.downloads} downloads{i.license ? ` · ${i.license}` : ""}</span>
+                <Link to={`${base}/versions/${i.version}`} className={cn("font-medium hover:underline", i.version === version && "text-primary", i.withdrawn && "line-through")}>{i.version}</Link>{i.withdrawn && <Badge tone="warning">withdrawn</Badge>}
+                <span className="ml-auto text-sm text-muted-foreground">{timeAgo(i.created_at)} · {formatSize(i.size_bytes)} · {i.downloads} downloads{i.license ? ` · ${i.license}` : ""}</span>
               </li>
             ))}</ul></Card>
           )}
-          {tab === "contracts" && <Contracts v={v} item={item} kind={kind} />}
-          {tab === "dependencies" && <Dependencies v={v} />}
-          {tab === "dependents" && <Dependents item={item} />}
+          {section === "contracts" && <Contracts v={v} item={item} kind={kind} />}
+          {section === "dependencies" && <Dependencies v={v} />}
+          {section === "dependents" && <Dependents item={item} />}
         </div>
         <Sidebar v={v} handle={handle} item={item} kind={kind} />
       </div>
@@ -182,12 +216,28 @@ function Body({ handle, kind, version, v, item }: { handle: string; kind: Kind; 
   );
 }
 
+const SECTIONS: Section[] = ["architecture", "parts", "readme", "code", "versions", "contracts", "dependencies", "dependents"];
+
+/** The page address read as a resource path: optional `versions/<version>`, then a section, then a file path. */
+function parsePath(rest: string): { version: string; section?: Section; file: string; list: boolean } {
+  const p = rest.split("/").filter(Boolean);
+  if (p[0] === "versions" && p.length === 1) return { version: "", section: "versions", file: "", list: true };
+  const version = p[0] === "versions" ? p[1] ?? "" : "";
+  const tail = p.slice(version ? 2 : 0);
+  const section = SECTIONS.find((x) => x === tail[0]);
+  return { version, section, file: tail.slice(1).join("/"), list: false };
+}
+
 export function Item({ kind }: { kind: Kind }) {
-  const { handle = "", name = "" } = useParams();
+  const { handle = "", name = "", "*": rest = "" } = useParams();
+  const go = useNavigate();
+  const url = parsePath(rest);
   const { me } = useAuth();
   const { data, error, reload } = useLoad(() => api.item(handle, kind, name), `${handle}/${kind}/${name}`);
-  const [chosen, setChosen] = useState("");
-  const version = chosen || data?.versions[0] || "";
+  const version = url.version || data?.versions[0] || "";
+  const section: Section = url.section ?? (kind === "blueprint" ? "architecture" : "readme");
+  const base = `/${handle}/${kind}s/${name}`;
+  const root = url.version ? `${base}/versions/${url.version}` : base;
   const { data: current, error: versionError, reload: reloadVersion } = useLoad(() => (version ? api.version(handle, kind, name, version) : Promise.resolve(undefined)), `${handle}/${kind}/${name}/${version}`);
   const canWithdraw = Boolean(me?.accounts.some((a) => a.handle === handle && (a.role === "owner" || a.role === "publisher")));
   const [problem, setProblem] = useState<unknown>();
@@ -202,18 +252,18 @@ export function Item({ kind }: { kind: Kind }) {
         <>
           <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">{handle}.{name} <Badge tone={kind === "contract" ? "primary" : "muted"}>{kind}</Badge>{data.blueprint && <> <Badge tone="primary">blueprint</Badge></>}</h1>
+              <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">{handle}.{name} <Badge tone={kind === "package" ? "muted" : "primary"}>{kind}</Badge></h1>
               <p className="mt-1 text-muted-foreground">{current?.description || "No description."}</p>
               {current?.meta?.keywords && <p className="mt-3 flex flex-wrap gap-1.5">{current.meta.keywords.map((k) => <Badge key={k}>#{k}</Badge>)}</p>}
             </div>
             <label className="grid gap-1.5 text-sm font-medium"><span>Version</span>
-              <Select className="w-36" value={version} onChange={(e) => setChosen(e.target.value)}>{data.versions.map((v) => <option key={v}>{v}</option>)}</Select>
+              <Select className="w-36" value={version} onChange={(e) => go(`${base}/versions/${e.target.value}/${section === "versions" || section === "dependents" ? "readme" : section}`)}>{data.versions.map((v) => <option key={v}>{v}</option>)}</Select>
             </label>
           </div>
           {current?.withdrawn && <p role="status" className="mb-4 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">This version was withdrawn: it stays available to projects that already use it, but new projects should pick another version.</p>}
           {canWithdraw && current && <div className="mb-4"><Button variant="outline" size="sm" onClick={() => void toggleWithdraw()}>{current.withdrawn ? "Restore this version" : "Withdraw this version"}</Button><ErrorMsg error={problem} /></div>}
           <Loading error={versionError} ready={Boolean(current) || !version} />
-          {current && <Body key={version} handle={handle} kind={kind} version={version} v={current} item={data} />}
+          {current && <Body key={version} handle={handle} kind={kind} version={version} v={current} item={data} section={section} file={url.file} base={base} root={root} />}
         </>
       )}
     </section>

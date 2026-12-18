@@ -56,6 +56,7 @@ struct Served {
     version: String,
     files: Vec<(String, String)>,
     archive: Vec<u8>,
+    blueprint: bool,
 }
 
 fn checksum(files: &[(String, String)]) -> String {
@@ -73,7 +74,7 @@ fn served(key: &'static str, dir: &Path, write_usage: bool) -> Served {
     assert!(o.status.success(), "{}", err(&o));
     let body: serde_json::Value = serde_json::from_str(&out(&o)).unwrap();
     let files = body["files"].as_array().unwrap().iter().map(|f| (f["path"].as_str().unwrap().to_string(), f["content"].as_str().unwrap().to_string())).collect();
-    Served { key, version: body["version"].as_str().unwrap().to_string(), files, archive: hex::decode(body["archive"].as_str().unwrap()).unwrap() }
+    Served { key, version: body["version"].as_str().unwrap().to_string(), files, archive: hex::decode(body["archive"].as_str().unwrap()).unwrap(), blueprint: write_usage }
 }
 
 fn respond(s: &mut std::net::TcpStream, status: &str, ctype: &str, body: &[u8]) {
@@ -91,8 +92,13 @@ fn server(vs: Vec<Served>) -> String {
             let mut buf = [0u8; 4096];
             let n = s.read(&mut buf).unwrap_or(0);
             let path = String::from_utf8_lossy(&buf[..n]).split_whitespace().nth(1).unwrap_or("").to_string();
-            let rest: Vec<&str> = path.strip_prefix("/api/v1/accounts/acme/packages/").unwrap_or("").split('/').collect();
-            let of = |name: &str| -> Vec<&Served> { vs.iter().filter(|x| x.key == format!("acme.{name}")).collect() };
+            // a blueprint is its own kind on the registry: served under /blueprints/, never under /packages/
+            let (kind, tail) = match path.strip_prefix("/api/v1/accounts/acme/blueprints/") {
+                Some(t) => (true, t),
+                None => (false, path.strip_prefix("/api/v1/accounts/acme/packages/").unwrap_or("")),
+            };
+            let rest: Vec<&str> = tail.split('/').collect();
+            let of = |name: &str| -> Vec<&Served> { vs.iter().filter(|x| x.blueprint == kind && x.key == format!("acme.{name}")).collect() };
             match rest[..] {
                 [pkg] if !of(pkg).is_empty() => {
                     let info: Vec<_> = of(pkg).iter().map(|x| serde_json::json!({"version": x.version, "withdrawn": false})).collect();
@@ -160,7 +166,7 @@ fn copies_the_parts_and_fetches_them() {
         h.set_cksum();
         tar.append_data(&mut h, format!("pay-1.0.0/{p}"), c.as_bytes()).unwrap();
     }
-    let pay = Served { key: "acme.pay", version: "1.0.0".into(), files: pay_files, archive: tar.into_inner().unwrap().finish().unwrap() };
+    let pay = Served { key: "acme.pay", version: "1.0.0".into(), files: pay_files, archive: tar.into_inner().unwrap().finish().unwrap(), blueprint: false };
     let manifest = format!("{MANIFEST}\n[dependencies]\npay = \"acme.pay@^1\"\n");
     let url = server(vec![served("acme.site", &blueprint("src2", &manifest, Some(LOCK)), true), pay]);
     let app = scratch("app2");
@@ -183,7 +189,7 @@ fn refuses_what_is_not_a_blueprint_or_cannot_be_used() {
     let a = app.to_str().unwrap();
     let o = nerva(&["new", a, "--from", "acme.plain", &reg]);
     assert_eq!(o.status.code(), Some(1));
-    assert!(err(&o).contains("not a blueprint") && !app.exists(), "{}", err(&o));
+    assert!(err(&o).contains("answered 404") && !app.exists(), "{}", err(&o));
     let o = nerva(&["new", a, "--from", "acme.site@^9", &reg]);
     assert_eq!(o.status.code(), Some(1));
     assert!(err(&o).contains("no version of acme.site") && err(&o).contains("0.1.0"), "{}", err(&o));
@@ -194,4 +200,23 @@ fn refuses_what_is_not_a_blueprint_or_cannot_be_used() {
     let o = nerva(&["new", a, "--from", "acme.site", &reg]);
     assert_eq!(o.status.code(), Some(2));
     assert!(err(&o).contains("already exists"));
+}
+
+#[test]
+fn starts_from_a_blueprint_in_a_folder() {
+    let src = blueprint("src5", MANIFEST, None);
+    let s = src.to_str().unwrap();
+    assert!(nerva(&["blueprint", "explain", "--write", s]).status.success());
+    let app = scratch("app5");
+    let o = nerva(&["new", app.to_str().unwrap(), "--from", s]);
+    assert!(o.status.success(), "{}{}", out(&o), err(&o));
+    assert!(std::fs::read_to_string(app.join("nerva.toml")).unwrap().contains("blueprint = \"acme.site@0.1.0\""));
+    // a folder that is not a blueprint is refused
+    let pkg = scratch("plain5");
+    std::fs::create_dir_all(pkg.join("infra")).unwrap();
+    std::fs::write(pkg.join("nerva.toml"), "[project]\ntype = \"package\"\n\n[package]\nname = \"plain\"\nversion = \"1.0.0\"\n").unwrap();
+    std::fs::write(pkg.join("infra/x.nrv"), "type Cents = integer\n").unwrap();
+    let o = nerva(&["new", scratch("app6").to_str().unwrap(), "--from", pkg.to_str().unwrap()]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(err(&o).contains("is not a blueprint"), "{}", err(&o));
 }

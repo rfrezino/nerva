@@ -194,6 +194,33 @@ table.caps th,table.caps td{text-align:left;padding:8px 12px 8px 0;border-bottom
 .std pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .std p.after{margin:14px 0 0;max-width:42em}
 @media (max-width:800px){.std .two{grid-template-columns:1fr}}
+.bpband{padding:56px 0 24px;border-top:1px solid var(--rule)}
+.bpband>h2{font-size:clamp(30px,3.8vw,48px);line-height:1.05;letter-spacing:-.03em;margin:0 0 24px;font-weight:800;max-width:24em}
+.bpcols{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+.bpcols>*{min-width:0}
+.bpcols pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.bp{padding:56px 0 24px}
+.bp>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+.bp>p.k{margin:0 0 24px;color:var(--mute);max-width:44em}
+.bp h3{font-size:24px;letter-spacing:-.02em;margin:44px 0 14px}
+.bp .cols2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.bp .cols2>*{min-width:0}
+.bp pre{margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bp figure{margin:0;background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.bp figcaption{color:var(--mute);font-size:15px;margin-top:10px}
+.bp svg{display:block;width:100%;height:auto}
+.bp svg text{font-family:var(--sans);fill:var(--ink)}
+.bp svg .t{font-size:15px;font-weight:800}
+.bp svg .s{font-size:12.5px}
+.bp svg .m{font-family:var(--mono);font-size:12px}
+.bp svg .l{font-size:12px;fill:var(--mute)}
+.bp svg .box{fill:#fff;stroke-width:2}
+.bp svg .arr{fill:none;stroke:var(--ink);stroke-width:1.6;marker-end:url(#ah)}
+.bp svg .arr.d{stroke-dasharray:5 4}
+.bp ol.flow{margin:0;padding-left:22px}
+.bp ol.flow li{margin:0 0 8px}
+.bp table.caps td:first-child,.bp table.caps th:first-child{width:34%}
+@media (max-width:800px){.bpcols,.bp .cols2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -225,7 +252,7 @@ table.caps th,table.caps td{text-align:left;padding:8px 12px 8px 0;border-bottom
       <p>Then AI agents arrived. They write above-average code most of the time, and teams ship more than ever. But pull requests pile up, reviews get quicker, and the codebase slowly becomes something its own maintainers no longer understand. Unless someone asks for an architecture, a layer or test coverage, an agent delivers what was asked, often as one large chunk. Long prompts and knowledge bases help, and it still drifts.</p>
       <p class="cost"><b>The cost.</b> Teams split pull requests by area, add linters, keep repositories of prompts, write documentation so product managers know what was built, even hire people to clean up after agents. The agents pay too: a tangled codebase means more context for every change, more tokens and more wrong assumptions. And when a person does open the code, during an incident, they meet whatever was accepted along the way.</p>
       <p><b>With Nerva.</b> What if the language guided design the way Rust guides memory, and was built around how agents work rather than adapted to them afterwards? That is the aim: the first language designed for agents to develop in. Where business logic lives, how it reaches a database, where a test goes and what a function may touch are part of the language. When code drifts, the compiler says where and how to fix it. Because it knows the structure, it also answers questions about it, the same way every time.</p>
-      <p class="bet"><b>Our bet.</b> With the design in the compiler instead of in the prompt, any model, even a smaller, cheaper one, can write code a senior would accept. Nerva is the experiment to find out, and this page will show numbers only once they are measured.</p>
+      <p class="bet"><b>Our bet.</b> With the design in the compiler instead of in the prompt, any model, even a smaller, cheaper one, can write code a senior would accept. Nerva does not invent new design: it takes what has been stable for decades (layers, contracts, dependency injection, composition, the patterns in those hundreds of books) and makes it the way the language works. The same goes for the code: build only what is needed, and reuse what is already there and proven, a standard library, a published package, a blueprint, instead of writing it again.</p>
       <div class="cta"><a class="btn solid" href="#try">Try it</a><a class="btn ghost" href="#agents">What agents get</a></div>
       <p class="fine">Nerva is an experiment, not a product. The code and the command output on this page were run, and the {{COUNT}} stations cover every RFC and decision record in the repository.</p>
     </div>
@@ -254,6 +281,25 @@ NEEDS A HUMAN
   none
 confidence: complete  business: 2  plumbing: 1  needs a human: 0  tests changed: 0</code></pre>
     <p class="after">Notice the last line: the agent added a use case and changed no test. The reviewer sees it before reading a line of code.</p>
+  </section>
+
+  <section class="bpband" id="blueprints" aria-labelledby="bp-h">
+    <h2 id="bp-h">Do you start every service from a blank folder and last year's wiki page?</h2>
+    <div class="bpcols">
+      <div>
+        <p class="cost"><b>The cost.</b> Each team decides again which host, which database access, which sign-in and how they are wired, copies the answer from the last repository, and the copy drifts the day it is made. The business code is a small part of what gets written.</p>
+        <p><b>With Nerva.</b> A <b>blueprint</b> is a whole platform, published as a package: the host, the infrastructure, the composition and the layer folders, already wired and tested. It leaves <em>slots</em>. You run <code>nerva new --from</code>, write the use cases and the domain, and the compiler tells you, slot by slot, what is still missing. You own the result as plain source; replacing a part is editing one <code>bind</code> line.</p>
+        <p class="more"><a class="btn solid" href="blueprints.html">How blueprints fit with packages and contracts</a></p>
+      </div>
+<pre><code><span class="cmd">$ nerva new my-site --from local.site</span>
+created my-site from local.site@0.2.1
+slots to write:
+  usecase SitePages in usecase/site_pages.nrv
+    run(method: text, path: text, body: text) -&gt; HttpResponse
+
+<span class="cmd">$ nerva check my-site</span>
+nerva.toml:1:1: error[E0622]: slot `SitePages` is not written: add `usecase SitePages "&lt;what it does&gt;"` in `usecase/` with these functions: run(method: text, path: text, body: text) -&gt; HttpResponse</code></pre>
+    </div>
   </section>
 
   <section class="pains" id="problems" aria-labelledby="pains-h">
@@ -417,6 +463,23 @@ composition Todos {
   bind TodoStore to PostgresTodos
   start App.main
 }</code></pre>
+      </article>
+      <article class="pain" id="pain-blueprint">
+        <div>
+          <h3>Have you built the same service structure over and over, one repository per service?</h3>
+          <p class="cost"><b>The cost.</b> Every new service starts by copying the last one: the host, the database access, the sign-in, the wiring. The copies drift apart, a fix made in one never reaches the others, and each service is reviewed from scratch for code that is not its own.</p>
+          <p><b>With Nerva.</b> Publish the structure once, as a blueprint. Each service runs <code>nerva new --from</code> and writes only what makes it different: its domain and its use cases. The host, the infra and the wiring come ready, checked and tested, and <code>nerva check</code> lists the slots still to write. Options such as sign-in are chosen per service, and a service owns its copy as plain source afterwards. Today there is one example blueprint, a layered website; the catalogue is where we want to get to.</p>
+          <p class="more"><a href="blueprints.html">See how blueprints fit with packages and contracts</a> · <a href="#r053">The station</a></p>
+        </div>
+<pre><code><span class="cm"># one blueprint, two services, each writes its own use cases</span>
+<span class="cmd">$ nerva new billing --from acme.site</span>
+<span class="cmd">$ nerva new notes --from acme.site --without=google_auth</span>
+
+<span class="cm"># the only files a service writes</span>
+billing/usecase/site_pages.nrv
+billing/domain/invoice.nrv
+notes/usecase/site_pages.nrv
+notes/domain/note.nrv</code></pre>
       </article>
     </section>
 

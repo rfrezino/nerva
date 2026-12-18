@@ -14,7 +14,7 @@ const COMMANDS: [(&str, &[(&str, &str)]); 6] = [
     (
         "Start",
         &[
-            ("new <dir> [--service|--from <ref>]", "a layered project; --service: HTTP; --from: blueprint (--with, --without: features)"),
+            ("new <dir> [--service|--from <ref>]", "a layered project; --service: HTTP; --from: blueprint or URL (--with, --without: features)"),
             ("docs [topic]", "the language reference (nerva docs --list; docs std <name> for one library)"),
         ],
     ),

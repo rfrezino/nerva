@@ -82,7 +82,11 @@ usecase Api "Routes a registry HTTP request to the store and maps its status" ne
   }
 
   private fn kind(plural: text) -> text {
-    if plural == "contracts" { "contract" } else if plural == "packages" { "package" } else { "" }
+    if plural == "contracts" {
+      "contract"
+    } else if plural == "packages" {
+      "package"
+    } else if plural == "blueprints" { "blueprint" } else { "" }
   }
 
   private fn known(status: integer) -> bool {
