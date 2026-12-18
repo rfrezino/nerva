@@ -1,3 +1,4 @@
+import domain.failure
 import domain.google_sign_in.identity
 import domain.registry_store
 import domain.pg_connection

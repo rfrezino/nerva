@@ -1,3 +1,4 @@
+import domain.failure
 import domain.registry_store
 import domain.postgres_client
 import domain.pg_config

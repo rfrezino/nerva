@@ -1,4 +1,4 @@
-import std.text
+import domain.failure
 import domain.identity
 import domain.pg_connection
 
@@ -15,19 +15,6 @@ type VersionNo = text
 type Body = text
 
 type SignIn { credential: text }
-
-type FailureKind =
-  | BadRequest
-  | Unauthorized
-  | Forbidden
-  | NotFound
-  | Conflict
-  | TooLarge
-  | Invalid
-  | RateLimited
-  | Internal
-
-type Failure { kind: FailureKind, message: text }
 
 type TokenId = text
 
@@ -58,26 +45,4 @@ contract RegistryStore {
   fn search(term: Term) -> Result<Payload, Failure>
   fn recent() -> Result<Payload, Failure>
   fn limits() -> Result<Payload, Failure>
-}
-
-class Failures {
-  // Why a store call failed, as a kind and a message. The packages report "<code>:<message>" (the code follows HTTP numbering); this is the one place that reads it.
-
-  fn from_text(reason: text) -> Failure {
-    let parts = TextOps.split(reason, ":")
-    let code = column(parts, 0)
-    let message = TextOps.remove_prefix(reason, code + ":")
-    match code {
-      "400" => Failure(BadRequest, message),
-      "401" => Failure(Unauthorized, message),
-      "403" => Failure(Forbidden, message),
-      "404" => Failure(NotFound, message),
-      "409" => Failure(Conflict, message),
-      "413" => Failure(TooLarge, message),
-      "422" => Failure(Invalid, message),
-      "429" => Failure(RateLimited, message),
-      "500" => Failure(Internal, message),
-      _ => Failure(Internal, reason),
-    }
-  }
 }

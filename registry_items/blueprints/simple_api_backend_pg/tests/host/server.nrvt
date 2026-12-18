@@ -1,3 +1,4 @@
+import domain.failure
 import host.replies
 import domain.google_config
 import infra.app_google_config
@@ -107,8 +108,8 @@ test for Server {
     assert Server.handle("GET", "/other", "", "").status == 404
   }
 
-  test "A failure keeps the status the store gave it" {
-    assert Replies.failure("409:taken").status == 409
-    assert Replies.failure("boom").status == 500
+  test "A failure kind picks the status" {
+    assert Replies.failure(Failure(Conflict, "taken")).status == 409
+    assert Replies.failure(Failure(Internal, "boom")).status == 500
   }
 }

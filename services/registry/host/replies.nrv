@@ -1,6 +1,6 @@
+import domain.failure
 import std.http
 import std.text
-import domain.registry_store
 
 class Replies {
   // How a failure becomes an HTTP answer: pure text work the host reuses for every route.

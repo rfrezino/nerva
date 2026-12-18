@@ -29,7 +29,7 @@ You own `domain/`, `usecase/`, their tests, `infra/app_local_user.nrv`, and the 
 
 ## Extension points
 
-Life of a request: `Server.handle` gives the route table (`Routes.table`, built from `RouteOps` rows) and the request to `RouterOps.handle`. The path and the handler's parameters pick the route: 404 for no such path, 405 for a path with another method, 422 for a path value or body that does not fit the handler's parameters. The handler is a usecase's `run`; its Ok gets the route's status and `Replies.failure` turns its Err (`"<status>:<message>"`) into a status. Nothing else in the host knows about HTTP, and a usecase never returns `HttpResponse` (E0624) and has one public function, `run` (E0625). `nerva routes .` lists the table.
+Life of a request: `Server.handle` gives the route table (`Routes.table`, built from `RouteOps` rows) and the request to `RouterOps.handle`. The path and the handler's parameters pick the route: 404 for no such path, 405 for a path with another method, 422 for a path value or body that does not fit the handler's parameters. The handler is a usecase's `run`; its Ok gets the route's status and `Replies.failure` turns its Err, a `Failure` (a kind and a message, `domain/failure.nrv`), into a status. Nothing else in the host knows about HTTP, and a usecase never returns `HttpResponse` (E0624) and has one public function, `run` (E0625). `nerva routes .` lists the table.
 
 To add a route, two edits: a row in `Routes.table` (`RouteOps.get("/api/v1/greet/:name", Greet.run, "Says hello")`; `post`, `put`, `patch`, `delete` too, `RouteOps.created(row)` for 201 and `no_content(row)` for 204) and the usecase. A `:name` in the path is the parameter of that name on `run` (`text` or `integer`, or a domain type over them), a `Token` parameter is the bearer token, and the one other parameter is the JSON body (a `text` body is the raw request text); a `run` that returns `Result<RawJson, text>` is written as is.
 
@@ -53,4 +53,4 @@ Settings: `PORT` (8080), `PG_HOST`, `PG_PORT`, `PG_USER`, `PG_PASSWORD`, `PG_DBN
 
 ## Replacing a part
 
-Change one `bind` line in `composition/main.nrv`, for example `bind IdentityVerifier to FixedIdentityVerifier` for an offline run. The new class must satisfy the same contract and keep the `"<status>:<message>"` error format.
+Change one `bind` line in `composition/main.nrv`, for example `bind IdentityVerifier to FixedIdentityVerifier` for an offline run. The new class must satisfy the same contract and fail with a `Failure`; `Failures.from_text` reads the `"<code>:<message>"` reasons the packages report.

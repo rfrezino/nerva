@@ -1,4 +1,4 @@
-import domain.registry_store
+import domain.failure
 
 test for Failures {
   test "A package's coded reason becomes a kind and a message" {
