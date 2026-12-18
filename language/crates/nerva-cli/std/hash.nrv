@@ -6,4 +6,6 @@ contract HashOps {
   fn crc32(text: text) -> integer
   fn hmac_sha256(key: text, message: text) -> text
   fn secure_equals(first: text, second: text) -> bool
+  // RSASSA-PKCS1-v1_5 with SHA-256 (JWT `RS256`): is `signature` valid for `message` under the public key (`modulus`, `exponent`)? The key and the signature are base64url without padding, as in a JWK and a JWT; 2048 to 8192 bit keys. `Ok(false)` for a signature that does not match, `Err` for input that is not base64url.
+  fn rsa_verify_sha256(modulus: text, exponent: text, message: text, signature: text) -> Result<bool, text>
 }

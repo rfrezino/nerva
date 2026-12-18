@@ -8,4 +8,5 @@ infra StdHashOps satisfies HashOps {
   fn crc32(text: text) -> integer { std_crc32(text) }
   fn hmac_sha256(key: text, message: text) -> text { std_hmac_sha256(key, message) }
   fn secure_equals(first: text, second: text) -> bool { std_secure_equals(first, second) }
+  fn rsa_verify_sha256(modulus: text, exponent: text, message: text, signature: text) -> Result<bool, text> { std_rsa_verify_sha256(modulus, exponent, message, signature) }
 }

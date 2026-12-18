@@ -20,6 +20,7 @@ mod jsonpath;
 mod numops;
 mod collections;
 mod process;
+mod webclient;
 mod zones;
 mod csv;
 mod fmtops;
@@ -46,6 +47,7 @@ struct Caps {
     config: Arc<Mutex<Option<ConfigStore>>>, // the application config, loaded once; shared by tasks and served requests
     state: Arc<Mutex<HashMap<String, String>>>, // State: in-process text values, shared by tasks and served requests; empty at start
     cov: Option<Arc<Mutex<HashSet<usize>>>>, // addresses of the nodes tests reached; set only by `nerva test --coverage`, shared by tasks
+    webclient: Option<HashMap<String, String>>, // FixedHttpClient: url -> response body
     process: Option<HashMap<String, String>>, // FixedProcess: program -> standard output
     logs: Option<Arc<Mutex<Vec<String>>>>, // MemLog: the lines logged so far; shared by tasks
     net: bool,  // MemNet: `tcp_serve` validates the handler and returns, no port
@@ -301,6 +303,9 @@ impl<'a> Interp<'a> {
                         self.caps.random = Some(Arc::new(Mutex::new((t.split_whitespace().filter_map(|w| w.parse().ok()).collect(), 0))))
                     }
                     ("FixedToken", Some(Value::Str(t))) => self.caps.tokens = Some(Arc::new(Mutex::new((t.split_whitespace().map(String::from).collect(), 0)))),
+                    ("FixedHttpClient", Some(Value::Str(t))) => {
+                        self.caps.webclient = Some(t.lines().filter_map(|l| l.split_once('=')).map(|(k, v)| (k.to_string(), v.replace("\\n", "\n"))).collect())
+                    }
                     ("FixedProcess", Some(Value::Str(t))) => {
                         self.caps.process = Some(t.lines().filter_map(|l| l.split_once('=')).map(|(k, v)| (k.to_string(), v.replace("\\n", "\n"))).collect())
                     }

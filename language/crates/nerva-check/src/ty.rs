@@ -1,7 +1,7 @@
 use std::fmt;
 
 pub const CAPS: &[&str] = &[
-    "Console", "Filesystem", "Clock", "Random", "Net", "Http", "Env", "Args", "Process", "Logging", "Config", "State", "Database", "Crypto", "Native",
+    "Console", "Filesystem", "Clock", "Random", "Net", "Http", "HttpClient", "Env", "Args", "Process", "Logging", "Config", "State", "Database", "Crypto", "Native",
 ];
 
 #[derive(Clone, PartialEq, Debug)]
@@ -189,6 +189,8 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "std_path_join" => (vec![Ty::Text, Ty::Text], Ty::Text, &[]),
         "std_hex_encode" | "std_base64_encode" | "std_base64url_encode" => (vec![Ty::Text], Ty::Text, &[]),
         "std_hex_decode" | "std_base64_decode" | "std_base64url_decode" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),
+        "std_http_get" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["HttpClient"]),
+        "std_http_post" => (vec![Ty::Text, Ty::Text, Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["HttpClient"]),
         "std_process_run" => (vec![Ty::Text, Ty::List(Box::new(Ty::Text))], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["Process"]),
         "std_process_run_within" => (vec![Ty::Text, Ty::List(Box::new(Ty::Text)), Ty::Int], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["Process"]),
         "std_log_write" => (vec![Ty::Text, Ty::Text], Ty::Unit, &["Logging"]),
@@ -229,6 +231,7 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "std_sha256" => (vec![Ty::Text], Ty::Text, &[]),
         "std_hmac_sha256" => (vec![Ty::Text, Ty::Text], Ty::Text, &[]),
         "std_secure_equals" => (vec![Ty::Text, Ty::Text], Ty::Bool, &[]),
+        "std_rsa_verify_sha256" => (vec![Ty::Text, Ty::Text, Ty::Text, Ty::Text], Ty::Res(Box::new(Ty::Bool), Box::new(Ty::Text)), &[]),
         "std_date_format_timestamp" => (vec![Ty::Int], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),
         "std_date_day_of_year" | "std_date_quarter" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Int), Box::new(Ty::Text)), &[]),
         "std_date_start_of_month" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),
@@ -349,6 +352,7 @@ pub fn provider(name: &str) -> Option<(&'static str, Vec<Ty>)> {
         "MemConsole" => Some(("Console", vec![])),
         "MemLog" => Some(("Logging", vec![])),
         "FixedProcess" => Some(("Process", vec![Ty::Text])),
+        "FixedHttpClient" => Some(("HttpClient", vec![Ty::Text])),
         "MemState" => Some(("State", vec![])),
         "MemFs" => Some(("Filesystem", vec![])),
         "MemHttp" => Some(("Http", vec![])),
@@ -359,7 +363,7 @@ pub fn provider(name: &str) -> Option<(&'static str, Vec<Ty>)> {
     }
 }
 
-pub const DOUBLES: [&str; 17] = ["FixedClock", "FixedConfig", "MemConfig", "FixedEnv", "FixedArgs", "FixedRandom", "FixedToken", "FixedStdin", "MemConsole", "MemLog", "FixedProcess", "MemState", "MemFs", "MemHttp", "MemNet", "RealNative", "RealDatabase"];
+pub const DOUBLES: [&str; 18] = ["FixedHttpClient", "FixedClock", "FixedConfig", "MemConfig", "FixedEnv", "FixedArgs", "FixedRandom", "FixedToken", "FixedStdin", "MemConsole", "MemLog", "FixedProcess", "MemState", "MemFs", "MemHttp", "MemNet", "RealNative", "RealDatabase"];
 
 /// True when some test double provides `cap` (drives the coverage "no test double" label).
 pub fn has_double(cap: &str) -> bool {

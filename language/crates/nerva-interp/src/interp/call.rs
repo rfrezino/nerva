@@ -90,7 +90,7 @@ impl<'a> Interp<'a> {
             "std_duration_format" | "std_duration_parse" if !self.fns.contains_key(name) => return self.durations(name, &args),
             "std_clamp" | "std_checked_add" | "std_checked_sub" | "std_checked_mul" | "std_sign" | "std_isqrt" | "std_lcm" | "std_sum" | "std_sum_decimal" | "std_min_decimal" | "std_max_decimal" | "std_min_of" | "std_max_of" | "std_div_euclid" | "std_rem_euclid" | "std_gcd" | "std_checked_div" | "std_checked_rem" | "std_pow" | "std_saturating_add" | "std_saturating_sub" | "std_parse_decimal" if !self.fns.contains_key(name) => return self.numops(name, &args),
             "std_is_digit" | "std_is_alpha" | "std_is_alphanumeric" | "std_is_upper" | "std_is_lower" | "std_is_space" | "std_is_punctuation" | "std_digit_value" if !self.fns.contains_key(name) => return self.chars_op(name, &args),
-            "std_sha256" | "std_sha512" | "std_crc32" | "std_hmac_sha256" | "std_secure_equals" if !self.fns.contains_key(name) => return self.hashops(name, &args),
+            "std_sha256" | "std_sha512" | "std_crc32" | "std_hmac_sha256" | "std_secure_equals" | "std_rsa_verify_sha256" if !self.fns.contains_key(name) => return self.hashops(name, &args),
             n if n.starts_with("std_map_") || n.starts_with("std_set_") || n.starts_with("std_option_") || n.starts_with("std_result_") => return self.collections(name, &args),
             "std_fixed" | "std_thousands" | "std_bytes" | "std_ordinal" | "std_percent" if !self.fns.contains_key(name) => return self.fmtops(name, &args),
             "std_csv_parse" | "std_csv_write" if !self.fns.contains_key(name) => return self.csv(name, &args),
@@ -137,6 +137,7 @@ impl<'a> Interp<'a> {
                 };
             }
             "std_zone_valid" | "std_zone_offset" | "std_zone_to_unix" if !self.fns.contains_key(name) => return self.zones(name, &args),
+            "std_http_get" | "std_http_post" if !self.fns.contains_key(name) => return self.webclient(name, &args),
             "std_process_run" | "std_process_run_within" if !self.fns.contains_key(name) => return self.process(name, &args),
             "std_log_write" if !self.fns.contains_key(name) => {
                 let (Value::Str(level), Value::Str(msg)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "log needs a level and a message".into())) };

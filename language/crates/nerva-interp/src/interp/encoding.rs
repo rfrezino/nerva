@@ -43,7 +43,7 @@ fn base64url_encode(b: &[u8]) -> String {
     base64_encode(b).trim_end_matches('=').replace('+', "-").replace('/', "_")
 }
 
-fn base64url_decode(s: &str) -> Result<Vec<u8>, String> {
+pub(super) fn base64url_decode(s: &str) -> Result<Vec<u8>, String> {
     if s.contains(['+', '/', '=']) {
         return Err("base64url uses `-` and `_`, with no padding".into());
     }

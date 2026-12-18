@@ -40,6 +40,7 @@ fn read_config() -> Result<text, text> needs Filesystem, Console
 | `Native`, `Database` | foreign calls, SQL | `RealNative`, `RealDatabase` |
 | `State` | `state_get(key, default)`, `state_set(key, value)`, `state_delete(key)` (absent key: no-op), `state_keys()` (`List<text>`, sorted) | `MemState` (empty store; bind it in each test) |
 | `Net` | `tcp_serve` | `MemNet`: `tcp_serve` checks the handler and returns at once, no port; call the handler directly |
+| `HttpClient` | `HttpClientOps.get`, `HttpClientOps.post` (`import std.webclient`; one request to a server) | `FixedHttpClient("url=body")` |
 | `Http` | `http_serve` | `MemHttp`: `http_serve` checks the handler and returns at once, no port; call the handler directly to test responses |
 
 `write_file` replaces the file whole: a crash leaves the old content or the new, never half (it writes a temp file beside it, then renames). `append_file` is not atomic: after a crash the last line of an append-only log may be cut, so a reader of such a log skips a final line that does not parse.

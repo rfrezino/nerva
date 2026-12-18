@@ -1,0 +1,6 @@
+contract HttpClientOps {
+  // One HTTP or HTTPS request. `Ok(body)` for a 2xx answer; `Err("<status>: <body>")` for any other status and `Err(reason)` when the server cannot be reached (30 second limit). The body is read as UTF-8. Redirects are followed.
+  fn get(url: text) -> Result<text, text> needs HttpClient
+  // The same with a request body of the given content type (`application/json`, `application/x-www-form-urlencoded`).
+  fn post(url: text, content_type: text, body: text) -> Result<text, text> needs HttpClient
+}

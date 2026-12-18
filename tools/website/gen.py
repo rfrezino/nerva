@@ -79,6 +79,15 @@ st("r042", "RFC-042", "Hygiene", "lang", 23, "Warnings for what a review would s
    """$ nerva check .
 api.nrv:4:6: warning[W0715]: `Api.archive_old` is never called
 main.nrv:4:26: warning[W0713]: the project serves HTTP but has no layer folders: every file is at the top level""")
+st("r050", "RFC-050", "HTTP client", "lang", 32, "Calling another service, and checking a signature",
+   "A program could serve HTTP but not make a request, and could not verify an RSA signature. <code>HttpClientOps</code> makes one HTTP or HTTPS request over the new <code>HttpClient</code> capability, and <code>HashOps.rsa_verify_sha256</code> checks an RS256 signature, the one a JWT carries. A test binds <code>FixedHttpClient</code> and never touches the network.",
+   """import std.webclient
+
+class Keys {
+  fn fetch(url: text) -> Result<text, text> needs HttpClientOps, HttpClient {
+    HttpClientOps.get(url)
+  }
+}""")
 st("r049", "RFC-049", "A domain layer", "tool", 31, "Opening the usecase folder to see what a service does, and finding types and ports too",
    "<code>usecase/</code> held the usecases, the types they pass around and the contracts they need, side by side. The innermost layer is now <code>domain/</code>: types, records, contracts and pure helpers, importing only <code>domain</code>. <code>usecase/</code> holds usecases and nothing else, and may use everything inward of it. <code>nerva check</code> moves a file that holds no usecase to <code>domain/</code> and fixes its importers, so an agent never files things by hand.",
    """$ nerva check .
@@ -440,6 +449,7 @@ SPIN = {
 "r001": ("Which of your functions touch the disk, the network or the clock?", "Side effects hide inside helpers, so a test that looked pure is flaky and a refactor changes behaviour."),
 "r012": ("Has one async call spread through half of your signatures?", "Async colours every caller, and a background task nobody joined is a bug you find late."),
 "r011": ("Has a list ever changed under you after you passed it to a function?", "Shared mutable data means every call site has to be read to know what a value is now."),
+"r050": ("Does your program need to call another service, or check a signed token, and find the language has no way to?", "Without a client and a signature check, sign-in with an outside provider needs a proxy in front of the program, or a library that bypasses the language's own effect tracking."),
 "r049": ("Do you open the use case folder to learn what a service does, and wade through data shapes and ports first?", "A folder that mixes the rules, the data and the ports makes a reader sort them by eye, and a reviewer cannot tell a rule from a shape by where it lives."),
 "r048": ("How many review turns has your team spent on an unused or missing import?", "The tool knows the exact line to add or remove and still hands it back, so every change pays a round trip for something with one right answer."),
 "r047": ("Have you rebuilt a ten-field record by hand just to change one field?", "Each rebuild repeats nine fields that did not change, so adding a field means editing every site, and a reader cannot see which field a function really changes."),
@@ -499,6 +509,7 @@ WHY = {
 "r001": ("A signature says what a function can touch, so you know before opening it.", "An agent sees the needed capabilities in the signature and cannot reach the outside world by accident."),
 "r012": ("Tasks cannot outlive their scope, so there are no stray background tasks to hunt for.", "One concurrency shape instead of a choice between threads, async and callbacks."),
 "r011": ("A list passed to a function is not changed behind your back.", "No aliasing for an agent to reason about when it edits a call site."),
+"r050": ("A request out of the program is a capability in the signature, with a double for tests.", "<code>needs HttpClient</code> shows which functions reach a server, and a test binds canned answers instead of the network."),
 "r049": ("Usecases in one folder, what they talk about in another.", "Opening <code>usecase/</code> lists what the service does and <code>domain/</code> lists what it talks about; the toolchain moves a misfiled file for you."),
 "r048": ("The toolchain writes what it can prove; you write the program.", "Imports follow from the names used, so an agent never edits them and a reviewer never reads them as a decision."),
 "r047": ("Name the fields you change; the rest is copied.", "A function states exactly what it changes, and adding a field to the record touches no update."),
@@ -605,7 +616,7 @@ STD_GROUPS = [
     ("Numbers and time", ["num", "datetime", "duration"]),
     ("Collections and values", ["list", "map", "set", "option", "result", "error"]),
     ("Security, identity and diagnostics", ["hash", "tokens", "log"]),
-    ("Talking to the outside", ["http", "process", "config"]),
+    ("Talking to the outside", ["http", "webclient", "process", "config"]),
 ]
 STD_ABOUT = {  # module -> what it is for, in a sentence a reader without the docs can use
     "text": "Trim, split, pad, search, replace and case. Every operation is by characters, not bytes.",
@@ -627,11 +638,12 @@ STD_ABOUT = {  # module -> what it is for, in a sentence a reader without the do
     "option": "Unwrap with a default, ask whether there is a value.",
     "result": "Unwrap with a default, ask which side, convert an error type with <code>map_err</code>.",
     "error": "Wrap an error with what you were doing, and read the chain back: outer layer, root cause.",
-    "hash": "SHA-256, SHA-512, HMAC, CRC-32 and a constant-time comparison for secrets.",
+    "hash": "SHA-256, SHA-512, HMAC, CRC-32, RS256 signature checks and a constant-time comparison for secrets.",
     "tokens": "Random tokens and version 4 UUIDs from the operating system.",
     "log": "Levelled log lines you can read back in a test.",
     "http": "The reply type an HTTP handler returns.",
     "process": "Run another program, with a time limit.",
+    "webclient": "Make an HTTP or HTTPS request and get the answer as text; a test gives it canned answers.",
     "config": "Read settings from the environment or a file, later sources winning.",
 }
 STD_EXAMPLE = {
