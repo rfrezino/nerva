@@ -98,3 +98,15 @@ fn routes_lists_the_table() {
     let secret = r.iter().find(|x| x["path"] == "/secret").unwrap();
     assert_eq!(secret["takes"][0]["from"], "token");
 }
+
+#[test]
+fn routes_writes_openapi() {
+    let dir = project("openapi", MAIN);
+    let o = out(Command::new(BIN).args(["routes", dir.to_str().unwrap(), "--format=openapi"]));
+    let _ = std::fs::remove_dir_all(&dir);
+    let v: serde_json::Value = serde_json::from_str(&o).unwrap();
+    assert_eq!(v["openapi"], "3.0.3");
+    assert_eq!(v["paths"]["/items/{id}"]["get"]["parameters"][0]["schema"]["type"], "integer");
+    assert!(v["paths"]["/items"]["post"]["responses"]["201"].is_object(), "{o}");
+    assert_eq!(v["paths"]["/secret"]["get"]["security"][0]["bearer"], serde_json::json!([]));
+}
