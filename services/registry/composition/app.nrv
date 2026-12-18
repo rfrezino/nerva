@@ -20,7 +20,7 @@ import infra.client_postgres_rows
 class Main needs RegistryStore, HttpConfig, ConfigSources, HttpReply {
   fn main() -> Result<unit, text> needs Http, Env, Filesystem, Config {
     AppConfig.load()?
-    http_serve(HttpConfig.port(), Api.run, 0)
+    http_serve(raw(HttpConfig.port()), Api.run, 0)
     Ok(())
   }
 }

@@ -1,5 +1,13 @@
+import domain.registry_store
+
+type SqlFunction = text
+
+type SqlLiteral = text
+
+type SqlValue = text
+
 contract PgConnection {
-  fn call(function: text, args: text) -> Result<text, text>
-  fn json_arg(value: text) -> text
-  fn text_arg(value: text) -> text
+  fn call(function: SqlFunction, args: List<SqlLiteral>) -> Result<Payload, text>
+  fn json_arg(value: SqlValue) -> SqlLiteral
+  fn text_arg(value: SqlValue) -> SqlLiteral
 }

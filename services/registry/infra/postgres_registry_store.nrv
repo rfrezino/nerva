@@ -2,75 +2,89 @@ import domain.registry_store
 import domain.pg_connection
 
 infra PostgresRegistryStore satisfies RegistryStore needs PgConnection {
-  fn archive(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> {
-    PgConnection.call("archive", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.text_arg(version))
+  fn archive(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
+    PostgresRegistryStore.run("archive", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name)), PostgresRegistryStore.lit(raw(version))])
   }
 
-  fn create_org(token: text, body: text) -> Result<text, text> {
-    PgConnection.call("create_org", PgConnection.text_arg(token) + ", " + PgConnection.json_arg(body))
+  fn create_org(token: Token, body: Body) -> Result<Payload, text> {
+    PostgresRegistryStore.run("create_org", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.json(raw(body))])
   }
 
-  fn create_token(token: text, body: text) -> Result<text, text> {
-    PgConnection.call("create_token", PgConnection.text_arg(token) + ", " + PgConnection.json_arg(body))
+  fn create_token(token: Token, body: Body) -> Result<Payload, text> {
+    PostgresRegistryStore.run("create_token", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.json(raw(body))])
   }
 
-  fn get_account(token: text, handle: text) -> Result<text, text> {
-    PgConnection.call("get_account", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(handle))
+  fn get_account(token: Token, handle: AccountHandle) -> Result<Payload, text> {
+    PostgresRegistryStore.run("get_account", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(handle))])
   }
 
-  fn get_item(kind: text, handle: text, name: text) -> Result<text, text> {
-    PgConnection.call("get_item", PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name))
+  fn get_item(kind: Kind, handle: AccountHandle, name: ItemName) -> Result<Payload, text> {
+    PostgresRegistryStore.run("get_item", [PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name))])
   }
 
-  fn get_version(kind: text, handle: text, name: text, version: text) -> Result<text, text> {
-    PgConnection.call("get_version", PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.text_arg(version))
+  fn get_version(kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
+    PostgresRegistryStore.run("get_version", [PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name)), PostgresRegistryStore.lit(raw(version))])
   }
 
-  fn list_items(kind: text, handle: text) -> Result<text, text> {
-    PgConnection.call("list_items", PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle))
+  fn list_items(kind: Kind, handle: AccountHandle) -> Result<Payload, text> {
+    PostgresRegistryStore.run("list_items", [PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle))])
   }
 
-  fn list_tokens(token: text) -> Result<text, text> {
-    PgConnection.call("list_tokens", PgConnection.text_arg(token))
+  fn list_tokens(token: Token) -> Result<Payload, text> {
+    PostgresRegistryStore.run("list_tokens", [PostgresRegistryStore.lit(raw(token))])
   }
 
-  fn login(body: text) -> Result<text, text> {
-    PgConnection.call("login", PgConnection.json_arg(body))
+  fn login(body: Body) -> Result<Payload, text> {
+    PostgresRegistryStore.run("login", [PostgresRegistryStore.json(raw(body))])
   }
 
-  fn me(token: text) -> Result<text, text> { PgConnection.call("me", PgConnection.text_arg(token)) }
-
-  fn publish(token: text, kind: text, handle: text, name: text, body: text) -> Result<text, text> {
-    PgConnection.call("publish", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.json_arg(body))
+  fn me(token: Token) -> Result<Payload, text> {
+    PostgresRegistryStore.run("me", [PostgresRegistryStore.lit(raw(token))])
   }
 
-  fn put_member(token: text, handle: text, body: text) -> Result<text, text> {
-    PgConnection.call("put_member", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.json_arg(body))
+  fn publish(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, body: Body) -> Result<Payload, text> {
+    PostgresRegistryStore.run("publish", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name)), PostgresRegistryStore.json(raw(body))])
   }
 
-  fn recent() -> Result<text, text> { PgConnection.call("recent", "") }
-
-  fn remove_member(token: text, handle: text, email: text) -> Result<text, text> {
-    PgConnection.call("remove_member", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(email))
+  fn put_member(token: Token, handle: AccountHandle, body: Body) -> Result<Payload, text> {
+    PostgresRegistryStore.run("put_member", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.json(raw(body))])
   }
 
-  fn revoke_token(token: text, token_id: text) -> Result<text, text> {
-    PgConnection.call("revoke_token", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(token_id))
+  fn recent() -> Result<Payload, text> { PostgresRegistryStore.run("recent", []) }
+
+  fn remove_member(token: Token, handle: AccountHandle, email: Email) -> Result<Payload, text> {
+    PostgresRegistryStore.run("remove_member", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(email))])
   }
 
-  fn search(term: text) -> Result<text, text> {
-    PgConnection.call("search", PgConnection.text_arg(term))
+  fn revoke_token(token: Token, token_id: TokenId) -> Result<Payload, text> {
+    PostgresRegistryStore.run("revoke_token", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(token_id))])
   }
 
-  fn signup(body: text) -> Result<text, text> {
-    PgConnection.call("signup", PgConnection.json_arg(body))
+  fn search(term: Term) -> Result<Payload, text> {
+    PostgresRegistryStore.run("search", [PostgresRegistryStore.lit(raw(term))])
   }
 
-  fn unyank(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> {
-    PgConnection.call("yank", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.text_arg(version) + ", false")
+  fn signup(body: Body) -> Result<Payload, text> {
+    PostgresRegistryStore.run("signup", [PostgresRegistryStore.json(raw(body))])
   }
 
-  fn yank(token: text, kind: text, handle: text, name: text, version: text) -> Result<text, text> {
-    PgConnection.call("yank", PgConnection.text_arg(token) + ", " + PgConnection.text_arg(kind) + ", " + PgConnection.text_arg(handle) + ", " + PgConnection.text_arg(name) + ", " + PgConnection.text_arg(version) + ", true")
+  fn unyank(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
+    PostgresRegistryStore.run("yank", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name)), PostgresRegistryStore.lit(raw(version)), SqlLiteral("false")])
+  }
+
+  fn yank(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, text> {
+    PostgresRegistryStore.run("yank", [PostgresRegistryStore.lit(raw(token)), PostgresRegistryStore.lit(raw(kind)), PostgresRegistryStore.lit(raw(handle)), PostgresRegistryStore.lit(raw(name)), PostgresRegistryStore.lit(raw(version)), SqlLiteral("true")])
+  }
+
+  private fn json(value: text) -> SqlLiteral needs PgConnection {
+    PgConnection.json_arg(SqlValue(value))
+  }
+
+  private fn lit(value: text) -> SqlLiteral needs PgConnection {
+    PgConnection.text_arg(SqlValue(value))
+  }
+
+  private fn run(function: text, args: List<SqlLiteral>) -> Result<Payload, text> needs PgConnection {
+    PgConnection.call(SqlFunction(function), args)
   }
 }

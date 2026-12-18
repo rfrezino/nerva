@@ -1,7 +1,15 @@
+type PgHost = text
+
+type PgPort = integer
+
+type PgUser = text
+
+type PgDbname = text
+
 contract PgConfig {
-  fn host() -> text
-  fn port() -> integer
-  fn user() -> text
+  fn host() -> PgHost
+  fn port() -> PgPort
+  fn user() -> PgUser
   fn password() -> Secret
-  fn dbname() -> text
+  fn dbname() -> PgDbname
 }

@@ -10,9 +10,9 @@ test for AppConfig {
     bind PgConfig to AppPgConfig
     assert write_file("registry.env", "# local\nPG_PORT=1111\nPG_HOST=db") == Ok(())
     assert AppConfig.load() == Ok(())
-    assert PgConfig.port() == 5432
-    assert PgConfig.host() == "db"
-    assert PgConfig.user() == "postgres"
+    assert PgConfig.port() == PgPort(5432)
+    assert PgConfig.host() == PgHost("db")
+    assert PgConfig.user() == PgUser("postgres")
   }
 
   test "Every problem is reported at once and no secret is printed" {

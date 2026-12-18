@@ -1,3 +1,5 @@
+type HttpPort = integer
+
 contract HttpConfig {
-  fn port() -> integer
+  fn port() -> HttpPort
 }
