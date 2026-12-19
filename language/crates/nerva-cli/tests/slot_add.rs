@@ -17,8 +17,10 @@ fn app(name: &str, slots: &str, files: &[(&str, &str)]) -> PathBuf {
     // the slots belong to the blueprint: a folder next to the app, named in nerva.lock, not the app's manifest
     std::fs::write(d.join("nerva.toml"), "[project]\ntype = \"app\"\nblueprint = \"acme.site@0.1.0\"\n").unwrap();
     std::fs::create_dir_all(d.join("bp")).unwrap();
-    std::fs::write(d.join("bp/BLUEPRINT.json"), format!("{{\"slots\": [{slots}]}}")).unwrap();
-    std::fs::write(d.join("nerva.lock"), "[blueprint]\nid = \"acme.site@0.1.0\"\nsource = \"bp\"\n").unwrap();
+    let json = format!("{{\"slots\": [{slots}]}}");
+    std::fs::write(d.join("bp/BLUEPRINT.json"), &json).unwrap();
+    let sum = hex::encode(<sha2::Sha256 as sha2::Digest>::digest(json.as_bytes()));
+    std::fs::write(d.join("nerva.lock"), format!("[blueprint]\nid = \"acme.site@0.1.0\"\nsha256 = \"{sum}\"\nsource = \"bp\"\n")).unwrap();
     d
 }
 

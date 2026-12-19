@@ -647,3 +647,26 @@ fn a_server_handler_reference_is_renamed_and_drawn_in_the_graph() {
 }
 
 mod common;
+
+#[test]
+fn class_constructor_names_and_shorthand_arguments_follow_a_rename() {
+    let dir = tmp("ctor");
+    std::fs::create_dir_all(dir.join("usecase")).unwrap();
+    std::fs::write(dir.join("nerva.toml"), "[project]\ntype = \"app\"\n").unwrap();
+    std::fs::write(dir.join("item.nrv"), "class Item {\n  field label: text\n  field qty: integer\n  field note: text = \"\"\n}\n").unwrap();
+    // `qty:` alone is written out as `qty: qty` by the first check
+    std::fs::write(dir.join("shop.nrv"), "import item\n\nclass Shop {\n  fn make(label: text, qty: integer) -> Item { Item(label:, qty:) }\n}\n").unwrap();
+    let d = dir.to_str().unwrap();
+    nerva(&["check", d]);
+    let shop = dir.join("shop.nrv");
+    assert!(std::fs::read_to_string(&shop).unwrap().contains("Item(label: label, qty: qty)"));
+    let (code, v) = json(&["rename", d, "Item.qty", "count"]);
+    assert_eq!(code, 0, "{v}");
+    assert!(std::fs::read_to_string(&shop).unwrap().contains("Item(label: label, count: qty)"));
+    assert!(std::fs::read_to_string(dir.join("item.nrv")).unwrap().contains("field count: integer"));
+    let (code, v) = json(&["rename", d, "Shop.make#qty", "n"]);
+    assert_eq!(code, 0, "{v}");
+    let t = std::fs::read_to_string(&shop).unwrap();
+    assert!(t.contains("fn make(label: text, n: integer)") && t.contains("Item(label: label, count: n)"), "{t}");
+    assert!(nerva(&["check", "--read-only", d]).status.success());
+}

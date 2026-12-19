@@ -88,8 +88,7 @@ pub fn blueprint_usage(dir: &Path) -> Result<Option<serde_json::Value>, String> 
     }
     let file = if lock.source.is_empty() { dir.join(".nerva/blueprint/BLUEPRINT.json") } else { dir.join(&lock.source).join("BLUEPRINT.json") };
     let text = std::fs::read_to_string(&file).map_err(|_| format!("the slots of blueprint {id} are not available ({} is missing): run `nerva fetch {}`", file.display(), dir.display()))?;
-    // a folder blueprint locked without a checksum (an older lock) is read as it is
-    if (!lock.sha256.is_empty() || lock.source.is_empty()) && sha(&text) != lock.sha256 {
+    if sha(&text) != lock.sha256 {
         let what = if lock.source.is_empty() { "the copy of blueprint in .nerva/blueprint/".to_string() } else { format!("the blueprint folder {}", lock.source) };
         return Err(format!("{what} ({id}) does not match nerva.lock: run `nerva fetch {}` to accept it", dir.display()));
     }

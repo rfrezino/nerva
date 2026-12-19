@@ -2,4 +2,5 @@
 
 [blueprint]
 id = "acme.site@0.1.0"
+sha256 = "99baeaa7715b885aad8a7e4dd7d19e35af7b937ac6bfee97c66ee18f14c6d650"
 source = "bp"
