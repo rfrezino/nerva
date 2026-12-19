@@ -129,7 +129,8 @@ pub fn type_arg_index(name: &str) -> Option<usize> {
 /// Number of arguments such a call takes (the callback is last).
 pub fn fn_arg_arity(name: &str) -> usize {
     match name {
-        "RouteOps.get" | "RouteOps.post" | "RouteOps.put" | "RouteOps.patch" | "RouteOps.delete" | "ListOps.find_by" | "ListOps.filter_by" | "ListOps.remove_by" | "ListOps.replace_by" => 3,
+        "ListOps.find_by" | "ListOps.filter_by" | "ListOps.remove_by" | "ListOps.replace_by" => 3,
+        "RouteOps.get" | "RouteOps.post" | "RouteOps.put" | "RouteOps.patch" | "RouteOps.delete" => 5,
         _ => fn_arg_index(name).map_or(0, |i| i + 1),
     }
 }

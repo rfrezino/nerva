@@ -68,8 +68,9 @@ function executable() {
 
 function explain(nerva, root, symbol) {
   return new Promise((resolve) => {
-    cp.execFile(nerva, ["definition", root, symbol], { timeout: 15000, maxBuffer: 16 << 20 }, (err, stdout) => {
-      if (err && !stdout) log.appendLine(`${nerva} definition ${symbol}: ${err.message}`);
+    cp.execFile(nerva, ["definition", root, symbol], { timeout: 15000, maxBuffer: 16 << 20 }, (err, stdout, stderr) => {
+      // a name that is not declared is the normal miss of a guess; anything else (no executable, a crash) is worth a line
+      if (err && !stdout && !/no declaration named|has no source file/.test(stderr || "")) log.appendLine(`${nerva} definition ${symbol}: ${err.message}`);
       try {
         const r = JSON.parse(stdout).result;
         resolve(r && r.file ? r : null);

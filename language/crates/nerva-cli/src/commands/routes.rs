@@ -4,26 +4,20 @@ use super::Ctx;
 use crate::ir::signature;
 use crate::load::user_files;
 use crate::output::emit;
-use nerva_parser::{walk_fn, Expr, ExprKind, FnDecl, Item, Pos, Visit};
+use nerva_parser::{walk_fn, Expr, ExprKind, FnDecl, Item, Visit};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
 #[derive(Default)]
 struct Rows {
-    rows: Vec<(Pos, String, Vec<Expr>)>,
-    status: HashMap<(u32, u32), i64>,
+    rows: Vec<(String, Vec<Expr>)>,
 }
 
 impl Visit for Rows {
     fn expr(&mut self, e: &Expr) {
         let ExprKind::Call { callee, args, .. } = &e.kind else { return };
         match callee.as_str() {
-            "RouteOps.created" | "RouteOps.no_content" => {
-                if let Some(inner) = args.first() {
-                    self.status.insert((inner.pos.line, inner.pos.col), if callee == "RouteOps.created" { 201 } else { 204 });
-                }
-            }
-            "RouteOps.get" | "RouteOps.post" | "RouteOps.put" | "RouteOps.patch" | "RouteOps.delete" => self.rows.push((e.pos, callee.trim_start_matches("RouteOps.").to_uppercase(), args.clone())),
+            "RouteOps.get" | "RouteOps.post" | "RouteOps.put" | "RouteOps.patch" | "RouteOps.delete" => self.rows.push((callee.trim_start_matches("RouteOps.").to_uppercase(), args.clone())),
             _ => {}
         }
     }
@@ -47,7 +41,7 @@ pub(super) fn run(c: Ctx) -> i32 {
     let mut v = Rows::default();
     fns.values().for_each(|d| walk_fn(&mut v, d));
     let mut found: Vec<Value> = vec![];
-    for (pos, method, args) in &v.rows {
+    for (method, args) in &v.rows {
         let path = lit(args.first());
         let handler = match args.get(1).map(|a| &a.kind) {
             Some(ExprKind::Var { name }) => name.clone(),
@@ -57,7 +51,7 @@ pub(super) fn run(c: Ctx) -> i32 {
         let sig = decl.map(|d| signature(d));
         let in_path: Vec<&str> = path.split('/').filter_map(|s| s.strip_prefix(':')).map(|n| n.split('(').next().unwrap_or(n)).collect();
         let binds: Vec<Value> = decl.map(|d| d.params.iter().map(|p| json!({"name": p.name, "from": if in_path.contains(&p.name.as_str()) { "path" } else if p.ty.name == "Token" { "token" } else { "body" }})).collect()).unwrap_or_default();
-        let status = v.status.get(&(pos.line, pos.col)).copied().unwrap_or(200);
+        let status = match args.get(3).map(|a| &a.kind) { Some(ExprKind::Int { value }) => *value as i64, _ => 200 };
         found.push(json!({"method": method, "path": path, "status": status, "handler": handler, "description": lit(args.get(2)), "takes": binds, "gives": sig.as_ref().map(|s| s["returns"].clone())}));
     }
     found.sort_by(|a, b| (a["path"].as_str(), a["method"].as_str()).cmp(&(b["path"].as_str(), b["method"].as_str())));

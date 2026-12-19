@@ -31,28 +31,26 @@ class Routes fills routes {
   private fn account() -> List<RouteEntry> {
     self.items(
       [
-        RouteOps.raw_json(
-          RouteOps.get(
-            path: "/api/v1/accounts/:handle",
-            handler: GetAccount.run,
-            description: "Reads an account",
-          ),
+        RouteOps.get(
+          path: "/api/v1/accounts/:handle",
+          handler: GetAccount.run,
+          description: "Reads an account",
+          status: 200,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.put(
-            path: "/api/v1/accounts/:handle/members",
-            handler: PutMember.run,
-            description: "Adds or changes a member",
-          ),
+        RouteOps.put(
+          path: "/api/v1/accounts/:handle/members",
+          handler: PutMember.run,
+          description: "Adds or changes a member",
+          status: 200,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.no_content(
-            RouteOps.delete(
-              path: "/api/v1/accounts/:handle/members/:email",
-              handler: RemoveMember.run,
-              description: "Removes a member",
-            ),
-          ),
+        RouteOps.delete(
+          path: "/api/v1/accounts/:handle/members/:email",
+          handler: RemoveMember.run,
+          description: "Removes a member",
+          status: 204,
+          raw: true,
         ),
       ],
     )
@@ -61,76 +59,82 @@ class Routes fills routes {
   private fn api(more: List<RouteEntry>) -> List<RouteEntry> {
     concat(
       first: [
-        RouteOps.get(path: "/healthz", handler: Health.run, description: "Liveness"),
+        RouteOps.get(
+          path: "/healthz",
+          handler: Health.run,
+          description: "Liveness",
+          status: 200,
+          raw: false,
+        ),
         RouteOps.get(
           path: "/api/v1/healthz",
           handler: Health.run,
           description: "Liveness under the API prefix",
+          status: 200,
+          raw: false,
         ),
-        RouteOps.raw_json(
-          RouteOps.get(path: "/api/v1/me", handler: Me.run, description: "The signed-in account"),
+        RouteOps.get(
+          path: "/api/v1/me",
+          handler: Me.run,
+          description: "The signed-in account",
+          status: 200,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.get(
-            path: "/api/v1/recent",
-            handler: Recent.run,
-            description: "The newest versions",
-          ),
+        RouteOps.get(
+          path: "/api/v1/recent",
+          handler: Recent.run,
+          description: "The newest versions",
+          status: 200,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.get(
-            path: "/api/v1/limits",
-            handler: Limits.run,
-            description: "The limits that apply",
-          ),
+        RouteOps.get(
+          path: "/api/v1/limits",
+          handler: Limits.run,
+          description: "The limits that apply",
+          status: 200,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.get(
-            path: "/api/v1/search/:term",
-            handler: Search.run,
-            description: "Searches items by term",
-          ),
+        RouteOps.get(
+          path: "/api/v1/search/:term",
+          handler: Search.run,
+          description: "Searches items by term",
+          status: 200,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.post(
-            path: "/api/v1/auth/google",
-            handler: SignInGoogle.run,
-            description: "Signs in with a Google ID token",
-          ),
+        RouteOps.post(
+          path: "/api/v1/auth/google",
+          handler: SignInGoogle.run,
+          description: "Signs in with a Google ID token",
+          status: 200,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.created(
-            RouteOps.post(
-              path: "/api/v1/orgs",
-              handler: CreateOrg.run,
-              description: "Creates an organisation",
-            ),
-          ),
+        RouteOps.post(
+          path: "/api/v1/orgs",
+          handler: CreateOrg.run,
+          description: "Creates an organisation",
+          status: 201,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.get(
-            path: "/api/v1/tokens",
-            handler: ListTokens.run,
-            description: "Lists the account tokens",
-          ),
+        RouteOps.get(
+          path: "/api/v1/tokens",
+          handler: ListTokens.run,
+          description: "Lists the account tokens",
+          status: 200,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.created(
-            RouteOps.post(
-              path: "/api/v1/tokens",
-              handler: CreateToken.run,
-              description: "Creates a token",
-            ),
-          ),
+        RouteOps.post(
+          path: "/api/v1/tokens",
+          handler: CreateToken.run,
+          description: "Creates a token",
+          status: 201,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.no_content(
-            RouteOps.delete(
-              path: "/api/v1/tokens/:token_id",
-              handler: RevokeToken.run,
-              description: "Revokes a token",
-            ),
-          ),
+        RouteOps.delete(
+          path: "/api/v1/tokens/:token_id",
+          handler: RevokeToken.run,
+          description: "Revokes a token",
+          status: 204,
+          raw: true,
         ),
       ],
       second: more,
@@ -141,49 +145,47 @@ class Routes fills routes {
     concat(
       first: more,
       second: [
-        RouteOps.raw_json(
-          RouteOps.get(
-            path: "/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)",
-            handler: ListItems.run,
-            description: "Lists the items of one kind",
-          ),
+        RouteOps.get(
+          path: "/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)",
+          handler: ListItems.run,
+          description: "Lists the items of one kind",
+          status: 200,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.get(
-            path: "/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name",
-            handler: GetItem.run,
-            description: "Reads one item",
-          ),
+        RouteOps.get(
+          path: "/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name",
+          handler: GetItem.run,
+          description: "Reads one item",
+          status: 200,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.created(
-            RouteOps.post(
-              path: "/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name/versions",
-              handler: Publish.run,
-              description: "Publishes a version",
-            ),
-          ),
+        RouteOps.post(
+          path: "/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name/versions",
+          handler: Publish.run,
+          description: "Publishes a version",
+          status: 201,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.get(
-            path: "/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name/versions/:version",
-            handler: GetVersion.run,
-            description: "Reads one version",
-          ),
+        RouteOps.get(
+          path: "/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name/versions/:version",
+          handler: GetVersion.run,
+          description: "Reads one version",
+          status: 200,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.post(
-            path: "/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name/versions/:version/withdraw",
-            handler: Withdraw.run,
-            description: "Withdraws a version",
-          ),
+        RouteOps.post(
+          path: "/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name/versions/:version/withdraw",
+          handler: Withdraw.run,
+          description: "Withdraws a version",
+          status: 200,
+          raw: true,
         ),
-        RouteOps.raw_json(
-          RouteOps.post(
-            path: "/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name/versions/:version/restore",
-            handler: Restore.run,
-            description: "Restores a withdrawn version",
-          ),
+        RouteOps.post(
+          path: "/api/v1/accounts/:handle/:kind(contracts=contract|packages=package|blueprints=blueprint)/:name/versions/:version/restore",
+          handler: Restore.run,
+          description: "Restores a withdrawn version",
+          status: 200,
+          raw: true,
         ),
       ],
     )

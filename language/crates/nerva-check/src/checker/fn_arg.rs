@@ -230,17 +230,19 @@ impl Ck {
         Some((f.clone(), sig))
     }
 
-    /// `RouteOps.get|post|put|patch|delete("/items/:id", GetItem.run, "Reads one item")`: the path is a literal, every `:name` in it is
+    /// `RouteOps.get|post|put|patch|delete(path: "/items/:id", handler: GetItem.run, description: "Reads one item", status: 200, raw: false)`: the path is a literal, every `:name` in it is
     /// a parameter of the handler (text or integer), the other parameters are the bearer `Token` and at most one body (E0630 to E0632).
     fn route_handler(&mut self, args: &[Expr], ats: &[Ty]) -> Ty {
         self.want(&ats[0], &Ty::Text, args[0].pos);
         self.want(&ats[2], &Ty::Text, args[2].pos);
+        self.want(&ats[3], &Ty::Int, args[3].pos);
+        self.want(&ats[4], &Ty::Bool, args[4].pos);
         let route = Ty::Named("RouteEntry".into());
         let ExprKind::Str { value: path } = &args[0].kind else {
-            self.push(self.d("E0630", args[0].pos, "a route path is a text literal: the toolchain reads it to list the routes and check the handler").fix("write the path in quotes, e.g. `RouteOps.get(\"/items/:id\", GetItem.run, \"Reads one item\")`"));
+            self.push(self.d("E0630", args[0].pos, "a route path is a text literal: the toolchain reads it to list the routes and check the handler").fix("write the path in quotes, e.g. `RouteOps.get(path: \"/items/:id\", handler: GetItem.run, description: \"Reads one item\", status: 200, raw: false)`"));
             return route;
         };
-        let Some((f, sig)) = self.route_fn(&args[1], "pass a function name, e.g. `RouteOps.get(\"/items/:id\", GetItem.run, \"Reads one item\")`") else { return route };
+        let Some((f, sig)) = self.route_fn(&args[1], "pass a function name, e.g. `RouteOps.get(path: \"/items/:id\", handler: GetItem.run, description: \"Reads one item\", status: 200, raw: false)`") else { return route };
         let at = args[1].pos;
         let layered = layer_of(&self.module).is_some_and(|l| LAYERS.contains(&l));
         if layered && !(self.kinds.get(&sig.class) == Some(&DeclKind::Usecase) && f.ends_with(".run")) {

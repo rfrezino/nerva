@@ -1,7 +1,7 @@
 //! `std_router_handle(routes, method, path, body, auth)`: the typed route table (`std.route`) dispatched in one place.
 //! A route is `RouteEntry { method, path, handler, description, status, failure }`; the handler's signature says what the
 //! request must carry: `:name` path parameters by name, a `Token` parameter takes the bearer token, the one other
-//! parameter is the JSON body (a `text` body is the raw request text, and the Ok of a `raw_json` route is text written as is).
+//! parameter is the JSON body (a `text` body is the raw request text, and the Ok of a `raw: true` route is text written as is).
 use super::json::quote;
 use super::*;
 

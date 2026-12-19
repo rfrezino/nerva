@@ -20,7 +20,7 @@ class Api {
   fn kinds(kind: text, raw_body: text) -> Result<text, text> { Ok("[\"" + kind + "\"," + raw_body + "]") }
   fn secret(token: Token) -> Result<text, text> { Ok(raw(token)) }
   fn table() -> List<RouteEntry> {
-    [RouteOps.get("/items/:id", Api.get_item, "one item"), RouteOps.created(RouteOps.post("/items", Api.add, "add")), RouteOps.get("/secret", Api.secret, "echo token"), RouteOps.raw_json(RouteOps.post("/k/:kind(a=x|b=y)", Api.kinds, "raw"))]
+    [RouteOps.get(path: "/items/:id", handler: Api.get_item, description: "one item", status: 200, raw: false), RouteOps.post(path: "/items", handler: Api.add, description: "add", status: 201, raw: false), RouteOps.get(path: "/secret", handler: Api.secret, description: "echo token", status: 200, raw: false), RouteOps.post(path: "/k/:kind(a=x|b=y)", handler: Api.kinds, description: "raw", status: 200, raw: true)]
   }
   fn show(method: text, path: text, body: text, auth: text) -> text {
     let r = RouterOps.handle(Api.table(), method, path, body, auth)
@@ -79,10 +79,10 @@ fn check_json(tag: &str, body: &str) -> String {
 
 #[test]
 fn a_route_that_does_not_fit_its_handler_is_refused() {
-    assert!(check_json("lit", "RouteOps.get(p, Api.a, \"d\")").contains("E0630"));
-    assert!(check_json("param", "RouteOps.get(\"/x/:nope\", Api.a, \"d\")").contains("E0631"));
-    assert!(check_json("body", "RouteOps.post(\"/x\", Api.two, \"d\")").contains("E0632"));
-    assert!(check_json("result", "RouteOps.get(\"/x/:id\", Api.plain, \"d\")").contains("E0201"));
+    assert!(check_json("lit", "RouteOps.get(path: p, handler: Api.a, description: \"d\", status: 200, raw: false)").contains("E0630"));
+    assert!(check_json("param", "RouteOps.get(path: \"/x/:nope\", handler: Api.a, description: \"d\", status: 200, raw: false)").contains("E0631"));
+    assert!(check_json("body", "RouteOps.post(path: \"/x\", handler: Api.two, description: \"d\", status: 200, raw: false)").contains("E0632"));
+    assert!(check_json("result", "RouteOps.get(path: \"/x/:id\", handler: Api.plain, description: \"d\", status: 200, raw: false)").contains("E0201"));
 }
 
 #[test]

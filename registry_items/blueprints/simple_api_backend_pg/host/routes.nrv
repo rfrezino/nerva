@@ -2,9 +2,9 @@ import std.route
 import usecase.health
 
 class Routes fills routes {
-  // The HTTP map of the API: one row per route, in one place. A row is `RouteOps.get|post|put|patch|delete(path, Usecase.run, description)`;
+  // The HTTP map of the API: one row per route, in one place. A row is `RouteOps.get|post|put|patch|delete(path:, handler: Usecase.run, description:, status:, raw:)`;
   // a `:name` in the path is a parameter of that name on `run`, a `Token` parameter is the bearer token, and the one other parameter is the JSON body.
-  // `RouteOps.created(row)` answers 201 and `RouteOps.no_content(row)` 204; `nerva routes` lists the table.
+  // `status` is 200, 201 or 204; `raw: true` says the usecase's text already is JSON; `nerva routes` lists the table.
 
   fn table() -> List<RouteEntry> {
     [
@@ -12,11 +12,15 @@ class Routes fills routes {
         path: "/healthz",
         handler: Health.run,
         description: "Liveness: the service is up",
+        status: 200,
+        raw: false,
       ),
       RouteOps.get(
         path: "/api/v1/healthz",
         handler: Health.run,
         description: "Liveness under the API prefix",
+        status: 200,
+        raw: false,
       ),
     ]
   }

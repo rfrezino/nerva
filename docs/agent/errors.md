@@ -170,7 +170,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0628 | the blueprint an app came from cannot be read: `nerva.lock` does not record it, `.nerva/blueprint/BLUEPRINT.json` is missing or differs from the lock, or `[project] blueprint` was removed | `nerva fetch <path>` restores it; `nerva blueprint detach <path>` stops being based on it |
 | E0626 | `fills <id>` names no slot of the blueprint (the id is the slot class in snake_case) | name one of the listed slots, or drop `fills` |
 | E0627 | two declarations fill the same slot | a slot has one filler: drop `fills` from one |
-| E0630 | a `RouteOps` path is not a text literal | write the path as a literal: `RouteOps.get("/items/:id", Api.get, "...")` |
+| E0630 | a `RouteOps` path is not a text literal | write the path as a literal: `RouteOps.get(path: "/items/:id", handler: Api.get, description: "...", status: 200, raw: false)` |
 | E0631 | a `:name` path segment has no handler parameter of that name | add the parameter, or fix the path |
 | E0632 | a path parameter is not text or integer, or the handler has more than one body parameter | take the body as one record; a `Token` parameter is the bearer token |
 | E0633 | a `domain` or `usecase` file imports an edge module (`std.json`, `jsonlines`, `csv`, `url`, `encoding`, `regex`, `hash`, `config`, `webclient`, `http`, `route`) | return domain values and let the `host` (delivery) or an `infra` (formats, config, services) do it; a usecase reaches it through a domain contract |

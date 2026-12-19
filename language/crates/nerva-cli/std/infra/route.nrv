@@ -5,14 +5,11 @@ import std.http
 infra StdRouteOps satisfies RouteOps {
   // The default implementation of `RouteOps`: the toolchain binds it unless the composition or a test binds another.
 
-  fn get(path: text, handler: text, description: text) -> RouteEntry { RouteEntry("GET", path, handler, description, 200, "", false) }
-  fn post(path: text, handler: text, description: text) -> RouteEntry { RouteEntry("POST", path, handler, description, 200, "", false) }
-  fn put(path: text, handler: text, description: text) -> RouteEntry { RouteEntry("PUT", path, handler, description, 200, "", false) }
-  fn patch(path: text, handler: text, description: text) -> RouteEntry { RouteEntry("PATCH", path, handler, description, 200, "", false) }
-  fn delete(path: text, handler: text, description: text) -> RouteEntry { RouteEntry("DELETE", path, handler, description, 200, "", false) }
-  fn created(route: RouteEntry) -> RouteEntry { RouteEntry(route.method, route.path, route.handler, route.description, 201, route.failure, route.raw) }
-  fn no_content(route: RouteEntry) -> RouteEntry { RouteEntry(route.method, route.path, route.handler, route.description, 204, route.failure, route.raw) }
-  fn raw_json(route: RouteEntry) -> RouteEntry { RouteEntry(route.method, route.path, route.handler, route.description, route.status, route.failure, true) }
+  fn get(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry { RouteEntry("GET", path, handler, description, status, "", raw) }
+  fn post(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry { RouteEntry("POST", path, handler, description, status, "", raw) }
+  fn put(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry { RouteEntry("PUT", path, handler, description, status, "", raw) }
+  fn patch(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry { RouteEntry("PATCH", path, handler, description, status, "", raw) }
+  fn delete(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry { RouteEntry("DELETE", path, handler, description, status, "", raw) }
   fn on_error(routes: List<RouteEntry>, failure: text) -> List<RouteEntry> { ListOps.map_with(routes, failure, StdRouteOps.with_failure) }
 
   private fn with_failure(failure: text, route: RouteEntry) -> RouteEntry {
