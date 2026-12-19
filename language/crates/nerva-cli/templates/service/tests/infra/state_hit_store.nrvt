@@ -5,7 +5,7 @@ test for StateHitStore {
   test "a stored count that is not a number reads as zero" {
     bind State to MemState
     bind HitStore to StateHitStore
-    state_set("hits", "x")
+    state_set(key: "hits", value: "x")
     assert raw(HitStore.load()) == 0
   }
 }

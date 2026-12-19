@@ -16,12 +16,12 @@ usecase DecodeRecord """
   // Ok(None) at the end of the log; Err(CodecError(kind, pos)) for anything malformed.
 
   fn run(t: text, pos: integer) -> Result<Option<Decoded>, CodecError> {
-    if pos >= length(t) { Ok(None) } else { self.header(t, pos) }
+    if pos >= length(t) { Ok(None) } else { self.header(t: t, pos: pos) }
   }
 
   fn decode_text(t: text, pos: integer) -> Result<Option<Decoded>, text> {
     // decode_at with the error rendered, for callers that only report it.
-    match self.run(t, pos) {
+    match self.run(t: t, pos: pos) {
       Ok(r) => Ok(r),
       Err(e) => Err(self.message(e)),
     }
@@ -39,28 +39,28 @@ usecase DecodeRecord """
   }
 
   private fn at(f: List<text>, i: integer) -> integer {
-    match get(f, i) {
+    match get(items: f, index: i) {
       Some(s) => self.number(s),
       None => 0,
     }
   }
 
   private fn corrupt(pos: integer, kind: CorruptKind) -> Result<Option<Decoded>, CodecError> {
-    Err(CodecError(kind, pos))
+    Err(CodecError(kind: kind, at: pos))
   }
 
   private fn fields(t: text, pos: integer, f: List<text>, body_at: integer) -> Result<Option<Decoded>, CodecError> {
-    if count(f) == 6 && all(f, self.is_number) && self.at(f, 4) >= 0 && self.at(f, 5) >= 0 {
-      self.sized(t, pos, f, body_at, body_at + self.at(f, 4) + self.at(f, 5))
+    if count(f) == 6 && all(items: f, f: self.is_number) && self.at(f: f, i: 4) >= 0 && self.at(f: f, i: 5) >= 0 {
+      self.sized(t: t, pos: pos, f: f, body_at: body_at, end: body_at + self.at(f: f, i: 4) + self.at(f: f, i: 5))
     } else {
-      self.corrupt(pos, BadHeader)
+      self.corrupt(pos: pos, kind: BadHeader)
     }
   }
 
   private fn header(t: text, pos: integer) -> Result<Option<Decoded>, CodecError> {
-    match TextOps.find(TextOps.substring(t, pos, 96), "\n") {
-      Some(nl) => self.fields(t, pos, TextOps.split(TextOps.substring(t, pos, nl), " "), pos + nl + 1),
-      None => self.corrupt(pos, BadHeader),
+    match TextOps.find(text: TextOps.substring(text: t, offset: pos, count: 96), part: "\n") {
+      Some(nl) => self.fields(t: t, pos: pos, f: TextOps.split(text: TextOps.substring(text: t, offset: pos, count: nl), separator: " "), body_at: pos + nl + 1),
+      None => self.corrupt(pos: pos, kind: BadHeader),
     }
   }
 
@@ -80,23 +80,23 @@ usecase DecodeRecord """
 
   private fn sized(t: text, pos: integer, f: List<text>, body_at: integer, end: integer) -> Result<Option<Decoded>, CodecError> {
     if end + 1 > length(t) {
-      self.corrupt(pos, Truncated)
-    } else if TextOps.substring(t, end, 1) != "\n" {
-      self.corrupt(pos, BadTerminator)
+      self.corrupt(pos: pos, kind: Truncated)
+    } else if TextOps.substring(text: t, offset: end, count: 1) != "\n" {
+      self.corrupt(pos: pos, kind: BadTerminator)
     } else {
-      let klen = self.at(f, 4)
-      self.verify(pos, self.at(f, 0), LogRecord(self.at(f, 1), self.at(f, 2), self.at(f, 3), TextOps.substring(t, body_at, klen), TextOps.substring(t, body_at + klen, end - body_at - klen)), end + 1)
+      let klen = self.at(f: f, i: 4)
+      self.verify(pos: pos, crc: self.at(f: f, i: 0), rec: LogRecord(kind: self.at(f: f, i: 1), batch: self.at(f: f, i: 2), expire: self.at(f: f, i: 3), key: TextOps.substring(text: t, offset: body_at, count: klen), value: TextOps.substring(text: t, offset: body_at + klen, count: end - body_at - klen)), next: end + 1)
     }
   }
 
   private fn verify(pos: integer, crc: integer, rec: LogRecord, next: integer) -> Result<Option<Decoded>, CodecError> {
     match Checksum.run(EncodeRecord.body(rec)) {
       Ok(actual) => if actual == crc {
-        Ok(Some(Decoded(rec, next)))
+        Ok(Some(Decoded(record: rec, next: next)))
       } else {
-        self.corrupt(pos, ChecksumMismatch)
+        self.corrupt(pos: pos, kind: ChecksumMismatch)
       },
-      Err(_) => self.corrupt(pos, ChecksumMismatch),
+      Err(_) => self.corrupt(pos: pos, kind: ChecksumMismatch),
     }
   }
 }

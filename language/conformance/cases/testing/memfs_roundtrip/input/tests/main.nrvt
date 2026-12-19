@@ -4,7 +4,7 @@ import std.text
 test for Main {
   test "Round trip" {
     bind Filesystem to MemFs
-    let saved = write_file("/mem/a", "one two\nthree")
+    let saved = write_file(path: "/mem/a", text: "one two\nthree")
     assert saved == Ok(())
     assert Main.load("/mem/a") == Ok(TextOps.words("one two three"))
   }

@@ -2,6 +2,6 @@ import std.http
 
 class Api {
   fn handle(method: text, path: text, body: text) -> HttpResponse {
-    HttpResponse(204, "")
+    HttpResponse(status: 204, body: "")
   }
 }

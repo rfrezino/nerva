@@ -8,35 +8,35 @@ class GoogleClaims {
     if !self.issued_by_google(claims) {
       return Err("401:the token was not issued by Google")
     }
-    if self.claim(claims, "aud") != audience {
+    if self.claim(claims: claims, key: "aud") != audience {
       return Err("401:the token is for another application")
     }
-    if !self.fresh(claims, now) {
+    if !self.fresh(claims: claims, now: now) {
       return Err("401:the token has expired")
     }
-    if self.claim(claims, "email_verified") != "true" {
+    if self.claim(claims: claims, key: "email_verified") != "true" {
       return Err("401:the Google email is not verified")
     }
-    if allowed_domain != "" && self.claim(claims, "hd") != allowed_domain {
+    if allowed_domain != "" && self.claim(claims: claims, key: "hd") != allowed_domain {
       return Err("403:this Google account is not allowed to sign in")
     }
-    if self.claim(claims, "sub") == "" || self.claim(claims, "email") == "" {
+    if self.claim(claims: claims, key: "sub") == "" || self.claim(claims: claims, key: "email") == "" {
       return Err("401:the token has no subject or email")
     }
-    Ok(Identity(Subject(self.claim(claims, "sub")), Email(self.claim(claims, "email"))))
+    Ok(Identity(subject: Subject(self.claim(claims: claims, key: "sub")), email: Email(self.claim(claims: claims, key: "email"))))
   }
 
-  private fn claim(claims: text, key: text) -> text { Json.get(claims, key) ?? "" }
+  private fn claim(claims: text, key: text) -> text { Json.get(doc: claims, key: key) ?? "" }
 
   private fn fresh(claims: text, now: integer) -> bool {
-    match Json.integer_at(claims, "exp") {
+    match Json.integer_at(doc: claims, path: "exp") {
       Ok(Some(exp)) => exp > now,
       _ => false,
     }
   }
 
   private fn issued_by_google(claims: text) -> bool {
-    let iss = self.claim(claims, "iss")
+    let iss = self.claim(claims: claims, key: "iss")
     iss == "https://accounts.google.com" || iss == "accounts.google.com"
   }
 }

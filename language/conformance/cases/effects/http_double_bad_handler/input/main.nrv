@@ -1,7 +1,5 @@
 import api
 
 class Main {
-  fn main() needs Http {
-    http_serve(8080, Api.missing, 0)
-  }
+  fn main() needs Http { http_serve(port: 8080, handler: Api.missing, limit: 0) }
 }

@@ -4,6 +4,6 @@ import use
 
 test for Doubler {
   test "a child fits where the parent is expected" {
-    assert count(map(range(2), Use.make)) == 2
+    assert count(map(items: range(2), f: Use.make)) == 2
   }
 }

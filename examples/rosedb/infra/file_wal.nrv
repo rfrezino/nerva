@@ -11,7 +11,7 @@ infra FileWal satisfies Wal {
 
   fn replace(path: text, frames: text) -> Result<unit, text> needs Filesystem {
     // Temp file in the same directory, then rename: a reader never sees half a log.
-    write_file(path + ".tmp", frames)?
+    write_file(path: path + ".tmp", text: frames)?
     rename(path + ".tmp", path)
   }
 }

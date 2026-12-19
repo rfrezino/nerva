@@ -6,14 +6,14 @@ test for LogFile {
     bind Filesystem to MemFs
     let lock = rwlock()
     let path = temp_path("a.log")
-    assert LogFile.append(lock, path, "a") == Ok(())
-    assert LogFile.append(lock, path, "b") == Ok(())
-    assert LogFile.read_lines(lock, path) == Ok(TextOps.lines("a\nb"))
+    assert LogFile.append(lock: lock, path: path, line: "a") == Ok(())
+    assert LogFile.append(lock: lock, path: path, line: "b") == Ok(())
+    assert LogFile.read_lines(lock: lock, path: path) == Ok(TextOps.lines("a\nb"))
   }
 
   test "Reading a missing file is an error" {
     bind Filesystem to MemFs
     let lock = rwlock()
-    assert LogFile.read_lines(lock, "/mem/none.log") == Err("/mem/none.log: not found")
+    assert LogFile.read_lines(lock: lock, path: "/mem/none.log") == Err("/mem/none.log: not found")
   }
 }

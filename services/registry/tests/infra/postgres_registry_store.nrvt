@@ -24,7 +24,7 @@ test for PostgresRegistryStore {
     bind RegistryStore to PostgresRegistryStore
     let answered = match RegistryStore.search(Term("zz-no-such-thing")) {
       Ok(json) => raw(json) == "{\"packages\": [], \"contracts\": [], \"blueprints\": []}",
-      Err(e) => e == Failure(Internal, "database unavailable"),
+      Err(e) => e == Failure(kind: Internal, message: "database unavailable"),
     }
     assert answered
   }

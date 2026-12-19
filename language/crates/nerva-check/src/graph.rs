@@ -38,7 +38,7 @@ impl Visit for Calls<'_> {
         if let ExprKind::MethodCall { name, .. } = &e.kind {
             self.0.push(format!("_.{name}")); // the receiver's class is unknown here: `resolve` fans out to every instance function `name`
         }
-        if let ExprKind::Call { callee, args } = &e.kind {
+        if let ExprKind::Call { callee, args, .. } = &e.kind {
             if let (true, Some(Expr { kind: ExprKind::Var { name }, .. })) = (FN_ARG_BUILTINS.contains(&callee.as_str()), fn_arg_index(callee).and_then(|i| args.get(i))) {
                 self.0.push(name.clone());
             }

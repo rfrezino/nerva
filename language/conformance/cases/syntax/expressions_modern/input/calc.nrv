@@ -1,24 +1,6 @@
 type Point { x: integer, y: integer }
 
 class Calc {
-  fn sign(n: integer) -> text {
-    if n < 0 { "negative" } else if n == 0 { "zero" } else { "positive" }
-  }
-
-  fn in_range(n: integer) -> bool { n >= 1 && n <= 10 }
-
-  fn outside(n: integer) -> bool { !Calc.in_range(n) }
-
-  fn either(a: bool, b: bool) -> bool { a || b }
-
-  fn forever() -> bool { Calc.forever() }
-
-  fn origin() -> Point { Point(0, 7) }
-
-  fn lookup(found: bool) -> Result<Option<integer>, text> {
-    if found { Ok(Some(5)) } else { Ok(None) }
-  }
-
   fn describe(r: Result<Option<integer>, text>) -> text {
     match r {
       Ok(Some(n)) => "found " + to_text(n),
@@ -27,11 +9,29 @@ class Calc {
     }
   }
 
+  fn either(a: bool, b: bool) -> bool { a || b }
+
   fn flag(r: Result<bool, text>) -> text {
     match r {
       Ok(true) => "yes",
       Ok(false) => "no",
       Err(_) => "error",
     }
+  }
+
+  fn forever() -> bool { self.forever() }
+
+  fn in_range(n: integer) -> bool { n >= 1 && n <= 10 }
+
+  fn lookup(found: bool) -> Result<Option<integer>, text> {
+    if found { Ok(Some(5)) } else { Ok(None) }
+  }
+
+  fn origin() -> Point { Point(x: 0, y: 7) }
+
+  fn outside(n: integer) -> bool { !self.in_range(n) }
+
+  fn sign(n: integer) -> text {
+    if n < 0 { "negative" } else if n == 0 { "zero" } else { "positive" }
   }
 }

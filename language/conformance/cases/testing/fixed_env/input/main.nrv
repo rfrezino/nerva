@@ -2,11 +2,11 @@ import std.config
 
 class Sources {
   fn first_key() -> text needs ConfigSources {
-    match get(ConfigSources.from_env(), 0) {
+    match get(items: ConfigSources.from_env(), index: 0) {
       Some(l) => l,
       None => "none",
     }
   }
 
-  fn home() -> text needs Env { env_or("HOME", "unset") }
+  fn home() -> text needs Env { env_or(name: "HOME", default: "unset") }
 }

@@ -99,15 +99,8 @@ impl P {
                 self.bump();
                 let (name, name_pos) = self.name()?;
                 if self.eat("(") {
-                    let mut args = vec![];
-                    while !self.sym(")") {
-                        args.push(self.expr()?);
-                        if !self.eat(",") {
-                            break;
-                        }
-                    }
-                    self.want(")")?;
-                    e = Expr { pos: e.pos, kind: ExprKind::MethodCall { recv: Box::new(e), name, name_pos, args } };
+                    let (args, names, arg_name_pos) = self.call_args()?;
+                    e = Expr { pos: e.pos, kind: ExprKind::MethodCall { recv: Box::new(e), name, name_pos, args, names, arg_name_pos } };
                     continue;
                 }
                 e = Expr { pos: e.pos, kind: ExprKind::Field { operand: Box::new(e), name, name_pos } };
@@ -119,6 +112,36 @@ impl P {
                 return Ok(e);
             }
         }
+    }
+
+    /// The arguments of a call after its `(`: `a, b` or `x: a, y: b` (the names are all written or none, E0634 otherwise); eats the `)`.
+    fn call_args(&mut self) -> R<(Vec<Expr>, Vec<String>, Vec<Pos>)> {
+        let (mut args, mut names, mut name_pos) = (vec![], vec![], vec![]);
+        while !self.sym(")") {
+            let named = match (&self.cur().tok, self.toks.get(self.p + 1).map(|t| &t.tok)) {
+                (Tok::Ident(n), Some(Tok::Sym(":"))) if !KEYWORDS.contains(&n.as_str()) && !n.contains('.') => Some(n.clone()),
+                _ => None,
+            };
+            if let Some(n) = named {
+                name_pos.push(self.pos());
+                self.bump();
+                self.bump();
+                names.push(n);
+            } else if !names.is_empty() {
+                let at = self.cur().clone();
+                return Err(Diagnostic::error("E0634", &self.file, at.line, at.col, "this argument has no name after named ones: a call writes every argument's name or none").fix("write `name: value` for every argument"));
+            }
+            args.push(self.expr()?);
+            if !self.eat(",") {
+                break;
+            }
+        }
+        self.want(")")?;
+        if !names.is_empty() && names.len() != args.len() {
+            let at = self.pos();
+            return Err(Diagnostic::error("E0634", &self.file, at.line, at.col, "a call writes every argument's name or none").fix("write `name: value` for every argument"));
+        }
+        Ok((args, names, name_pos))
     }
 
     pub(super) fn primary(&mut self) -> R<Expr> {
@@ -214,7 +237,7 @@ impl P {
                 self.bump();
                 let call = self.postfix()?;
                 match call.kind {
-                    ExprKind::Call { callee, args } => ExprKind::Spawn { callee, callee_pos: call.pos, args },
+                    ExprKind::Call { callee, args, names, .. } => ExprKind::Spawn { callee, callee_pos: call.pos, args, names },
                     _ => return Err(Diagnostic::error("E0001", &self.file, call.pos.line, call.pos.col, "`spawn` needs a function call, like `spawn Class.fn(x)`")),
                 }
             }
@@ -251,15 +274,8 @@ impl P {
                     if self.sym("..") {
                         return self.update(s, pos);
                     }
-                    let mut args = vec![];
-                    while !self.sym(")") {
-                        args.push(self.expr()?);
-                        if !self.eat(",") {
-                            break;
-                        }
-                    }
-                    self.want(")")?;
-                    ExprKind::Call { callee: s, args }
+                    let (args, names, name_pos) = self.call_args()?;
+                    ExprKind::Call { callee: s, args, names, name_pos }
                 } else {
                     ExprKind::Var { name: s }
                 }

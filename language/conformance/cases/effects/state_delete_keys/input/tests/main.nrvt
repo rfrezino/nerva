@@ -4,12 +4,12 @@ import std.text
 test for Reg {
   test "delete removes a key and keys are sorted" {
     bind State to MemState
-    state_set("b", "1")
-    state_set("a", "2")
+    state_set(key: "b", value: "1")
+    state_set(key: "a", value: "2")
     Reg.drop("b")
     Reg.drop("absent")
     assert Reg.names() == TextOps.words("a")
-    assert state_get("b", "d") == "d"
+    assert state_get(key: "b", default: "d") == "d"
   }
 
   test "state is empty again in the next test" {

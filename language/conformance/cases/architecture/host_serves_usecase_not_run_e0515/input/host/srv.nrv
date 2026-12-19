@@ -1,5 +1,5 @@
 import usecase.echo
 
 host Srv "Serves lines" {
-  fn run() needs Net { tcp_serve(7000, EchoLine.other, 0) }
+  fn run() needs Net { tcp_serve(port: 7000, handler: EchoLine.other, limit: 0) }
 }

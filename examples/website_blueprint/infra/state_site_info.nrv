@@ -1,5 +1,7 @@
 import domain.site_info
 
 infra StateSiteInfo "Reads the site title the host stored in State at start" satisfies SiteInfo {
-  fn title() -> SiteTitle needs State { SiteTitle(state_get("site_title", "My site")) }
+  fn title() -> SiteTitle needs State {
+    SiteTitle(state_get(key: "site_title", default: "My site"))
+  }
 }

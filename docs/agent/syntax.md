@@ -138,13 +138,13 @@ import std.text
 class Words {
   fn is_long(w: text) -> bool { length(w) > 3 }
 
-  fn long_words(input: text) -> List<text> { filter(TextOps.words(input), self.is_long) }
+  fn long_words(input: text) -> List<text> { filter(items: TextOps.words(input), f: self.is_long) }
 
-  fn longest(input: text) -> integer { self.longest_of(TextOps.words(input), 0, 0) }
+  fn longest(input: text) -> integer { self.longest_of(ws: TextOps.words(input), i: 0, top: 0) }
 
   fn longest_of(ws: List<text>, i: integer, top: integer) -> integer {
-    match get(ws, i) {
-      Some(w) => self.longest_of(ws, i + 1, max(top, length(w))),
+    match get(items: ws, index: i) {
+      Some(w) => self.longest_of(ws: ws, i: i + 1, top: max(a: top, b: length(w))),
       None => top,
     }
   }
@@ -170,7 +170,7 @@ test for Words {
   }
 
   test "Long words are picked by function name" {
-    assert TextOps.join(Words.long_words("a quick brown fox"), ",") == "quick,brown"
+    assert TextOps.join(items: Words.long_words("a quick brown fox"), separator: ",") == "quick,brown"
   }
 
   test "Empty text has no words" {
@@ -179,11 +179,11 @@ test for Words {
 
   test "Checksums and bits" {
     assert crc32("123456789") == 3421780262
-    assert bit_xor(12, 10) == 6
-    assert shift_left(1, 4) == 16
+    assert bit_xor(a: 12, b: 10) == 6
+    assert shift_left(value: 1, bits: 4) == 16
     assert CharOps.code("A") == 65
     assert CharOps.from_code(66) == "B"
-    assert fold(range(5), 0, Words.plus) == 10
+    assert fold(items: range(5), init: 0, f: Words.plus) == 10
   }
 }
 ```

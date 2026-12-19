@@ -6,6 +6,6 @@ test for FixedPostgresClient {
     bind PostgresClient to FixedPostgresClient
     let conn = PostgresClient.PQconnectdb("host=localhost")
     assert PostgresClient.PQstatus(conn) == 0
-    assert PostgresClient.PQresultStatus(PostgresClient.PQexec(conn, "select 1")) == 2
+    assert PostgresClient.PQresultStatus(PostgresClient.PQexec(conn: conn, sql: "select 1")) == 2
   }
 }

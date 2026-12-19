@@ -1,14 +1,16 @@
 import std.text
 
 class Boot {
-  fn schema() -> List<text> { TextOps.lines("HOST:text\nPORT:integer\nDEBUG:bool\nTOKEN:secret") }
-
-  fn load(entries: List<text>) -> Result<unit, text> { config_load(entries, Boot.schema()) }
+  fn load(entries: List<text>) -> Result<unit, text> {
+    config_load(sources: entries, schema: self.schema())
+  }
 
   fn problems(entries: List<text>) -> text {
-    match Boot.load(entries) {
+    match self.load(entries) {
       Ok(_) => "",
       Err(e) => e,
     }
   }
+
+  fn schema() -> List<text> { TextOps.lines("HOST:text\nPORT:integer\nDEBUG:bool\nTOKEN:secret") }
 }

@@ -58,7 +58,7 @@ A failed assertion prints its location, the source of the expression and the two
 
 ```nrv main.nrv
 class Main {
-  fn half(n: integer) -> Result<integer, text> { div(n, 2) }
+  fn half(n: integer) -> Result<integer, text> { div(a: n, b: 2) }
 
   fn inc(n: integer) -> integer { n + 1 }
 }

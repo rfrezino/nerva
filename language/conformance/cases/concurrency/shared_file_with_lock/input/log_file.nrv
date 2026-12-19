@@ -7,8 +7,13 @@ class LogFile {
         Ok(t) => t,
         Err(_) => "",
       }
-      write_file(path, current + line + "\n")
+      write_file(path: path, text: current + line + "\n")
     }
+  }
+
+  fn has(lock: RwLock, path: text, line: text) -> Result<bool, text> needs Filesystem {
+    let lines = self.read_lines(lock: lock, path: path)?
+    Ok(contains(items: lines, item: line))
   }
 
   fn read_lines(lock: RwLock, path: text) -> Result<List<text>, text> needs Filesystem {
@@ -16,10 +21,5 @@ class LogFile {
       let content = read_file(path)?
       Ok(TextOps.lines(content))
     }
-  }
-
-  fn has(lock: RwLock, path: text, line: text) -> Result<bool, text> needs Filesystem {
-    let lines = LogFile.read_lines(lock, path)?
-    Ok(contains(lines, line))
   }
 }

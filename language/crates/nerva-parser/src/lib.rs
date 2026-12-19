@@ -3,6 +3,7 @@
 mod ast;
 mod describe;
 mod lower;
+mod names;
 mod parse;
 mod render;
 mod visit;
@@ -10,6 +11,7 @@ mod visit;
 pub use ast::*;
 pub use describe::description_text;
 pub use lower::lower;
+pub use names::resolve as resolve_names;
 pub use parse::{parse, KEYWORDS};
 pub use render::{quote as quote_text, render_expr};
 pub use visit::*;

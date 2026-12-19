@@ -322,9 +322,9 @@ fn a_project_that_already_fails_check_is_not_touched() {
 fn an_http_handler_that_is_not_a_literal_blocks_function_renames() {
     let dir = project("handler");
     let f = dir.join("web.nrv");
-    std::fs::write(&f, "import std.http\n\nclass Web {\n  fn handle(method: text, path: text, body: text) -> HttpResponse {\n    HttpResponse(200, method + path + body)\n  }\n\n  fn run() -> unit needs Http {\n    let h = \"Web.handle\"\n    http_serve(8080, h, 1)\n  }\n}\n").unwrap();
+    std::fs::write(&f, "import std.http\n\nclass Web {\n  fn handle(method: text, path: text, body: text) -> HttpResponse {\n    HttpResponse(status: 200, body: method + path + body)\n  }\n\n  fn run() -> unit needs Http {\n    let h = \"Web.handle\"\n    http_serve(port: 8080, handler: h, limit: 1)\n  }\n}\n").unwrap();
     assert!(nerva(&["check", dir.to_str().unwrap()]).status.success());
-    let (l, c) = at(&dir, "web.nrv", "h, 1");
+    let (l, c) = at(&dir, "web.nrv", "h, limit: 1");
     let diag = refusal(&dir, &["Web.handle", "serve_it"], "E1104", Some(("web.nrv", (l, c))));
     assert!(diag["suggested_fix"].as_str().unwrap().contains("function reference `Class.fn`"));
 }
@@ -488,7 +488,9 @@ const FILES: &[(&str, &str)] = &[
     ("usecase/orders.nrv", r#"import domain.shapes
 
 usecase Orders "Orders of the shop" {
-  fn run() -> Result<integer, text> needs Store, Console { self.place(CustomerId(7), Cents(1500)) }
+  fn run() -> Result<integer, text> needs Store, Console {
+    self.place(customer: CustomerId(7), cents: Cents(1500))
+  }
 
   private fn count() -> integer needs Store { Store.count() }
 
@@ -510,9 +512,9 @@ usecase Orders "Orders of the shop" {
   }
 
   private fn place(customer: CustomerId, cents: Cents) -> Result<integer, text> needs Store {
-    let order = Order(customer, cents)
+    let order = Order(customer: customer, total: cents)
     let total = order.total
-    Store.save(Order(order.customer, total))
+    Store.save(Order(customer: order.customer, total: total))
   }
 
   private fn sum_all(xs: List<integer>) -> integer needs Console {
@@ -548,10 +550,10 @@ composition Shop {
 
 class Web {
   fn handle(method: text, path: text, body: text) -> HttpResponse {
-    HttpResponse(200, method + path + body)
+    HttpResponse(status: 200, body: method + path + body)
   }
 
-  fn run() -> unit needs Http { http_serve(8080, self.handle, 1) }
+  fn run() -> unit needs Http { http_serve(port: 8080, handler: self.handle, limit: 1) }
 }
 "#),
     ("domain/shapes.nrv", r#"type CustomerId = integer
@@ -598,7 +600,7 @@ test for Orders {
 
   test fn place "Places an order" {
     bind Store to MemStore
-    assert Orders.place(CustomerId(1), Cents(5)) == Ok(5)
+    assert Orders.place(customer: CustomerId(1), cents: Cents(5)) == Ok(5)
   }
 
   test fn sum_all "Sums" {
@@ -626,7 +628,7 @@ fn a_server_handler_reference_is_renamed_and_drawn_in_the_graph() {
     let dir = tmp("serve");
     let files = [
         ("echo.nrv", "class Echo {\n  fn reply(line: text) -> text { line }\n}\n"),
-        ("main.nrv", "import echo\n\nclass Main {\n  fn main() needs Net { tcp_serve(7000, Echo.reply, 0) }\n}\n"),
+        ("main.nrv", "import echo\n\nclass Main {\n  fn main() needs Net { tcp_serve(port: 7000, handler: Echo.reply, limit: 0) }\n}\n"),
     ];
     for (p, c) in files {
         std::fs::write(dir.join(p), c).unwrap();
@@ -636,7 +638,7 @@ fn a_server_handler_reference_is_renamed_and_drawn_in_the_graph() {
     assert!(v["result"]["edges"].as_array().unwrap().iter().any(|e| e["from"] == "fn:Main.main" && e["kind"] == "calls" && e["to"] == "fn:Echo.reply"), "{v}");
     let (code, v) = json(&["rename", d, "Echo.reply", "answer"]);
     assert_eq!(code, 0, "{v}");
-    assert!(std::fs::read_to_string(dir.join("main.nrv")).unwrap().contains("tcp_serve(7000, Echo.answer, 0)"));
+    assert!(std::fs::read_to_string(dir.join("main.nrv")).unwrap().contains("tcp_serve(port: 7000, handler: Echo.answer, limit: 0)"));
     let (code, v) = json(&["rename", d, "Echo", "Reply"]);
     assert_eq!(code, 0, "{v}");
     assert!(std::fs::read_to_string(dir.join("main.nrv")).unwrap().contains("Reply.answer"));

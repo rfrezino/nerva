@@ -42,7 +42,7 @@ test for Server {
     bind RegistryStore to FixedRegistryStore
     let refused = match Server.run() {
       Ok(_) => false,
-      Err(e) => TextOps.starts_with(e, "LOCAL_MODE lifts"),
+      Err(e) => TextOps.starts_with(text: e, prefix: "LOCAL_MODE lifts"),
     }
     assert refused
   }
@@ -73,7 +73,7 @@ test for Server {
     bind RegistryStore to FixedRegistryStore
     bind PgConfig to AppPgConfig
     bind GoogleConfig to AppGoogleConfig
-    assert write_file("app.env", "# local\nPG_PORT=1111\nPG_HOST=db") == Ok(())
+    assert write_file(path: "app.env", text: "# local\nPG_PORT=1111\nPG_HOST=db") == Ok(())
     assert Server.run() == Ok(())
     assert PgConfig.port() == PgPort(5432)
     assert PgConfig.host() == PgHost("db")
@@ -107,9 +107,9 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let r1 = Server.handle("GET", "/healthz", "", "")
+    let r1 = Server.handle(method: "GET", path: "/healthz", body: "", auth: "")
     assert r1.status == 200
-    let r2 = Server.handle("GET", "/api/v1/healthz", "", "")
+    let r2 = Server.handle(method: "GET", path: "/api/v1/healthz", body: "", auth: "")
     assert r2.status == 200
   }
 
@@ -119,7 +119,7 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let r = Server.handle("POST", "/api/v1/auth/google", "{\"credential\": \"good\"}", "")
+    let r = Server.handle(method: "POST", path: "/api/v1/auth/google", body: "{\"credential\": \"good\"}", auth: "")
     assert r.status == 200
     assert r.body == Json.encode({"token": "t", "id": 1, "account": {"handle": "sub-good", "kind": "person"}})
   }
@@ -130,14 +130,14 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let forged = Server.handle("POST", "/api/v1/auth/google", "{\"credential\": \"forged\"}", "")
+    let forged = Server.handle(method: "POST", path: "/api/v1/auth/google", body: "{\"credential\": \"forged\"}", auth: "")
     assert forged.status == 401
     assert forged.body == "{\"error\": \"not a signed token\"}"
-    let expired = Server.handle("POST", "/api/v1/auth/google", "{\"credential\": \"expired\"}", "")
+    let expired = Server.handle(method: "POST", path: "/api/v1/auth/google", body: "{\"credential\": \"expired\"}", auth: "")
     assert expired.status == 401
-    let missing = Server.handle("POST", "/api/v1/auth/google", "{}", "")
+    let missing = Server.handle(method: "POST", path: "/api/v1/auth/google", body: "{}", auth: "")
     assert missing.status == 422
-    let wrong_verb = Server.handle("GET", "/api/v1/auth/google", "", "")
+    let wrong_verb = Server.handle(method: "GET", path: "/api/v1/auth/google", body: "", auth: "")
     assert wrong_verb.status == 405
   }
 
@@ -147,7 +147,7 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let r = Server.handle("POST", "/api/v1/auth/google", "{\"credential\": \"denied\"}", "")
+    let r = Server.handle(method: "POST", path: "/api/v1/auth/google", body: "{\"credential\": \"denied\"}", auth: "")
     assert r.status == 409
   }
 
@@ -157,9 +157,9 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let signup = Server.handle("POST", "/api/v1/signup", "{}", "")
+    let signup = Server.handle(method: "POST", path: "/api/v1/signup", body: "{}", auth: "")
     assert signup.status == 404
-    let login = Server.handle("POST", "/api/v1/login", "{}", "")
+    let login = Server.handle(method: "POST", path: "/api/v1/login", body: "{}", auth: "")
     assert login.status == 404
   }
 
@@ -169,13 +169,13 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let r3 = Server.handle("GET", "/other", "", "")
+    let r3 = Server.handle(method: "GET", path: "/other", body: "", auth: "")
     assert r3.status == 404
-    let r4 = Server.handle("GET", "/api/v1/nope", "", "")
+    let r4 = Server.handle(method: "GET", path: "/api/v1/nope", body: "", auth: "")
     assert r4.status == 404
-    let r5 = Server.handle("GET", "/api/v1/accounts/alice/widgets", "", "")
+    let r5 = Server.handle(method: "GET", path: "/api/v1/accounts/alice/widgets", body: "", auth: "")
     assert r5.status == 404
-    let r6 = Server.handle("GET", "/api/v1/accounts/alice/contracts/x/files", "", "")
+    let r6 = Server.handle(method: "GET", path: "/api/v1/accounts/alice/contracts/x/files", body: "", auth: "")
     assert r6.status == 404
   }
 
@@ -185,7 +185,7 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let r7 = Server.handle("GET", "/api/v1/me", "", "")
+    let r7 = Server.handle(method: "GET", path: "/api/v1/me", body: "", auth: "")
     assert r7.status == 401
   }
 
@@ -195,11 +195,11 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let r8 = Server.handle("GET", "/api/v1/me", "", "Bearer good")
+    let r8 = Server.handle(method: "GET", path: "/api/v1/me", body: "", auth: "Bearer good")
     assert r8.status == 200
-    let r9 = Server.handle("GET", "/api/v1/me", "", "good")
+    let r9 = Server.handle(method: "GET", path: "/api/v1/me", body: "", auth: "good")
     assert r9.status == 200
-    let r10 = Server.handle("GET", "/api/v1/me", "", "Bearer other")
+    let r10 = Server.handle(method: "GET", path: "/api/v1/me", body: "", auth: "Bearer other")
     assert r10.status == 401
   }
 
@@ -209,16 +209,16 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let forbidden = Server.handle("PUT", "/api/v1/accounts/acme/members", "{}", "Bearer reader")
+    let forbidden = Server.handle(method: "PUT", path: "/api/v1/accounts/acme/members", body: "{}", auth: "Bearer reader")
     assert forbidden.status == 403
     assert forbidden.body == "{\"error\": \"you may not do this in acme\"}"
-    let r11 = Server.handle("PUT", "/api/v1/accounts/acme/members", "{}", "Bearer owner")
+    let r11 = Server.handle(method: "PUT", path: "/api/v1/accounts/acme/members", body: "{}", auth: "Bearer owner")
     assert r11.status == 200
-    let r12 = Server.handle("POST", "/api/v1/accounts/a/contracts/dup/versions", "{}", "Bearer good")
+    let r12 = Server.handle(method: "POST", path: "/api/v1/accounts/a/contracts/dup/versions", body: "{}", auth: "Bearer good")
     assert r12.status == 409
-    let r13 = Server.handle("POST", "/api/v1/accounts/a/packages/ok/versions", "{}", "Bearer good")
+    let r13 = Server.handle(method: "POST", path: "/api/v1/accounts/a/packages/ok/versions", body: "{}", auth: "Bearer good")
     assert r13.status == 201
-    let r14 = Server.handle("GET", "/api/v1/accounts/missing", "", "")
+    let r14 = Server.handle(method: "GET", path: "/api/v1/accounts/missing", body: "", auth: "")
     assert r14.status == 404
   }
 
@@ -228,7 +228,7 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let r = Server.handle("POST", "/api/v1/accounts/a/contracts/bad/versions", "{}", "Bearer good")
+    let r = Server.handle(method: "POST", path: "/api/v1/accounts/a/contracts/bad/versions", body: "{}", auth: "Bearer good")
     assert r.status == 422
     assert r.body == "{\"error\": \"file path not allowed: \\\"x\\\"\"}"
   }
@@ -239,13 +239,13 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let r15 = Server.handle("GET", "/api/v1/auth/google", "", "")
+    let r15 = Server.handle(method: "GET", path: "/api/v1/auth/google", body: "", auth: "")
     assert r15.status == 405
-    let r16 = Server.handle("POST", "/api/v1/me", "", "Bearer good")
+    let r16 = Server.handle(method: "POST", path: "/api/v1/me", body: "", auth: "Bearer good")
     assert r16.status == 405
-    let r17 = Server.handle("GET", "/api/v1/accounts/acme/members/b@x.io", "", "Bearer owner")
+    let r17 = Server.handle(method: "GET", path: "/api/v1/accounts/acme/members/b@x.io", body: "", auth: "Bearer owner")
     assert r17.status == 405
-    let r18 = Server.handle("PUT", "/api/v1/accounts/a/contracts/x/versions/1", "", "")
+    let r18 = Server.handle(method: "PUT", path: "/api/v1/accounts/a/contracts/x/versions/1", body: "", auth: "")
     assert r18.status == 405
   }
 
@@ -255,7 +255,7 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let r19 = Server.handle("GET", "/api/v1/accounts//contracts", "", "")
+    let r19 = Server.handle(method: "GET", path: "/api/v1/accounts//contracts", body: "", auth: "")
     assert r19.status == 404
   }
 
@@ -265,9 +265,9 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let r20 = Server.handle("GET", "/api/v1/search/bad", "", "")
+    let r20 = Server.handle(method: "GET", path: "/api/v1/search/bad", body: "", auth: "")
     assert r20.status == 400
-    let r21 = Server.handle("GET", "/api/v1/search/ledger", "", "")
+    let r21 = Server.handle(method: "GET", path: "/api/v1/search/ledger", body: "", auth: "")
     assert r21.status == 200
   }
 
@@ -277,9 +277,9 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let r = Server.handle("GET", "/api/v1/recent", "", "")
+    let r = Server.handle(method: "GET", path: "/api/v1/recent", body: "", auth: "")
     assert r.status == 200
-    let wrong = Server.handle("POST", "/api/v1/recent", "", "")
+    let wrong = Server.handle(method: "POST", path: "/api/v1/recent", body: "", auth: "")
     assert wrong.status == 405
   }
 
@@ -289,10 +289,10 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let r = Server.handle("DELETE", "/api/v1/tokens/7", "", "Bearer good")
+    let r = Server.handle(method: "DELETE", path: "/api/v1/tokens/7", body: "", auth: "Bearer good")
     assert r.status == 204
     assert r.body == ""
-    let r22 = Server.handle("DELETE", "/api/v1/accounts/acme/members/b@x.io", "", "Bearer owner")
+    let r22 = Server.handle(method: "DELETE", path: "/api/v1/accounts/acme/members/b@x.io", body: "", auth: "Bearer owner")
     assert r22.status == 204
   }
 
@@ -302,15 +302,15 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let r23 = Server.handle("GET", "/api/v1/accounts/a/contracts", "", "")
+    let r23 = Server.handle(method: "GET", path: "/api/v1/accounts/a/contracts", body: "", auth: "")
     assert r23.body == "[\"contract\"]"
-    let r24 = Server.handle("GET", "/api/v1/accounts/a/packages", "", "")
+    let r24 = Server.handle(method: "GET", path: "/api/v1/accounts/a/packages", body: "", auth: "")
     assert r24.body == "[\"package\"]"
-    let r25 = Server.handle("GET", "/api/v1/accounts/a/packages/p/versions/1.2", "", "")
+    let r25 = Server.handle(method: "GET", path: "/api/v1/accounts/a/packages/p/versions/1.2", body: "", auth: "")
     assert r25.body == Json.encode({"version": "1.2"})
-    let r26 = Server.handle("GET", "/api/v1/accounts/a/contracts/missing", "", "")
+    let r26 = Server.handle(method: "GET", path: "/api/v1/accounts/a/contracts/missing", body: "", auth: "")
     assert r26.status == 404
-    let bp = Server.handle("GET", "/api/v1/accounts/a/blueprints/site", "", "")
+    let bp = Server.handle(method: "GET", path: "/api/v1/accounts/a/blueprints/site", body: "", auth: "")
     assert bp.body == Json.encode({"name": "site", "kind": "blueprint"})
   }
 
@@ -320,25 +320,25 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let d = Server.handle("GET", "/api/v1/accounts/a/packages/p/versions/1/archive", "", "tok")
+    let d = Server.handle(method: "GET", path: "/api/v1/accounts/a/packages/p/versions/1/archive", body: "", auth: "tok")
     assert d.status == 200
     assert d.body == "@bytes\napplication/gzip\nattachment; filename=\"p-1.nrvpkg\"\n1f8b0800"
-    let anon = Server.handle("GET", "/api/v1/accounts/a/packages/p/versions/1/archive", "", "")
+    let anon = Server.handle(method: "GET", path: "/api/v1/accounts/a/packages/p/versions/1/archive", body: "", auth: "")
     assert anon.status == 200
-    let none = Server.handle("GET", "/api/v1/accounts/a/packages/p/versions/0/archive", "", "")
+    let none = Server.handle(method: "GET", path: "/api/v1/accounts/a/packages/p/versions/0/archive", body: "", auth: "")
     assert none.status == 404
-    let post = Server.handle("POST", "/api/v1/accounts/a/packages/p/versions/1/archive", "", "tok")
+    let post = Server.handle(method: "POST", path: "/api/v1/accounts/a/packages/p/versions/1/archive", body: "", auth: "tok")
     assert post.status == 404
-    let gone = Server.handle("GET", "/api/v1/accounts/a/packages/p/versions/1/download", "", "")
+    let gone = Server.handle(method: "GET", path: "/api/v1/accounts/a/packages/p/versions/1/download", body: "", auth: "")
     assert gone.status == 404
-    let y = Server.handle("POST", "/api/v1/accounts/a/packages/p/versions/1/withdraw", "", "tok")
+    let y = Server.handle(method: "POST", path: "/api/v1/accounts/a/packages/p/versions/1/withdraw", body: "", auth: "tok")
     assert y.status == 200
     assert y.body == Json.encode({"withdrawn": true})
-    let u = Server.handle("POST", "/api/v1/accounts/a/packages/p/versions/1/restore", "", "tok")
+    let u = Server.handle(method: "POST", path: "/api/v1/accounts/a/packages/p/versions/1/restore", body: "", auth: "tok")
     assert u.body == Json.encode({"withdrawn": false})
-    let wrong = Server.handle("GET", "/api/v1/accounts/a/packages/p/versions/1/withdraw", "", "tok")
+    let wrong = Server.handle(method: "GET", path: "/api/v1/accounts/a/packages/p/versions/1/withdraw", body: "", auth: "tok")
     assert wrong.status == 405
-    let other = Server.handle("GET", "/api/v1/accounts/a/packages/p/versions/1/zip", "", "")
+    let other = Server.handle(method: "GET", path: "/api/v1/accounts/a/packages/p/versions/1/zip", body: "", auth: "")
     assert other.status == 404
   }
 
@@ -348,14 +348,14 @@ test for Server {
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
     bind IdentityVerifier to FixedIdentityVerifier
-    let list = Server.handle("GET", "/api/v1/limits", "", "")
+    let list = Server.handle(method: "GET", path: "/api/v1/limits", body: "", auth: "")
     assert list.status == 200
-    let wrong = Server.handle("POST", "/api/v1/limits", "{}", "")
+    let wrong = Server.handle(method: "POST", path: "/api/v1/limits", body: "{}", auth: "")
     assert wrong.status == 405
-    let slow = Server.handle("GET", "/api/v1/search/slow", "", "")
+    let slow = Server.handle(method: "GET", path: "/api/v1/search/slow", body: "", auth: "")
     assert slow.status == 429
     assert slow.body == "{\"error\": \"limit reached: at most 600 searches, for the whole registry per hour; try again in 30 seconds\"}"
-    let huge = Server.handle("POST", "/api/v1/accounts/a/contracts/huge/versions", "{}", "Bearer good")
+    let huge = Server.handle(method: "POST", path: "/api/v1/accounts/a/contracts/huge/versions", body: "{}", auth: "Bearer good")
     assert huge.status == 413
   }
 }

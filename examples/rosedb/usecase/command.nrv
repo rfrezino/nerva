@@ -6,21 +6,25 @@ import std.text
 
 usecase Command "Answers one protocol line (GET, SET or DEL) with one reply line; a failure never escapes, it becomes ERR and the reason" {
   fn run(path: text, line: text) -> text needs Keydir, Wal, Clock {
-    match TextOps.find(line, " ") {
-      Some(i) => self.dispatch(path, TextOps.substring(line, 0, i), TextOps.substring(line, i + 1, length(line))),
-      None => self.dispatch(path, line, ""),
+    match TextOps.find(text: line, part: " ") {
+      Some(i) => self.dispatch(path: path, verb: TextOps.substring(text: line, offset: 0, count: i), rest: TextOps.substring(text: line, offset: i + 1, count: length(line))),
+      None => self.dispatch(path: path, verb: line, rest: ""),
     }
   }
 
   private fn del(path: text, key: text) -> text needs Keydir, Wal {
-    if length(key) == 0 { "ERR missing key" } else { self.reply(DurableWrite.delete(path, key)) }
+    if length(key) == 0 {
+      "ERR missing key"
+    } else {
+      self.reply(DurableWrite.delete(path: path, key: key))
+    }
   }
 
   private fn dispatch(path: text, verb: text, rest: text) -> text needs Keydir, Wal, Clock {
     match verb {
       "GET" => self.get(rest),
-      "SET" => self.set(path, rest),
-      "DEL" => self.del(path, rest),
+      "SET" => self.set(path: path, rest: rest),
+      "DEL" => self.del(path: path, key: rest),
       _ => "ERR unknown command",
     }
   }
@@ -40,7 +44,7 @@ usecase Command "Answers one protocol line (GET, SET or DEL) with one reply line
     if length(key) == 0 {
       "ERR missing key"
     } else {
-      self.reply(DurableWrite.run(path, key, value))
+      self.reply(DurableWrite.run(path: path, key: key, value: value))
     }
   }
 
@@ -52,9 +56,9 @@ usecase Command "Answers one protocol line (GET, SET or DEL) with one reply line
   }
 
   private fn set(path: text, rest: text) -> text needs Keydir, Wal {
-    match TextOps.find(rest, " ") {
-      Some(i) => self.put(path, TextOps.substring(rest, 0, i), TextOps.substring(rest, i + 1, length(rest))),
-      None => self.put(path, rest, ""),
+    match TextOps.find(text: rest, part: " ") {
+      Some(i) => self.put(path: path, key: TextOps.substring(text: rest, offset: 0, count: i), value: TextOps.substring(text: rest, offset: i + 1, count: length(rest))),
+      None => self.put(path: path, key: rest, value: ""),
     }
   }
 }

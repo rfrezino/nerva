@@ -1,6 +1,7 @@
 import std.text
 
 class Words {
-  fn upper(s: text) -> text { TextOps.upper(s) }
   fn long(s: text) -> bool { length(s) > 3 }
+
+  fn upper(s: text) -> text { TextOps.upper(s) }
 }

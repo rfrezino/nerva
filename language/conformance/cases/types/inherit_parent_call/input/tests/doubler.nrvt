@@ -3,6 +3,6 @@ import doubler
 
 test for Doubler {
   test "child may call a protected parent function" {
-    assert Counter.clamp(Doubler(1, 0), 4) == 4
+    assert Counter.clamp(self: Doubler(1, 0), n: 4) == 4
   }
 }

@@ -1,5 +1,5 @@
 import agg
 
 class Main {
-  fn run(xs: List<integer>) -> integer { fold(xs, 0, Agg.noisy) }
+  fn run(xs: List<integer>) -> integer { fold(items: xs, init: 0, f: Agg.noisy) }
 }

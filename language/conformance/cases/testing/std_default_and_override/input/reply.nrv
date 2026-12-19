@@ -2,6 +2,6 @@ import std.http
 
 class Reply {
   fn run(status: integer) -> HttpResponse needs HttpReply {
-    HttpReply.bytes(status, "text/plain", "", "6869")
+    HttpReply.bytes(status: status, content_type: "text/plain", disposition: "", hex: "6869")
   }
 }

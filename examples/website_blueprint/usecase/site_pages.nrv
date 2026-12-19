@@ -10,11 +10,15 @@ usecase SitePages "Renders a page of the site: home, about, or a login with a pr
       Ok(raw(SiteInfo.title()) + ": " + raw(Greeter.greet(Person("visitor"))))
     } else if page == "about" {
       Ok("about " + raw(SiteInfo.title()))
-    } else if page == "login" { self.login(provider, token) } else { Err("not found") }
+    } else if page == "login" {
+      self.login(provider: provider, token: token)
+    } else {
+      Err("not found")
+    }
   }
 
   private fn login(provider: ProviderName, token: Token) -> Result<text, text> {
-    match AuthProviders.verify(provider, token) {
+    match AuthProviders.verify(provider: provider, token: token) {
       Some(who) => Ok("signed in as " + raw(who)),
       None => Err("not signed in"),
     }

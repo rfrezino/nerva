@@ -4,11 +4,11 @@ import std.text
 test for Boot {
   test "One Err lists every problem and hides secrets" {
     let text = Boot.problems(TextOps.lines("PORT=abc\nDEBUG=maybe\nTOKEN=hunter2"))
-    assert TextOps.contains(text, "HOST is required")
-    assert TextOps.contains(text, "PORT must be an integer")
-    assert TextOps.contains(text, "DEBUG must be true or false")
+    assert TextOps.contains(text: text, part: "HOST is required")
+    assert TextOps.contains(text: text, part: "PORT must be an integer")
+    assert TextOps.contains(text: text, part: "DEBUG must be true or false")
     assert count(TextOps.lines(text)) == 3
-    assert TextOps.contains(text, "hunter2") == false
+    assert TextOps.contains(text: text, part: "hunter2") == false
   }
 
   test "A valid load succeeds once" {

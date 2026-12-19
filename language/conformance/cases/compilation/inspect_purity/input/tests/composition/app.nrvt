@@ -5,7 +5,7 @@ import infra.fixed_repository
 test for Billing {
   test "Creates invoice with the fixed repository" {
     bind InvoiceRepository to FixedInvoiceRepository
-    assert InvoiceService.create_invoice(CustomerId(1), 500) == Ok(500)
+    assert InvoiceService.create_invoice(customer: CustomerId(1), cents: 500) == Ok(500)
     assert InvoiceService.stored_invoices() == 1
   }
 }

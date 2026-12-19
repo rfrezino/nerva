@@ -9,10 +9,10 @@ infra ClientPostgresRows satisfies PostgresRows {
     if PostgresClient.PQresultStatus(res) == 2 {
       Ok(self.cell(res))
     } else {
-      let state = PostgresClient.PQresultErrorField(res, 67)
-      if TextOps.starts_with(state, "NR") {
-        Err(TextOps.remove_prefix(state, "NR") + ":" + PostgresClient.PQresultErrorField(res, 77))
-      } else if TextOps.starts_with(state, "22") {
+      let state = PostgresClient.PQresultErrorField(res: res, field: 67)
+      if TextOps.starts_with(text: state, prefix: "NR") {
+        Err(TextOps.remove_prefix(text: state, prefix: "NR") + ":" + PostgresClient.PQresultErrorField(res: res, field: 77))
+      } else if TextOps.starts_with(text: state, prefix: "22") {
         Err("400:the body is not valid JSON")
       } else {
         Err("500:internal error")
@@ -32,6 +32,10 @@ infra ClientPostgresRows satisfies PostgresRows {
   }
 
   private fn cell(res: integer) -> text needs PostgresClient {
-    if PostgresClient.PQntuples(res) == 0 { "" } else { PostgresClient.PQgetvalue(res, 0, 0) }
+    if PostgresClient.PQntuples(res) == 0 {
+      ""
+    } else {
+      PostgresClient.PQgetvalue(res: res, row: 0, col: 0)
+    }
   }
 }

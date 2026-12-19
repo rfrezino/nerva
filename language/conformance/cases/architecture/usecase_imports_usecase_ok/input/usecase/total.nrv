@@ -1,5 +1,5 @@
 usecase Total "Adds the lines of an invoice" {
-  fn run(a: integer, b: integer) -> integer { self.add(a, b) }
+  fn run(a: integer, b: integer) -> integer { self.add(a: a, b: b) }
 
   private fn add(a: integer, b: integer) -> integer { self.twice(a) + b }
 

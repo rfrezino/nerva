@@ -16,27 +16,27 @@ usecase Compaction """
   fn run(path: text) -> Result<integer, text> needs Wal, Clock {
     Recovery.run(path)?
     let keys = ReadKey.keys()
-    let log = self.frames(keys, 0)?
-    Wal.replace(path, log)?
-    Wal.replace(path + ".hint", BuildHint.run(log)?)?
+    let log = self.frames(keys: keys, i: 0)?
+    Wal.replace(path: path, frames: log)?
+    Wal.replace(path: path + ".hint", frames: BuildHint.run(log)?)?
     Ok(count(keys))
   }
 
   private fn frame_next(keys: List<text>, i: integer, frame: text) -> Result<text, text> {
-    let rest = self.frames(keys, i + 1)?
+    let rest = self.frames(keys: keys, i: i + 1)?
     Ok(frame + rest)
   }
 
   private fn frame_of(keys: List<text>, i: integer, k: text) -> Result<text, text> {
     match Keydir.get(k) {
-      Some(e) => self.frame_next(keys, i, EncodeRecord.run(LogRecord(RecordKind.normal(), 0, e.expire, k, e.value))?),
-      None => self.frames(keys, i + 1),
+      Some(e) => self.frame_next(keys: keys, i: i, frame: EncodeRecord.run(LogRecord(kind: RecordKind.normal(), batch: 0, expire: e.expire, key: k, value: e.value))?),
+      None => self.frames(keys: keys, i: i + 1),
     }
   }
 
   private fn frames(keys: List<text>, i: integer) -> Result<text, text> {
-    match get(keys, i) {
-      Some(k) => self.frame_of(keys, i, k),
+    match get(items: keys, index: i) {
+      Some(k) => self.frame_of(keys: keys, i: i, k: k),
       None => Ok(""),
     }
   }

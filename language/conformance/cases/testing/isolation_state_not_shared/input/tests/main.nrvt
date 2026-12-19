@@ -3,7 +3,7 @@ import main
 test for Main {
   test "Writes file" {
     bind Filesystem to MemFs
-    assert write_file("a.txt", "hi") == Ok(())
+    assert write_file(path: "a.txt", text: "hi") == Ok(())
     assert Main.present("a.txt")
   }
 

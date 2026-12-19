@@ -9,11 +9,11 @@ test for BuildHint {
       Ok(t) => t,
       Err(e) => e,
     }
-    assert VerifyHint.run(h, a + d) == Ok(2)
+    assert VerifyHint.run(hint: h, log: a + d) == Ok(2)
   }
 
   test "An empty log gives an empty hint" {
     assert BuildHint.run("") == Ok("")
-    assert VerifyHint.run("", "") == Ok(0)
+    assert VerifyHint.run(hint: "", log: "") == Ok(0)
   }
 }

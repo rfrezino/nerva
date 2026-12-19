@@ -4,6 +4,6 @@ import domain.registry_store
 
 usecase Withdraw "Asks the store: withdraw" needs RegistryStore {
   fn run(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, Failure> {
-    RegistryStore.withdraw(token, kind, handle, name, version)
+    RegistryStore.withdraw(token: token, kind: kind, handle: handle, name: name, version: version)
   }
 }

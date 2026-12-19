@@ -40,7 +40,7 @@ struct Reads(BTreeMap<String, usize>);
 
 impl Visit for Reads {
     fn expr(&mut self, e: &Expr) {
-        if let ExprKind::Call { callee, args } = &e.kind {
+        if let ExprKind::Call { callee, args, .. } = &e.kind {
             if nerva_check::RAW_ENV.contains(&callee.as_str()) {
                 // shortcut: a user function shadowing a builtin name counts as a read, fine until shadowing is allowed
                 let key = match args.first().map(|a| &a.kind) {

@@ -11,7 +11,7 @@ usecase ApplyRecord """
 
   fn run(rec: LogRecord) -> Result<unit, text> {
     if rec.kind == RecordKind.normal() {
-      Keydir.put(rec.key, Entry(rec.value, rec.expire))
+      Keydir.put(key: rec.key, entry: Entry(value: rec.value, expire: rec.expire))
     } else if rec.kind == RecordKind.deleted() { Keydir.remove(rec.key) } else { Ok(()) }
   }
 }

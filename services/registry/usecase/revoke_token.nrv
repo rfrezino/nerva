@@ -4,6 +4,6 @@ import domain.registry_store
 
 usecase RevokeToken "Asks the store: revoke token" needs RegistryStore {
   fn run(token: Token, token_id: TokenId) -> Result<Payload, Failure> {
-    RegistryStore.revoke_token(token, token_id)
+    RegistryStore.revoke_token(token: token, token_id: token_id)
   }
 }

@@ -86,7 +86,7 @@ impl<'a> Interp<'a> {
                 self.env.pop();
                 r
             }
-            ExprKind::Call { callee, args } => {
+            ExprKind::Call { callee, args, .. } => {
                 let (callee, vs) = self.prepare_call(callee, args)?;
                 let callee = &callee;
                 let r = self.call_tail(callee, vs);
@@ -117,7 +117,7 @@ impl<'a> Interp<'a> {
                 None if self.variants.contains(name.as_str()) => Ok(Value::Rec(name.clone(), vec![])),
                 None => Err(Ctl::Fail(ErrorKind::Internal, format!("unbound `{name}`"))),
             },
-            ExprKind::Call { callee, args } => {
+            ExprKind::Call { callee, args, .. } => {
                 let (callee, vs) = self.prepare_call(callee, args)?;
                 let callee = &callee;
                 let r = self.call(callee, vs);

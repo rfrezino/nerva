@@ -9,5 +9,5 @@ mod scope;
 #[cfg(test)]
 mod tests;
 
-pub use format::{format, shape};
+pub use format::{format, format_items, shape};
 pub use scope::comment_scope;

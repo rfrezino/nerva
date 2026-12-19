@@ -28,7 +28,7 @@ type Price { cents: integer, currency: text }
 class Prices {
   fn add(a: Price, b: Price) -> Result<Price, text> {
     if a.currency == b.currency {
-      Ok(Price(a.cents + b.cents, a.currency))
+      Ok(Price(cents: a.cents + b.cents, currency: a.currency))
     } else {
       Err("currency mismatch: " + a.currency + " vs " + b.currency)
     }
@@ -45,15 +45,15 @@ import price
 
 test for Prices {
   test "Adds same currency" {
-    assert Prices.add(Price(100, "CAD"), Price(250, "CAD")) == Ok(Price(350, "CAD"))
+    assert Prices.add(a: Price(cents: 100, currency: "CAD"), b: Price(cents: 250, currency: "CAD")) == Ok(Price(cents: 350, currency: "CAD"))
   }
 
   test "Refuses mixed currency" {
-    assert Prices.add(Price(1, "CAD"), Price(1, "USD")) == Err("currency mismatch: CAD vs USD")
+    assert Prices.add(a: Price(cents: 1, currency: "CAD"), b: Price(cents: 1, currency: "USD")) == Err("currency mismatch: CAD vs USD")
   }
 
   test "An update copies and replaces only what it names" {
-    assert Prices.in_currency(Price(100, "CAD"), "USD") == Price(100, "USD")
+    assert Prices.in_currency(p: Price(cents: 100, currency: "CAD"), currency: "USD") == Price(cents: 100, currency: "USD")
   }
 
   test "Alias unwraps with raw" {
@@ -78,11 +78,11 @@ test for Prices {
 type Line { sku: text, qty: integer }
 
 class Lines {
-  fn add(lines: List<Line>, line: Line) -> List<Line> { append(lines, line) }
+  fn add(lines: List<Line>, line: Line) -> List<Line> { append(items: lines, item: line) }
 
   fn none() -> List<Line> { [] }
 
-  fn two() -> List<Line> { [Line("a", 1), Line("b", 2)] }
+  fn two() -> List<Line> { [Line(sku: "a", qty: 1), Line(sku: "b", qty: 2)] }
 }
 ```
 
@@ -92,9 +92,9 @@ import list_literals
 test for Lines {
   test "Literals build lists" {
     assert count(Lines.none()) == 0
-    assert count(Lines.add(Lines.none(), Line("c", 3))) == 1
-    assert get(Lines.two(), 1) == Some(Line("b", 2))
-    assert [1, 2] == append([1], 2)
+    assert count(Lines.add(lines: Lines.none(), line: Line(sku: "c", qty: 3))) == 1
+    assert get(items: Lines.two(), index: 1) == Some(Line(sku: "b", qty: 2))
+    assert [1, 2] == append(items: [1], item: 2)
   }
 }
 ```
@@ -124,7 +124,7 @@ import std.json
 test for Limits {
   test "A dictionary encodes as a JSON object" {
     assert Json.encode(Limits.counts()) == "{\"a\":1,\"b\":2}"
-    assert Limits.document(Limit("p", 3)) == "{\"max\":3,\"name\":\"p\",\"nested\":{\"k\":1},\"tags\":[\"x\"]}"
+    assert Limits.document(Limit(name: "p", max: 3)) == "{\"max\":3,\"name\":\"p\",\"nested\":{\"k\":1},\"tags\":[\"x\"]}"
     assert Limits.counts() == {"b": 2, "a": 1}
   }
 }
@@ -155,7 +155,7 @@ Text and integer literals are patterns (`"cat" => ...`, `0 => ...`) but cover no
 ```nrv picks.nrv
 class Picks {
   fn first_or(xs: List<text>, other: text) -> text {
-    match get(xs, 0) {
+    match get(items: xs, index: 0) {
       Some(v) => v,
       None => other,
     }
@@ -168,7 +168,7 @@ class Picks {
     }
   }
 
-  fn rest(xs: List<text>) -> List<text> { slice(xs, 1, count(xs) - 1) }
+  fn rest(xs: List<text>) -> List<text> { slice(items: xs, start: 1, len: count(xs) - 1) }
 
   fn yes_no(b: bool) -> text { if b { "true" } else { "false" } }
 }
@@ -186,11 +186,11 @@ test for Picks {
   }
 
   test "First item or a default" {
-    assert Picks.first_or(TextOps.words("a b"), "-") == "a"
-    assert Picks.first_or(TextOps.words(""), "-") == "-"
-    assert Picks.first_or(Json.items("[{\"a\":1},2]"), "-") == "{\"a\":1}"
+    assert Picks.first_or(xs: TextOps.words("a b"), other: "-") == "a"
+    assert Picks.first_or(xs: TextOps.words(""), other: "-") == "-"
+    assert Picks.first_or(xs: Json.items("[{\"a\":1},2]"), other: "-") == "{\"a\":1}"
     assert Json.array(Json.items("[\"a\",\"b\"]")) == "[\"a\",\"b\"]"
-    assert get(Json.kinds("[5,\"5\"]"), 0) == Some("number")
+    assert get(items: Json.kinds("[5,\"5\"]"), index: 0) == Some("number")
   }
 
   test "Parse with a fallback" {

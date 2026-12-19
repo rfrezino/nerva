@@ -5,16 +5,16 @@ test for FileWal {
   test "Appends concatenate and read returns them" {
     bind Filesystem to MemFs
     bind Wal to FileWal
-    assert Wal.append("/mem/log", "one\n") == Ok(())
-    assert Wal.append("/mem/log", "two\n") == Ok(())
+    assert Wal.append(path: "/mem/log", frames: "one\n") == Ok(())
+    assert Wal.append(path: "/mem/log", frames: "two\n") == Ok(())
     assert Wal.read("/mem/log") == Ok("one\ntwo\n")
   }
 
   test "Replace creates and overwrites the file without leaving a temp file" {
     bind Filesystem to MemFs
     bind Wal to FileWal
-    assert Wal.replace("/mem/log", "one\n") == Ok(())
-    assert Wal.replace("/mem/log", "two\n") == Ok(())
+    assert Wal.replace(path: "/mem/log", frames: "one\n") == Ok(())
+    assert Wal.replace(path: "/mem/log", frames: "two\n") == Ok(())
     assert Wal.read("/mem/log") == Ok("two\n")
     assert path_kind("/mem/log.tmp") == "none"
   }

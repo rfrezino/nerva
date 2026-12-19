@@ -8,9 +8,9 @@ test for Bits {
   }
 
   test "bit builtins" {
-    assert bit_or(12, 10) == 14
-    assert bit_xor(12, 10) == 6
-    assert shift_left(1, 40) == 1099511627776
+    assert bit_or(a: 12, b: 10) == 14
+    assert bit_xor(a: 12, b: 10) == 6
+    assert shift_left(value: 1, bits: 40) == 1099511627776
     assert Bits.mask(4660) == 35
   }
 }

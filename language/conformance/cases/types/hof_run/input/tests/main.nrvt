@@ -3,11 +3,11 @@ import std.text
 
 test for Words {
   test "Higher-order list functions take a function name" {
-    assert TextOps.join(map(TextOps.words("ab cde"), Words.upper), ",") == "AB,CDE"
-    assert TextOps.join(filter(TextOps.words("ab cdef"), Words.long), ",") == "cdef"
-    assert all(TextOps.words("abcd efgh"), Words.long)
-    assert any(TextOps.words("ab cdef"), Words.long)
-    assert !any(TextOps.words(""), Words.long)
-    assert all(TextOps.words(""), Words.long)
+    assert TextOps.join(items: map(items: TextOps.words("ab cde"), f: Words.upper), separator: ",") == "AB,CDE"
+    assert TextOps.join(items: filter(items: TextOps.words("ab cdef"), f: Words.long), separator: ",") == "cdef"
+    assert all(items: TextOps.words("abcd efgh"), f: Words.long)
+    assert any(items: TextOps.words("ab cdef"), f: Words.long)
+    assert !any(items: TextOps.words(""), f: Words.long)
+    assert all(items: TextOps.words(""), f: Words.long)
   }
 }

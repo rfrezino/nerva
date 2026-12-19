@@ -111,7 +111,7 @@ usecase Total "Adds two numbers" {
 import usecase.total
 
 host Cli "Prints a total" {
-  fn run() needs Console { print(to_text(Total.run(20, 22))) }
+  fn run() needs Console { print(to_text(Total.run(a: 20, b: 22))) }
 }
 ```
 
@@ -160,7 +160,7 @@ import domain.invoice
 
 usecase CreateInvoice "Saves an invoice through the repository" {
   fn run(customer: CustomerId, cents: integer) -> Result<integer, text> needs InvoiceRepository {
-    InvoiceRepository.save(customer, cents)
+    InvoiceRepository.save(customer: customer, cents: cents)
   }
 }
 ```
@@ -180,7 +180,7 @@ import infra.fixed_repository
 
 class App {
   fn main() -> Result<unit, text> needs InvoiceRepository, Console {
-    let cents = CreateInvoice.run(CustomerId(7), 1500)?
+    let cents = CreateInvoice.run(customer: CustomerId(7), cents: 1500)?
     print("saved: " + to_text(cents))
     Ok(())
   }
@@ -214,7 +214,7 @@ import infra.fixed_repository
 test for CreateInvoice {
   test "Run saves through the bound repository" {
     bind InvoiceRepository to FixedRepository
-    assert CreateInvoice.run(CustomerId(1), 500) == Ok(500)
+    assert CreateInvoice.run(customer: CustomerId(1), cents: 500) == Ok(500)
   }
 }
 ```
@@ -225,10 +225,12 @@ A class-level `needs` shares a contract between the functions of a class:
 import domain.invoice
 
 usecase CountInvoices "Counts stored invoices through the repository" needs InvoiceRepository {
-  fn run(customer: CustomerId) -> Result<integer, text> { InvoiceRepository.save(customer, 0) }
+  fn run(customer: CustomerId) -> Result<integer, text> {
+    InvoiceRepository.save(customer: customer, cents: 0)
+  }
 
   private fn again(customer: CustomerId) -> Result<integer, text> {
-    InvoiceRepository.save(customer, 1)
+    InvoiceRepository.save(customer: customer, cents: 1)
   }
 }
 ```

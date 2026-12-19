@@ -21,7 +21,18 @@ impl Ck {
                     Ty::Any
                 }
             },
-            ExprKind::Call { callee, args } => self.call(callee, args, e.pos),
+            ExprKind::Call { callee, args, names, name_pos } => {
+                self.arg_names = Some((names.clone(), name_pos.clone()));
+                let t = self.call(callee, args, e.pos);
+                self.arg_names = None;
+                // `Rec(field: v)`: each written name is a use of that field (rename edits it)
+                if self.records.contains_key(callee.as_str()) && !self.class_fields.contains_key(callee.as_str()) {
+                    for (n, at) in names.iter().zip(name_pos) {
+                        self.use_field(callee, n, *at);
+                    }
+                }
+                t
+            }
             ExprKind::List { items } => {
                 let mut elem = Ty::Any;
                 for (k, it) in items.iter().enumerate() {
@@ -58,8 +69,11 @@ impl Ck {
                 Ty::Map(Box::new(kt), Box::new(vt))
             }
             ExprKind::Update { ty, ty_pos, base, fields } => self.update_expr(ty, *ty_pos, base, fields, e.pos),
-            ExprKind::MethodCall { recv, name, name_pos, args } => self.method_expr(recv, name, *name_pos, args, e.pos),
-            ExprKind::Spawn { callee, callee_pos, args } => {
+            ExprKind::MethodCall { recv, name, name_pos, args, names, arg_name_pos } => {
+                self.arg_names = Some((names.clone(), arg_name_pos.clone()));
+                self.method_expr(recv, name, *name_pos, args, e.pos)
+            }
+            ExprKind::Spawn { callee, callee_pos, args, .. } => {
                 if self.task_scopes == 0 {
                     self.push(self.d("E0801", e.pos, "`spawn` is only allowed inside a `scope` block").fix("wrap the spawns in `scope { ... }`, which waits for them"));
                 }

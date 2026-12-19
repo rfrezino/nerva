@@ -4,6 +4,6 @@ import domain.registry_store
 
 usecase PutMember "Asks the store: put member" needs RegistryStore {
   fn run(token: Token, handle: AccountHandle, body: Body) -> Result<Payload, Failure> {
-    RegistryStore.put_member(token, handle, body)
+    RegistryStore.put_member(token: token, handle: handle, body: body)
   }
 }

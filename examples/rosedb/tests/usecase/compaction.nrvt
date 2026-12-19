@@ -19,12 +19,12 @@ test for Compaction {
     bind Filesystem to MemFs
     bind Wal to FileWal
     bind Clock to FixedClock(100)
-    assert DurableWrite.run("/mem/x.log", "a", "1") == Ok(())
-    assert DurableWrite.run("/mem/x.log", "a", "2") == Ok(())
-    assert DurableWrite.run("/mem/x.log", "gone", "x") == Ok(())
-    assert DurableWrite.delete("/mem/x.log", "gone") == Ok(())
-    assert DurableWrite.put_ttl("/mem/x.log", "dead", "v", 5) == Ok(())
-    assert DurableWrite.put_ttl("/mem/x.log", "live", "v", 500) == Ok(())
+    assert DurableWrite.run(path: "/mem/x.log", key: "a", value: "1") == Ok(())
+    assert DurableWrite.run(path: "/mem/x.log", key: "a", value: "2") == Ok(())
+    assert DurableWrite.run(path: "/mem/x.log", key: "gone", value: "x") == Ok(())
+    assert DurableWrite.delete(path: "/mem/x.log", key: "gone") == Ok(())
+    assert DurableWrite.put_ttl(path: "/mem/x.log", key: "dead", value: "v", ttl: 5) == Ok(())
+    assert DurableWrite.put_ttl(path: "/mem/x.log", key: "live", value: "v", ttl: 500) == Ok(())
     let before = match Wal.read("/mem/x.log") {
       Ok(t) => length(t),
       Err(_) => 0,
@@ -41,14 +41,14 @@ test for Compaction {
       Err(e) => e,
     }
     assert VerifyLog.run(compacted) == Ok(2)
-    assert VerifyHint.run(match Wal.read("/mem/x.log.hint") {
+    assert VerifyHint.run(hint: match Wal.read("/mem/x.log.hint") {
       Ok(t) => t,
       Err(e) => e,
-    }, compacted) == Ok(2)
-    assert Recovery.run("/mem/x.log") == Ok(Tail(length(compacted), 0, false))
+    }, log: compacted) == Ok(2)
+    assert Recovery.run("/mem/x.log") == Ok(Tail(safe: length(compacted), batch: 0, torn: false))
     assert ReadKey.keys() == TextOps.words("a live")
-    assert Keydir.get("live") == Some(Entry("v", 600))
-    assert Keydir.get("a") == Some(Entry("2", 0))
+    assert Keydir.get("live") == Some(Entry(value: "v", expire: 600))
+    assert Keydir.get("a") == Some(Entry(value: "2", expire: 0))
     assert path_kind("/mem/x.log.tmp") == "none"
     assert path_kind("/mem/x.log.hint") == "file"
   }
@@ -59,8 +59,8 @@ test for Compaction {
     bind Filesystem to MemFs
     bind Wal to FileWal
     bind Clock to FixedClock(100)
-    assert DurableWrite.run("/mem/x.log", "a", "1") == Ok(())
-    assert Wal.append("/mem/x.log", "1844725468 1 0 0 1 0\na") == Ok(())
+    assert DurableWrite.run(path: "/mem/x.log", key: "a", value: "1") == Ok(())
+    assert Wal.append(path: "/mem/x.log", frames: "1844725468 1 0 0 1 0\na") == Ok(())
     assert Compaction.run("/mem/x.log") == Ok(1)
     assert Wal.read("/mem/x.log") == Ok("802008580 0 0 0 1 1\na1\n")
     assert Wal.read("/mem/x.log.torn") == Ok("802008580 0 0 0 1 1\na1\n" + "1844725468 1 0 0 1 0\na")
@@ -83,11 +83,11 @@ test for Compaction {
     bind Filesystem to MemFs
     bind Wal to FileWal
     bind Clock to FixedClock(100)
-    assert DurableWrite.run("/mem/x.log", "a", "1") == Ok(())
+    assert DurableWrite.run(path: "/mem/x.log", key: "a", value: "1") == Ok(())
     assert Keydir.set_batch_id(7) == Ok(())
     assert Compaction.run("/mem/x.log") == Ok(1)
     assert Keydir.next_batch_id() == Ok(8)
-    assert DurableWrite.run("/mem/x.log", "b", "2") == Ok(())
+    assert DurableWrite.run(path: "/mem/x.log", key: "b", value: "2") == Ok(())
     let torn = match Recovery.run("/mem/x.log") {
       Ok(t) => t.torn,
       Err(_) => true,
@@ -103,7 +103,7 @@ test for Compaction {
     bind Wal to FileWal
     bind Clock to FixedClock(100)
     let bad = "802008580 0 0 0 1 1\na2\n"
-    assert Wal.append("/mem/x.log", bad) == Ok(())
+    assert Wal.append(path: "/mem/x.log", frames: bad) == Ok(())
     assert Compaction.run("/mem/x.log") == Err("corrupt record at 0: checksum mismatch")
     assert Wal.read("/mem/x.log") == Ok(bad)
     assert path_kind("/mem/x.log.hint") == "none"

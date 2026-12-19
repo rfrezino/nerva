@@ -48,6 +48,6 @@ test for TcpServer {
     bind Config to MemConfig
     bind LogPath to AppLogPath
     assert TcpServer.run() == Ok(())
-    assert TextOps.ends_with(LogPath.path(), "rosedb.log")
+    assert TextOps.ends_with(text: LogPath.path(), suffix: "rosedb.log")
   }
 }

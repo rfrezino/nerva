@@ -11,11 +11,15 @@ usecase WriteKey """
 """ {
   fn run(key: text, value: text) -> Result<unit, text> needs Keydir {
     self.check_key(key)?
-    ApplyRecord.run(LogRecord(RecordKind.normal(), 0, 0, key, value))
+    ApplyRecord.run(LogRecord(kind: RecordKind.normal(), batch: 0, expire: 0, key: key, value: value))
   }
 
   fn check_key(key: text) -> Result<unit, text> {
-    if length(key) == 0 || TextOps.contains(key, "\n") { Err("invalid key") } else { Ok(()) }
+    if length(key) == 0 || TextOps.contains(text: key, part: "\n") {
+      Err("invalid key")
+    } else {
+      Ok(())
+    }
   }
 
   fn check_ttl(ttl: integer) -> Result<unit, text> {
@@ -24,25 +28,27 @@ usecase WriteKey """
 
   private fn delete(key: text) -> Result<unit, text> needs Keydir {
     self.check_key(key)?
-    ApplyRecord.run(LogRecord(RecordKind.deleted(), 0, 0, key, ""))
+    ApplyRecord.run(LogRecord(kind: RecordKind.deleted(), batch: 0, expire: 0, key: key, value: ""))
   }
 
   private fn expire(key: text, ttl: integer) -> Result<unit, text> needs Keydir, Clock {
     self.check_ttl(ttl)?
-    self.rewrite(key, now() + ttl)
+    self.rewrite(key: key, expire: now() + ttl)
   }
 
-  private fn persist(key: text) -> Result<unit, text> needs Keydir, Clock { self.rewrite(key, 0) }
+  private fn persist(key: text) -> Result<unit, text> needs Keydir, Clock {
+    self.rewrite(key: key, expire: 0)
+  }
 
   private fn put_ttl(key: text, value: text, ttl: integer) -> Result<unit, text> needs Keydir, Clock {
     self.check_key(key)?
     self.check_ttl(ttl)?
-    ApplyRecord.run(LogRecord(RecordKind.normal(), 0, now() + ttl, key, value))
+    ApplyRecord.run(LogRecord(kind: RecordKind.normal(), batch: 0, expire: now() + ttl, key: key, value: value))
   }
 
   private fn rewrite(key: text, expire: integer) -> Result<unit, text> needs Keydir, Clock {
     match ReadKey.live(key) {
-      Some(e) => ApplyRecord.run(LogRecord(RecordKind.normal(), 0, expire, key, e.value)),
+      Some(e) => ApplyRecord.run(LogRecord(kind: RecordKind.normal(), batch: 0, expire: expire, key: key, value: e.value)),
       None => Err("key not found"),
     }
   }

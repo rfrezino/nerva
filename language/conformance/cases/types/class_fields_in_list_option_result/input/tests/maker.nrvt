@@ -2,7 +2,7 @@ import maker
 
 test for Maker {
   test "instances live in lists, options and results" {
-    let boxes = map(range(3), Maker.make)
+    let boxes = map(items: range(3), f: Maker.make)
     assert count(boxes) == 3
     assert Maker.first_label(boxes) == "0"
     let r = Maker.checked(true)

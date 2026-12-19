@@ -1,11 +1,11 @@
 import contracts
 
 class AppSettings satisfies Settings {
+  fn debug() -> bool needs Config { config_bool("DEBUG") }
+
   fn host() -> text needs Config { config_text("HOST") }
 
   fn port() -> integer needs Config { config_integer("PORT") }
-
-  fn debug() -> bool needs Config { config_bool("DEBUG") }
 
   fn token() -> Secret needs Config { config_secret("TOKEN") }
 }

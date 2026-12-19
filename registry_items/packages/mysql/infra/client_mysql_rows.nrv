@@ -7,7 +7,7 @@ infra ClientMysqlRows satisfies MysqlRows needs MysqlClient {
   }
 
   fn select(handle: integer, sql: text) -> Result<integer, text> {
-    if MysqlClient.mysql_query(handle, sql) != 0 {
+    if MysqlClient.mysql_query(handle: handle, sql: sql) != 0 {
       Err(MysqlClient.mysql_error(handle))
     } else {
       Ok(MysqlClient.mysql_store_result(handle))

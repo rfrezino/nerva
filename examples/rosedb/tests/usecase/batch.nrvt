@@ -8,31 +8,31 @@ import usecase.log_record
 
 test for Batch {
   test "Reads see pending writes and deletes" {
-    let p = Batch.put(Batch.put(Batch.begin(), "a", "1"), "a", "2")
-    assert Batch.lookup(p, "a") == Some(Some("2"))
-    assert Batch.lookup(p, "b") == None
-    assert Batch.lookup(Batch.delete(p, "a"), "a") == Some(None)
+    let p = Batch.put(p: Batch.put(p: Batch.begin(), key: "a", value: "1"), key: "a", value: "2")
+    assert Batch.lookup(p: p, key: "a") == Some(Some("2"))
+    assert Batch.lookup(p: p, key: "b") == None
+    assert Batch.lookup(p: Batch.delete(p: p, key: "a"), key: "a") == Some(None)
     assert Batch.count(p) == 2
   }
 
   test "Rollback empties the batch" {
-    let p = Batch.put(Batch.begin(), "a", "1")
+    let p = Batch.put(p: Batch.begin(), key: "a", value: "1")
     assert Batch.count(Batch.rollback(p)) == 0
   }
 
   test "Records come out in order with the batch id" {
-    let p = Batch.delete(Batch.put(Batch.begin(), "a", "1"), "b")
-    assert Batch.record_at(p, 0, 7) == Some(LogRecord(RecordKind.normal(), 7, 0, "a", "1"))
-    assert Batch.record_at(p, 1, 7) == Some(LogRecord(RecordKind.deleted(), 7, 0, "b", ""))
-    assert Batch.record_at(p, 2, 7) == None
+    let p = Batch.delete(p: Batch.put(p: Batch.begin(), key: "a", value: "1"), key: "b")
+    assert Batch.record_at(p: p, i: 0, batch: 7) == Some(LogRecord(kind: RecordKind.normal(), batch: 7, expire: 0, key: "a", value: "1"))
+    assert Batch.record_at(p: p, i: 1, batch: 7) == Some(LogRecord(kind: RecordKind.deleted(), batch: 7, expire: 0, key: "b", value: ""))
+    assert Batch.record_at(p: p, i: 2, batch: 7) == None
   }
 
   test "Commit applies in order" {
     bind State to MemState
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
-    assert WriteKey.run("gone", "x") == Ok(())
-    let p = Batch.delete(Batch.put(Batch.put(Batch.put(Batch.begin(), "a", "1"), "b", "2"), "a", "3"), "gone")
+    assert WriteKey.run(key: "gone", value: "x") == Ok(())
+    let p = Batch.delete(p: Batch.put(p: Batch.put(p: Batch.put(p: Batch.begin(), key: "a", value: "1"), key: "b", value: "2"), key: "a", value: "3"), key: "gone")
     assert Batch.run(p) == Ok(())
     assert ReadKey.run("a") == Some("3")
     assert ReadKey.run("b") == Some("2")
@@ -43,7 +43,7 @@ test for Batch {
     bind State to MemState
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
-    let p = Batch.put(Batch.put(Batch.begin(), "a", "1"), "", "2")
+    let p = Batch.put(p: Batch.put(p: Batch.begin(), key: "a", value: "1"), key: "", value: "2")
     assert Batch.run(p) == Err("invalid key")
     assert ReadKey.run("a") == None
   }

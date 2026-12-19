@@ -1,13 +1,15 @@
 import std.text
 
 class Main {
-  fn first() -> text needs Args { TextOps.join(args(), ",") }
+  fn first() -> text needs Args { TextOps.join(items: args(), separator: ",") }
+
   fn input() -> text needs Console {
     match read_stdin() {
       Ok(t) => t,
       Err(e) => e,
     }
   }
+
   fn say(t: text) -> unit needs Console {
     out(t)
     err(t)

@@ -4,9 +4,11 @@ import std.text
 class KeydirText {
   // Pure text helpers for a keydir that stores everything as text; a class that satisfies a contract cannot hold extras.
 
-  fn entry_key(stored_key: text) -> text { TextOps.substring(stored_key, 2, length(stored_key)) }
+  fn entry_key(stored_key: text) -> text {
+    TextOps.substring(text: stored_key, offset: 2, count: length(stored_key))
+  }
 
-  fn is_entry(stored_key: text) -> bool { TextOps.starts_with(stored_key, "k:") }
+  fn is_entry(stored_key: text) -> bool { TextOps.starts_with(text: stored_key, prefix: "k:") }
 
   fn number(t: text) -> integer {
     match to_integer(t) {
@@ -17,8 +19,8 @@ class KeydirText {
 
   fn parse(raw: text) -> Option<Entry> {
     // The stored form is "<expire>|<value>"; "" is a tombstone.
-    match TextOps.find(raw, "|") {
-      Some(i) => Some(Entry(TextOps.substring(raw, i + 1, length(raw)), self.number(TextOps.substring(raw, 0, i)))),
+    match TextOps.find(text: raw, part: "|") {
+      Some(i) => Some(Entry(value: TextOps.substring(text: raw, offset: i + 1, count: length(raw)), expire: self.number(TextOps.substring(text: raw, offset: 0, count: i)))),
       None => None,
     }
   }

@@ -10,8 +10,8 @@ impl Printer {
             ExprKind::Str { value } => quote(value),
             ExprKind::Bool { value } => value.to_string(),
             ExprKind::Var { name } => self.callee_text(name, &[]),
-            ExprKind::Call { callee, args } => {
-                let a: Option<Vec<String>> = args.iter().map(|a| self.inline(a, 0)).collect();
+            ExprKind::Call { callee, args, names, .. } => {
+                let a: Option<Vec<String>> = args.iter().enumerate().map(|(k, a)| self.inline(a, 0).map(|v| named(names, k, v))).collect();
                 format!("{}({})", self.callee_text(callee, args), a?.join(", "))
             }
             ExprKind::List { items } => {
@@ -26,8 +26,8 @@ impl Printer {
                 let f: Option<Vec<String>> = fields.iter().map(|f| self.inline(&f.value, 0).map(|v| format!(", {}: {v}", f.name))).collect();
                 format!("{ty}(..{}{})", self.inline(base, 0)?, f?.concat())
             }
-            ExprKind::MethodCall { recv, name, args, .. } => {
-                let a: Option<Vec<String>> = args.iter().map(|a| self.inline(a, 0)).collect();
+            ExprKind::MethodCall { recv, name, args, names, .. } => {
+                let a: Option<Vec<String>> = args.iter().enumerate().map(|(k, a)| self.inline(a, 0).map(|v| named(names, k, v))).collect();
                 format!("{}.{name}({})", self.inline(recv, 8)?, a?.join(", "))
             }
             ExprKind::Binary { op, left, right } => {
@@ -49,8 +49,8 @@ impl Printer {
                     None => format!("if {} {{ {} }} else {{ {} }}", self.inline(cond, 0)?, one(then)?, one(els)?),
                 }
             }
-            ExprKind::Spawn { callee, args, .. } => {
-                let a: Option<Vec<String>> = args.iter().map(|a| self.inline(a, 0)).collect();
+            ExprKind::Spawn { callee, args, names, .. } => {
+                let a: Option<Vec<String>> = args.iter().enumerate().map(|(k, a)| self.inline(a, 0).map(|v| named(names, k, v))).collect();
                 format!("spawn {}({})", self.callee_text(callee, args), a?.join(", "))
             }
             ExprKind::Match { .. } | ExprKind::Scope { .. } | ExprKind::With { .. } | ExprKind::Block { .. } => return None,
@@ -70,9 +70,9 @@ impl Printer {
             self.out.push('(');
         }
         match &e.kind {
-            ExprKind::Call { callee, args } => {
+            ExprKind::Call { callee, args, names, .. } => {
                 self.out.push_str(&format!("{}(", self.callee_text(callee, args)));
-                self.list(args, ind);
+                self.args(args, names, ind);
                 self.out.push(')');
             }
             ExprKind::Update { ty, base, fields, .. } => {
@@ -101,15 +101,15 @@ impl Printer {
                 }
                 self.out.push('}');
             }
-            ExprKind::MethodCall { recv, name, args, .. } => {
+            ExprKind::MethodCall { recv, name, args, names, .. } => {
                 self.expr(recv, 8, ind);
                 self.out.push_str(&format!(".{name}("));
-                self.list(args, ind);
+                self.args(args, names, ind);
                 self.out.push(')');
             }
-            ExprKind::Spawn { callee, args, .. } => {
+            ExprKind::Spawn { callee, args, names, .. } => {
                 self.out.push_str(&format!("spawn {}(", self.callee_text(callee, args)));
-                self.list(args, ind);
+                self.args(args, names, ind);
                 self.out.push(')');
             }
             ExprKind::Block { body } => self.block(body, ind, false),
@@ -185,5 +185,12 @@ impl Printer {
         if paren {
             self.out.push(')');
         }
+    }
+}
+
+fn named(names: &[String], k: usize, v: String) -> String {
+    match names.get(k) {
+        Some(n) => format!("{n}: {v}"),
+        None => v,
     }
 }

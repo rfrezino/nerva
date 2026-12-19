@@ -14,7 +14,7 @@ test for LibPgConnection {
     bind PostgresClient to FixedPostgresClient
     bind PostgresRows to ClientPostgresRows
     bind PgConnection to LibPgConnection
-    assert PgConnection.call(SqlFunction("search"), [PgConnection.text_arg(SqlValue("x"))]) == Ok(Payload("{\"ok\":true}"))
+    assert PgConnection.call(function: SqlFunction("search"), args: [PgConnection.text_arg(SqlValue("x"))]) == Ok(Payload("{\"ok\":true}"))
   }
 
   test "Arguments are quoted literals, json ones are cast" {

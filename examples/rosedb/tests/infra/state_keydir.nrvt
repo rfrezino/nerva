@@ -7,23 +7,23 @@ test for StateKeydir {
   test "Put then get" {
     bind State to MemState
     bind Keydir to StateKeydir
-    assert Keydir.put("a", Entry("1", 0)) == Ok(())
-    assert Keydir.get("a") == Some(Entry("1", 0))
+    assert Keydir.put(key: "a", entry: Entry(value: "1", expire: 0)) == Ok(())
+    assert Keydir.get("a") == Some(Entry(value: "1", expire: 0))
     assert Keydir.get("b") == None
   }
 
   test "Keys and values may hold newlines, bars and spaces" {
     bind State to MemState
     bind Keydir to StateKeydir
-    assert Keydir.put("k 1|x", Entry("line\none|two", 5)) == Ok(())
-    assert Keydir.get("k 1|x") == Some(Entry("line\none|two", 5))
+    assert Keydir.put(key: "k 1|x", entry: Entry(value: "line\none|two", expire: 5)) == Ok(())
+    assert Keydir.get("k 1|x") == Some(Entry(value: "line\none|two", expire: 5))
   }
 
   test "Remove deletes the entry and drops the key from the list" {
     bind State to MemState
     bind Keydir to StateKeydir
-    assert Keydir.put("a", Entry("1", 0)) == Ok(())
-    assert Keydir.put("b", Entry("2", 0)) == Ok(())
+    assert Keydir.put(key: "a", entry: Entry(value: "1", expire: 0)) == Ok(())
+    assert Keydir.put(key: "b", entry: Entry(value: "2", expire: 0)) == Ok(())
     assert Keydir.remove("a") == Ok(())
     assert Keydir.get("a") == None
     assert Keydir.keys() == TextOps.words("b")
@@ -34,12 +34,12 @@ test for StateKeydir {
   test "Overwrite lists the key once; re-put after remove restores it" {
     bind State to MemState
     bind Keydir to StateKeydir
-    assert Keydir.put("a", Entry("1", 0)) == Ok(())
-    assert Keydir.put("a", Entry("2", 0)) == Ok(())
+    assert Keydir.put(key: "a", entry: Entry(value: "1", expire: 0)) == Ok(())
+    assert Keydir.put(key: "a", entry: Entry(value: "2", expire: 0)) == Ok(())
     assert Keydir.keys() == TextOps.words("a")
     assert Keydir.remove("a") == Ok(())
-    assert Keydir.put("a", Entry("3", 0)) == Ok(())
-    assert Keydir.get("a") == Some(Entry("3", 0))
+    assert Keydir.put(key: "a", entry: Entry(value: "3", expire: 0)) == Ok(())
+    assert Keydir.get("a") == Some(Entry(value: "3", expire: 0))
     assert Keydir.keys() == TextOps.words("a")
   }
 
@@ -47,8 +47,8 @@ test for StateKeydir {
     bind State to MemState
     bind Keydir to StateKeydir
     assert Keydir.next_batch_id() == Ok(1)
-    assert Keydir.put("b", Entry("1", 0)) == Ok(())
-    assert Keydir.put("a", Entry("2", 0)) == Ok(())
+    assert Keydir.put(key: "b", entry: Entry(value: "1", expire: 0)) == Ok(())
+    assert Keydir.put(key: "a", entry: Entry(value: "2", expire: 0)) == Ok(())
     assert Keydir.keys() == TextOps.words("a b")
   }
 

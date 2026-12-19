@@ -11,8 +11,21 @@ pub fn format(file: &str, src: &str) -> Result<String, Diagnostic> {
         return Err(e);
     }
     let items = nerva_parser::parse(file, toks)?;
+    print_items(comments, &items)
+}
+
+/// Prints `items` (the parsed `src`, possibly rewritten since, such as call arguments named) in canonical form, with `src`'s comments.
+pub fn format_items(file: &str, src: &str, items: &[Item]) -> Result<String, Diagnostic> {
+    let (_, errs, comments) = lex_with_comments(file, src);
+    if let Some(e) = errs.into_iter().next() {
+        return Err(e);
+    }
+    print_items(comments, items)
+}
+
+fn print_items(comments: Vec<nerva_lexer::Comment>, items: &[Item]) -> Result<String, Diagnostic> {
     let mut p = Printer { out: String::new(), comments: comments.into(), cur_class: String::new(), static_fn: false };
-    p.items(&items);
+    p.items(items);
     Ok(p.out)
 }
 

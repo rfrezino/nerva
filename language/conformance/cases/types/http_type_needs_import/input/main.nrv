@@ -1,6 +1,6 @@
 class Main {
   fn f() -> integer {
-    let r = HttpResponse(200, "ok")
+    let r = HttpResponse(status: 200, body: "ok")
     r.status
   }
 }

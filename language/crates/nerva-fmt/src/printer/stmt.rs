@@ -114,6 +114,19 @@ impl Printer {
         self.out.push('\n');
     }
 
+    /// The arguments of a call: `name: value` for each when the call is named.
+    pub(super) fn args(&mut self, es: &[Expr], names: &[String], ind: usize) {
+        for (k, e) in es.iter().enumerate() {
+            if k > 0 {
+                self.out.push_str(", ");
+            }
+            if let Some(n) = names.get(k) {
+                self.out.push_str(&format!("{n}: "));
+            }
+            self.expr(e, 0, ind);
+        }
+    }
+
     pub(super) fn list(&mut self, es: &[Expr], ind: usize) {
         for (k, e) in es.iter().enumerate() {
             if k > 0 {

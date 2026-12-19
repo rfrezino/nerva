@@ -2,11 +2,11 @@ import domain.hit_store
 
 infra StateHitStore "Keeps the count in State, as text" satisfies HitStore {
   fn load() -> Hits needs State {
-    match to_integer(state_get("hits", "0")) {
+    match to_integer(state_get(key: "hits", default: "0")) {
       Some(n) => Hits(n),
       None => Hits(0),
     }
   }
 
-  fn save(hits: Hits) needs State { state_set("hits", to_text(raw(hits))) }
+  fn save(hits: Hits) needs State { state_set(key: "hits", value: to_text(raw(hits))) }
 }

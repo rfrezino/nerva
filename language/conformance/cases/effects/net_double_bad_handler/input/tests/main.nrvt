@@ -5,6 +5,6 @@ test for Main {
   test "a wrong handler fails even under the double" {
     bind Net to MemNet
     Main.main()
-    assert Echo.reply("a", "b") == "a"
+    assert Echo.reply(a: "a", b: "b") == "a"
   }
 }

@@ -7,10 +7,10 @@ usecase SignInGoogle "Checks the Google token, then makes the session" needs Reg
   fn run(body: SignIn) -> Result<Payload, Failure> {
     // The verifier checks the signed token Google gave the browser; the store turns the identity into a session.
     if body.credential == "" {
-      Err(Failure(Invalid, "credential is required"))
+      Err(Failure(kind: Invalid, message: "credential is required"))
     } else {
       match IdentityVerifier.verify(IdToken(body.credential)) {
-        Ok(who) => RegistryStore.sign_in(Provider("google"), who.subject, who.email),
+        Ok(who) => RegistryStore.sign_in(provider: Provider("google"), subject: who.subject, email: who.email),
         Err(e) => Err(Failures.from_text(e)),
       }
     }

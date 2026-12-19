@@ -12,49 +12,51 @@ usecase Batch """
 """ {
   fn run(p: Pending) -> Result<unit, text> needs Keydir, Clock {
     self.validate(p)?
-    self.apply_from(p, 0)
+    self.apply_from(p: p, i: 0)
   }
 
-  fn begin() -> Pending { Pending(TextOps.words(""), TextOps.words(""), range(0)) }
+  fn begin() -> Pending {
+    Pending(keys: TextOps.words(""), values: TextOps.words(""), kinds: range(0))
+  }
 
   fn delete(p: Pending, key: text) -> Pending {
-    Pending(append(p.keys, key), append(p.values, ""), append(p.kinds, RecordKind.deleted()))
+    Pending(keys: append(items: p.keys, item: key), values: append(items: p.values, item: ""), kinds: append(items: p.kinds, item: RecordKind.deleted()))
   }
 
   fn lookup(p: Pending, key: text) -> Option<Option<text>> {
     // The last pending op for the key: Some(None) is a pending delete, None means untouched.
-    self.lookup_from(p, key, count(p.keys) - 1)
+    self.lookup_from(p: p, key: key, i: count(p.keys) - 1)
   }
 
   fn put(p: Pending, key: text, value: text) -> Pending {
-    Pending(append(p.keys, key), append(p.values, value), append(p.kinds, RecordKind.normal()))
+    Pending(keys: append(items: p.keys, item: key), values: append(items: p.values, item: value), kinds: append(items: p.kinds, item: RecordKind.normal()))
   }
 
   fn record_at(p: Pending, i: integer, batch: integer) -> Option<LogRecord> {
     // The op at index i as a record in the given batch; None past the end.
-    match get(p.keys, i) {
-      Some(key) => self.build(p, i, batch, key),
+    match get(items: p.keys, index: i) {
+      Some(key) => self.build(p: p, i: i, batch: batch, key: key),
       None => None,
     }
   }
 
-  fn validate(p: Pending) -> Result<unit, text> { self.validate_from(p, 0) }
+  fn validate(p: Pending) -> Result<unit, text> { self.validate_from(p: p, i: 0) }
 
   private fn apply_from(p: Pending, i: integer) -> Result<unit, text> needs Keydir, Clock {
-    match self.record_at(p, i, 0) {
-      Some(rec) => self.apply_next(p, i, rec),
+    match self.record_at(p: p, i: i, batch: 0) {
+      Some(rec) => self.apply_next(p: p, i: i, rec: rec),
       None => Ok(()),
     }
   }
 
   private fn apply_next(p: Pending, i: integer, rec: LogRecord) -> Result<unit, text> needs Keydir, Clock {
     ApplyRecord.run(rec)?
-    self.apply_from(p, i + 1)
+    self.apply_from(p: p, i: i + 1)
   }
 
   private fn build(p: Pending, i: integer, batch: integer, key: text) -> Option<LogRecord> {
-    match get(p.kinds, i) {
-      Some(kind) => Some(LogRecord(kind, batch, 0, key, self.value_at(p, i))),
+    match get(items: p.kinds, index: i) {
+      Some(kind) => Some(LogRecord(kind: kind, batch: batch, expire: 0, key: key, value: self.value_at(p: p, i: i))),
       None => None,
     }
   }
@@ -64,33 +66,37 @@ usecase Batch """
   private fn lookup_from(p: Pending, key: text, i: integer) -> Option<Option<text>> {
     if i < 0 {
       None
-    } else if get(p.keys, i) == Some(key) {
-      self.state_at(p, i)
+    } else if get(items: p.keys, index: i) == Some(key) {
+      self.state_at(p: p, i: i)
     } else {
-      self.lookup_from(p, key, i - 1)
+      self.lookup_from(p: p, key: key, i: i - 1)
     }
   }
 
   private fn rollback(p: Pending) -> Pending { self.begin() }
 
   private fn state_at(p: Pending, i: integer) -> Option<Option<text>> {
-    if get(p.kinds, i) == Some(RecordKind.deleted()) { Some(None) } else { Some(get(p.values, i)) }
+    if get(items: p.kinds, index: i) == Some(RecordKind.deleted()) {
+      Some(None)
+    } else {
+      Some(get(items: p.values, index: i))
+    }
   }
 
   private fn validate_from(p: Pending, i: integer) -> Result<unit, text> {
-    match get(p.keys, i) {
-      Some(key) => self.validate_next(p, i, key),
+    match get(items: p.keys, index: i) {
+      Some(key) => self.validate_next(p: p, i: i, key: key),
       None => Ok(()),
     }
   }
 
   private fn validate_next(p: Pending, i: integer, key: text) -> Result<unit, text> {
     WriteKey.check_key(key)?
-    self.validate_from(p, i + 1)
+    self.validate_from(p: p, i: i + 1)
   }
 
   private fn value_at(p: Pending, i: integer) -> text {
-    match get(p.values, i) {
+    match get(items: p.values, index: i) {
       Some(v) => v,
       None => "",
     }

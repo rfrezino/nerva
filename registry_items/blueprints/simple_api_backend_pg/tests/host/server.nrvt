@@ -35,7 +35,7 @@ test for Server {
     bind LocalUser to AppLocalUser
     let refused = match Server.run() {
       Ok(_) => false,
-      Err(e) => TextOps.starts_with(e, "LOCAL_MODE lifts"),
+      Err(e) => TextOps.starts_with(text: e, prefix: "LOCAL_MODE lifts"),
     }
     assert refused
   }
@@ -62,7 +62,7 @@ test for Server {
     bind LocalUser to AppLocalUser
     bind PgConfig to AppPgConfig
     bind GoogleConfig to AppGoogleConfig
-    assert write_file("app.env", "# local\nPG_PORT=1111\nPG_HOST=db") == Ok(())
+    assert write_file(path: "app.env", text: "# local\nPG_PORT=1111\nPG_HOST=db") == Ok(())
     assert Server.run() == Ok(())
     assert PgConfig.port() == PgPort(5432)
     assert PgConfig.host() == PgHost("db")
@@ -92,24 +92,24 @@ test for Server {
     bind PgConfig to AppPgConfig
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
-    assert Server.handle("GET", "/healthz", "", "").status == 200
-    assert Server.handle("GET", "/nope", "", "").status == 404
+    assert Server.handle(method: "GET", path: "/healthz", body: "", auth: "").status == 200
+    assert Server.handle(method: "GET", path: "/nope", body: "", auth: "").status == 404
   }
 
   test "Requests are routed through the table" {
     bind PgConfig to AppPgConfig
     bind HttpConfig to AppHttpConfig
     bind LocalUser to AppLocalUser
-    assert Server.handle("GET", "/healthz", "", "").status == 200
-    assert Server.handle("GET", "/api/v1/healthz", "", "").status == 200
-    assert Server.handle("POST", "/api/v1/healthz", "", "").status == 405
-    assert Server.handle("GET", "/api/v1/nothing", "", "").status == 404
-    assert Server.handle("GET", "/api/v1//healthz", "", "").status == 404
-    assert Server.handle("GET", "/other", "", "").status == 404
+    assert Server.handle(method: "GET", path: "/healthz", body: "", auth: "").status == 200
+    assert Server.handle(method: "GET", path: "/api/v1/healthz", body: "", auth: "").status == 200
+    assert Server.handle(method: "POST", path: "/api/v1/healthz", body: "", auth: "").status == 405
+    assert Server.handle(method: "GET", path: "/api/v1/nothing", body: "", auth: "").status == 404
+    assert Server.handle(method: "GET", path: "/api/v1//healthz", body: "", auth: "").status == 404
+    assert Server.handle(method: "GET", path: "/other", body: "", auth: "").status == 404
   }
 
   test "A failure kind picks the status" {
-    assert Replies.failure(Failure(Conflict, "taken")).status == 409
-    assert Replies.failure(Failure(Internal, "boom")).status == 500
+    assert Replies.failure(Failure(kind: Conflict, message: "taken")).status == 409
+    assert Replies.failure(Failure(kind: Internal, message: "boom")).status == 500
   }
 }

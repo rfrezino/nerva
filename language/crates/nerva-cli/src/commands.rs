@@ -218,6 +218,13 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         }
         "new" => return new::run(path, args.iter().any(|a| a == "--service")),
         "fetch" => return fetch::run(&args, path),
+        // layout and argument names only: nothing is checked, imported or moved
+        "fmt" => {
+            let (done, diags) = crate::load::autoformat(Path::new(path));
+            diags.iter().for_each(|d| eprintln!("{}: {}", d.file, d.message));
+            println!("formatted: {}", if done.is_empty() { "nothing to do".to_string() } else { done.join(", ") });
+            return i32::from(!diags.is_empty());
+        }
         _ => {}
     }
     let json = args.iter().any(|a| a == "--format=json");

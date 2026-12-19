@@ -1,5 +1,7 @@
 import std.http
 
 usecase Reply "Answers directly" {
-  fn run(status: integer) -> HttpResponse { StdHttpReply.bytes(status, "text/plain", "", "6869") }
+  fn run(status: integer) -> HttpResponse {
+    StdHttpReply.bytes(status: status, content_type: "text/plain", disposition: "", hex: "6869")
+  }
 }

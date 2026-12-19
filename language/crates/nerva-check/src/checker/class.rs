@@ -94,6 +94,8 @@ impl Ck {
             return Ty::Any;
         };
         let sig = self.fns[&full].clone();
+        let an = self.arg_names.take();
+        self.use_arg_names(&full, an);
         if !sig.params.first().is_some_and(|p| compat(rt, p)) {
             self.push(self.d("E0101", pos, format!("`{full}` does not take `self`, so it is not called on an instance")).symbol(&full).fix(format!("call it as `{full}(...)`, or add `self` as its first parameter")));
             return Ty::Any;
@@ -118,8 +120,10 @@ impl Ck {
 
     /// `expr.f(args)` (a receiver that is not a plain path, as in `c.add(3).value()`).
     pub(super) fn method_expr(&mut self, recv: &Expr, f: &str, f_at: Pos, args: &[Expr], pos: Pos) -> Ty {
+        let an = self.arg_names.take();
         let rt = self.expr(recv);
         let ats: Vec<Ty> = args.iter().map(|a| self.expr(a)).collect();
+        self.arg_names = an;
         match &rt {
             Ty::Any => Ty::Any,
             Ty::Named(c) if self.class_fields.contains_key(c) => self.method_on(&rt, f, args, &ats, pos, f_at, "call"),

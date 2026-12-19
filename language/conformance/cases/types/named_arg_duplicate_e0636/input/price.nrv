@@ -1,0 +1,3 @@
+class Price {
+  fn total(net: integer, tax: integer) -> integer { net + tax }
+}

@@ -75,6 +75,7 @@ struct Ck {
     classes: HashSet<String>,     // plain classes (those that satisfy nothing have no declaration item after lowering)
     apps: HashSet<String>,
     rejected: HashSet<String>,    // built-in names a program tried to redefine (E0103 already explains them)
+    arg_names: Option<(Vec<String>, Vec<Pos>)>, // written argument names of the call being checked (rename edits them)
     callee_at: Option<Pos>,       // the callee token of the `spawn` being checked
     self_sites: Vec<Pos>,         // where the current function wrote `self.f`
     kinds: HashMap<String, DeclKind>, // usecases by class name (RFC-038); plain classes are absent
@@ -115,6 +116,7 @@ pub fn check_refs(p: &Program) -> (Vec<Diagnostic>, Refs) {
         in_fn: String::new(),
         classes: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Fn(d) = i { d.name.split_once('.').map(|(c, _)| c.to_string()) } else { None }).collect(),
         apps: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Application(a) = i { Some(a.name.clone()) } else { None }).collect(),
+        arg_names: None,
         callee_at: None,
         self_sites: vec![],
         rejected: HashSet::new(),

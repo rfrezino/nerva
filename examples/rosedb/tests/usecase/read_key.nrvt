@@ -9,8 +9,8 @@ test for ReadKey {
     bind State to MemState
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
-    assert Keydir.put("a", Entry("1", 101)) == Ok(())
-    assert Keydir.put("b", Entry("1", 100)) == Ok(())
+    assert Keydir.put(key: "a", entry: Entry(value: "1", expire: 101)) == Ok(())
+    assert Keydir.put(key: "b", entry: Entry(value: "1", expire: 100)) == Ok(())
     assert ReadKey.run("a") == Some("1")
     assert ReadKey.run("b") == None
     assert ReadKey.exists("b") == false

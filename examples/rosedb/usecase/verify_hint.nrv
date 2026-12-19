@@ -5,21 +5,23 @@ import std.text
 usecase VerifyHint "Checks a hint against its log and counts its entries; the first entry that does not match the log is refused with its index" {
   // The number of entries, or Err("hint mismatch at <n>: <reason>") for the first entry that does not match the log.
 
-  fn run(hint: text, log: text) -> Result<integer, text> { self.check(hint, log, 0, 0) }
+  fn run(hint: text, log: text) -> Result<integer, text> {
+    self.check(hint: hint, log: log, pos: 0, n: 0)
+  }
 
   private fn check(hint: text, log: text, pos: integer, n: integer) -> Result<integer, text> {
-    match DecodeRecord.decode_text(hint, pos) {
-      Ok(Some(d)) => self.check_entry(hint, log, n, d),
+    match DecodeRecord.decode_text(t: hint, pos: pos) {
+      Ok(Some(d)) => self.check_entry(hint: hint, log: log, n: n, d: d),
       Ok(None) => Ok(n),
       Err(e) => Err("hint mismatch at " + to_text(n) + ": " + e),
     }
   }
 
   private fn check_entry(hint: text, log: text, n: integer, d: Decoded) -> Result<integer, text> {
-    let parts = TextOps.split(d.record.value, " ")
-    match self.target(log, parts) {
+    let parts = TextOps.split(text: d.record.value, separator: " ")
+    match self.target(log: log, parts: parts) {
       Some(t) => if t.record.key == d.record.key && t.next - self.offset(parts) == self.size(parts) {
-        self.check(hint, log, d.next, n + 1)
+        self.check(hint: hint, log: log, pos: d.next, n: n + 1)
       } else {
         Err("hint mismatch at " + to_text(n) + ": entry does not match the log record")
       },
@@ -27,10 +29,10 @@ usecase VerifyHint "Checks a hint against its log and counts its entries; the fi
     }
   }
 
-  private fn offset(parts: List<text>) -> integer { self.part(parts, 0) }
+  private fn offset(parts: List<text>) -> integer { self.part(parts: parts, i: 0) }
 
   private fn part(parts: List<text>, i: integer) -> integer {
-    match get(parts, i) {
+    match get(items: parts, index: i) {
       Some(s) => match to_integer(s) {
         Some(n) => n,
         None => -1,
@@ -39,11 +41,11 @@ usecase VerifyHint "Checks a hint against its log and counts its entries; the fi
     }
   }
 
-  private fn size(parts: List<text>) -> integer { self.part(parts, 1) }
+  private fn size(parts: List<text>) -> integer { self.part(parts: parts, i: 1) }
 
   private fn target(log: text, parts: List<text>) -> Option<Decoded> {
     if count(parts) == 2 && self.offset(parts) >= 0 {
-      match DecodeRecord.decode_text(log, self.offset(parts)) {
+      match DecodeRecord.decode_text(t: log, pos: self.offset(parts)) {
         Ok(found) => found,
         Err(_) => None,
       }

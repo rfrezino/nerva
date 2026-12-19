@@ -6,32 +6,32 @@ test for FindLogTail {
   test "A clean log has its end as safe and is not torn" {
     let a = "802008580 0 0 0 1 1\na1\n"
     let d = "1844725468 1 0 0 1 0\na\n"
-    assert FindLogTail.run(a + d) == Ok(Tail(length(a + d), 0, false))
-    assert FindLogTail.run("") == Ok(Tail(0, 0, false))
+    assert FindLogTail.run(a + d) == Ok(Tail(safe: length(a + d), batch: 0, torn: false))
+    assert FindLogTail.run("") == Ok(Tail(safe: 0, batch: 0, torn: false))
   }
 
   test "A truncated frame is a torn tail" {
     let a = "802008580 0 0 0 1 1\na1\n"
     let d = "1844725468 1 0 0 1 0\na\n"
-    assert FindLogTail.run(a + TextOps.substring(d, 0, 22)) == Ok(Tail(length(a), 0, true))
+    assert FindLogTail.run(a + TextOps.substring(text: d, offset: 0, count: 22)) == Ok(Tail(safe: length(a), batch: 0, torn: true))
   }
 
   test "A header cut before its newline is a torn tail" {
     let a = "802008580 0 0 0 1 1\na1\n"
     let d = "1844725468 1 0 0 1 0\na\n"
-    assert FindLogTail.run(a + TextOps.substring(d, 0, 10)) == Ok(Tail(length(a), 0, true))
+    assert FindLogTail.run(a + TextOps.substring(text: d, offset: 0, count: 10)) == Ok(Tail(safe: length(a), batch: 0, torn: true))
   }
 
   test "An unfinished batch is torn and keeps its id" {
     let a = "802008580 0 0 0 1 1\na1\n"
     let op = "3222259002 0 1 0 1 1\na1\n"
-    assert FindLogTail.run(a + op) == Ok(Tail(length(a), 1, true))
+    assert FindLogTail.run(a + op) == Ok(Tail(safe: length(a), batch: 1, torn: true))
   }
 
   test "A finished batch moves safe to its marker" {
     let op = "3222259002 0 1 0 1 1\na1\n"
     let done = "2282120554 2 1 0 1 0\n1\n"
-    assert FindLogTail.run(op + done) == Ok(Tail(length(op + done), 1, false))
+    assert FindLogTail.run(op + done) == Ok(Tail(safe: length(op + done), batch: 1, torn: false))
   }
 
   test "Damage in the middle is an error" {
@@ -44,8 +44,8 @@ test for FindLogTail {
 
   test "The kind decides torn or damage, per kind" {
     let a = "802008580 0 0 0 1 1\na1\n"
-    assert FindLogTail.run(a + "2695838035 0 0 0 1 5\na1\n") == Ok(Tail(length(a), 0, true))
-    assert FindLogTail.run(a + "no newline") == Ok(Tail(length(a), 0, true))
+    assert FindLogTail.run(a + "2695838035 0 0 0 1 5\na1\n") == Ok(Tail(safe: length(a), batch: 0, torn: true))
+    assert FindLogTail.run(a + "no newline") == Ok(Tail(safe: length(a), batch: 0, torn: true))
     assert FindLogTail.run(a + "bad header\n" + a) == Err("corrupt record at " + to_text(length(a)) + ": bad header")
     assert FindLogTail.run(a + "802008580 0 0 0 1 1\na1X") == Err("corrupt record at " + to_text(length(a)) + ": bad terminator")
     assert FindLogTail.run("802008580 0 0 0 1 1\na2\n") == Err("corrupt record at 0: checksum mismatch")

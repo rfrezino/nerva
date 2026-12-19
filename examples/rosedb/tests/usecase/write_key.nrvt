@@ -10,9 +10,9 @@ test for WriteKey {
     bind State to MemState
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
-    assert WriteKey.run("a", "1") == Ok(())
+    assert WriteKey.run(key: "a", value: "1") == Ok(())
     assert ReadKey.run("a") == Some("1")
-    assert WriteKey.run("a", "2") == Ok(())
+    assert WriteKey.run(key: "a", value: "2") == Ok(())
     assert ReadKey.run("a") == Some("2")
     assert ReadKey.run("zz") == None
   }
@@ -21,7 +21,7 @@ test for WriteKey {
     bind State to MemState
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
-    assert WriteKey.run("a", "") == Ok(())
+    assert WriteKey.run(key: "a", value: "") == Ok(())
     assert ReadKey.run("a") == Some("")
   }
 
@@ -29,11 +29,11 @@ test for WriteKey {
     bind State to MemState
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
-    assert WriteKey.run("a", "1") == Ok(())
+    assert WriteKey.run(key: "a", value: "1") == Ok(())
     assert WriteKey.delete("a") == Ok(())
     assert ReadKey.run("a") == None
     assert WriteKey.delete("nope") == Ok(())
-    assert WriteKey.run("a", "again") == Ok(())
+    assert WriteKey.run(key: "a", value: "again") == Ok(())
     assert ReadKey.run("a") == Some("again")
   }
 
@@ -41,18 +41,18 @@ test for WriteKey {
     bind State to MemState
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
-    assert WriteKey.run("", "x") == Err("invalid key")
-    assert WriteKey.run("a\nb", "x") == Err("invalid key")
+    assert WriteKey.run(key: "", value: "x") == Err("invalid key")
+    assert WriteKey.run(key: "a\nb", value: "x") == Err("invalid key")
     assert WriteKey.delete("") == Err("invalid key")
-    assert WriteKey.put_ttl("", "x", 5) == Err("invalid key")
+    assert WriteKey.put_ttl(key: "", value: "x", ttl: 5) == Err("invalid key")
   }
 
   test "A TTL entry expires exactly at its expire time" {
     bind State to MemState
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
-    assert WriteKey.put_ttl("a", "1", 10) == Ok(())
-    assert Keydir.get("a") == Some(Entry("1", 110))
+    assert WriteKey.put_ttl(key: "a", value: "1", ttl: 10) == Ok(())
+    assert Keydir.get("a") == Some(Entry(value: "1", expire: 110))
     assert ReadKey.run("a") == Some("1")
   }
 
@@ -60,18 +60,18 @@ test for WriteKey {
     bind State to MemState
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
-    assert WriteKey.put_ttl("a", "1", 0) == Err("ttl must be positive")
-    assert WriteKey.expire("a", -1) == Err("ttl must be positive")
+    assert WriteKey.put_ttl(key: "a", value: "1", ttl: 0) == Err("ttl must be positive")
+    assert WriteKey.expire(key: "a", ttl: -1) == Err("ttl must be positive")
   }
 
   test "Expire and persist rewrite the entry" {
     bind State to MemState
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
-    assert WriteKey.expire("a", 5) == Err("key not found")
+    assert WriteKey.expire(key: "a", ttl: 5) == Err("key not found")
     assert WriteKey.persist("a") == Err("key not found")
-    assert WriteKey.run("a", "1") == Ok(())
-    assert WriteKey.expire("a", 5) == Ok(())
+    assert WriteKey.run(key: "a", value: "1") == Ok(())
+    assert WriteKey.expire(key: "a", ttl: 5) == Ok(())
     assert ReadKey.ttl("a") == Ok(Some(5))
     assert WriteKey.persist("a") == Ok(())
     assert ReadKey.ttl("a") == Ok(None)
@@ -83,9 +83,9 @@ test for WriteKey {
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
     assert ReadKey.ttl("a") == Err("key not found")
-    assert WriteKey.run("a", "1") == Ok(())
+    assert WriteKey.run(key: "a", value: "1") == Ok(())
     assert ReadKey.ttl("a") == Ok(None)
-    assert WriteKey.put_ttl("b", "1", 30) == Ok(())
+    assert WriteKey.put_ttl(key: "b", value: "1", ttl: 30) == Ok(())
     assert ReadKey.ttl("b") == Ok(Some(30))
   }
 
@@ -93,8 +93,8 @@ test for WriteKey {
     bind State to MemState
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
-    assert WriteKey.run("a", "1") == Ok(())
-    assert WriteKey.run("b", "2") == Ok(())
+    assert WriteKey.run(key: "a", value: "1") == Ok(())
+    assert WriteKey.run(key: "b", value: "2") == Ok(())
     assert WriteKey.delete("a") == Ok(())
     assert ReadKey.keys() == TextOps.words("b")
   }

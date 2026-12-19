@@ -1,5 +1,7 @@
 import std.http
 
 class Api {
-  fn handle(method: text, path: text, body: text) -> HttpResponse { HttpResponse(200, path) }
+  fn handle(method: text, path: text, body: text) -> HttpResponse {
+    HttpResponse(status: 200, body: path)
+  }
 }

@@ -2,10 +2,10 @@ import main
 
 test for Calc {
   test "Adds" {
-    assert Calc.add(1, 2) == 3
+    assert Calc.add(a: 1, b: 2) == 3
   }
 
   test "Fails on purpose" {
-    assert Calc.add(1, 2) == 4
+    assert Calc.add(a: 1, b: 2) == 4
   }
 }

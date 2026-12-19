@@ -12,7 +12,7 @@ usecase ReadKey """
     }
   }
 
-  fn keys() -> List<text> needs Clock { filter(Keydir.keys(), self.exists) }
+  fn keys() -> List<text> needs Clock { filter(items: Keydir.keys(), f: self.exists) }
 
   fn live(key: text) -> Option<Entry> needs Clock {
     // Expired means expire > 0 and expire <= now, like IsExpired in rosedb.

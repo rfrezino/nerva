@@ -10,7 +10,7 @@ class FixedRegistryStore satisfies RegistryStore {
 
   fn archive(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, Failure> {
     if raw(version) == "0" {
-      Err(Failure(NotFound, "no archive for this version"))
+      Err(Failure(kind: NotFound, message: "no archive for this version"))
     } else {
       Ok(Payload("1f8b0800"))
     }
@@ -26,7 +26,7 @@ class FixedRegistryStore satisfies RegistryStore {
 
   fn get_account(token: Token, handle: AccountHandle) -> Result<Payload, Failure> {
     if raw(handle) == "missing" {
-      Err(Failure(NotFound, "no account missing"))
+      Err(Failure(kind: NotFound, message: "no account missing"))
     } else {
       Ok(Payload(Json.encode({"handle": raw(handle)})))
     }
@@ -34,7 +34,7 @@ class FixedRegistryStore satisfies RegistryStore {
 
   fn get_item(kind: Kind, handle: AccountHandle, name: ItemName) -> Result<Payload, Failure> {
     if raw(name) == "missing" {
-      Err(Failure(NotFound, "no " + raw(kind) + " " + raw(name)))
+      Err(Failure(kind: NotFound, message: "no " + raw(kind) + " " + raw(name)))
     } else {
       Ok(Payload(Json.encode({"name": raw(name), "kind": raw(kind)})))
     }
@@ -58,17 +58,17 @@ class FixedRegistryStore satisfies RegistryStore {
     if raw(token) == "good" {
       Ok(Payload(Json.encode({"email": "a@x.io", "accounts": []})))
     } else {
-      Err(Failure(Unauthorized, "a valid token is required"))
+      Err(Failure(kind: Unauthorized, message: "a valid token is required"))
     }
   }
 
   fn publish(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, body: Body) -> Result<Payload, Failure> {
     if raw(name) == "dup" {
-      Err(Failure(Conflict, "" + raw(handle) + "." + raw(name) + "@1 already exists"))
+      Err(Failure(kind: Conflict, message: "" + raw(handle) + "." + raw(name) + "@1 already exists"))
     } else if raw(name) == "huge" {
-      Err(Failure(TooLarge, "limit reached: a version may be at most 2097152 bytes"))
+      Err(Failure(kind: TooLarge, message: "limit reached: a version may be at most 2097152 bytes"))
     } else if raw(name) == "bad" {
-      Err(Failure(Invalid, "file path not allowed: \"x\""))
+      Err(Failure(kind: Invalid, message: "file path not allowed: \"x\""))
     } else {
       Ok(Payload(Json.encode({"name": raw(name), "token": raw(token)})))
     }
@@ -78,7 +78,7 @@ class FixedRegistryStore satisfies RegistryStore {
     if raw(token) == "owner" {
       Ok(Payload(Json.encode({"email": "b@x.io", "role": "member"})))
     } else {
-      Err(Failure(Forbidden, "you may not do this in " + raw(handle)))
+      Err(Failure(kind: Forbidden, message: "you may not do this in " + raw(handle)))
     }
   }
 
@@ -92,7 +92,7 @@ class FixedRegistryStore satisfies RegistryStore {
 
   fn restore(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, Failure> {
     if raw(token) == "" {
-      Err(Failure(Unauthorized, "missing token"))
+      Err(Failure(kind: Unauthorized, message: "missing token"))
     } else {
       Ok(Payload(Json.encode({"withdrawn": false})))
     }
@@ -102,9 +102,9 @@ class FixedRegistryStore satisfies RegistryStore {
 
   fn search(term: Term) -> Result<Payload, Failure> {
     if raw(term) == "bad" {
-      Err(Failure(BadRequest, "search term: bad"))
+      Err(Failure(kind: BadRequest, message: "search term: bad"))
     } else if raw(term) == "slow" {
-      Err(Failure(RateLimited, "limit reached: at most 600 searches, for the whole registry per hour; try again in 30 seconds"))
+      Err(Failure(kind: RateLimited, message: "limit reached: at most 600 searches, for the whole registry per hour; try again in 30 seconds"))
     } else {
       Ok(Payload(Json.encode({"contracts": [], "packages": []})))
     }
@@ -112,7 +112,7 @@ class FixedRegistryStore satisfies RegistryStore {
 
   fn sign_in(provider: Provider, subject: Subject, email: Email) -> Result<Payload, Failure> {
     if raw(subject) == "denied" {
-      Err(Failure(Conflict, "email is already registered with another identity"))
+      Err(Failure(kind: Conflict, message: "email is already registered with another identity"))
     } else {
       Ok(Payload(Json.encode({"token": "t", "id": 1, "account": {"handle": raw(subject), "kind": "person"}})))
     }
@@ -120,7 +120,7 @@ class FixedRegistryStore satisfies RegistryStore {
 
   fn withdraw(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, Failure> {
     if raw(token) == "" {
-      Err(Failure(Unauthorized, "missing token"))
+      Err(Failure(kind: Unauthorized, message: "missing token"))
     } else {
       Ok(Payload(Json.encode({"withdrawn": true})))
     }

@@ -2,11 +2,11 @@ import main
 
 test for Main {
   test "Tail calls run in constant stack" {
-    assert Main.count_down(100000, 0) == 100000
+    assert Main.count_down(n: 100000, acc: 0) == 100000
     assert Main.is_even(100000)
     assert Main.is_odd(100001)
     assert Main.via_let(100000) == 7
-    assert Main.via_match(100000, true) == 9
+    assert Main.via_match(n: 100000, flag: true) == 9
     assert Main.fails_in_tail(50000) == Err("boom")
     assert Main.early(10) == Err("boom")
   }

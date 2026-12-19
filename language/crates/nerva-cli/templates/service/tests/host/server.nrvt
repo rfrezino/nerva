@@ -15,9 +15,9 @@ test for Server {
   test "a request goes to a usecase and the result gets a status" {
     bind State to MemState
     bind HitStore to StateHitStore
-    assert Server.handle("POST", "/hit", "").status == 201
-    assert Server.handle("GET", "/hits", "").body == "1"
-    assert Server.handle("GET", "/nope", "").status == 404
+    assert Server.handle(method: "POST", path: "/hit", _body: "").status == 201
+    assert Server.handle(method: "GET", path: "/hits", _body: "").body == "1"
+    assert Server.handle(method: "GET", path: "/nope", _body: "").status == 404
   }
 
   test "the port defaults to 8080 when PORT is unset or not a number" {

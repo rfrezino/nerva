@@ -4,6 +4,6 @@ import domain.registry_store
 
 usecase CreateOrg "Asks the store: create org" needs RegistryStore {
   fn run(token: Token, body: Body) -> Result<Payload, Failure> {
-    RegistryStore.create_org(token, body)
+    RegistryStore.create_org(token: token, body: body)
   }
 }

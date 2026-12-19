@@ -4,7 +4,7 @@ import infra.fixed_identity_verifier
 test for FixedIdentityVerifier {
   test "good is accepted, expired and anything else are 401" {
     bind IdentityVerifier to FixedIdentityVerifier
-    assert IdentityVerifier.verify(IdToken("good")) == Ok(Identity(Subject("sub-good"), Email("good@x.io")))
+    assert IdentityVerifier.verify(IdToken("good")) == Ok(Identity(subject: Subject("sub-good"), email: Email("good@x.io")))
     assert IdentityVerifier.verify(IdToken("expired")) == Err("401:the token has expired")
     assert IdentityVerifier.verify(IdToken("x")) == Err("401:not a signed token")
   }

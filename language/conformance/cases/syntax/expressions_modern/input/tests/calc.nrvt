@@ -10,8 +10,8 @@ test for Calc {
   test "Logical operators" {
     assert Calc.in_range(5)
     assert Calc.outside(11)
-    assert Calc.either(false, true)
-    assert !Calc.either(false, false)
+    assert Calc.either(a: false, b: true)
+    assert !Calc.either(a: false, b: false)
   }
 
   test "The right side is skipped when the left decides" {

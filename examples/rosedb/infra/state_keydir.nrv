@@ -5,20 +5,22 @@ import usecase.keydir
 infra StateKeydir satisfies Keydir {
   // Entries live under "k:<key>"; the batch counter lives under "batch", outside the key space.
 
-  fn get(key: text) -> Option<Entry> needs State { KeydirText.parse(state_get("k:" + key, "")) }
+  fn get(key: text) -> Option<Entry> needs State {
+    KeydirText.parse(state_get(key: "k:" + key, default: ""))
+  }
 
   fn keys() -> List<text> needs State {
-    map(filter(state_keys(), KeydirText.is_entry), KeydirText.entry_key)
+    map(items: filter(items: state_keys(), f: KeydirText.is_entry), f: KeydirText.entry_key)
   }
 
   fn next_batch_id() -> Result<integer, text> needs State {
-    let next = KeydirText.number(state_get("batch", "0")) + 1
-    state_set("batch", to_text(next))
+    let next = KeydirText.number(state_get(key: "batch", default: "0")) + 1
+    state_set(key: "batch", value: to_text(next))
     Ok(next)
   }
 
   fn put(key: text, entry: Entry) -> Result<unit, text> needs State {
-    state_set("k:" + key, KeydirText.render(entry))
+    state_set(key: "k:" + key, value: KeydirText.render(entry))
     Ok(())
   }
 
@@ -29,8 +31,8 @@ infra StateKeydir satisfies Keydir {
 
   fn set_batch_id(n: integer) -> Result<unit, text> needs State {
     // Never lowers the counter, so an id is not reused.
-    let cur = KeydirText.number(state_get("batch", "0"))
-    state_set("batch", to_text(if n > cur { n } else { cur }))
+    let cur = KeydirText.number(state_get(key: "batch", default: "0"))
+    state_set(key: "batch", value: to_text(if n > cur { n } else { cur }))
     Ok(())
   }
 }

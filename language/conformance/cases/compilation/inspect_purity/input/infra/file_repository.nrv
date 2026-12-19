@@ -3,7 +3,7 @@ import std.text
 
 class FileInvoiceRepository satisfies InvoiceRepository {
   fn save(customer: CustomerId, cents: integer) -> Result<integer, text> needs Filesystem {
-    write_file(temp_path("nerva_invoice.txt"), to_text(raw(customer)))?
+    write_file(path: temp_path("nerva_invoice.txt"), text: to_text(raw(customer)))?
     Ok(cents)
   }
 

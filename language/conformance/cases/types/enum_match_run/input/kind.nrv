@@ -3,7 +3,7 @@ type Kind = Truncated | BadHeader | BadTerminator
 type Damage { kind: Kind, at: integer }
 
 class Classify {
-  fn fail(k: Kind, at: integer) -> Result<integer, Damage> { Err(Damage(k, at)) }
+  fn fail(k: Kind, at: integer) -> Result<integer, Damage> { Err(Damage(kind: k, at: at)) }
 
   fn label(k: Kind) -> text {
     match k {
@@ -14,7 +14,7 @@ class Classify {
   }
 
   fn through(k: Kind) -> Result<integer, Damage> {
-    let n = Classify.fail(k, 3)?
+    let n = self.fail(k: k, at: 3)?
     Ok(n)
   }
 

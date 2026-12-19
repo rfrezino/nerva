@@ -13,14 +13,14 @@ infra GoogleIdTokens satisfies IdentityVerifier needs GoogleConfig, HttpClientOp
   // Shortcut: Google's keys are fetched on every sign-in; cache them for an hour (Cache-Control) if sign-in becomes frequent.
 
   fn verify(credential: IdToken) -> Result<Identity, text> needs HttpClient, Clock {
-    let parts = TextOps.split(raw(credential), ".")
+    let parts = TextOps.split(text: raw(credential), separator: ".")
     if count(parts) != 3 {
       Err("401:not a signed token")
     } else {
-      let header = self.part(column(parts, 0))?
+      let header = self.part(column(items: parts, index: 0))?
       self.require_rs256(header)?
-      self.check_signature(header, column(parts, 0) + "." + column(parts, 1), column(parts, 2))?
-      GoogleClaims.identity(self.part(column(parts, 1))?, raw(GoogleConfig.client_id()), raw(GoogleConfig.allowed_domain()), now())
+      self.check_signature(header: header, signed: column(items: parts, index: 0) + "." + column(items: parts, index: 1), signature: column(items: parts, index: 2))?
+      GoogleClaims.identity(claims: self.part(column(items: parts, index: 1))?, audience: raw(GoogleConfig.client_id()), allowed_domain: raw(GoogleConfig.allowed_domain()), now: now())
     }
   }
 
@@ -29,14 +29,14 @@ infra GoogleIdTokens satisfies IdentityVerifier needs GoogleConfig, HttpClientOp
     let keys = HttpClientOps.get("https://www.googleapis.com/oauth2/v3/certs")
     match keys {
       Err(e) => Err("503:cannot fetch Google's keys: " + e),
-      Ok(doc) => self.verify_with(doc, Json.get(header, "kid") ?? "", signed, signature),
+      Ok(doc) => self.verify_with(doc: doc, kid: Json.get(doc: header, key: "kid") ?? "", signed: signed, signature: signature),
     }
   }
 
   private fn key_if(kid: text, jwk: text) -> text {
     // "<modulus>.<exponent>" of the key whose `kid` matches, or "".
-    if (Json.get(jwk, "kid") ?? "") == kid && (Json.get(jwk, "kty") ?? "") == "RSA" {
-      (Json.get(jwk, "n") ?? "") + "." + (Json.get(jwk, "e") ?? "")
+    if (Json.get(doc: jwk, key: "kid") ?? "") == kid && (Json.get(doc: jwk, key: "kty") ?? "") == "RSA" {
+      (Json.get(doc: jwk, key: "n") ?? "") + "." + (Json.get(doc: jwk, key: "e") ?? "")
     } else {
       ""
     }
@@ -53,7 +53,7 @@ infra GoogleIdTokens satisfies IdentityVerifier needs GoogleConfig, HttpClientOp
 
   private fn require_rs256(header: text) -> Result<unit, text> {
     // Refuses `none` and every algorithm but the one Google signs with, so a forged header cannot pick the check.
-    if (Json.get(header, "alg") ?? "") == "RS256" {
+    if (Json.get(doc: header, key: "alg") ?? "") == "RS256" {
       Ok(())
     } else {
       Err("401:the token is not signed with RS256")
@@ -61,12 +61,12 @@ infra GoogleIdTokens satisfies IdentityVerifier needs GoogleConfig, HttpClientOp
   }
 
   private fn verify_with(doc: text, kid: text, signed: text, signature: text) -> Result<unit, text> {
-    let found = filter(ListOps.map_with(Json.items(Json.get(doc, "keys") ?? "[]"), kid, self.key_if), self.not_empty)
-    let pair = TextOps.split(ListOps.get_or(found, 0, ""), ".")
+    let found = filter(items: ListOps.map_with(items: Json.items(Json.get(doc: doc, key: "keys") ?? "[]"), context: kid, f: self.key_if), f: self.not_empty)
+    let pair = TextOps.split(text: ListOps.get_or(items: found, index: 0, fallback: ""), separator: ".")
     if count(found) == 0 {
       Err("401:the token was signed with an unknown key")
     } else {
-      match HashOps.rsa_verify_sha256(column(pair, 0), column(pair, 1), signed, signature) {
+      match HashOps.rsa_verify_sha256(modulus: column(items: pair, index: 0), exponent: column(items: pair, index: 1), message: signed, signature: signature) {
         Ok(true) => Ok(()),
         _ => Err("401:the token signature is not valid"),
       }

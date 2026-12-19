@@ -13,13 +13,13 @@ test for DurableCommit {
     bind Filesystem to MemFs
     bind Wal to FileWal
     bind Clock to FixedClock(100)
-    let p = Batch.delete(Batch.put(Batch.put(Batch.begin(), "a", "1"), "b", "2"), "a")
-    assert DurableCommit.run("/mem/log", p) == Ok(())
+    let p = Batch.delete(p: Batch.put(p: Batch.put(p: Batch.begin(), key: "a", value: "1"), key: "b", value: "2"), key: "a")
+    assert DurableCommit.run(path: "/mem/log", p: p) == Ok(())
     let first = "3222259002 0 1 0 1 1\na1\n" + "1915471683 0 1 0 1 1\nb2\n" + "2056213151 1 1 0 1 0\na\n" + "2282120554 2 1 0 1 0\n1\n"
     assert Wal.read("/mem/log") == Ok(first)
     assert ReadKey.run("a") == None
     assert ReadKey.run("b") == Some("2")
-    assert DurableCommit.run("/mem/log", Batch.put(Batch.begin(), "c", "3")) == Ok(())
+    assert DurableCommit.run(path: "/mem/log", p: Batch.put(p: Batch.begin(), key: "c", value: "3")) == Ok(())
     assert Wal.read("/mem/log") == Ok(first + "4144004503 0 2 0 1 1\nc3\n" + "679610389 2 2 0 1 0\n2\n")
   }
 
@@ -29,8 +29,8 @@ test for DurableCommit {
     bind Filesystem to MemFs
     bind Wal to FileWal
     bind Clock to FixedClock(100)
-    let p = Batch.put(Batch.put(Batch.begin(), "a", "1"), "", "2")
-    assert DurableCommit.run("/mem/log", p) == Err("invalid key")
+    let p = Batch.put(p: Batch.put(p: Batch.begin(), key: "a", value: "1"), key: "", value: "2")
+    assert DurableCommit.run(path: "/mem/log", p: p) == Err("invalid key")
     assert Wal.read("/mem/log") == Ok("")
     assert ReadKey.run("a") == None
   }

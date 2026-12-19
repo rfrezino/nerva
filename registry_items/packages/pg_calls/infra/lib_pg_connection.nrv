@@ -8,7 +8,7 @@ infra LibPgConnection satisfies PgConnection {
   // `select <schema>.<function>(<args>)::text`, every argument already a SQL literal.
 
   fn call(function: SqlFunction, args: List<SqlLiteral>) -> Result<Payload, text> needs PostgresClient, PgConfig, PostgresRows {
-    self.query("select " + raw(PgConfig.schema()) + "." + raw(function) + "(" + TextOps.join(args, ", ") + ")::text")
+    self.query("select " + raw(PgConfig.schema()) + "." + raw(function) + "(" + TextOps.join(items: args, separator: ", ") + ")::text")
   }
 
   fn json_arg(value: SqlValue) -> SqlLiteral needs PostgresRows {
@@ -41,7 +41,7 @@ infra LibPgConnection satisfies PgConnection {
       PostgresClient.PQfinish(conn)
       Err("500:database unavailable")
     } else {
-      let res = PostgresClient.PQexec(conn, sql)
+      let res = PostgresClient.PQexec(conn: conn, sql: sql)
       let out = PostgresRows.check(res)
       PostgresClient.PQclear(res)
       PostgresClient.PQfinish(conn)

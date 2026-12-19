@@ -12,8 +12,8 @@ test for Classify {
   test "equality and error records" {
     assert Truncated == Truncated
     assert Truncated != BadHeader
-    assert Classify.through(BadHeader) == Err(Damage(BadHeader, 3))
+    assert Classify.through(BadHeader) == Err(Damage(kind: BadHeader, at: 3))
     let r = Classify.through(Truncated)
-    assert r == Err(Damage(Truncated, 3))
+    assert r == Err(Damage(kind: Truncated, at: 3))
   }
 }

@@ -84,6 +84,14 @@ impl Ck {
         self.refs.add(format!("field:{record}.{field}"), s);
     }
 
+    /// `f(x: a)`: each written argument name is a use of the parameter `x` of `f` (rename edits it).
+    pub(super) fn use_arg_names(&mut self, full: &str, an: Option<(Vec<String>, Vec<Pos>)>) {
+        for (n, at) in an.into_iter().flat_map(|(ns, ps)| ns.into_iter().zip(ps)) {
+            let s = self.site(at, chars(&n), "local");
+            self.refs.add(format!("local:{full}#{n}"), s);
+        }
+    }
+
     pub(super) fn use_test_fn(&mut self, class: &str, func: &str, at: Pos) {
         let full = format!("{class}.{func}");
         let s = self.site(at, chars(func), "test_fn");

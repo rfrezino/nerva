@@ -7,6 +7,6 @@ test for Main {
   }
 
   test "Uses add" {
-    assert Main.pure_add(1, 2) == 3
+    assert Main.pure_add(a: 1, b: 2) == 3
   }
 }

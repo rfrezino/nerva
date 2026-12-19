@@ -6,9 +6,9 @@ class FixedIdentityVerifier satisfies IdentityVerifier {
 
   fn verify(credential: IdToken) -> Result<Identity, text> {
     if raw(credential) == "good" {
-      Ok(Identity(Subject("sub-good"), Email("good@x.io")))
+      Ok(Identity(subject: Subject("sub-good"), email: Email("good@x.io")))
     } else if raw(credential) == "denied" {
-      Ok(Identity(Subject("denied"), Email("alice@x.io")))
+      Ok(Identity(subject: Subject("denied"), email: Email("alice@x.io")))
     } else if raw(credential) == "expired" {
       Err("401:the token has expired")
     } else {

@@ -55,7 +55,7 @@ test for App {
     bind Net to MemNet
     bind Config to MemConfig
     bind LogPath to AppLogPath
-    assert Wal.append("/mem/demo.log", "802008580 0 0 0 1 1\na1\n") == Ok(())
+    assert Wal.append(path: "/mem/demo.log", frames: "802008580 0 0 0 1 1\na1\n") == Ok(())
     assert App.main() == Ok(())
     let log = match Wal.read("/mem/demo.log") {
       Ok(t) => t,
@@ -75,7 +75,7 @@ test for App {
     bind Net to MemNet
     bind Config to MemConfig
     bind LogPath to AppLogPath
-    assert Wal.append("/mem/demo.log", "802008580 0 0 0 1 1\na1\n") == Ok(())
+    assert Wal.append(path: "/mem/demo.log", frames: "802008580 0 0 0 1 1\na1\n") == Ok(())
     assert App.main() == Ok(())
     assert ServeLine.run("GET a") == "OK 1"
     let log = match Wal.read("/mem/demo.log") {

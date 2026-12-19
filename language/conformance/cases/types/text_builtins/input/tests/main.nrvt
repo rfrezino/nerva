@@ -10,45 +10,45 @@ test for Main {
     assert TextOps.trim("  a b \t") == "a b"
     assert TextOps.upper("aé") == "AÉ"
     assert TextOps.lower("AB") == "ab"
-    assert TextOps.ends_with("file.txt", ".txt")
-    assert TextOps.contains("abc", "bc")
-    assert TextOps.find("héllo", "l") == Some(2)
-    assert TextOps.find("abc", "z") == None
-    assert TextOps.substring("héllo", 1, 3) == "éll"
-    assert TextOps.substring("abc", 5, 2) == ""
-    assert TextOps.substring("abc", 1, 99) == "bc"
-    assert TextOps.replace("a-b-c", "-", "+") == "a+b+c"
+    assert TextOps.ends_with(text: "file.txt", suffix: ".txt")
+    assert TextOps.contains(text: "abc", part: "bc")
+    assert TextOps.find(text: "héllo", part: "l") == Some(2)
+    assert TextOps.find(text: "abc", part: "z") == None
+    assert TextOps.substring(text: "héllo", offset: 1, count: 3) == "éll"
+    assert TextOps.substring(text: "abc", offset: 5, count: 2) == ""
+    assert TextOps.substring(text: "abc", offset: 1, count: 99) == "bc"
+    assert TextOps.replace(text: "a-b-c", old: "-", new: "+") == "a+b+c"
     assert count(TextOps.chars("héy")) == 3
-    assert TextOps.repeat("ab", 3) == "ababab"
-    assert TextOps.repeat("ab", 0 - 1) == ""
-    assert TextOps.compare("a", "b") == 0 - 1
-    assert TextOps.compare("b", "b") == 0
-    assert TextOps.compare("c", "b") == 1
+    assert TextOps.repeat(text: "ab", times: 3) == "ababab"
+    assert TextOps.repeat(text: "ab", times: 0 - 1) == ""
+    assert TextOps.compare(first: "a", second: "b") == 0 - 1
+    assert TextOps.compare(first: "b", second: "b") == 0
+    assert TextOps.compare(first: "c", second: "b") == 1
     assert "a\tb" == "a" + "\t" + "b"
   }
 
   test "Integer functions" {
-    assert div(7, 2) == Ok(3)
-    assert rem(7, 2) == Ok(1)
-    assert div(1, 0) == Err("division by zero or overflow")
-    assert rem(1, 0) == Err("division by zero or overflow")
+    assert div(a: 7, b: 2) == Ok(3)
+    assert rem(a: 7, b: 2) == Ok(1)
+    assert div(a: 1, b: 0) == Err("division by zero or overflow")
+    assert rem(a: 1, b: 0) == Err("division by zero or overflow")
     assert abs(0 - 4) == 4
-    assert min(2, 3) == 2
-    assert max(2, 3) == 3
+    assert min(a: 2, b: 3) == 2
+    assert max(a: 2, b: 3) == 3
   }
 
   test "List functions" {
     let l = TextOps.words("b a c")
-    assert append(l, "d") == TextOps.words("b a c d")
-    assert concat(l, l) == TextOps.words("b a c b a c")
-    assert get(l, 1) == Some("a")
-    assert get(l, 3) == None
-    assert get(l, 0 - 1) == None
-    assert slice(l, 1, 5) == TextOps.words("a c")
-    assert slice(l, 0 - 3, 2) == TextOps.words("b a")
+    assert append(items: l, item: "d") == TextOps.words("b a c d")
+    assert concat(first: l, second: l) == TextOps.words("b a c b a c")
+    assert get(items: l, index: 1) == Some("a")
+    assert get(items: l, index: 3) == None
+    assert get(items: l, index: 0 - 1) == None
+    assert slice(items: l, start: 1, len: 5) == TextOps.words("a c")
+    assert slice(items: l, start: 0 - 3, len: 2) == TextOps.words("b a")
     assert reverse(l) == TextOps.words("c a b")
     assert TextOps.sort(TextOps.words("b B a a")) == TextOps.words("B a a b")
-    assert NumOps.sort(append(range(3), 0)) == concat(range(1), range(3))
+    assert NumOps.sort(append(items: range(3), item: 0)) == concat(first: range(1), second: range(3))
     assert Main.tag() == "ok"
     assert count(NumOps.sort(reverse(range(4)))) == 4
   }
@@ -59,14 +59,14 @@ test for Main {
     assert CharOps.code("") == 0
     assert CharOps.from_code(233) == "é"
     assert CharOps.from_code(0 - 1) == ""
-    assert TextOps.translate("hello", "el", "ip") == "hippo"
-    assert TextOps.translate("hello", "elo", "x") == "hxxxx"
-    assert TextOps.delete_chars("hello", "l") == "heo"
-    assert TextOps.squeeze_chars("aabbcc", "ab") == "abcc"
-    assert TextOps.zip(TextOps.words("1 2 3"), TextOps.words("a b"), "-") == TextOps.words("1-a 2-b 3-")
-    assert TextOps.sort_lines(TextOps.words("b A a B"), false, true, false) == TextOps.words("A a B b")
-    assert TextOps.sort_lines(TextOps.words("10 9 x -3"), true, false, false) == TextOps.words("-3 x 9 10")
-    assert TextOps.sort_lines(TextOps.words("b a b"), false, false, true) == TextOps.words("a b")
+    assert TextOps.translate(text: "hello", from_chars: "el", to_chars: "ip") == "hippo"
+    assert TextOps.translate(text: "hello", from_chars: "elo", to_chars: "x") == "hxxxx"
+    assert TextOps.delete_chars(text: "hello", chars: "l") == "heo"
+    assert TextOps.squeeze_chars(text: "aabbcc", chars: "ab") == "abcc"
+    assert TextOps.zip(first: TextOps.words("1 2 3"), second: TextOps.words("a b"), separator: "-") == TextOps.words("1-a 2-b 3-")
+    assert TextOps.sort_lines(lines: TextOps.words("b A a B"), numeric: false, fold: true, unique: false) == TextOps.words("A a B b")
+    assert TextOps.sort_lines(lines: TextOps.words("10 9 x -3"), numeric: true, fold: false, unique: false) == TextOps.words("-3 x 9 10")
+    assert TextOps.sort_lines(lines: TextOps.words("b a b"), numeric: false, fold: false, unique: true) == TextOps.words("a b")
     assert env_get("NERVA_NOT_SET") == None
     assert count(env_list()) == 0
   }

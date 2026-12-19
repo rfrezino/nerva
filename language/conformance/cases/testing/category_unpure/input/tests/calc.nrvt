@@ -2,6 +2,6 @@ import calc
 
 test for Calc {
   test "Adds" {
-    assert Calc.add(1, 2) == 3
+    assert Calc.add(a: 1, b: 2) == 3
   }
 }

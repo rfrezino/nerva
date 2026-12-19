@@ -6,7 +6,7 @@ test for StateSiteInfo {
     bind State to MemState
     bind SiteInfo to StateSiteInfo
     assert raw(SiteInfo.title()) == "My site"
-    state_set("site_title", "Shop")
+    state_set(key: "site_title", value: "Shop")
     assert raw(SiteInfo.title()) == "Shop"
   }
 }

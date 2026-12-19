@@ -10,7 +10,7 @@ test for ApplyRecord {
     bind State to MemState
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
-    assert ApplyRecord.run(LogRecord(RecordKind.batch_finished(), 1, 0, "1", "")) == Ok(())
+    assert ApplyRecord.run(LogRecord(kind: RecordKind.batch_finished(), batch: 1, expire: 0, key: "1", value: "")) == Ok(())
     assert count(ReadKey.keys()) == 0
   }
 }

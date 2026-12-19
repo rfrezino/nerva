@@ -219,7 +219,7 @@ struct Reads<'a> {
 
 impl Visit for Reads<'_> {
     fn expr(&mut self, e: &Expr) {
-        let ExprKind::Call { callee, args } = &e.kind else { return };
+        let ExprKind::Call { callee, args, .. } = &e.kind else { return };
         let lit = |a: Option<&Expr>| match a.map(|a| &a.kind) {
             Some(ExprKind::Str { value }) => Some(value.clone()),
             _ => None,

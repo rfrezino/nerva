@@ -5,24 +5,24 @@ import usecase.log_record
 
 test for EncodeRecord {
   test "Encodes a fixed record exactly" {
-    assert EncodeRecord.run(LogRecord(0, 0, 0, "a", "1")) == Ok("802008580 0 0 0 1 1\na1\n")
+    assert EncodeRecord.run(LogRecord(kind: 0, batch: 0, expire: 0, key: "a", value: "1")) == Ok("802008580 0 0 0 1 1\na1\n")
   }
 
   test "Round trips keys and values with spaces, newlines and non-ASCII" {
-    let rec = LogRecord(0, 3, 99, "k e\ny", "v \n é |")
+    let rec = LogRecord(kind: 0, batch: 3, expire: 99, key: "k e\ny", value: "v \n é |")
     let frame = match EncodeRecord.run(rec) {
       Ok(f) => f,
       Err(m) => m,
     }
-    assert DecodeRecord.run(frame, 0) == Ok(Some(Decoded(rec, length(frame))))
+    assert DecodeRecord.run(t: frame, pos: 0) == Ok(Some(Decoded(record: rec, next: length(frame))))
   }
 
   test "Empty value round trips" {
-    let rec = LogRecord(1, 0, 0, "k", "")
+    let rec = LogRecord(kind: 1, batch: 0, expire: 0, key: "k", value: "")
     let frame = match EncodeRecord.run(rec) {
       Ok(f) => f,
       Err(m) => m,
     }
-    assert DecodeRecord.run(frame, 0) == Ok(Some(Decoded(rec, length(frame))))
+    assert DecodeRecord.run(t: frame, pos: 0) == Ok(Some(Decoded(record: rec, next: length(frame))))
   }
 }

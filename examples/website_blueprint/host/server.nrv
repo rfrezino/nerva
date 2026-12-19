@@ -8,26 +8,26 @@ import domain.local_greeting.greeter
 
 host Server "Serves the site on 127.0.0.1, on the port in PORT (8080 when unset), with the title from SITE_TITLE" needs SiteInfo, Greeter, AuthProviders, AuditLog {
   fn run() needs Http, Env, State {
-    state_set("site_title", env_or("SITE_TITLE", "My site"))
-    http_serve(self.port(), self.handle, 0)
+    state_set(key: "site_title", value: env_or(name: "SITE_TITLE", default: "My site"))
+    http_serve(port: self.port(), handler: self.handle, limit: 0)
   }
 
   private fn handle(method: text, path: text, body: text) -> HttpResponse {
     // The HTTP side: a request becomes a page name for SitePages.run, its result becomes a status. Add a route here.
-    let provider = TextOps.replace(path, "/login/", "")
+    let provider = TextOps.replace(text: path, old: "/login/", new: "")
     if method == "GET" && path == "/" {
-      self.reply(SitePages.run("home", ProviderName(""), Token("")))
+      self.reply(SitePages.run(page: "home", provider: ProviderName(""), token: Token("")))
     } else if method == "GET" && path == "/about" {
-      self.reply(SitePages.run("about", ProviderName(""), Token("")))
+      self.reply(SitePages.run(page: "about", provider: ProviderName(""), token: Token("")))
     } else if method == "POST" && provider != path {
-      self.reply(SitePages.run("login", ProviderName(provider), Token(body)))
+      self.reply(SitePages.run(page: "login", provider: ProviderName(provider), token: Token(body)))
     } else {
-      HttpResponse(404, "{\"error\": \"not found\"}")
+      HttpResponse(status: 404, body: "{\"error\": \"not found\"}")
     }
   }
 
   private fn port() -> integer needs Env {
-    match to_integer(env_or("PORT", "8080")) {
+    match to_integer(env_or(name: "PORT", default: "8080")) {
       Some(n) => n,
       None => 8080,
     }
@@ -35,11 +35,11 @@ host Server "Serves the site on 127.0.0.1, on the port in PORT (8080 when unset)
 
   private fn reply(result: Result<text, text>) -> HttpResponse {
     match result {
-      Ok(page) => HttpResponse(200, page),
+      Ok(page) => HttpResponse(status: 200, body: page),
       Err(e) => if e == "not signed in" {
-        HttpResponse(401, "{\"error\": \"not signed in\"}")
+        HttpResponse(status: 401, body: "{\"error\": \"not signed in\"}")
       } else {
-        HttpResponse(404, "{\"error\": \"not found\"}")
+        HttpResponse(status: 404, body: "{\"error\": \"not found\"}")
       },
     }
   }

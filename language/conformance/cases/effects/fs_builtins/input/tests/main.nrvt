@@ -11,9 +11,9 @@ test for Main {
     assert create_dir("/mem/x/y") == Err("No such file or directory")
     assert create_dir_all("/mem/p/q/r") == Ok(())
     assert path_kind("/mem/p/q") == "dir"
-    assert write_file("/mem/d/b", "bb") == Ok(())
+    assert write_file(path: "/mem/d/b", text: "bb") == Ok(())
     assert append_file("/mem/d/b", "cc") == Ok(())
-    assert write_file("/mem/d/a", "") == Ok(())
+    assert write_file(path: "/mem/d/a", text: "") == Ok(())
     assert read_file("/mem/d/b") == Ok("bbcc")
     assert file_size("/mem/d/b") == Ok(4)
     assert list_dir("/mem/d") == Ok(TextOps.words("a b"))

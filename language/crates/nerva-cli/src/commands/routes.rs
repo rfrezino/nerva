@@ -16,7 +16,7 @@ struct Rows {
 
 impl Visit for Rows {
     fn expr(&mut self, e: &Expr) {
-        let ExprKind::Call { callee, args } = &e.kind else { return };
+        let ExprKind::Call { callee, args, .. } = &e.kind else { return };
         match callee.as_str() {
             "RouteOps.created" | "RouteOps.no_content" => {
                 if let Some(inner) = args.first() {

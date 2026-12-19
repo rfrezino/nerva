@@ -449,7 +449,8 @@ pub enum ExprKind {
     Str { value: String },
     Bool { value: bool },
     Var { name: String },
-    Call { callee: String, args: Vec<Expr> },
+    /// `f(a, b)` canonically `f(x: a, y: b)`: `names` is the parameter name of each argument (empty for a call of fewer than two arguments), in parameter order.
+    Call { callee: String, args: Vec<Expr>, #[serde(skip_serializing_if = "Vec::is_empty")] names: Vec<String>, #[serde(skip)] name_pos: Vec<Pos> },
     /// `Order(..o, total: t)`: a copy of the record `o` with the named fields replaced (RFC-047).
     Update { ty: String, #[serde(skip)] ty_pos: Pos, base: Box<Expr>, fields: Vec<UpdateField> },
     /// `[a, b]`: a list literal; `[]` is the empty list.
@@ -465,9 +466,9 @@ pub enum ExprKind {
     /// `call(x).name`: a record field of any expression (a plain variable's fields are `var.name`).
     Field { operand: Box<Expr>, name: String, #[serde(skip)] name_pos: Pos },
     /// `recv.name(args)` where the receiver is an expression (`c.add(3).value()`); a plain `obj.f(x)` is a `Call` (RFC-035 D5).
-    MethodCall { recv: Box<Expr>, name: String, #[serde(skip)] name_pos: Pos, args: Vec<Expr> },
+    MethodCall { recv: Box<Expr>, name: String, #[serde(skip)] name_pos: Pos, args: Vec<Expr>, #[serde(skip_serializing_if = "Vec::is_empty")] names: Vec<String>, #[serde(skip)] arg_name_pos: Vec<Pos> },
     /// `spawn Class.fn(args)`: starts a task and yields its handle. Only legal inside a `scope`.
-    Spawn { callee: String, #[serde(skip)] callee_pos: Pos, args: Vec<Expr> },
+    Spawn { callee: String, #[serde(skip)] callee_pos: Pos, args: Vec<Expr>, #[serde(skip_serializing_if = "Vec::is_empty")] names: Vec<String> },
     /// `{ stmts; value }` as the body of a `match` arm: statements, then the arm's value.
     Block { body: Block },
     /// `scope { ... }`: tasks spawned inside finish before the scope ends (structured concurrency).

@@ -4,6 +4,6 @@ import domain.registry_store
 
 usecase GetAccount "Asks the store: get account" needs RegistryStore {
   fn run(token: Token, handle: AccountHandle) -> Result<Payload, Failure> {
-    RegistryStore.get_account(token, handle)
+    RegistryStore.get_account(token: token, handle: handle)
   }
 }

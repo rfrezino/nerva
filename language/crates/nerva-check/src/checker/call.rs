@@ -10,6 +10,7 @@ impl Ck {
     }
 
     pub(super) fn call(&mut self, name: &str, args: &[Expr], pos: Pos) -> Ty {
+        let an = self.arg_names.take();
         // `Child.f(...)` where an ancestor defines `f`: check against that definition, spell sites as written
         let written = name;
         // the `std_*` host primitives belong to the standard classes: a program reaches them through a contract (RFC-043)
@@ -50,6 +51,7 @@ impl Ck {
             }
         }
         if let Some((recv, f)) = name.rsplit_once('.').filter(|_| !self.fns.contains_key(name)) {
+            self.arg_names = an.clone();
             if let Some(t) = self.method_call(recv, f, args, &ats, pos, at, kind) {
                 return t;
             }
@@ -193,6 +195,7 @@ impl Ck {
         };
         let before = self.diags.len();
         if self.fns.contains_key(name) {
+            self.use_arg_names(name, an);
             if written != name {
                 self.use_type(written.split('.').next().unwrap_or(written), at, kind);
                 let f = name.rsplit('.').next().unwrap_or(name);

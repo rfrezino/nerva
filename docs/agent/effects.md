@@ -64,8 +64,8 @@ import std.text
 test for Registry {
   test "forget drops a key and names are sorted" {
     bind State to MemState
-    state_set("b", "1")
-    state_set("a", "2")
+    state_set(key: "b", value: "1")
+    state_set(key: "a", value: "2")
     Registry.forget("b")
     assert Registry.names() == TextOps.words("a")
   }
@@ -112,13 +112,13 @@ import domain.hit_store
 
 infra StateHitStore "Keeps the count in State, as text" satisfies HitStore {
   fn load() -> Hits needs State {
-    match to_integer(state_get("hits", "0")) {
+    match to_integer(state_get(key: "hits", default: "0")) {
       Some(n) => Hits(n),
       None => Hits(0),
     }
   }
 
-  fn save(hits: Hits) needs State { state_set("hits", to_text(raw(hits))) }
+  fn save(hits: Hits) needs State { state_set(key: "hits", value: to_text(raw(hits))) }
 }
 ```
 
@@ -129,20 +129,20 @@ import usecase.count_hits
 import domain.hit_store
 
 host Server "Serves the hit counter on 127.0.0.1, on the port in PORT (8080 when unset)" needs HitStore {
-  fn run() needs Http, Env { http_serve(self.port(), self.handle, 0) }
+  fn run() needs Http, Env { http_serve(port: self.port(), handler: self.handle, limit: 0) }
 
   private fn handle(method: text, path: text, _body: text) -> HttpResponse {
     if method == "POST" && path == "/hit" {
-      HttpResponse(201, to_text(raw(RecordHit.run())))
+      HttpResponse(status: 201, body: to_text(raw(RecordHit.run())))
     } else if method == "GET" && path == "/hits" {
-      HttpResponse(200, to_text(raw(CountHits.run())))
+      HttpResponse(status: 200, body: to_text(raw(CountHits.run())))
     } else {
-      HttpResponse(404, "{\"error\": \"not found\"}")
+      HttpResponse(status: 404, body: "{\"error\": \"not found\"}")
     }
   }
 
   private fn port() -> integer needs Env {
-    match to_integer(env_or("PORT", "8080")) {
+    match to_integer(env_or(name: "PORT", default: "8080")) {
       Some(n) => n,
       None => 8080,
     }
@@ -194,9 +194,9 @@ test for Server {
   test "a request goes to a usecase and the result gets a status" {
     bind State to MemState
     bind HitStore to StateHitStore
-    assert Server.handle("POST", "/hit", "").status == 201
-    assert Server.handle("GET", "/hits", "").body == "1"
-    assert Server.handle("GET", "/nope", "").status == 404
+    assert Server.handle(method: "POST", path: "/hit", _body: "").status == 201
+    assert Server.handle(method: "GET", path: "/hits", _body: "").body == "1"
+    assert Server.handle(method: "GET", path: "/nope", _body: "").status == 404
   }
 
   test "the port defaults to 8080 when PORT is unset or not a number" {
@@ -217,7 +217,7 @@ test for StateHitStore {
   test "a stored count that is not a number reads as zero" {
     bind State to MemState
     bind HitStore to StateHitStore
-    state_set("hits", "x")
+    state_set(key: "hits", value: "x")
     assert raw(HitStore.load()) == 0
   }
 }
@@ -237,7 +237,7 @@ class Echo {
 import line
 
 class LineMain {
-  fn serve(port: integer) needs Net { tcp_serve(port, Echo.reply, 0) }
+  fn serve(port: integer) needs Net { tcp_serve(port: port, handler: Echo.reply, limit: 0) }
 }
 ```
 
@@ -262,7 +262,9 @@ class Stamp {
 
   fn label(base: integer) -> integer needs Clock { base + now() }
 
-  fn save(path: text, body: text) -> Result<unit, text> needs Filesystem { write_file(path, body) }
+  fn save(path: text, body: text) -> Result<unit, text> needs Filesystem {
+    write_file(path: path, text: body)
+  }
 }
 ```
 
@@ -277,7 +279,7 @@ test for Stamp {
 
   test "Save then read back" {
     bind Filesystem to MemFs
-    let saved = Stamp.save("/mem/a.txt", "body")
+    let saved = Stamp.save(path: "/mem/a.txt", body: "body")
     assert saved == Ok(())
     assert read_file("/mem/a.txt") == Ok("body")
   }

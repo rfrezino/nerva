@@ -6,17 +6,17 @@ test for Workers {
     bind Filesystem to MemFs
     let lock = rwlock()
     let path = temp_path("log.txt")
-    assert write_file(path, "") == Ok(())
+    assert write_file(path: path, text: "") == Ok(())
     scope {
       for id in range(4) {
-        spawn Workers.writer(lock, path, id, 25)
+        spawn Workers.writer(lock: lock, path: path, worker: id, count: 25)
       }
-      spawn Workers.reader(lock, path, 20)
+      spawn Workers.reader(lock: lock, path: path, rounds: 20)
     }
-    assert Workers.reader(lock, path, 0) == Ok(100)
+    assert Workers.reader(lock: lock, path: path, rounds: 0) == Ok(100)
     for id in range(4) {
       for n in range(25) {
-        assert LogFile.has(lock, path, "writer " + to_text(id) + " line " + to_text(n)) == Ok(true)
+        assert LogFile.has(lock: lock, path: path, line: "writer " + to_text(id) + " line " + to_text(n)) == Ok(true)
       }
     }
   }

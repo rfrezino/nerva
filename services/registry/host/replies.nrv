@@ -8,26 +8,26 @@ class Replies {
   fn failure(reason: Failure) -> HttpResponse {
     // The status follows the kind; an internal failure never shows its message.
     match reason.kind {
-      BadRequest => self.answer(400, reason.message),
-      Unauthorized => self.answer(401, reason.message),
-      Forbidden => self.answer(403, reason.message),
-      NotFound => self.answer(404, reason.message),
-      Conflict => self.answer(409, reason.message),
-      TooLarge => self.answer(413, reason.message),
-      Invalid => self.answer(422, reason.message),
-      RateLimited => self.answer(429, reason.message),
-      Internal => self.answer(500, "internal error"),
+      BadRequest => self.answer(status: 400, message: reason.message),
+      Unauthorized => self.answer(status: 401, message: reason.message),
+      Forbidden => self.answer(status: 403, message: reason.message),
+      NotFound => self.answer(status: 404, message: reason.message),
+      Conflict => self.answer(status: 409, message: reason.message),
+      TooLarge => self.answer(status: 413, message: reason.message),
+      Invalid => self.answer(status: 422, message: reason.message),
+      RateLimited => self.answer(status: 429, message: reason.message),
+      Internal => self.answer(status: 500, message: "internal error"),
     }
   }
 
-  fn not_found() -> HttpResponse { HttpResponse(404, "{\"error\": \"not found\"}") }
+  fn not_found() -> HttpResponse { HttpResponse(status: 404, body: "{\"error\": \"not found\"}") }
 
   private fn answer(status: integer, message: text) -> HttpResponse {
-    HttpResponse(status, "{\"error\": \"" + self.escape(message) + "\"}")
+    HttpResponse(status: status, body: "{\"error\": \"" + self.escape(message) + "\"}")
   }
 
   private fn escape(message: text) -> text {
     // JSON string escaping for backslash, quote and newline (the messages can echo a few user-supplied characters).
-    TextOps.join(TextOps.split(TextOps.join(TextOps.split(TextOps.join(TextOps.split(message, "\\"), "\\\\"), "\""), "\\\""), "\n"), "\\n")
+    TextOps.join(items: TextOps.split(text: TextOps.join(items: TextOps.split(text: TextOps.join(items: TextOps.split(text: message, separator: "\\"), separator: "\\\\"), separator: "\""), separator: "\\\""), separator: "\n"), separator: "\\n")
   }
 }

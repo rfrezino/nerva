@@ -1,3 +1,3 @@
 class Main {
-  fn main() needs Net { tcp_serve(7000, Echo.reply, 0) }
+  fn main() needs Net { tcp_serve(port: 7000, handler: Echo.reply, limit: 0) }
 }

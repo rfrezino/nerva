@@ -18,7 +18,7 @@ test for Server {
     bind AuthProviders to AuthProviderDispatch
     bind AuditLog to NullAuditLog
     Server.run()
-    assert state_get("site_title", "") == "Shop"
+    assert state_get(key: "site_title", default: "") == "Shop"
     assert Server.port() == 9000
   }
 
@@ -39,11 +39,11 @@ test for Server {
     bind Greeter to PoliteGreeter
     bind AuthProviders to AuthProviderDispatch
     bind AuditLog to NullAuditLog
-    state_set("site_title", "Shop")
-    assert Server.handle("GET", "/", "").body == "Shop: Good day, visitor."
-    assert Server.handle("GET", "/about", "").body == "about Shop"
-    assert Server.handle("GET", "/nope", "").status == 404
-    assert Server.handle("POST", "/login/google", "google-demo-token").body == "signed in as demo-user"
-    assert Server.handle("POST", "/login/google", "wrong").status == 401
+    state_set(key: "site_title", value: "Shop")
+    assert Server.handle(method: "GET", path: "/", body: "").body == "Shop: Good day, visitor."
+    assert Server.handle(method: "GET", path: "/about", body: "").body == "about Shop"
+    assert Server.handle(method: "GET", path: "/nope", body: "").status == 404
+    assert Server.handle(method: "POST", path: "/login/google", body: "google-demo-token").body == "signed in as demo-user"
+    assert Server.handle(method: "POST", path: "/login/google", body: "wrong").status == 401
   }
 }

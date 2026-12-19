@@ -1,5 +1,5 @@
 import std.http
 
 usecase Web "Answers a request" {
-  fn run(path: text) -> HttpResponse { HttpResponse(200, path) }
+  fn run(path: text) -> HttpResponse { HttpResponse(status: 200, body: path) }
 }

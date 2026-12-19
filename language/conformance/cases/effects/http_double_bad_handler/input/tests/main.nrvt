@@ -5,6 +5,6 @@ test for Main {
   test "a missing handler fails even under the double" {
     bind Http to MemHttp
     Main.main()
-    assert Api.handle("GET", "/x", "").status == 204
+    assert Api.handle(method: "GET", path: "/x", body: "").status == 204
   }
 }

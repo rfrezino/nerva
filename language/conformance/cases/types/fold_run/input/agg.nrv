@@ -3,7 +3,7 @@ class Agg {
 
   fn cat(acc: text, x: integer) -> text { acc + to_text(x) }
 
-  fn one(x: integer) -> integer { x }
-
   fn noisy(acc: integer, x: integer) -> integer needs Console { acc + x }
+
+  fn one(x: integer) -> integer { x }
 }

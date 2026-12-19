@@ -7,7 +7,7 @@ test for ClientMysqlRows {
   test "Select returns the result handle" {
     bind MysqlClient to FixedMysqlClient
     bind MysqlRows to ClientMysqlRows
-    assert MysqlRows.select(1, "SELECT 1") == Ok(0)
+    assert MysqlRows.select(handle: 1, sql: "SELECT 1") == Ok(0)
   }
 
   test "Next on an exhausted result is empty" {

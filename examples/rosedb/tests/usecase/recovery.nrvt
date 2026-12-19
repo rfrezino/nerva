@@ -16,8 +16,8 @@ test for Recovery {
     bind Wal to FileWal
     bind Clock to FixedClock(100)
     let log = "802008580 0 0 0 1 1\na1\n" + "1844725468 1 0 0 1 0\na\n"
-    assert Wal.append("/mem/log", log) == Ok(())
-    assert Recovery.run("/mem/log") == Ok(Tail(length(log), 0, false))
+    assert Wal.append(path: "/mem/log", frames: log) == Ok(())
+    assert Recovery.run("/mem/log") == Ok(Tail(safe: length(log), batch: 0, torn: false))
     assert Keydir.get("a") == None
     assert count(ReadKey.keys()) == 0
   }
@@ -28,9 +28,9 @@ test for Recovery {
     bind Filesystem to MemFs
     bind Wal to FileWal
     bind Clock to FixedClock(100)
-    assert Wal.append("/mem/log", "802008580 0 0 0 1 1\na1\n") == Ok(())
-    assert Recovery.run("/mem/log") == Ok(Tail(23, 0, false))
-    assert Keydir.get("a") == Some(Entry("1", 0))
+    assert Wal.append(path: "/mem/log", frames: "802008580 0 0 0 1 1\na1\n") == Ok(())
+    assert Recovery.run("/mem/log") == Ok(Tail(safe: 23, batch: 0, torn: false))
+    assert Keydir.get("a") == Some(Entry(value: "1", expire: 0))
   }
 
   test "A torn tail keeps the prefix, backs up the original and later appends are seen" {
@@ -40,15 +40,15 @@ test for Recovery {
     bind Wal to FileWal
     bind Clock to FixedClock(100)
     let a = "802008580 0 0 0 1 1\na1\n"
-    let torn = a + TextOps.substring("1844725468 1 0 0 1 0\na\n", 0, 22)
-    assert Wal.append("/mem/log", torn) == Ok(())
-    assert Recovery.run("/mem/log") == Ok(Tail(length(a), 0, true))
+    let torn = a + TextOps.substring(text: "1844725468 1 0 0 1 0\na\n", offset: 0, count: 22)
+    assert Wal.append(path: "/mem/log", frames: torn) == Ok(())
+    assert Recovery.run("/mem/log") == Ok(Tail(safe: length(a), batch: 0, torn: true))
     assert Wal.read("/mem/log") == Ok(a)
     assert Wal.read("/mem/log.torn") == Ok(torn)
-    assert Keydir.get("a") == Some(Entry("1", 0))
-    assert Recovery.run("/mem/log") == Ok(Tail(length(a), 0, false))
-    assert Wal.append("/mem/log", "1844725468 1 0 0 1 0\na\n") == Ok(())
-    assert Recovery.run("/mem/log") == Ok(Tail(length(a) + 23, 0, false))
+    assert Keydir.get("a") == Some(Entry(value: "1", expire: 0))
+    assert Recovery.run("/mem/log") == Ok(Tail(safe: length(a), batch: 0, torn: false))
+    assert Wal.append(path: "/mem/log", frames: "1844725468 1 0 0 1 0\na\n") == Ok(())
+    assert Recovery.run("/mem/log") == Ok(Tail(safe: length(a) + 23, batch: 0, torn: false))
     assert Keydir.get("a") == None
   }
 
@@ -59,10 +59,10 @@ test for Recovery {
     bind Wal to FileWal
     bind Clock to FixedClock(100)
     let a = "802008580 0 0 0 1 1\na1\n"
-    assert Wal.append("/mem/log", a + "1915471683 0 1 0 1 1\nb2\n") == Ok(())
-    assert Recovery.run("/mem/log") == Ok(Tail(length(a), 1, true))
+    assert Wal.append(path: "/mem/log", frames: a + "1915471683 0 1 0 1 1\nb2\n") == Ok(())
+    assert Recovery.run("/mem/log") == Ok(Tail(safe: length(a), batch: 1, torn: true))
     assert Keydir.get("b") == None
-    assert Keydir.get("a") == Some(Entry("1", 0))
+    assert Keydir.get("a") == Some(Entry(value: "1", expire: 0))
     assert Keydir.next_batch_id() == Ok(2)
   }
 
@@ -73,9 +73,9 @@ test for Recovery {
     bind Wal to FileWal
     bind Clock to FixedClock(100)
     let log = "4144004503 0 2 0 1 1\nc3\n" + "679610389 2 2 0 1 0\n2\n"
-    assert Wal.append("/mem/log", log) == Ok(())
-    assert Recovery.run("/mem/log") == Ok(Tail(length(log), 2, false))
-    assert Keydir.get("c") == Some(Entry("3", 0))
+    assert Wal.append(path: "/mem/log", frames: log) == Ok(())
+    assert Recovery.run("/mem/log") == Ok(Tail(safe: length(log), batch: 2, torn: false))
+    assert Keydir.get("c") == Some(Entry(value: "3", expire: 0))
     assert Keydir.next_batch_id() == Ok(3)
   }
 
@@ -86,11 +86,11 @@ test for Recovery {
     bind Wal to FileWal
     bind Clock to FixedClock(100)
     let bad = "802008580 0 0 0 1 1\na2\n" + "802008580 0 0 0 1 1\na1\n"
-    assert Wal.append("/mem/log", bad) == Ok(())
-    assert Keydir.put("z", Entry("9", 0)) == Ok(())
+    assert Wal.append(path: "/mem/log", frames: bad) == Ok(())
+    assert Keydir.put(key: "z", entry: Entry(value: "9", expire: 0)) == Ok(())
     assert Recovery.run("/mem/log") == Err("corrupt record at 0: checksum mismatch")
     assert Wal.read("/mem/log") == Ok(bad)
-    assert Keydir.get("z") == Some(Entry("9", 0))
+    assert Keydir.get("z") == Some(Entry(value: "9", expire: 0))
   }
 
   test "A missing log is empty and stale keys are dropped" {
@@ -99,8 +99,8 @@ test for Recovery {
     bind Filesystem to MemFs
     bind Wal to FileWal
     bind Clock to FixedClock(100)
-    assert Keydir.put("z", Entry("9", 0)) == Ok(())
-    assert Recovery.run("/mem/none") == Ok(Tail(0, 0, false))
+    assert Keydir.put(key: "z", entry: Entry(value: "9", expire: 0)) == Ok(())
+    assert Recovery.run("/mem/none") == Ok(Tail(safe: 0, batch: 0, torn: false))
     assert Keydir.get("z") == None
   }
 }

@@ -26,7 +26,7 @@ type CodecError { kind: Kind, at: integer }
 
 class Codec {
   fn decode(line: text) -> Result<integer, CodecError> {
-    if line == "" { Err(CodecError(Truncated, 0)) } else { Ok(length(line)) }
+    if line == "" { Err(CodecError(kind: Truncated, at: 0)) } else { Ok(length(line)) }
   }
 
   fn torn(e: CodecError) -> bool {
@@ -44,10 +44,10 @@ import codec
 
 test for Codec {
   test "the kind decides, not the text" {
-    assert Codec.decode("") == Err(CodecError(Truncated, 0))
+    assert Codec.decode("") == Err(CodecError(kind: Truncated, at: 0))
     assert Codec.decode("ab") == Ok(2)
-    assert Codec.torn(CodecError(Truncated, 0))
-    assert !Codec.torn(CodecError(Mismatch, 4))
+    assert Codec.torn(CodecError(kind: Truncated, at: 0))
+    assert !Codec.torn(CodecError(kind: Mismatch, at: 4))
   }
 }
 ```
@@ -83,8 +83,8 @@ import chain
 
 test for Chain {
   test "the root is the lowest layer" {
-    let low = AppError(Io, "disk", None)
-    let top = AppError(Parse, "load", Some(low))
+    let low = AppError(kind: Io, detail: "disk", cause: None)
+    let top = AppError(kind: Parse, detail: "load", cause: Some(low))
     assert Chain.depth(top) == 1
     assert Chain.root(top).detail == "disk"
   }
@@ -192,6 +192,10 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0713 | `.nrv` file under `tests/` (test files use `.nrvt`) | rename it to `.nrvt` |
 | E0801 | `spawn` outside a `scope` | wrap it in `scope { }` |
 | E0802 | `write_file` inside a `with read` block | use `with write` |
+| E0634 | a call mixes named and positional arguments | write `name: value` for every argument, or none |
+| E0635 | a named argument is not a parameter of the callee | use a parameter name; the fix lists them |
+| E0636 | an argument name is written twice | remove one |
+| E0637 | a parameter has no argument | add `name: value` for it |
 | E0901 | file not canonically formatted (`--read-only`) | `nerva check <path>` (rewrites) |
 | E1001 | `unsafe extern` in a class that does not satisfy a contract | satisfy a contract |
 | E1002 | foreign fn declares no `needs` | add a `needs` |
