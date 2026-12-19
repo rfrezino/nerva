@@ -826,7 +826,7 @@ BP_SVG = r"""<svg viewBox="0 0 980 520" role="img" aria-labelledby="bpd-t bpd-d"
 <path class="arr" d="M155 330V222"/><text class="l" x="165" y="282">satisfies</text>
 
 <rect class="box" x="360" y="100" width="300" height="370" rx="8" stroke="#d4402a" stroke-width="3"/>
-<text class="t" x="380" y="130" style="fill:#d4402a">Blueprint</text><text class="s" x="380" y="150">A whole platform, published as one project</text>
+<text class="t" x="380" y="130" style="fill:#d4402a">Blueprint</text><text class="s" x="380" y="150">One capability, published as one project</text>
 <rect x="378" y="166" width="264" height="44" rx="5" fill="#f8fafb" stroke="#cbd3da"/><text class="m" x="390" y="185">host/</text><text class="s" x="390" y="201">starts the program, reads settings</text>
 <rect x="378" y="218" width="264" height="44" rx="5" fill="#f8fafb" stroke="#cbd3da"/><text class="m" x="390" y="237">infra/</text><text class="s" x="390" y="253">adapters; plugin points for more</text>
 <rect x="378" y="270" width="264" height="44" rx="5" fill="#f8fafb" stroke="#cbd3da"/><text class="m" x="390" y="289">composition/</text><text class="s" x="390" y="305">bind Contract to Implementation</text>
@@ -844,6 +844,45 @@ BP_SVG = r"""<svg viewBox="0 0 980 520" role="img" aria-labelledby="bpd-t bpd-d"
 <text class="s" x="758" y="404">BLUEPRINT.json says what</text><text class="s" x="758" y="422">to read first</text>
 <path class="arr" d="M660 280H740"/><text class="l" x="664" y="270">nerva new</text><text class="l" x="668" y="296">--from</text>
 <path class="arr d" d="M740 200H660" style="stroke:#c98a00"/><text class="l" x="664" y="190">fills</text><text class="l" x="664" y="216">slots</text>
+</svg>"""
+
+COMPOSE_SVG = r"""<svg viewBox="0 0 980 330" role="img" aria-labelledby="cmp-t cmp-d"><title id="cmp-t">One app adopting several blueprints</title><desc id="cmp-d">An app lists api_shell and postgres_storage under blueprints. Each blueprint owns its own files, adds its own slots with the blueprint name as prefix, and contributes its binds to the app's single composition. A third blueprint can be added later.</desc>
+<rect x="10" y="10" width="960" height="310" rx="8" fill="#f6f8fa" stroke="#cbd3da"/>
+<text class="t" x="28" y="36">Your app</text><text class="s" x="28" y="55">[blueprints] api_shell, postgres_storage: one project, one composition, one binary</text>
+<rect x="28" y="72" width="290" height="150" rx="6" fill="#fff" stroke="#14263f"/>
+<text class="t" x="44" y="96">api_shell</text><text class="s" x="44" y="118">owns host/, the route table</text><text class="s" x="44" y="138">binds HttpConfig, LocalUser</text><text class="s" x="44" y="168">slots: api_shell.routes</text><text class="s" x="44" y="188">api_shell.app_local_user</text><text class="s" x="44" y="208">starts the Server</text>
+<rect x="345" y="72" width="290" height="150" rx="6" fill="#fff" stroke="#14263f"/>
+<text class="t" x="361" y="96">postgres_storage</text><text class="s" x="361" y="118">owns the Postgres client files</text><text class="s" x="361" y="138">binds PostgresClient, PgConnection</text><text class="s" x="361" y="168">packages: postgres, pg_calls</text><text class="s" x="361" y="188">settings: PG_HOST, PG_PORT...</text><text class="s" x="361" y="208">you write the store over it</text>
+<rect x="662" y="72" width="290" height="150" rx="6" fill="none" stroke="#9aa6b2" stroke-dasharray="6 5"/>
+<text class="t" x="678" y="96">the next one</text><text class="s" x="678" y="118">search, cache, documents,</text><text class="s" x="678" y="138">an MCP or HTTP client, a front end:</text><text class="s" x="678" y="158">one capability each</text>
+<line x1="173" y1="222" x2="173" y2="248" stroke="#14263f" marker-end="url(#ah)"/><line x1="490" y1="222" x2="490" y2="248" stroke="#14263f" marker-end="url(#ah)"/>
+<rect x="28" y="250" width="924" height="56" rx="6" fill="#edf0f2" stroke="#cbd3da"/>
+<text class="t" x="44" y="274">composition/main.nrv</text><text class="s" x="44" y="292">the imports and binds of every blueprint, merged into the one composition an app may have</text>
+</svg>"""
+
+SCENARIO_SVG = r"""<svg viewBox="0 0 980 400" role="img" aria-labelledby="scn-t scn-d"><title id="scn-t">A high-availability backend from one blueprint</title><desc id="scn-d">Your app writes use cases that call four contracts. The blueprint wires the contracts to adapters: PostgreSQL with an outbox, RabbitMQ through a relay, Redis for the cache and Elasticsearch for search, with a circuit breaker around the outbound ones.</desc>
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14263f"/></marker></defs>
+<rect x="10" y="10" width="250" height="380" rx="8" fill="#f1f8f3" stroke="#1f8f3f" stroke-width="2"/>
+<text class="t" x="28" y="38" style="fill:#1f8f3f">Your app</text><text class="s" x="28" y="58">the only code you write</text>
+<rect x="28" y="80" width="214" height="70" rx="6" fill="#fff" stroke="#1f8f3f"/><text class="m" x="42" y="106">PlaceOrder</text><text class="s" x="42" y="130">save, then let others know</text>
+<rect x="28" y="166" width="214" height="70" rx="6" fill="#fff" stroke="#1f8f3f"/><text class="m" x="42" y="192">GetOrder</text><text class="s" x="42" y="216">read often, stay up</text>
+<rect x="28" y="252" width="214" height="70" rx="6" fill="#fff" stroke="#1f8f3f"/><text class="m" x="42" y="278">SearchOrders</text><text class="s" x="42" y="302">find what was added</text>
+<text class="l" x="28" y="352">calls contracts, never a client</text><text class="l" x="28" y="370">library or a broker</text>
+<rect x="320" y="10" width="330" height="380" rx="8" fill="#fbf3f1" stroke="#d4402a" stroke-width="2"/>
+<text class="t" x="338" y="38" style="fill:#d4402a">The blueprint</text><text class="s" x="338" y="58">contracts, wiring and the rules between them</text>
+<rect x="338" y="80" width="294" height="58" rx="6" fill="#fff" stroke="#9aa6b2"/><text class="m" x="352" y="104">Database + Outbox</text><text class="s" x="352" y="125">one write saves the data and its event</text>
+<rect x="338" y="150" width="294" height="58" rx="6" fill="#fff" stroke="#9aa6b2"/><text class="m" x="352" y="174">Cache</text><text class="s" x="352" y="195">read-through, cleared on every write</text>
+<rect x="338" y="220" width="294" height="58" rx="6" fill="#fff" stroke="#9aa6b2"/><text class="m" x="352" y="244">SearchIndex</text><text class="s" x="352" y="265">fed from the outbox, a little behind</text>
+<rect x="338" y="290" width="294" height="58" rx="6" fill="#fff" stroke="#9aa6b2"/><text class="m" x="352" y="314">CircuitBreaker</text><text class="s" x="352" y="335">stops calling a failing part, uses a fallback</text>
+<text class="l" x="338" y="372">plus a relay that drains the outbox</text>
+<rect x="710" y="10" width="260" height="380" rx="8" fill="#f6f8fa" stroke="#9aa6b2" stroke-dasharray="6 5"/>
+<text class="t" x="728" y="38">Adapters you can swap</text><text class="s" x="728" y="58">each one satisfies a contract</text>
+<rect x="728" y="80" width="224" height="58" rx="6" fill="#fff" stroke="#7b4bb7"/><text class="s" x="742" y="104" style="font-weight:700">PostgreSQL</text><text class="s" x="742" y="125">your data and the outbox, one transaction</text>
+<rect x="728" y="150" width="224" height="58" rx="6" fill="#fff" stroke="#7b4bb7"/><text class="s" x="742" y="174" style="font-weight:700">Redis</text><text class="s" x="742" y="195">hot reads</text>
+<rect x="728" y="220" width="224" height="58" rx="6" fill="#fff" stroke="#7b4bb7"/><text class="s" x="742" y="244" style="font-weight:700">Elasticsearch</text><text class="s" x="742" y="265">search over what you saved</text>
+<rect x="728" y="290" width="224" height="58" rx="6" fill="#fff" stroke="#7b4bb7"/><text class="s" x="742" y="314" style="font-weight:700">RabbitMQ</text><text class="s" x="742" y="335">the relay publishes the outbox</text>
+<line x1="260" y1="200" x2="318" y2="200" stroke="#14263f" stroke-width="1.6" marker-end="url(#ah2)"/>
+<line x1="650" y1="200" x2="708" y2="200" stroke="#14263f" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah2)"/>
 </svg>"""
 
 def blueprint_page():
@@ -864,14 +903,73 @@ slots = [{ usecase = "SitePages", file = "usecase/site_pages.nrv" }]
 [blueprint.features]
 google_auth = { default = true, description = "Sign in with Google", files = ["infra/google_auth.nrv"] }
 audit_log = { description = "Print audit events", files = ["infra/console_audit_log.nrv"], binds = ["AuditLog=ConsoleAuditLog"], otherwise = ["AuditLog=NullAuditLog"] }"""
-    o = ['<section class="bp" id="blueprints"><h2>Blueprints: one capability each, and you write the use cases</h2>'
-         '<p class="k">A package is one part. A blueprint is one capability, the choice of parts and how they are wired, and an app adopts several (<code>--from</code> repeats): the host, the infrastructure, the composition and the folders, published and versioned like a package. The app that starts from one writes only <code>domain/</code> and <code>usecase/</code>. Everything else is already there, checked and tested.</p>'
-         '<figure>' + BP_SVG + '<figcaption>The registry publishes contracts, packages and blueprints. A blueprint depends on packages and binds their classes to contracts; <code>nerva new --from</code> copies it into an app, which fills the slots.</figcaption></figure>']
-    o.append('<h3>The vocabulary</h3><table class="caps"><thead><tr><th>Piece</th><th>What it is</th><th>Where it lives</th></tr></thead><tbody>'
+    o = ['<section class="bp" id="blueprints"><h2>Why rebuild the same plumbing for every service?</h2>'
+         '<p class="k"><b>The cost.</b> Every new service starts with the same work: an HTTP shell, a database layer, sign-in, the wiring between them. Each team redoes it a little differently, and the time goes there instead of into what makes the company different.</p>'
+         '<p class="k"><b>With Nerva.</b> A blueprint is that work done once, as one capability (Postgres storage, an HTTP shell, a sign-in), by someone who already solved it: published, versioned and checked like a package. A package is one part; a blueprint is the choice of parts and how they are wired. An app adopts the capabilities it needs (<code>--from</code> repeats) and writes only what is its own: <code>domain/</code>, <code>usecase/</code> and the slots they leave open. The best practice is already there and tested, so you spend your time on the use cases.</p>'
+         '@@NAV@@']
+    compose_toml = """[project]
+type = "app"
+
+[blueprints]
+api_shell = "local.api_shell@0.1.0"
+postgres_storage = "local.postgres_storage@0.1.0\""""
+    compose_cmds = """$ nerva new my-api \\
+    --from local.api_shell --from local.postgres_storage
+created my-api from local.api_shell@0.1.0,
+  local.postgres_storage@0.1.0
+api_shell:
+  slots to write (E0622 until they exist):
+    api_shell.app_local_user (AppLocalUser)
+    api_shell.routes (class Routes)
+postgres_storage:
+  the files it copied are yours now
+
+$ nerva blueprint add ./google_identity my-api"""
+    compose_main = """composition App {
+  bind HttpConfig to AppHttpConfig
+  bind LocalUser to AppLocalUser
+  bind PostgresClient to LibPq
+  bind PgConnection to LibPgConnection
+  bind PostgresRows to ClientPostgresRows
+  bind PgConfig to AppPgConfig
+  start Server
+}"""
+    compose_err = """domain/local_user.nrv:1:10: error[E0622]: slot `api_shell.app_local_user` has no declaration that fills it: write `infra AppLocalUser satisfies LocalUser fills api_shell.app_local_user` in `infra/`"""
+    o.append('<h3>What if the hard part of a high-availability backend came as one blueprint?</h3>'
+             '<p class="k"><b>The cost.</b> Say you are building a backend that has to stay up. Saving an order must also reach RabbitMQ, and reach it even if the process dies right after the save. What was added has to be searchable in Elasticsearch. The components you call from outside need a circuit breaker so one slow dependency does not take the service down. People read the same data all day, so Redis sits in front of the database. Each piece is a package you can find. Making them work together is the part that takes weeks: which write goes in which transaction, who drains the outbox, when the cache is cleared, what the breaker returns while it is open.</p>'
+             '<p class="k"><b>With Nerva.</b> A blueprint is for this kind of scenario, the one a single package does not cover. A package is one part behind one contract. A blueprint is several parts already connected and organised: the contracts, the adapters that satisfy them, the wiring in <code>composition/</code>, the rules between them, and the slots left for you. You adopt it and write the use cases against the contracts: save the order, read it, search for it. The broker, the search engine and the cache stay behind contracts, so you choose RabbitMQ or something else in one <code>bind</code> line, and a test binds a fake.</p>'
+             '<table class="caps cmp"><thead><tr><th></th><th>A package</th><th>A blueprint</th></tr></thead><tbody>'
+             '<tr><td><b>What it is</b></td><td>One reusable part behind one contract</td><td>Several parts already connected, for one scenario</td></tr>'
+             '<tr><td><b>An example</b></td><td><code>postgres</code> (a Postgres client), <code>google_sign_in</code> (checks a Google ID token)</td><td>The scenario below: outbox and relay, search, cache and breaker. Today: <code>api_shell</code>, <code>postgres_storage</code>, <code>google_identity</code></td></tr>'
+             '<tr><td><b>The wiring</b></td><td>Yours: you bind it and decide where it sits</td><td>Arrives with its <code>composition/</code>, merged into the app\'s</td></tr>'
+             '<tr><td><b>The rules between the parts</b></td><td>Yours to work out, and to repeat in every service: what shares a transaction, when a cache is cleared, what a breaker returns</td><td>Written in its <code>GUIDANCE.md</code>; <code>nerva check</code> verifies what it can (contracts provided and required, owned paths, open slots)</td></tr>'
+             '<tr><td><b>What you write</b></td><td>The glue, then the use cases</td><td>The use cases, and the slots it leaves open</td></tr>'
+             '<tr><td><b>Where it lives</b></td><td><code>[dependencies]</code>: code you call</td><td><code>[blueprints]</code>: files copied into your app, yours afterwards</td></tr></tbody></table>'
+             '<figure>' + SCENARIO_SVG + '<figcaption>The shape of a blueprint for this scenario. The app calls contracts; the blueprint carries the contracts, the wiring and the relay; the adapters behind them are replaceable. This is a design sketch: the blueprint is not published, and the RabbitMQ, Elasticsearch and Redis adapters are not written.</figcaption></figure>'
+             '<table class="caps"><thead><tr><th>Rule the blueprint carries</th><th>Why a real system needs it</th></tr></thead><tbody>'
+             '<tr><td>The data and its event are one write</td><td>A transactional outbox: if the save succeeds, the message exists; if the process dies after it, the relay still sends it. Without it, either a message is lost or one is sent for data that was never saved.</td></tr>'
+             '<tr><td>The relay delivers at least once</td><td>It can send an event twice after a crash. The event carries an id, and consumers ignore ids they have seen. That part is yours, and the blueprint says so.</td></tr>'
+             '<tr><td>A write clears the cache</td><td>Reads go through the cache and fall back to the database; a write removes the entry, so a reader does not see the old order for the length of a timeout.</td></tr>'
+             '<tr><td>Search is fed from the outbox</td><td>It is eventually consistent: an order is searchable a moment after it is saved, never before. A use case that needs the order right now reads the store, not the index.</td></tr>'
+             '<tr><td>Outbound calls sit behind a breaker</td><td>After enough failures it opens and calls the fallback instead of waiting on a dead dependency; after a pause it lets one call through to see if it recovered.</td></tr></tbody></table>'
+             '<p class="k"><b>What stays yours.</b> The use cases and what an order is. The event schema and its consumers. The cache lifetimes, the search mappings and the breaker thresholds, which are settings the blueprint lists with defaults. Moving off one adapter is a <code>bind</code> change; moving the data and the consumers is still work.</p>')
+    o.append('<h3>Several blueprints in one app</h3><p class="k">No two systems are alike, so there is no blueprint for a whole system. A blueprint covers one capability (Postgres storage, an HTTP shell, a sign-in; search, a cache, documents or a client for an API are the same shape), and an app adopts the ones it needs: <code>--from</code> repeats on <code>nerva new</code>, and <code>nerva blueprint add</code> adds one to an app that exists. Each blueprint owns its own files, its slot ids carry its name (<code>api_shell.routes</code>), and its binds join the app\'s single composition. The app owns all of it afterwards.</p>'
+             '<figure>' + COMPOSE_SVG + '<figcaption>Two blueprints adopted by one app, a third on the way. Each keeps to the folders it owns; the composition is where they meet, and nerva check reports a missing requirement or two blueprints answering one contract.</figcaption></figure>'
+             f'<div class="cols2"><div><p class="fn">1. Start the app from two blueprints (output shortened), and add a third later</p><pre><code>{esc(compose_cmds)}</code></pre></div>'
+             f'<div><p class="fn">2. nerva.toml of the app (nerva.lock pins each blueprint with its checksum)</p><pre><code>{esc(compose_toml)}</code></pre>'
+             f'<p class="fn">3. composition/main.nrv after adopting both</p><pre><code>{esc(compose_main)}</code></pre></div></div>'
+             f'<p class="fn">4. What nerva check says until the app writes the slot</p><pre><code>{esc(compose_err)}</code></pre>'
+             '<table class="caps"><thead><tr><th>Composition check</th><th>When it fires</th></tr></thead><tbody>'
+             '<tr><td><b>E0629</b></td><td>a blueprint <code>requires</code> a contract no adopted blueprint provides</td></tr>'
+             '<tr><td><b>E0638</b></td><td>two blueprints provide one contract and the app has not picked one (<code>[bind]</code> or <code>--bind=Contract</code>)</td></tr>'
+             '<tr><td><b>E0639</b></td><td>two blueprints own the same path</td></tr>'
+             '<tr><td><b>E0640</b></td><td>a blueprint <code>includes</code> another that the app has not adopted</td></tr></tbody></table>'
+             '<p class="k">A blueprint that <code>includes</code> others is how a larger shape is named: <code>simple_api_backend_pg</code> is only the HTTP shell, Postgres storage and Google sign-in together. Adopting it records the three as entries of their own, so the app can later detach one (<code>nerva blueprint detach</code>).</p>')
+    o.append('<h3>The vocabulary</h3><figure>' + BP_SVG + '<figcaption>The registry publishes contracts, packages and blueprints. A blueprint depends on packages and binds their classes to contracts; <code>nerva new --from</code> copies it into an app, which fills the slots.</figcaption></figure><table class="caps" style="margin-top:20px"><thead><tr><th>Piece</th><th>What it is</th><th>Where it lives</th></tr></thead><tbody>'
              '<tr><td><b>Contract</b></td><td>An interface: operations and types, no code behind them. Anything that needs the outside world is one.</td><td><code>domain/</code>, or a published contract package</td></tr>'
              '<tr><td><b>Package</b></td><td>One reusable part: an infra class that satisfies a contract (Postgres, a cache, a sign-in). A package may not start a program.</td><td>the registry, <code>[dependencies]</code></td></tr>'
              '<tr><td><b>Composition</b></td><td>The only place that says which class answers which contract: <code>bind AuthProviders to AuthProviderDispatch</code>.</td><td><code>composition/</code></td></tr>'
-             '<tr><td><b>Blueprint</b></td><td>A published project that carries host, infra and composition, plus slots, features and plugin points.</td><td>the registry, <code>[project] type = "blueprint"</code></td></tr>'
+             '<tr><td><b>Blueprint</b></td><td>A published project that carries one capability: host, infra and composition pieces, plus slots, features, plugin points and guidance. An app adopts several.</td><td>the registry, <code>[project] type = "blueprint"</code></td></tr>'
              '<tr><td><b>Slot</b></td><td>What the blueprint leaves for you: a use case its host calls by name, or an infra class for a contract.</td><td><code>[blueprint] slots</code></td></tr>'
              '<tr><td><b>App</b></td><td>The project you get from <code>nerva new --from</code>. Plain source, yours.</td><td>your repository</td></tr></tbody></table>')
     o.append('<h3>From a blueprint to a running service</h3><div class="cols2"><div><ol class="flow">'
@@ -886,7 +984,13 @@ audit_log = { description = "Print audit events", files = ["infra/console_audit_
              f'<pre><code>{esc(toml)}</code></pre>')
     o.append('<h3>Built for agents</h3><p class="k">A blueprint ships <code>BLUEPRINT.json</code>, generated from <code>nerva.toml</code>, <code>nerva.lock</code> and the code, so it cannot disagree with them: the files to read first, the slots with their signatures, what you own, the settings with defaults, the exact parts, the binds, the features and the plugin points. <code>nerva blueprint explain</code> prints it, <code>nerva publish</code> refuses a blueprint whose file is stale or whose <code>ARCHITECTURE.md</code> lacks the required headings, and <code>nerva docs blueprints</code> is the manual for this version.</p>')
     o.append('<h3>Where it stands</h3><p class="k">Built and tested: the project types, slots, features, plugin points, <code>BLUEPRINT.json</code>, publishing to a registry and scaffolding back. There are four capability blueprints (an HTTP shell, Postgres storage, Google sign-in and the three together) and a layered website example; an app adopts several. An app cannot yet take a newer version of a blueprint. The registry pages for blueprints have tests but have not yet been looked at in a browser.</p></section>')
-    return "".join(o)
+    html = "".join(o)
+    heads = re.findall(r"<h3>(.*?)</h3>", html)
+    slug = lambda s: re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+    for h in heads:
+        html = html.replace(f"<h3>{h}</h3>", f'<h3 id="{slug(h)}">{h}</h3>', 1)
+    nav = '<nav class="jump" aria-label="On this page">' + "".join(f'<a href="#{slug(h)}">{h}</a>' for h in heads) + "</nav>"
+    return html.replace("@@NAV@@", nav)
 
 # ---- pages: the template is split once, each page is a tab in the top bar
 PAGE = open(os.path.join(HERE, "page.html")).read()

@@ -1,4 +1,4 @@
-.PHONY: install test build site friction quality quality-summary quality-image quality-docker
+.PHONY: install test build site friction quality quality-summary quality-image quality-docker start stop
 
 # Rebuild and reinstall the `nerva` CLI (and the agent docs embedded in it) from this checkout.
 # --locked is required: without it dependencies need a newer rustc.
@@ -55,3 +55,7 @@ quality-docker: quality-image
 	@if [ "$(AGENT)" = opencode ] && [ -z "$$ANTHROPIC_API_KEY" ]; then echo "export ANTHROPIC_API_KEY first"; exit 1; fi
 	docker run --rm --platform $(BENCH_PLATFORM) -v "$(CURDIR)":/repo -e ANTHROPIC_API_KEY nerva-bench \
 		/repo/benchmark/runner/quality-cells.sh "$(LANES)" "$(MODELS)" $(RUNS) $(AGENT)
+
+# The registry dev stack under Tilt (Postgres in Docker, migrations, API, web app, website): `make start`, `make stop`.
+start stop:
+	$(MAKE) -C services/registry $@

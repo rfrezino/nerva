@@ -188,6 +188,11 @@ footer{padding:36px 0 56px;color:var(--mute);font-size:15px;display:flex;justify
 .chips code{font-size:12px;background:var(--ground);border:1px solid var(--rule);border-radius:3px;padding:1px 5px}
 table.caps{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:15px}
 table.caps th,table.caps td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+table.caps code{overflow-wrap:anywhere}
+table.caps.cmp{margin:20px 0}
+@media (min-width:601px){table.caps.cmp th:first-child,table.caps.cmp td:first-child{width:16%!important}table.caps.cmp th:nth-child(2),table.caps.cmp td:nth-child(2){width:38%}}
+table.caps.cmp th,table.caps.cmp td{padding-right:20px}
+@media (max-width:600px){table.caps,table.caps tbody,table.caps tr,table.caps th,table.caps td{display:block;width:auto!important}table.caps thead{display:none}table.caps tr{padding:10px 0;border-bottom:1px solid var(--rule)}table.caps td{border:0;padding:0 0 2px}table.caps td:first-child{font-weight:700}}
 .std .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .std .two>div{min-width:0}
 .std .fn{margin:0 0 4px;font-family:var(--mono);font-size:13px;color:var(--mute)}
@@ -205,6 +210,15 @@ table.caps th,table.caps td{text-align:left;padding:8px 12px 8px 0;border-bottom
 .bp h3{font-size:24px;letter-spacing:-.02em;margin:44px 0 14px}
 .bp .cols2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .bp .cols2>*{min-width:0}
+.bp .fn{margin:0 0 6px;font-family:var(--mono);font-size:13px;color:var(--mute)}
+.bp figure+.cols2,.bp figure+pre,.bp figure+table{margin-top:20px}
+.bp .jump{display:flex;flex-wrap:wrap;gap:6px 18px;margin:20px 0 0;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-size:15px;font-weight:600}
+.bp .jump a{text-decoration:none;border-bottom:2px solid transparent}
+.bp .jump a:hover{border-color:var(--ink)}
+.bp h3{scroll-margin-top:calc(var(--bar-h,68px) + 16px)}
+.bp .cols2{align-items:start;margin-bottom:20px}
+.bp .cols2 pre:last-child,.bp .cols2>div>pre:last-child{margin-bottom:0}
+.bp .cols2>div+div>.fn:not(:first-child){margin-top:16px}
 .bp pre{margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
 .bp figure{margin:0;background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:16px}
 .bp figcaption{color:var(--mute);font-size:15px;margin-top:10px}
