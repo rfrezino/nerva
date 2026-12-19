@@ -1,22 +1,49 @@
 {
   "name": "nerva-language",
   "displayName": "Nerva",
-  "description": "Syntax highlighting for the Nerva language (.nrv, .nrvt)",
-  "version": "0.0.2",
+  "description": "Nerva language support: syntax highlighting and go to definition (.nrv, .nrvt)",
+  "version": "0.1.0",
   "publisher": "nerva",
-  "engines": { "vscode": "^1.60.0" },
-  "categories": ["Programming Languages"],
+  "engines": {
+    "vscode": "^1.60.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
   "contributes": {
-    "languages": [{
-      "id": "nerva",
-      "aliases": ["Nerva"],
-      "extensions": [".nrv", ".nrvt"],
-      "configuration": "./language-configuration.json"
-    }],
-    "grammars": [{
-      "language": "nerva",
-      "scopeName": "source.nerva",
-      "path": "./syntaxes/nerva.tmLanguage.json"
-    }]
-  }
+    "languages": [
+      {
+        "id": "nerva",
+        "aliases": [
+          "Nerva"
+        ],
+        "extensions": [
+          ".nrv",
+          ".nrvt"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "nerva",
+        "scopeName": "source.nerva",
+        "path": "./syntaxes/nerva.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "Nerva",
+      "properties": {
+        "nerva.path": {
+          "type": "string",
+          "default": "nerva",
+          "description": "The nerva executable used to find definitions (`nerva explain`)."
+        }
+      }
+    }
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:nerva"
+  ]
 }

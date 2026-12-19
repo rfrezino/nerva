@@ -3,3 +3,5 @@
 Syntax highlighting for `.nrv` and `.nrvt`. Try it: `ln -s "$PWD" ~/.vscode/extensions/nerva-language` then reload VS Code.
 
 Highlights the declaration words (`usecase`, `infra`, `host`, `contract`, `composition`), the header clauses (`satisfies`, `fills`, `needs`, `extends`, `from`), `self` (an own-class call such as `self.handle`), and the control words (`match`, `spawn`, `scope`, `return`).
+
+**Go to definition.** Cmd/Ctrl+click (or F12) on a class, `Class.fn`, `self.fn`, usecase, contract or type name opens its declaration. It runs `nerva explain <project> <symbol>`, so `nerva` must be on the PATH or set as `nerva.path` in the settings. Names that `explain` does not know (locals, parameters, argument names) are not followed.

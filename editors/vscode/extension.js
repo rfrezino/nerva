@@ -1,0 +1,76 @@
+// Go to definition for Nerva: Cmd/Ctrl+click on a name asks `nerva explain <project> <symbol>` where the symbol is declared.
+const vscode = require("vscode");
+const cp = require("child_process");
+const fs = require("fs");
+const path = require("path");
+
+const OWNER = /^\s*(?:class|usecase|infra|host|composition|contract|type)\s+(\w+)/;
+
+function projectRoot(file) {
+  for (let d = path.dirname(file); ; d = path.dirname(d)) {
+    if (fs.existsSync(path.join(d, "nerva.toml"))) return d;
+    if (path.dirname(d) === d) return path.dirname(file);
+  }
+}
+
+/** The names to try, most specific first: `Class.fn` with the cursor on `fn`, then the part up to the cursor; `self.f` is `Owner.f`. */
+function candidates(lines, line, col) {
+  const text = lines[line];
+  const re = /[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*/g;
+  let m;
+  while ((m = re.exec(text)) && !(col >= m.index && col <= m.index + m[0].length));
+  if (!m) return [];
+  // keep the segments up to and including the one under the cursor
+  let end = m.index;
+  const parts = [];
+  for (const seg of m[0].split(".")) {
+    parts.push(seg);
+    end += seg.length;
+    if (col <= end) break;
+    end += 1;
+  }
+  let owner = null;
+  if (parts[0] === "self") {
+    for (let l = line; l >= 0 && !owner; l--) owner = (lines[l].match(OWNER) || [])[1] || null;
+  }
+  const out = [];
+  for (let n = parts.length; n >= 1; n--) {
+    let seg = parts.slice(0, n);
+    if (seg[0] === "self") {
+      if (!owner || seg.length < 2) continue;
+      seg = [owner, ...seg.slice(1)];
+    }
+    out.push(seg.join("."));
+  }
+  return out;
+}
+
+function explain(nerva, root, symbol) {
+  return new Promise((resolve) => {
+    cp.execFile(nerva, ["explain", root, symbol, "--format=json"], { timeout: 15000, maxBuffer: 16 << 20 }, (err, stdout) => {
+      try {
+        const r = JSON.parse(stdout).result;
+        resolve(r && r.file ? r : null);
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  });
+}
+
+function activate(context) {
+  const provider = {
+    async provideDefinition(doc, pos) {
+      const nerva = vscode.workspace.getConfiguration("nerva").get("path") || "nerva";
+      const root = projectRoot(doc.uri.fsPath);
+      for (const sym of candidates(doc.getText().split(/\r?\n/), pos.line, pos.character)) {
+        const r = await explain(nerva, root, sym);
+        if (r) return new vscode.Location(vscode.Uri.file(path.join(root, r.file)), new vscode.Position(Math.max(r.line - 1, 0), Math.max(r.col - 1, 0)));
+      }
+      return null;
+    },
+  };
+  context.subscriptions.push(vscode.languages.registerDefinitionProvider({ language: "nerva" }, provider));
+}
+
+module.exports = { activate, deactivate() {}, candidates };
