@@ -160,6 +160,43 @@ fn scaffolds_an_app_that_must_fill_its_slots() {
 }
 
 #[test]
+fn the_blueprint_copy_is_restored_by_fetch_and_a_changed_one_is_refused() {
+    let url = server(vec![served("acme.site", &blueprint("src-restore", MANIFEST, None), true)]);
+    let app = scratch("app-restore");
+    let a = app.to_str().unwrap();
+    let reg = format!("--registry={url}");
+    assert!(nerva(&["new", "--from", "acme.site", a, &reg]).status.success());
+    let copy = app.join(".nerva/blueprint/BLUEPRINT.json");
+    let good = std::fs::read_to_string(&copy).unwrap();
+    let check = || {
+        let o = nerva(&["check", "--read-only", a]);
+        (o.status.code(), err(&o))
+    };
+    // a fresh clone has no .nerva: E0628 until `nerva fetch` brings the blueprint back, verified against the lock
+    std::fs::remove_dir_all(app.join(".nerva")).unwrap();
+    let (code, e) = check();
+    assert!(code == Some(1) && e.contains("E0628") && e.contains("nerva fetch"), "{e}");
+    let f = nerva(&["fetch", a, &reg]);
+    assert!(f.status.success(), "{}{}", out(&f), err(&f));
+    assert_eq!(std::fs::read_to_string(&copy).unwrap(), good, "the restored copy is the published one");
+    assert!(check().1.contains("E0622"), "the slots are known again");
+    // a copy edited by hand does not match the lock; fetch puts the published one back
+    std::fs::write(&copy, "{\"slots\": []}").unwrap();
+    assert!(check().1.contains("does not match nerva.lock"));
+    assert!(nerva(&["fetch", a, &reg]).status.success());
+    assert_eq!(std::fs::read_to_string(&copy).unwrap(), good);
+    // a lock whose checksum the registry's blueprint does not satisfy is refused, not trusted
+    let lock = std::fs::read_to_string(app.join("nerva.lock")).unwrap();
+    let sha = lock.lines().find_map(|l| l.strip_prefix("sha256 = \"")).unwrap().trim_end_matches('"').to_string();
+    std::fs::write(app.join("nerva.lock"), lock.replace(&sha, &"0".repeat(64))).unwrap();
+    std::fs::remove_dir_all(app.join(".nerva")).unwrap();
+    let f = nerva(&["fetch", a, &reg]);
+    assert_eq!(f.status.code(), Some(1));
+    assert!(err(&f).contains("differs from the checksum in nerva.lock"), "{}", err(&f));
+    assert!(!copy.exists(), "nothing untrusted is kept");
+}
+
+#[test]
 fn copies_the_parts_and_fetches_them() {
     let pay_files = vec![("infra/pay.nrv".to_string(), "// pay\n".to_string()), ("nerva.toml".to_string(), "x".to_string())];
     let mut tar = tar::Builder::new(flate2::write::GzEncoder::new(vec![], flate2::Compression::default()));
