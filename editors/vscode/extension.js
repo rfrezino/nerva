@@ -3,6 +3,7 @@ const vscode = require("vscode");
 const cp = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
 
 const OWNER = /^\s*(?:class|usecase|infra|host|composition|contract|type)\s+(\w+)/;
 
@@ -45,9 +46,19 @@ function candidates(lines, line, col) {
   return out;
 }
 
+let log = null;
+
+/** The executable: the setting, else ~/.cargo/bin/nerva (VS Code started from the Dock has no shell PATH), else `nerva`. */
+function executable() {
+  const set = vscode.workspace.getConfiguration("nerva").get("path");
+  const cargo = path.join(os.homedir(), ".cargo", "bin", "nerva");
+  return set && set !== "nerva" ? set : fs.existsSync(cargo) ? cargo : "nerva";
+}
+
 function explain(nerva, root, symbol) {
   return new Promise((resolve) => {
     cp.execFile(nerva, ["explain", root, symbol, "--format=json"], { timeout: 15000, maxBuffer: 16 << 20 }, (err, stdout) => {
+      if (err && !stdout) log.appendLine(`${nerva} explain ${symbol}: ${err.message}`);
       try {
         const r = JSON.parse(stdout).result;
         resolve(r && r.file ? r : null);
@@ -59,9 +70,11 @@ function explain(nerva, root, symbol) {
 }
 
 function activate(context) {
+  log = vscode.window.createOutputChannel("Nerva");
+  context.subscriptions.push(log);
   const provider = {
     async provideDefinition(doc, pos) {
-      const nerva = vscode.workspace.getConfiguration("nerva").get("path") || "nerva";
+      const nerva = executable();
       const root = projectRoot(doc.uri.fsPath);
       for (const sym of candidates(doc.getText().split(/\r?\n/), pos.line, pos.character)) {
         const r = await explain(nerva, root, sym);
