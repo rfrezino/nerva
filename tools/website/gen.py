@@ -79,6 +79,15 @@ st("r042", "RFC-042", "Hygiene", "lang", 23, "Warnings for what a review would s
    """$ nerva check .
 api.nrv:4:6: warning[W0715]: `Api.archive_old` is never called
 main.nrv:4:26: warning[W0713]: the project serves HTTP but has no layer folders: every file is at the top level""")
+st("r055", "RFC-055", "Backing services", "pkg", 37, "What happens to the service when the cache, the index or the database is slow?",
+   "Cache, search and a circuit breaker are packages that each hold a contract and an implementation; a blueprint binds them in <code>composition/</code>. Tests bind the in-memory ones, a service binds the real ones, and an infra that calls a remote service says <code>needs CircuitBreaker</code> and asks before it calls.",
+   """$ nerva test registry_items/packages/circuit_breaker
+PASS tests/infra/state_circuit_breaker.nrvt::five failures in a row open the circuit, other circuits stay closed
+PASS tests/infra/state_circuit_breaker.nrvt::a success closes it again
+PASS tests/infra/state_circuit_breaker.nrvt::a damaged counter counts as zero
+PASS tests/infra/state_circuit_breaker.nrvt::after 30 seconds one call may try again
+4 passed, 0 failed
+coverage: functions 4/4 (100.0%), branches 6/6 (100.0%), statements 5/5 (100.0%)""")
 st("r054", "RFC-054", "Named arguments", "lang", 36, "Do two integers in a call survive the day someone reorders the parameters?",
    "A call with two or more arguments writes each parameter's name, and <code>nerva check</code> writes them for you. Reordering or inserting a parameter then cannot silently swap two values of the same type; a wrong name is a check error that lists the parameters.",
    """$ nerva check --read-only .
@@ -495,6 +504,7 @@ SPIN = {
 "r001": ("Which of your functions touch the disk, the network or the clock?", "Side effects hide inside helpers, so a test that looked pure is flaky and a refactor changes behaviour."),
 "r012": ("Has one async call spread through half of your signatures?", "Async colours every caller, and a background task nobody joined is a bug you find late."),
 "r011": ("Has a list ever changed under you after you passed it to a function?", "Shared mutable data means every call site has to be read to know what a value is now."),
+"r055": ("What happens to the service when the cache, the index or the database is slow?", "Every call waits for it, and a slow dependency becomes an outage of the whole service; today each team writes its own retry and its own cache."),
 "r054": ("Do two integers in a call survive the day someone reorders the parameters?", "Both still type-check, so the program compiles and quietly does the wrong thing; nothing in the call says which value is which."),
 "r053": ("Does every new service start by copying the composition of the last one, and drift from it the same week?", "The choice of parts and the order they are bound in is the architecture, and a copied file has no owner, no version and no way to say what changed."),
 "r052": ("Do you keep a registry token in an environment variable, and have no way to say which package comes from which registry?", "One address and one token for everything means a private package and a public one cannot live in the same project, and the token ends up in shell history and CI logs."),
@@ -559,6 +569,7 @@ WHY = {
 "r001": ("A signature says what a function can touch, so you know before opening it.", "An agent sees the needed capabilities in the signature and cannot reach the outside world by accident."),
 "r012": ("Tasks cannot outlive their scope, so there are no stray background tasks to hunt for.", "One concurrency shape instead of a choice between threads, async and callbacks."),
 "r011": ("A list passed to a function is not changed behind your back.", "No aliasing for an agent to reason about when it edits a call site."),
+"r055": ("A dependency is a contract, so protecting it is one more contract.", "The breaker is a package an infra asks before a call; in a test the clock is fixed and the state is in memory, so opening and closing a circuit needs nothing running."),
 "r054": ("The name is the part of a call that survives a refactor.", "The toolchain writes the names, keeps them in parameter order and rejects a name that is not a parameter; rename edits them with the parameter."),
 "r053": ("A blueprint is the architecture as source you can read and change.", "The wiring is in your own <code>composition/</code>, so replacing one part is editing one <code>bind</code> line; a slot you have not written is a check error that names it."),
 "r052": ("Registries have names, keys are stored per registry, and a dependency says where it comes from.", "<code>nerva login</code> reads the key from stdin, <code>publish</code> sends the right one, and <code>nerva.lock</code> remembers each package's registry."),

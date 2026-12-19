@@ -1,0 +1,55 @@
+import domain.circuit_breaker
+import infra.state_circuit_breaker
+
+test for StateCircuitBreaker {
+  test "five failures in a row open the circuit, other circuits stay closed" {
+    bind CircuitBreaker to StateCircuitBreaker
+    bind State to MemState
+    bind Clock to FixedClock(100)
+    CircuitBreaker.failed(CircuitName("db"))
+    CircuitBreaker.failed(CircuitName("db"))
+    CircuitBreaker.failed(CircuitName("db"))
+    CircuitBreaker.failed(CircuitName("db"))
+    assert CircuitBreaker.allow(CircuitName("db")) == true
+    CircuitBreaker.failed(CircuitName("db"))
+    assert CircuitBreaker.allow(CircuitName("db")) == false
+    assert CircuitBreaker.allow(CircuitName("search")) == true
+  }
+
+  test "a success closes it again" {
+    bind CircuitBreaker to StateCircuitBreaker
+    bind State to MemState
+    bind Clock to FixedClock(100)
+    CircuitBreaker.failed(CircuitName("db"))
+    CircuitBreaker.failed(CircuitName("db"))
+    CircuitBreaker.failed(CircuitName("db"))
+    CircuitBreaker.failed(CircuitName("db"))
+    CircuitBreaker.failed(CircuitName("db"))
+    CircuitBreaker.succeeded(CircuitName("db"))
+    assert CircuitBreaker.allow(CircuitName("db")) == true
+  }
+
+  test "a damaged counter counts as zero" {
+    bind CircuitBreaker to StateCircuitBreaker
+    bind State to MemState
+    bind Clock to FixedClock(100)
+    state_set(key: "f:db", value: "many")
+    CircuitBreaker.failed(CircuitName("db"))
+    assert CircuitBreaker.allow(CircuitName("db")) == true
+  }
+
+  test "after 30 seconds one call may try again" {
+    bind CircuitBreaker to StateCircuitBreaker
+    bind State to MemState
+    bind Clock to FixedClock(100)
+    CircuitBreaker.failed(CircuitName("db"))
+    CircuitBreaker.failed(CircuitName("db"))
+    CircuitBreaker.failed(CircuitName("db"))
+    CircuitBreaker.failed(CircuitName("db"))
+    CircuitBreaker.failed(CircuitName("db"))
+    bind Clock to FixedClock(129)
+    assert CircuitBreaker.allow(CircuitName("db")) == false
+    bind Clock to FixedClock(130)
+    assert CircuitBreaker.allow(CircuitName("db")) == true
+  }
+}

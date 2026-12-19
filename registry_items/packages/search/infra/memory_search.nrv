@@ -1,0 +1,51 @@
+import std.text
+import domain.search
+
+infra MemorySearch satisfies Search {
+  // Process-local, for tests and small services: a scan of every document. Documents live under "d:<id>".
+
+  fn put(id: DocId, body: DocText) -> Result<unit, text> needs State {
+    state_set(key: "d:" + raw(id), value: raw(body))
+    Ok(())
+  }
+
+  fn query(term: SearchTerm, limit: HitLimit) -> Result<List<DocId>, text> needs State {
+    Ok(
+      slice(
+        items: self.scan(keys: state_keys(), term: TextOps.lower(raw(term))),
+        start: 0,
+        len: raw(limit),
+      ),
+    )
+  }
+
+  fn remove(id: DocId) -> Result<unit, text> needs State {
+    state_delete("d:" + raw(id))
+    Ok(())
+  }
+
+  private fn hit(key: text, term: text, rest: List<DocId>) -> List<DocId> needs State {
+    match TextOps.strip_prefix(text: key, prefix: "d:") {
+      Some(id) => if TextOps.contains(
+        text: TextOps.lower(state_get(key: key, default: "")),
+        part: term,
+      ) {
+        concat(first: [DocId(id)], second: rest)
+      } else {
+        rest
+      },
+      None => rest,
+    }
+  }
+
+  private fn scan(keys: List<text>, term: text) -> List<DocId> needs State {
+    match get(items: keys, index: 0) {
+      None => [],
+      Some(key) => self.hit(
+        key: key,
+        term: term,
+        rest: self.scan(keys: slice(items: keys, start: 1, len: count(keys)), term: term),
+      ),
+    }
+  }
+}

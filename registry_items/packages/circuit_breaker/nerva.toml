@@ -1,0 +1,9 @@
+[project]
+type = "package"
+
+[package]
+name = "circuit_breaker"
+version = "0.1.0"
+description = "A circuit breaker as a contract: an infra that talks to a remote service asks it before a call and tells it how the call went. Opens after 5 failures in a row, tries again after 30 seconds."
+license = "MIT"
+keywords = ["circuit-breaker", "resilience"]

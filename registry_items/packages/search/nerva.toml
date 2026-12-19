@@ -1,0 +1,9 @@
+[project]
+type = "package"
+
+[package]
+name = "search"
+version = "0.1.0"
+description = "Full-text search over documents: the Search contract and an in-memory implementation. An Elasticsearch (or other) implementation satisfies the same contract."
+license = "MIT"
+keywords = ["search", "index"]

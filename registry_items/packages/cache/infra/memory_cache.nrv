@@ -1,0 +1,34 @@
+import std.num
+import domain.cache
+
+infra MemoryCache satisfies Cache {
+  // Process-local, for tests and single-instance services. Values live under "v:<key>" and their expiry (seconds) under "e:<key>".
+
+  fn delete(key: CacheKey) -> Result<unit, text> needs State {
+    state_delete("v:" + raw(key))
+    state_delete("e:" + raw(key))
+    Ok(())
+  }
+
+  fn get(key: CacheKey) -> Result<Option<CacheValue>, text> needs State, Clock {
+    let expires = state_get(key: "e:" + raw(key), default: "")
+    if expires == "" {
+      Ok(None)
+    } else {
+      match NumOps.parse_int(text: expires, low: 0, high: 9000000000000) {
+        Ok(at) => if at > now() {
+          Ok(Some(CacheValue(state_get(key: "v:" + raw(key), default: ""))))
+        } else {
+          Ok(None)
+        },
+        Err(m) => Err(m),
+      }
+    }
+  }
+
+  fn set(key: CacheKey, value: CacheValue, ttl: TtlSeconds) -> Result<unit, text> needs State, Clock {
+    state_set(key: "v:" + raw(key), value: raw(value))
+    state_set(key: "e:" + raw(key), value: to_text(now() + raw(ttl)))
+    Ok(())
+  }
+}

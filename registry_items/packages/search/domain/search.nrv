@@ -1,0 +1,14 @@
+type DocId = text
+
+type DocText = text
+
+type SearchTerm = text
+
+type HitLimit = integer
+
+contract Search {
+  // `put` adds or replaces a document; `query` returns the ids of the documents that contain the term (case does not matter), at most `limit`, in id order.
+  fn put(id: DocId, body: DocText) -> Result<unit, text>
+  fn remove(id: DocId) -> Result<unit, text>
+  fn query(term: SearchTerm, limit: HitLimit) -> Result<List<DocId>, text>
+}
