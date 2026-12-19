@@ -69,6 +69,25 @@ function explain(nerva, root, symbol) {
   });
 }
 
+/** `fills routes`: the slot id is the snake_case of a class named in `[blueprint] slots` of nerva.toml; that entry is the definition. */
+function slotLocation(doc, pos, root) {
+  const line = doc.lineAt(pos.line).text;
+  const m = /\bfills\s+(\w+)/.exec(line);
+  if (!m || pos.character < m.index + m[0].length - m[1].length || pos.character > m.index + m[0].length) return null;
+  const file = path.join(root, "nerva.toml");
+  if (!fs.existsSync(file)) return null;
+  const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
+  const snake = (n) => n.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+  for (let i = 0; i < lines.length; i++) {
+    for (const q of lines[i].matchAll(/"([A-Za-z_]\w*)"/g)) {
+      if (snake(q[1]) === m[1] && /\b(class|usecase|contract)\s*=\s*"[^"]*$/.test(lines[i].slice(0, q.index + 1))) {
+        return new vscode.Location(vscode.Uri.file(file), new vscode.Position(i, q.index + 1));
+      }
+    }
+  }
+  return null;
+}
+
 function activate(context) {
   log = vscode.window.createOutputChannel("Nerva");
   context.subscriptions.push(log);
@@ -76,6 +95,8 @@ function activate(context) {
     async provideDefinition(doc, pos) {
       const nerva = executable();
       const root = projectRoot(doc.uri.fsPath);
+      const slot = slotLocation(doc, pos, root);
+      if (slot) return slot;
       for (const sym of candidates(doc.getText().split(/\r?\n/), pos.line, pos.character)) {
         const r = await explain(nerva, root, sym);
         if (r) return new vscode.Location(vscode.Uri.file(r.file), new vscode.Position(Math.max(r.line - 1, 0), Math.max(r.col - 1, 0)));
