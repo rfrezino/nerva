@@ -22,6 +22,7 @@ const COMMANDS: [(&str, &[(&str, &str)]); 6] = [
         "Understand code",
         &[
             ("explain <path> <symbol>", "signature, callers, callees, layer and tests; --refs lists every use"),
+            ("definition <path> <symbol>", "file, line and column of a declaration (code, package, std); for editors"),
             ("usecases <path>", "every usecase, in plain words, for readers who are not reading code"),
             ("inspect <path> <symbol>", "the declaration as JSON"),
             ("graph <path>", "the call and test graph as JSON"),

@@ -6,6 +6,7 @@ use std::path::Path;
 mod blueprint;
 mod build;
 mod check;
+mod definition;
 mod docs;
 mod explain;
 mod fetch;
@@ -261,6 +262,7 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         "check" => check::run(c),
         "inspect" => inspect::run(c),
         "explain" => explain::run(c),
+        "definition" => definition::run(c),
         "impact" => impact::run(c),
         "rename" => rename::run(c),
         "graph" => graph::run(c),

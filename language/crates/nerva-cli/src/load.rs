@@ -7,7 +7,7 @@ use std::path::Path;
 /// Standard library written in Nerva, always loaded; used with `import std.<name>`.
 pub(crate) const PRELUDE: &[(&str, &str)] = &[("std/http.nrv", include_str!("../std/http.nrv")), ("std/config.nrv", include_str!("../std/config.nrv")), ("std/infra/http.nrv", include_str!("../std/infra/http.nrv")), ("std/infra/config.nrv", include_str!("../std/infra/config.nrv")), ("std/json.nrv", include_str!("../std/json.nrv")), ("std/infra/json.nrv", include_str!("../std/infra/json.nrv")), ("std/datetime.nrv", include_str!("../std/datetime.nrv")), ("std/infra/datetime.nrv", include_str!("../std/infra/datetime.nrv")), ("std/url.nrv", include_str!("../std/url.nrv")), ("std/infra/url.nrv", include_str!("../std/infra/url.nrv")), ("std/encoding.nrv", include_str!("../std/encoding.nrv")), ("std/infra/encoding.nrv", include_str!("../std/infra/encoding.nrv")), ("std/list.nrv", include_str!("../std/list.nrv")), ("std/infra/list.nrv", include_str!("../std/infra/list.nrv")), ("std/text.nrv", include_str!("../std/text.nrv")), ("std/infra/text.nrv", include_str!("../std/infra/text.nrv")), ("std/num.nrv", include_str!("../std/num.nrv")), ("std/infra/num.nrv", include_str!("../std/infra/num.nrv")), ("std/path.nrv", include_str!("../std/path.nrv")), ("std/infra/path.nrv", include_str!("../std/infra/path.nrv")), ("std/tokens.nrv", include_str!("../std/tokens.nrv")), ("std/infra/tokens.nrv", include_str!("../std/infra/tokens.nrv")), ("std/fmt.nrv", include_str!("../std/fmt.nrv")), ("std/infra/fmt.nrv", include_str!("../std/infra/fmt.nrv")), ("std/csv.nrv", include_str!("../std/csv.nrv")), ("std/infra/csv.nrv", include_str!("../std/infra/csv.nrv")), ("std/map.nrv", include_str!("../std/map.nrv")), ("std/infra/map.nrv", include_str!("../std/infra/map.nrv")), ("std/set.nrv", include_str!("../std/set.nrv")), ("std/infra/set.nrv", include_str!("../std/infra/set.nrv")), ("std/char.nrv", include_str!("../std/char.nrv")), ("std/infra/char.nrv", include_str!("../std/infra/char.nrv")), ("std/duration.nrv", include_str!("../std/duration.nrv")), ("std/infra/duration.nrv", include_str!("../std/infra/duration.nrv")), ("std/regex.nrv", include_str!("../std/regex.nrv")), ("std/infra/regex.nrv", include_str!("../std/infra/regex.nrv")), ("std/error.nrv", include_str!("../std/error.nrv")), ("std/infra/error.nrv", include_str!("../std/infra/error.nrv")), ("std/jsonlines.nrv", include_str!("../std/jsonlines.nrv")), ("std/infra/jsonlines.nrv", include_str!("../std/infra/jsonlines.nrv")), ("std/hash.nrv", include_str!("../std/hash.nrv")), ("std/infra/hash.nrv", include_str!("../std/infra/hash.nrv")), ("std/log.nrv", include_str!("../std/log.nrv")), ("std/infra/log.nrv", include_str!("../std/infra/log.nrv")), ("std/webclient.nrv", include_str!("../std/webclient.nrv")), ("std/infra/webclient.nrv", include_str!("../std/infra/webclient.nrv")), ("std/process.nrv", include_str!("../std/process.nrv")), ("std/infra/process.nrv", include_str!("../std/infra/process.nrv")), ("std/route.nrv", include_str!("../std/route.nrv")), ("std/infra/route.nrv", include_str!("../std/infra/route.nrv")), ("std/option.nrv", include_str!("../std/option.nrv")), ("std/infra/option.nrv", include_str!("../std/infra/option.nrv")), ("std/result.nrv", include_str!("../std/result.nrv")), ("std/infra/result.nrv", include_str!("../std/infra/result.nrv"))];
 
-pub(crate) const USAGE: &str = "usage: nerva [+version] check|fmt|test|run|graph|impact|inspect|explain|rename|review|usecases|routes|new|build|package|publish|fetch <path> | nerva blueprint explain|prompt <path> | nerva blueprint plugin add <point> <Class> [<path>] | nerva blueprint plugin list [<path>] | nerva blueprint slots [<path>] | nerva blueprint add <slot> [<path>] | nerva registry add|remove|default|list | nerva login|logout [<registry>] | nerva toolchain list|fetch [<version>] | nerva docs [<topic>|--list] | nerva --version | nerva --help [--format=json] [--dump=ast|ir] [--affected] [--changed=a,b] [--category=pure|unpure] [--test=<id,...>] [--coverage[=<N>]] [--watch] [--scope=unit|integration|acceptance] [--out=<file>] [--refs] [--dry-run] [--read-only] [--service] [--from <owner.name>[@req]] [--symbol=<symbol>] (review: nerva review <path> <base-commit>) [--to=<new-name>] [--registry=<name|url>] [--write] [--with=<f,...>] [--without=<f,...>]";
+pub(crate) const USAGE: &str = "usage: nerva [+version] check|fmt|test|run|graph|impact|inspect|explain|definition|rename|review|usecases|routes|new|build|package|publish|fetch <path> | nerva blueprint explain|prompt <path> | nerva blueprint plugin add <point> <Class> [<path>] | nerva blueprint plugin list [<path>] | nerva blueprint slots [<path>] | nerva blueprint add <slot> [<path>] | nerva registry add|remove|default|list | nerva login|logout [<registry>] | nerva toolchain list|fetch [<version>] | nerva docs [<topic>|--list] | nerva --version | nerva --help [--format=json] [--dump=ast|ir] [--affected] [--changed=a,b] [--category=pure|unpure] [--test=<id,...>] [--coverage[=<N>]] [--watch] [--scope=unit|integration|acceptance] [--out=<file>] [--refs] [--dry-run] [--read-only] [--service] [--from <owner.name>[@req]] [--symbol=<symbol>] (review: nerva review <path> <base-commit>) [--to=<new-name>] [--registry=<name|url>] [--write] [--with=<f,...>] [--without=<f,...>]";
 
 fn collect(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     let Ok(rd) = std::fs::read_dir(dir) else { return };
@@ -32,6 +32,13 @@ pub(crate) type Input = (String, String, bool);
 /// Reads the application's files (relative module names for a directory: layers come from them), then the
 /// files of the `nerva.toml` packages. Unreadable files and clashes come back as diagnostics.
 pub(crate) fn read_inputs(path: &Path) -> (Vec<Input>, Vec<Diagnostic>) {
+    let (inputs, diags, _) = read_inputs_with_origins(path);
+    (inputs, diags)
+}
+
+/// `read_inputs`, and where on disk each package file (by its module-style name) came from.
+pub(crate) fn read_inputs_with_origins(path: &Path) -> (Vec<Input>, Vec<Diagnostic>, Vec<(String, std::path::PathBuf)>) {
+    let mut origins = vec![];
     let mut paths = vec![];
     if path.is_dir() {
         collect(path, &mut paths);
@@ -52,9 +59,9 @@ pub(crate) fn read_inputs(path: &Path) -> (Vec<Input>, Vec<Diagnostic>) {
         }
     }
     if path.is_dir() {
-        read_packages(path, &mut inputs, &mut diags);
+        read_packages(path, &mut inputs, &mut diags, &mut origins);
     }
-    (inputs, diags)
+    (inputs, diags, origins)
 }
 
 /// Rewrites each own file that parses into canonical form (RFC-030); returns the names rewritten.
@@ -482,7 +489,7 @@ pub(crate) fn load(path: &Path) -> (Program, Vec<Diagnostic>, Vec<(String, Strin
 /// Registry dependencies are instances (`.nerva/deps/<owner>.<name>@<version>/`, scopes from `nerva.lock`); the
 /// segment is `<owner>_<name>`, or `<owner>_<name>_v<version>` when the project has several versions of it.
 /// When a versioned instance exists the instance table travels as the external input `.nerva/instances`.
-fn read_packages(root: &Path, inputs: &mut Vec<Input>, diags: &mut Vec<Diagnostic>) {
+fn read_packages(root: &Path, inputs: &mut Vec<Input>, diags: &mut Vec<Diagnostic>, origins: &mut Vec<(String, std::path::PathBuf)>) {
     let mut dirs: Vec<(Inst, std::path::PathBuf)> = vec![];
     let inst = |id: &str, key: &str, version: Option<Version>, scope: Option<Vec<String>>| Inst { id: id.into(), key: key.into(), version, seg: String::new(), scope };
     if let Ok(text) = std::fs::read_to_string(root.join("nerva.toml")) {
@@ -540,6 +547,7 @@ fn read_packages(root: &Path, inputs: &mut Vec<Input>, diags: &mut Vec<Diagnosti
                 continue;
             }
             let Ok(src) = std::fs::read_to_string(&p) else { continue };
+            origins.push((name.clone(), p.clone()));
             inputs.push((name, src, true));
         }
     }

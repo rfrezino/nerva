@@ -1,4 +1,4 @@
-// Go to definition for Nerva: Cmd/Ctrl+click on a name asks `nerva explain <project> <symbol>` where the symbol is declared.
+// Go to definition for Nerva: Cmd/Ctrl+click on a name asks `nerva definition <project> <symbol>` where the symbol is declared (own code, packages and std).
 const vscode = require("vscode");
 const cp = require("child_process");
 const fs = require("fs");
@@ -57,8 +57,8 @@ function executable() {
 
 function explain(nerva, root, symbol) {
   return new Promise((resolve) => {
-    cp.execFile(nerva, ["explain", root, symbol, "--format=json"], { timeout: 15000, maxBuffer: 16 << 20 }, (err, stdout) => {
-      if (err && !stdout) log.appendLine(`${nerva} explain ${symbol}: ${err.message}`);
+    cp.execFile(nerva, ["definition", root, symbol], { timeout: 15000, maxBuffer: 16 << 20 }, (err, stdout) => {
+      if (err && !stdout) log.appendLine(`${nerva} definition ${symbol}: ${err.message}`);
       try {
         const r = JSON.parse(stdout).result;
         resolve(r && r.file ? r : null);
@@ -78,7 +78,7 @@ function activate(context) {
       const root = projectRoot(doc.uri.fsPath);
       for (const sym of candidates(doc.getText().split(/\r?\n/), pos.line, pos.character)) {
         const r = await explain(nerva, root, sym);
-        if (r) return new vscode.Location(vscode.Uri.file(path.join(root, r.file)), new vscode.Position(Math.max(r.line - 1, 0), Math.max(r.col - 1, 0)));
+        if (r) return new vscode.Location(vscode.Uri.file(r.file), new vscode.Position(Math.max(r.line - 1, 0), Math.max(r.col - 1, 0)));
       }
       return null;
     },
