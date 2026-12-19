@@ -59,11 +59,16 @@ pub(super) fn run(args: &[String]) -> i32 {
     0
 }
 
-/// The plugin points an app records and the classes it has switched on: `([blueprint.plugins], [project.plugins])`.
+/// The plugin points of the blueprint an app came from (read from the blueprint's pinned `BLUEPRINT.json`, not from the app's
+/// manifest) and the classes the app has switched on (`[project.plugins]`).
 fn plugin_state(dir: &Path) -> Result<(Vec<plugins::PointDef>, BTreeMap<String, Vec<String>>), String> {
     let text = std::fs::read_to_string(dir.join("nerva.toml")).map_err(|_| format!("no nerva.toml in {}", dir.display()))?;
     let table = text.parse::<toml::Table>().map_err(|e| format!("nerva.toml is not valid TOML: {e}"))?;
-    let defs = plugins::parse(table.get("blueprint").and_then(|b| b.get("plugins")))?;
+    let usage = crate::project::blueprint_usage(dir)?;
+    let defs = usage.iter().flat_map(|u| u["plugin_points"].as_array().into_iter().flatten()).filter_map(|p| {
+        let text = |k: &str| p[k].as_str().map(String::from);
+        Some(plugins::PointDef { name: text("name")?, contract: text("contract")?, template: text("conformance_template")? })
+    }).collect();
     let active = table.get("project").and_then(|p| p.get("plugins")).and_then(|p| p.as_table()).map(|t| t.iter().map(|(k, v)| (k.clone(), v.as_array().into_iter().flatten().filter_map(|c| c.as_str().map(String::from)).collect())).collect()).unwrap_or_default();
     Ok((defs, active))
 }

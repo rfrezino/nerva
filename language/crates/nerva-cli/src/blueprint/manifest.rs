@@ -56,6 +56,8 @@ pub struct PointFact {
     /// Classes plugged by the features that are on by default.
     pub default: Vec<String>,
     pub conformance: String,
+    /// The conformance test as written in the blueprint (`{class}` and `{module}` where they go): what `plugin add` fills in.
+    pub conformance_template: String,
     pub add_command: String,
 }
 
@@ -199,7 +201,7 @@ fn feature_json(f: &FeatureFact) -> J {
 fn point_json(p: &PointFact) -> J {
     let ops = J::A(p.operations.iter().map(|(n, g)| J::O(vec![("name", J::s(n)), ("signature", J::s(g))])).collect());
     // `implementations` is filled by the registry page from the contract's `satisfied_by`; offline it is empty
-    J::O(vec![("name", J::s(&p.name)), ("contract", J::s(&p.contract)), ("operations", ops), ("default", J::strs(&p.default)), ("conformance", J::s(&p.conformance)), ("add_command", J::s(&p.add_command)), ("implementations", J::A(vec![]))])
+    J::O(vec![("name", J::s(&p.name)), ("contract", J::s(&p.contract)), ("operations", ops), ("default", J::strs(&p.default)), ("conformance", J::s(&p.conformance)), ("conformance_template", J::s(&p.conformance_template)), ("add_command", J::s(&p.add_command)), ("implementations", J::A(vec![]))])
 }
 
 fn setting_json(s: &Setting) -> J {
@@ -392,6 +394,7 @@ fn extras(p: &Program, table: &toml::Table, dir: &Path) -> Result<Extras, String
             operations: pt.ops.iter().map(|o| (o.name.clone(), format!("{}({}){}", o.name, o.params.iter().map(|(n, t)| format!("{n}: {t}")).collect::<Vec<_>>().join(", "), o.ret.as_ref().map(|r| format!(" -> {r}")).unwrap_or_default()))).collect(),
             default: plugged(true).into_iter().map(|c| c.0).collect(),
             conformance: "tests/infra/<snake_case_class>.nrvt".into(),
+            conformance_template: pt.def.template.clone(),
             add_command: format!("nerva blueprint plugin add {} <Class>", pt.def.name),
         });
     }

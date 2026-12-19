@@ -202,14 +202,6 @@ fn app_manifest(blueprint: &toml::Table, from: &str, chosen: Option<&[String]>, 
     if let Some(c) = chosen {
         out += &format!("features = {}\n", toml::Value::Array(c.iter().map(|n| toml::Value::from(n.as_str())).collect()));
     }
-    // the plugin points: what `nerva blueprint plugin add` needs later (the contract and the conformance test template)
-    if let Some(p) = blueprint.get("blueprint").and_then(|b| b.get("plugins")) {
-        let mut inner = toml::Table::new();
-        inner.insert("plugins".into(), p.clone());
-        let mut outer = toml::Table::new();
-        outer.insert("blueprint".into(), toml::Value::Table(inner));
-        out += &format!("\n{}", toml::to_string(&outer).unwrap_or_default());
-    }
     // the parts and registries the blueprint names, as they are written there; a part only a feature that is off needs is left out
     let mut rest = toml::Table::new();
     for k in ["default-registry", "registries", "dependencies", "packages"] {

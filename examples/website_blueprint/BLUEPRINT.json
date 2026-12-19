@@ -115,6 +115,7 @@
         "GoogleAuth"
       ],
       "conformance": "tests/infra/<snake_case_class>.nrvt",
+      "conformance_template": "import {module}\nimport domain.auth_provider\n\ntest for {class} {\n  test \"{class} names itself, accepts nothing for an empty token\" {\n    assert raw({class}.provider()) != \"\"\n    let refused = match {class}.verify(Token(\"\")) {\n      Some(s) => false,\n      None => true,\n    }\n    assert refused\n  }\n}\n",
       "add_command": "nerva blueprint plugin add auth <Class>",
       "implementations": []
     }

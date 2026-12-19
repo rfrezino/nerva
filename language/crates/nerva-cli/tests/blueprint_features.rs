@@ -185,7 +185,7 @@ fn defaults_without_and_with_choose_files_binds_and_plugins() {
     let comp = read(&a, "composition/main.nrv");
     assert!(comp.contains("bind AuditLog to NullAuditLog") && !comp.contains("ConsoleAuditLog") && comp.contains("import infra.null_audit_log"), "{comp}");
     let m = read(&a, "nerva.toml");
-    assert!(m.contains("features = [\"google_auth\"]") && m.contains("[project.plugins]\nauth = [\"GoogleAuth\"]") && m.contains("[blueprint.plugins.auth]"), "{m}");
+    assert!(m.contains("features = [\"google_auth\"]") && m.contains("[project.plugins]\nauth = [\"GoogleAuth\"]") && !m.contains("[blueprint.plugins"), "the plugin points are the blueprint's, not the app's: {m}");
     // E0622 until the app writes its usecase, then the new project checks, tests and passes the plugin's conformance test
     let o = nerva(&["check", "--read-only", a.to_str().unwrap()]);
     assert_eq!(o.status.code(), Some(1));
