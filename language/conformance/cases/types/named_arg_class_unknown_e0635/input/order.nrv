@@ -1,0 +1,5 @@
+class Order extends Base {
+  field customer: text
+  field total: integer
+  field note: text = ""
+}
