@@ -1,9 +1,9 @@
-//! `nerva blueprint explain <path> [--format=json] [--write]`, `prompt <path>`, `plugin add <point> <Class> [<path>]`, `plugin list [<path>]`, `slots [<path>]` and `add <slot> [<path>]` (RFC-053).
+//! `nerva blueprint explain <path> [--format=json] [--write]`, `prompt <path>`, `plugin add <name.point> <Class> [<path>]`, `plugin list [<path>]`, `slots [<path>]`, `add <ref> [<path>]`, `fill <name.slot> [<path>]` and `detach <name> [<path>]` (RFC-053, RFC-055).
 use crate::blueprint::{manifest, plugins, prompt};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-const USAGE: &str = "usage: nerva blueprint explain <path> [--format=json] [--write] | nerva blueprint prompt <path> | nerva blueprint detach [<path>] | nerva blueprint plugin add <point> <Class> [<path>] | nerva blueprint plugin list [<path>] | nerva blueprint slots [<path>] | nerva blueprint add <slot> [<path>]";
+const USAGE: &str = "usage: nerva blueprint explain <path> [--format=json] [--write] | nerva blueprint prompt <path> | nerva blueprint add <ref> [<path>] [--with=a,b] [--without=c] [--bind=Contract] [--registry=<name|url>] | nerva blueprint detach <name> [<path>] | nerva blueprint plugin add <name.point> <Class> [<path>] | nerva blueprint plugin list [<path>] | nerva blueprint slots [<path>] | nerva blueprint fill <name.slot> [<path>]";
 
 pub(super) fn run(args: &[String]) -> i32 {
     let rest: Vec<&String> = args.iter().skip(1).filter(|a| !a.starts_with("--")).collect();
@@ -12,8 +12,9 @@ pub(super) fn run(args: &[String]) -> i32 {
     }
     match rest.first().map(|s| s.as_str()) {
         Some("slots") if rest.len() <= 2 => return slots_status(Path::new(rest.get(1).map(|s| s.as_str()).unwrap_or("."))),
-        Some("detach") if rest.len() <= 2 => return detach(Path::new(rest.get(1).map(|s| s.as_str()).unwrap_or("."))),
-        Some("add") if rest.len() == 2 || rest.len() == 3 => return slot_add(Path::new(rest.get(2).map(|s| s.as_str()).unwrap_or(".")), rest[1]),
+        Some("detach") if rest.len() == 2 || rest.len() == 3 => return detach(Path::new(rest.get(2).map(|s| s.as_str()).unwrap_or(".")), rest[1]),
+        Some("add") if rest.len() == 2 || rest.len() == 3 => return add(Path::new(rest.get(2).map(|s| s.as_str()).unwrap_or(".")), rest[1], args),
+        Some("fill") if rest.len() == 2 || rest.len() == 3 => return slot_add(Path::new(rest.get(2).map(|s| s.as_str()).unwrap_or(".")), rest[1]),
         _ => {}
     }
     let (Some(sub), Some(path)) = (rest.first(), rest.get(1)) else {
@@ -59,17 +60,23 @@ pub(super) fn run(args: &[String]) -> i32 {
     0
 }
 
-/// The plugin points of the blueprint an app came from (read from the blueprint's pinned `BLUEPRINT.json`, not from the app's
-/// manifest) and the classes the app has switched on (`[project.plugins]`).
-fn plugin_state(dir: &Path) -> Result<(Vec<plugins::PointDef>, BTreeMap<String, Vec<String>>), String> {
+/// The plugin points of the blueprints an app adopted (read from each blueprint's pinned `BLUEPRINT.json`, not from the app's
+/// manifest) as (blueprint, point), and the classes the app has switched on per blueprint (`[plugins.<name>]`).
+type Active = BTreeMap<String, BTreeMap<String, Vec<String>>>;
+
+fn plugin_state(dir: &Path) -> Result<(Vec<(String, plugins::PointDef)>, Active), String> {
     let text = std::fs::read_to_string(dir.join("nerva.toml")).map_err(|_| format!("no nerva.toml in {}", dir.display()))?;
     let table = text.parse::<toml::Table>().map_err(|e| format!("nerva.toml is not valid TOML: {e}"))?;
-    let usage = crate::project::blueprint_usage(dir)?;
-    let defs = usage.iter().flat_map(|u| u["plugin_points"].as_array().into_iter().flatten()).filter_map(|p| {
-        let text = |k: &str| p[k].as_str().map(String::from);
-        Some(plugins::PointDef { name: text("name")?, contract: text("contract")?, template: text("conformance_template")? })
-    }).collect();
-    let active = table.get("project").and_then(|p| p.get("plugins")).and_then(|p| p.as_table()).map(|t| t.iter().map(|(k, v)| (k.clone(), v.as_array().into_iter().flatten().filter_map(|c| c.as_str().map(String::from)).collect())).collect()).unwrap_or_default();
+    let mut defs = vec![];
+    for (name, usage) in crate::project::blueprint_usages(dir) {
+        for p in usage?["plugin_points"].as_array().into_iter().flatten() {
+            let text = |k: &str| p[k].as_str().map(String::from);
+            if let (Some(n), Some(c), Some(t)) = (text("name"), text("contract"), text("conformance_template")) {
+                defs.push((name.clone(), plugins::PointDef { name: n, contract: c, template: t }));
+            }
+        }
+    }
+    let active = table.get("plugins").and_then(|p| p.as_table()).map(|t| t.iter().map(|(bp, points)| (bp.clone(), points.as_table().map(|t| t.iter().map(|(k, v)| (k.clone(), v.as_array().into_iter().flatten().filter_map(|c| c.as_str().map(String::from)).collect())).collect()).unwrap_or_default())).collect()).unwrap_or_default();
     Ok((defs, active))
 }
 
@@ -79,26 +86,6 @@ pub(crate) fn class_files(p: &nerva_parser::Program, names: &[String]) -> Result
         let file = p.files.iter().filter(|f| !f.external && f.name.starts_with("infra/")).find(|f| f.items.iter().any(|i| matches!(i, nerva_parser::Item::Class(c) if &c.name == n && c.kind == nerva_parser::DeclKind::Class)));
         file.map(|f| (n.clone(), f.name.clone())).ok_or_else(|| format!("no plain `class {n}` in infra/: write it in {} with the functions of the plugin contract", plugins::class_file(n)))
     }).collect()
-}
-
-/// The `[project.plugins]` section of `nerva.toml` rewritten to `active`.
-pub(crate) fn with_plugins(manifest: &str, active: &BTreeMap<String, Vec<String>>) -> String {
-    let mut out = String::new();
-    let mut skipping = false;
-    for line in manifest.lines() {
-        if line.trim().starts_with('[') {
-            skipping = line.trim() == "[project.plugins]";
-        }
-        if !skipping {
-            out += line;
-            out.push('\n');
-        }
-    }
-    let body: String = active.iter().map(|(k, v)| format!("{k} = {}\n", toml::Value::Array(v.iter().map(|c| toml::Value::from(c.as_str())).collect()))).collect();
-    if !body.is_empty() {
-        out = format!("{}\n\n[project.plugins]\n{body}", out.trim_end());
-    }
-    out
 }
 
 fn plugin(rest: &[&String]) -> i32 {
@@ -114,10 +101,10 @@ fn plugin(rest: &[&String]) -> i32 {
                 Err(m) => return fail(m),
             };
             if defs.is_empty() {
-                println!("no plugin points (this project was not made from a blueprint that has them)");
+                println!("no plugin points (this project did not adopt a blueprint that has them)");
             }
-            for d in defs {
-                println!("{} ({}): {}", d.name, d.contract, active.get(&d.name).filter(|a| !a.is_empty()).map(|a| a.join(", ")).unwrap_or_else(|| "(none)".into()));
+            for (bp, d) in defs {
+                println!("{bp}.{} ({}): {}", d.name, d.contract, active.get(&bp).and_then(|a| a.get(&d.name)).filter(|a| !a.is_empty()).map(|a| a.join(", ")).unwrap_or_else(|| "(none)".into()));
             }
             0
         }
@@ -135,10 +122,14 @@ fn plugin(rest: &[&String]) -> i32 {
     }
 }
 
-fn plugin_add(dir: &Path, point: &str, class: &str) -> Result<String, String> {
-    let (defs, mut active) = plugin_state(dir)?;
-    let valid = defs.iter().map(|d| d.name.clone()).collect::<Vec<_>>().join(", ");
-    let def = defs.into_iter().find(|d| d.name == point).ok_or_else(|| format!("no plugin point `{point}`; this project has: {}", if valid.is_empty() { "none".into() } else { valid }))?;
+fn plugin_add(dir: &Path, id: &str, class: &str) -> Result<String, String> {
+    let (defs, mut all_active) = plugin_state(dir)?;
+    let valid = defs.iter().map(|(b, d)| format!("{b}.{}", d.name)).collect::<Vec<_>>().join(", ");
+    let (bp, point) = id.split_once('.').ok_or_else(|| format!("`{id}` needs the blueprint name: `<blueprint>.<point>`; this project has: {}", if valid.is_empty() { "none".into() } else { valid.clone() }))?;
+    let (bp, point) = (bp.to_string(), point.to_string());
+    let def = defs.into_iter().find(|(b, d)| *b == bp && d.name == point).map(|d| d.1).ok_or_else(|| format!("no plugin point `{id}`; this project has: {}", if valid.is_empty() { "none".into() } else { valid }))?;
+    let mut active = all_active.remove(&bp).unwrap_or_default();
+    let point = point.as_str();
     if class.contains('.') {
         return Err(format!("`{class}` looks like a package: a plugin is a plain class in this project's infra/ (a package's class cannot be called from an infra, E0616); write `class <Name>` in {} and add that", plugins::class_file("<Name>")));
     }
@@ -160,7 +151,7 @@ fn plugin_add(dir: &Path, point: &str, class: &str) -> Result<String, String> {
     let old = [(dir.join(&pt.file), std::fs::read_to_string(dir.join(&pt.file)).ok()), (test_path.clone(), std::fs::read_to_string(&test_path).ok())];
     let write = |p: &Path, t: &str| std::fs::create_dir_all(p.parent().unwrap_or(dir)).and_then(|_| std::fs::write(p, t)).map_err(|e| format!("cannot write {}: {e}", p.display()));
     let baseline = check(dir);
-    write(&manifest_path, &with_plugins(&old_manifest, &active))?;
+    write(&manifest_path, &crate::blueprint::edit::with_plugins(&old_manifest, &bp, &active))?;
     write(&dir.join(&pt.file), &text)?;
     if old[1].1.is_none() {
         write(&test_path, &plugins::conformance(&pt.def, class))?;
@@ -203,38 +194,89 @@ fn slot_label(s: &nerva_check::Slot) -> (&'static str, &str) {
     }
 }
 
-/// `nerva blueprint detach [<path>]`: the app stops being based on its blueprint. Its slots stop being checked, so this is
-/// a step of its own: `[project] blueprint`, the `[blueprint]` table of `nerva.lock` and `.nerva/blueprint/` go.
-fn detach(dir: &Path) -> i32 {
+/// The manifest text without blueprint `name`: its key in `[blueprints]` and `[features]` and its `[plugins.<name>]` table.
+/// An emptied `[blueprints]` or `[features]` header goes too.
+fn without_blueprint(text: &str, name: &str) -> String {
+    let plugins = format!("[plugins.{name}]");
+    let mut out: Vec<&str> = vec![];
+    let mut table = "";
+    for l in text.lines() {
+        if l.trim().starts_with('[') {
+            table = l.trim();
+        }
+        let key = l.split('=').next().map(str::trim);
+        let own_key = matches!(table, "[blueprints]" | "[features]") && l.contains('=') && key == Some(name);
+        if !(own_key || table == plugins) {
+            out.push(l);
+        }
+    }
+    let mut res: Vec<&str> = vec![];
+    for (i, l) in out.iter().enumerate() {
+        let empty = matches!(l.trim(), "[blueprints]" | "[features]") && out[i + 1..].iter().take_while(|n| !n.trim().starts_with('[')).all(|n| n.trim().is_empty());
+        if !empty {
+            res.push(l);
+        }
+    }
+    let joined = res.join("\n");
+    let mut t = joined;
+    while t.contains("\n\n\n") {
+        t = t.replace("\n\n\n", "\n\n");
+    }
+    format!("{}\n", t.trim_end())
+}
+
+/// `nerva blueprint add <ref> [<path>] [flags]`: adopts a blueprint into an existing app (the same routine as `new --from`).
+fn add(dir: &Path, reference: &str, args: &[String]) -> i32 {
+    match crate::blueprint::adopt::adopt(dir, reference, &crate::blueprint::adopt::Opts::flags(args)) {
+        Ok(done) => {
+            println!("adopted {} into {}", done.iter().map(|a| a.id.as_str()).collect::<Vec<_>>().join(", "), dir.display());
+            done.iter().for_each(|a| print!("{}", a.guide));
+            println!("next: nerva check {}", dir.display());
+            0
+        }
+        Err(crate::blueprint::adopt::Fail(code, m)) => {
+            eprintln!("nerva blueprint add: {m}");
+            code
+        }
+    }
+}
+
+/// `nerva blueprint detach <name> [<path>]`: the app stops being based on one blueprint. Its slots stop being checked, so this is
+/// a step of its own: its `[blueprints]` key, its `[features]` and `[plugins.<name>]` entries, its `[[blueprint]]` block of
+/// `nerva.lock` and `.nerva/blueprints/<name>/` go. The files it copied stay: they are the app's.
+fn detach(dir: &Path, name: &str) -> i32 {
+    let fail = |m: String| {
+        eprintln!("nerva blueprint detach: {m}");
+        1
+    };
     let manifest = dir.join("nerva.toml");
-    let Ok(text) = std::fs::read_to_string(&manifest) else {
-        eprintln!("nerva blueprint detach: no nerva.toml in {}", dir.display());
-        return 1;
+    let Ok(text) = std::fs::read_to_string(&manifest) else { return fail(format!("no nerva.toml in {}", dir.display())) };
+    let locks = crate::project::blueprint_locks(dir);
+    let Some(lock) = locks.iter().find(|l| l.name == name) else {
+        let have: Vec<String> = locks.iter().map(|l| l.name.clone()).collect();
+        return fail(format!("{} has not adopted `{name}`{}", dir.display(), if have.is_empty() { String::new() } else { format!(" (it has: {})", have.join(", ")) }));
     };
-    let Some(lock) = crate::project::blueprint_lock(dir) else {
-        eprintln!("nerva blueprint detach: {} is not based on a blueprint", dir.display());
-        return 1;
-    };
-    let kept: Vec<&str> = text.lines().filter(|l| !(l.trim_start().starts_with("blueprint") && l.contains('=') && l.split('=').next().is_some_and(|k| k.trim() == "blueprint"))).collect();
-    let result = std::fs::write(&manifest, format!("{}\n", kept.join("\n"))).map_err(|e| e.to_string()).and_then(|_| crate::project::set_blueprint_lock(dir, None));
-    let _ = std::fs::remove_dir_all(dir.join(".nerva/blueprint"));
+    let rest: Vec<crate::project::BlueprintLock> = locks.iter().filter(|l| l.name != name).cloned().collect();
+    let arch = dir.join("ARCHITECTURE.md");
+    if let Ok(md) = std::fs::read_to_string(&arch) {
+        let _ = std::fs::write(&arch, crate::blueprint::guidance::remove(&md, name));
+    }
+    let result = std::fs::write(&manifest, without_blueprint(&text, name)).map_err(|e| e.to_string()).and_then(|_| crate::project::set_blueprint_locks(dir, &rest));
+    let _ = std::fs::remove_dir_all(dir.join(format!(".nerva/blueprints/{name}")));
     match result {
         Ok(()) => {
             println!("detached {} from {}: its slots are no longer checked", dir.display(), lock.id);
             0
         }
-        Err(m) => {
-            eprintln!("nerva blueprint detach: {m}");
-            1
-        }
+        Err(m) => fail(m),
     }
 }
 
-/// `nerva blueprint slots [<path>]`: each slot of the blueprint this app came from, and the declaration that fills it.
+/// `nerva blueprint slots [<path>]`: each slot of every blueprint this app adopted, and the declaration that fills it.
 fn slots_status(dir: &Path) -> i32 {
     let (slots, _) = crate::project::slots(dir);
     if slots.is_empty() {
-        println!("no slots (this project was not made from a blueprint that has them)");
+        println!("no slots (this project did not adopt a blueprint that has them)");
         return 0;
     }
     let (program, _, _) = crate::load::load(dir);
@@ -245,7 +287,7 @@ fn slots_status(dir: &Path) -> i32 {
             Some((file, line, name)) => println!("{} ({kind} {class}): filled by {name} at {file}:{line}", s.id()),
             None => {
                 open += 1;
-                println!("{} ({kind} {class}): not filled; `nerva blueprint add {} {}` writes a skeleton", s.id(), s.id(), dir.display());
+                println!("{} ({kind} {class}): not filled; `nerva blueprint fill {} {}` writes a skeleton", s.id(), s.id(), dir.display());
             }
         }
     }
@@ -278,11 +320,11 @@ fn skeleton_fns(sigs: &[String]) -> Result<String, String> {
     Ok(out.trim_end().to_string() + "\n")
 }
 
-/// `nerva blueprint add <slot> [<path>]`: writes a skeleton for a slot nobody fills, with `fills` already in its header, then
+/// `nerva blueprint fill <name.slot> [<path>]`: writes a skeleton for a slot nobody fills, with `fills` already in its header, then
 /// formats and checks the project. The bodies are placeholders (`Err("not implemented")`): the logic is the app's to write.
 fn slot_add(dir: &Path, id: &str) -> i32 {
     let fail = |m: String| {
-        eprintln!("nerva blueprint add: {m}");
+        eprintln!("nerva blueprint fill: {m}");
         1
     };
     let (slots, _) = crate::project::slots(dir);
@@ -298,11 +340,11 @@ fn slot_add(dir: &Path, id: &str) -> i32 {
     }
     let snake = nerva_check::snake_case(slot_label(slot).1);
     let (path, text) = match slot {
-        nerva_check::Slot::Usecase { class, ops } => match skeleton_fns(ops) {
+        nerva_check::Slot::Usecase { class, ops, .. } => match skeleton_fns(ops) {
             Ok(f) => (format!("usecase/{snake}.nrv"), format!("usecase {class} \"Fill in: what {class} does\" fills {id} {{\n{f}}}\n")),
             Err(m) => return fail(m),
         },
-        nerva_check::Slot::Contract { contract, class } => {
+        nerva_check::Slot::Contract { contract, class, .. } => {
             let sigs: Vec<String> = program.files.iter().flat_map(|f| &f.items).find_map(|i| match i {
                 nerva_parser::Item::Contract(c) if &c.name == contract => Some(c.ops.iter().map(|o| nerva_check::signature(&o.name, &o.params, &o.ret)).collect()),
                 _ => None,
@@ -312,7 +354,7 @@ fn slot_add(dir: &Path, id: &str) -> i32 {
                 Err(m) => return fail(m),
             }
         }
-        nerva_check::Slot::Class { class, .. } => return fail(format!("slot `{id}` is the class {class} that the blueprint ships in an editable file: restore that file from the blueprint")),
+        nerva_check::Slot::Class { class, .. } => return fail(format!("slot `{id}` is the class {class} that the blueprint copied into the app: restore that file from the blueprint")),
     };
     let target = dir.join(&path);
     if target.exists() {

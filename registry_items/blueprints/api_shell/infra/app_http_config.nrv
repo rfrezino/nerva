@@ -1,0 +1,7 @@
+import domain.http_config
+
+infra AppHttpConfig satisfies HttpConfig {
+  fn local_mode() -> HttpLocalMode needs Config { HttpLocalMode(config_bool("LOCAL_MODE")) }
+
+  fn port() -> HttpPort needs Config { HttpPort(config_integer("PORT")) }
+}

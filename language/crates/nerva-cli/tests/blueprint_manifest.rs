@@ -14,6 +14,7 @@ fn blueprint(name: &str, manifest: &str, lock: Option<&str>) -> PathBuf {
     let mut files = vec![
         ("nerva.toml", manifest.to_string()),
         ("ARCHITECTURE.md", arch),
+        ("GUIDANCE.md", "Uses the built-in HTTP server.\n".into()),
         ("host/serve.nrv", "import std.http\nimport usecase.site_pages\n\nhost Serve \"Serves the pages on the port in PORT\" {\n  fn run() needs Http, Env { http_serve(self.port(), self.handle, 0) }\n\n  private fn handle(_method: text, path: text, _body: text) -> HttpResponse {\n    match SitePages.run(path) {\n      Ok(page) => HttpResponse(200, page),\n      Err(e) => HttpResponse(404, e),\n    }\n  }\n\n  private fn port() -> integer needs Env {\n    match to_integer(env_or(\"PORT\", \"8080\")) {\n      Some(n) => n,\n      None => 8080,\n    }\n  }\n}\n".into()),
         ("usecase/site_pages.nrv", "usecase SitePages \"Renders the pages\" {\n  fn run(page: text) -> Result<text, text> { Ok(\"page \" + page) }\n}\n".into()),
         ("tests/usecase/site_pages.nrvt", "import usecase.site_pages\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"/\") == Ok(\"page /\")\n  }\n}\n".into()),
@@ -49,9 +50,9 @@ fn explain_write_is_stable_and_json_matches_the_file() {
     let first = std::fs::read_to_string(d.join("BLUEPRINT.json")).unwrap();
     assert!(nerva(&["blueprint", "explain", "--write"], &d).status.success());
     assert_eq!(first, std::fs::read_to_string(d.join("BLUEPRINT.json")).unwrap());
-    assert!(first.ends_with("}\n") && first.starts_with("{\n  \"schema_version\": 1,\n  \"blueprint\": {"));
+    assert!(first.ends_with("}\n") && first.starts_with("{\n  \"schema_version\": 2,\n  \"blueprint\": {"));
     // keys keep the order of the spec
-    let order = ["schema_version", "blueprint", "parts", "provides", "slots", "settings", "read_first", "owns", "architecture"];
+    let order = ["schema_version", "blueprint", "parts", "provides", "requires", "includes", "slots", "settings", "read_first", "owns", "guidance", "architecture"];
     let at: Vec<usize> = order.iter().map(|k| first.find(&format!("\n  \"{k}\"")).unwrap()).collect();
     assert!(at.windows(2).all(|w| w[0] < w[1]), "{first}");
     let envelope: serde_json::Value = serde_json::from_str(&out(&nerva(&["blueprint", "explain", "--format=json"], &d))).unwrap();
@@ -62,7 +63,10 @@ fn explain_write_is_stable_and_json_matches_the_file() {
     assert_eq!(r["blueprint"]["name"], "acme.site");
     assert_eq!(r["slots"][0]["kind"], "usecase");
     assert_eq!(r["slots"][0]["operations"][0]["signature"], "run(page: text) -> Result<text, text>");
-    assert_eq!(r["slots"][0]["starter"], serde_json::json!(["usecase/site_pages.nrv", "tests/usecase/site_pages.nrvt"]));
+    assert_eq!(r["slots"][0]["id"], "site.site_pages");
+    assert_eq!(r["owns"]["paths"], serde_json::json!(["host/serve.nrv"]), "composition and starters are not copied");
+    assert_eq!(r["owns"]["app"][4], "usecase/site_pages.nrv");
+    assert_eq!(r["guidance"], "Uses the built-in HTTP server.\n");
     assert_eq!(r["settings"][0], serde_json::json!({"name": "PORT", "function": "Serve.port", "file": "host/serve.nrv", "default": "8080"}));
     assert_eq!(r["read_first"][0], "ARCHITECTURE.md");
     assert_eq!(r["read_first"][2], "usecase/site_pages.nrv");

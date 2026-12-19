@@ -1,0 +1,5 @@
+[project]
+type = "app"
+
+[blueprints]
+a = "acme.a@0.1.0"

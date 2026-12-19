@@ -1,5 +1,10 @@
+pub mod adopt;
 pub mod architecture;
+pub mod checks;
+pub mod compose;
+pub mod edit;
 pub mod features;
+pub mod guidance;
 pub mod manifest;
 pub mod plugins;
 pub mod prompt;

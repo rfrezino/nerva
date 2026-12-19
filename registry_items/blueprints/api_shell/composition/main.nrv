@@ -1,0 +1,11 @@
+import domain.http_config
+import domain.local_user
+import host.server
+import infra.app_http_config
+import infra.app_local_user
+
+composition Shell {
+  bind HttpConfig to AppHttpConfig
+  bind LocalUser to AppLocalUser
+  start Server
+}

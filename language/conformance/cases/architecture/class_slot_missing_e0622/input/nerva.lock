@@ -1,6 +1,7 @@
 # Written by `nerva fetch`. Do not edit.
 
-[blueprint]
+[[blueprint]]
+name = "site"
 id = "acme.site@0.1.0"
-sha256 = "99baeaa7715b885aad8a7e4dd7d19e35af7b937ac6bfee97c66ee18f14c6d650"
+sha256 = "0fdd83bd912583dcba4d1ceb42db07be4dd86f2bb6eb8a666296a4943a3bad5b"
 source = "bp"

@@ -1,0 +1,13 @@
+{
+  "schema_version": 2,
+  "provides": [],
+  "requires": [],
+  "includes": [
+    "acme.shell@0.1.0"
+  ],
+  "slots": [],
+  "owns": {
+    "paths": [],
+    "app": []
+  }
+}

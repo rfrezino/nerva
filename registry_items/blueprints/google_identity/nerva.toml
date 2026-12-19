@@ -1,0 +1,16 @@
+[project]
+type = "blueprint"
+
+[package]
+name = "google_identity"
+version = "0.1.0"
+owner = "local"
+description = "Sign-in with Google: verifies a Google ID token (RS256 against Google's published keys, then the claims) behind IdentityVerifier."
+license = "MIT"
+keywords = ["google", "identity", "blueprint"]
+
+[packages]
+google_sign_in = "../../packages/google_sign_in"
+
+[blueprint]
+guidance = "GUIDANCE.md"

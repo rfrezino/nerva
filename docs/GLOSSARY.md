@@ -145,6 +145,20 @@ _Avoid_: Complexity limit, lint rule
 A diagnostic level below warning: valid code the compiler suggests improving.
 _Avoid_: Hint, suggestion
 
+**Blueprint**:
+One capability (a database layer, an HTTP shell, a sign-in) published for apps to adopt, several per app. It brings files, a merged slice of the composition (`import`, `bind`, `start`) and guidance, and leaves slots for the app's own classes.
+_Avoid_: Template, starter project, whole-system architecture
+
+**Adopt**:
+To copy a blueprint's files into an app once (`nerva new --from`, `nerva blueprint add`) and record it in `[blueprints]` and `nerva.lock`. After that the files are the app's.
+_Avoid_: Install, scaffold
+
+**Slot id**:
+`<blueprint>.<snake_case class>`, what `fills` names (`fills site.site_pages`). A bare id is E0626.
+
+**Pick**:
+The app's choice when two blueprints provide one contract: `[bind] Contract = "<name>"` in `nerva.toml`. Without it E0638.
+
 ## Compiler
 
 **Compiler conformance suite**:

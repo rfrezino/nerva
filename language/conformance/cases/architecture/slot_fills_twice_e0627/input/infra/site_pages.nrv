@@ -1,9 +1,9 @@
 import domain.pages
 
-infra SitePages satisfies Pages fills site_pages {
+infra SitePages satisfies Pages fills site.site_pages {
   fn home() -> text { "hello" }
 }
 
-infra OtherPages satisfies Pages fills site_pages {
+infra OtherPages satisfies Pages fills site.site_pages {
   fn home() -> text { "other" }
 }

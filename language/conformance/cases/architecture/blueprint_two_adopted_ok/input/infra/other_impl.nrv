@@ -1,0 +1,5 @@
+import domain.other
+
+infra OtherImpl satisfies Other fills other.other_impl {
+  fn ping() -> text { "pong" }
+}

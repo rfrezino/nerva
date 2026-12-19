@@ -1,0 +1,7 @@
+import domain.local_user
+
+infra AppLocalUser satisfies LocalUser fills api_shell.app_local_user {
+  // Starter: the app replaces this with a class that creates its local user through its own store.
+
+  fn ensure() -> Result<unit, text> { Ok(()) }
+}

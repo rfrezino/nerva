@@ -27,7 +27,8 @@ mod toolchain;
 mod routes;
 mod usecases;
 
-pub(crate) use fetch::{locked_parts, unpack_raw};
+pub(crate) use fetch::{download_matching, fetch_into, locked_parts, unpack_raw};
+pub(crate) use package::read_pkg;
 
 /// What every subcommand that loads a program works from.
 struct Ctx<'a> {
@@ -64,19 +65,25 @@ fn analyse(path: &str, write_diags: Vec<Diagnostic>) -> Analysed {
     out.2.extend(exports);
     // E0622: a slot of the blueprint this app came from, with no class of its own; it replaces the E0102 the bind to that class gives
     let (slot_list, is_app) = crate::project::slots(Path::new(path));
-    let lost = crate::project::blueprint_usage(Path::new(path));
-    if let Err(m) = &lost {
-        out.2.push(nerva_diagnostics::Diagnostic::error("E0628", "nerva.toml", 1, 1, m.clone()).fix("run `nerva fetch <path>` to restore the blueprint, or `nerva blueprint detach <path>` to stop being based on it"));
+    let lost: Vec<String> = crate::project::blueprint_usages(Path::new(path)).into_iter().filter_map(|(_, u)| u.err()).collect();
+    for m in &lost {
+        out.2.push(nerva_diagnostics::Diagnostic::error("E0628", "nerva.toml", 1, 1, m.clone()).fix("run `nerva fetch <path>` to restore the blueprint, or `nerva blueprint detach <name> <path>` to stop being based on it"));
     }
+    out.2.extend(crate::blueprint::checks::checks(Path::new(path), &out.0));
     let slots = nerva_check::slots(&out.0, &slot_list, is_app);
+    // a contract slot nobody fills also leaves the bind to its class (E0102, an unknown `infra.<class>` module) and the contract's binding (E0601) open
+    let open_contracts: Vec<&str> = slot_list.iter().filter_map(|s| match s {
+        nerva_check::Slot::Contract { contract, class, .. } if slots.iter().any(|d| d.code == "E0622" && d.symbol.as_deref() == Some(class.as_str())) => Some(contract.as_str()),
+        _ => None,
+    }).collect();
     out.2.retain(|d| !slots.iter().filter_map(|s| s.symbol.as_deref()).any(|c| match d.code.as_str() {
         "E0102" => d.symbol.as_deref() == Some(c),
         // a usecase slot that is not written also leaves the host's import and call of it unresolved
-        "E0101" => d.message.contains(&format!("`{c}.")) || d.message.contains(&format!("usecase.{}`", nerva_check::snake_case(c))),
+        "E0101" => d.message.contains(&format!("`{c}.")) || d.message.contains(&format!("usecase.{}`", nerva_check::snake_case(c))) || d.message.contains(&format!("infra.{}`", nerva_check::snake_case(c))),
         _ => false,
-    }));
+    }) && !(d.code == "E0601" && open_contracts.iter().any(|c| d.message.contains(&format!("`{c}`")))));
     // without the blueprint its slots are unknown: E0628 says so, and the slot errors would only repeat it wrongly
-    out.2.extend(slots.into_iter().filter(|d| lost.is_ok() || !matches!(d.code.as_str(), "E0622" | "E0626" | "E0627")));
+    out.2.extend(slots.into_iter().filter(|d| lost.is_empty() || !matches!(d.code.as_str(), "E0622" | "E0626" | "E0627")));
     if !out.2.iter().any(|d| d.is_error()) {
         let mut hygiene = nerva_check::hygiene(&out.0, &out.4, own_package);
         for d in &mut hygiene {
@@ -180,9 +187,8 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         return docs::run(&args);
     }
     // the value after `--from <ref>` is not the project path
-    let from_at = args.iter().position(|a| a == "--from");
-    let from_ref = args.iter().find_map(|a| a.strip_prefix("--from=").map(String::from)).or_else(|| from_at.and_then(|i| args.get(i + 1)).cloned());
-    let (Some(cmd), Some(path)) = (args.first(), args.iter().enumerate().skip(1).find(|(i, a)| !a.starts_with("--") && Some(*i) != from_at.map(|f| f + 1)).map(|(_, a)| a)) else {
+    let from_values: Vec<usize> = args.iter().enumerate().filter(|(_, a)| *a == "--from").map(|(i, _)| i + 1).collect();
+    let (Some(cmd), Some(path)) = (args.first(), args.iter().enumerate().skip(1).find(|(i, a)| !a.starts_with("--") && !from_values.contains(i)).map(|(_, a)| a)) else {
         eprintln!("{USAGE}");
         return 2;
     };
@@ -215,13 +221,7 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         crate::watch::watch(Path::new(path), || run(once.clone()));
     }
     match cmd.as_str() {
-        "new" if args.iter().any(|a| a == "--from" || a.starts_with("--from=")) => {
-            let Some(r) = from_ref.filter(|r| !r.starts_with("--")) else {
-                eprintln!("nerva new: --from needs a blueprint (owner.name[@requirement])");
-                return 2;
-            };
-            return new::run_from(path, &r, &args);
-        }
+        "new" if args.iter().any(|a| a == "--from" || a.starts_with("--from=")) => return new::run_from(path, &args),
         "new" => return new::run(path, args.iter().any(|a| a == "--service")),
         "fetch" => return fetch::run(&args, path),
         // layout and argument names only: nothing is checked, imported or moved

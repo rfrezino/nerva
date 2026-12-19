@@ -108,7 +108,7 @@ fn registry() -> String {
     server(vec![greeting(), served(&polite), served(&repo("examples/website_blueprint"))])
 }
 
-const USECASE: &str = "import domain.auth_provider\n\nusecase SitePages \"Renders my pages\" fills site_pages {\n  fn run(page: text, provider: ProviderName, token: Token) -> Result<text, text> {\n    Ok(\"mine \" + page)\n  }\n}\n";
+const USECASE: &str = "import domain.auth_provider\n\nusecase SitePages \"Renders my pages\" fills site.site_pages {\n  fn run(page: text, provider: ProviderName, token: Token) -> Result<text, text> {\n    Ok(\"mine \" + page)\n  }\n}\n";
 const USECASE_TEST: &str = "import usecase.site_pages\nimport domain.auth_provider\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(page: \"x\", provider: ProviderName(\"\"), token: Token(\"\")) == Ok(\"mine x\")\n  }\n}\n";
 
 fn fill_slot(app: &Path) {
@@ -136,7 +136,7 @@ fn the_example_describes_its_features_and_plugin_points() {
     let auth = &r["plugin_points"][0];
     assert_eq!(auth["contract"], "AuthProvider");
     assert_eq!(auth["default"][0], "GoogleAuth");
-    assert_eq!(auth["add_command"], "nerva blueprint plugin add auth <Class>");
+    assert_eq!(auth["add_command"], "nerva blueprint plugin add site.auth <Class>");
     assert!(auth["operations"][1]["signature"].as_str().unwrap().starts_with("verify(token: Token)"));
 }
 
@@ -179,13 +179,13 @@ fn defaults_without_and_with_choose_files_binds_and_plugins() {
     let a = scratch("defaults");
     let o = nerva(&["new", a.to_str().unwrap(), "--from", "local.site", &reg]);
     assert!(o.status.success(), "{}{}", out(&o), err(&o));
-    assert!(out(&o).contains("features: audit_log (off), google_auth (on)") && out(&o).contains("plugin point auth (AuthProvider): GoogleAuth"), "{}", out(&o));
+    assert!(out(&o).contains("features: audit_log (off), google_auth (on)") && out(&o).contains("plugin point site.auth (AuthProvider): GoogleAuth"), "{}", out(&o));
     assert!(a.join("infra/google_auth.nrv").exists() && a.join("tests/infra/google_auth.nrvt").exists());
     assert!(!a.join("infra/console_audit_log.nrv").exists() && a.join("infra/null_audit_log.nrv").exists());
     let comp = read(&a, "composition/main.nrv");
     assert!(comp.contains("bind AuditLog to NullAuditLog") && !comp.contains("ConsoleAuditLog") && comp.contains("import infra.null_audit_log"), "{comp}");
     let m = read(&a, "nerva.toml");
-    assert!(m.contains("features = [\"google_auth\"]") && m.contains("[project.plugins]\nauth = [\"GoogleAuth\"]") && !m.contains("[blueprint.plugins"), "the plugin points are the blueprint's, not the app's: {m}");
+    assert!(m.contains("[features]\nsite = [\"google_auth\"]") && m.contains("[plugins.site]\nauth = [\"GoogleAuth\"]") && !m.contains("[blueprint.plugins"), "the plugin points are the blueprint's, not the app's: {m}");
     // E0622 until the app writes its usecase, then the new project checks, tests and passes the plugin's conformance test
     let o = nerva(&["check", "--read-only", a.to_str().unwrap()]);
     assert_eq!(o.status.code(), Some(1));
@@ -204,7 +204,7 @@ fn defaults_without_and_with_choose_files_binds_and_plugins() {
     assert!(!b.join("infra/google_auth.nrv").exists() && b.join("infra/console_audit_log.nrv").exists());
     let comp = read(&b, "composition/main.nrv");
     assert!(comp.contains("bind AuditLog to ConsoleAuditLog") && !comp.contains("NullAuditLog"), "{comp}");
-    assert!(read(&b, "infra/auth_provider_dispatch.nrv").contains("ProviderList(\"\")") && !read(&b, "nerva.toml").contains("[project.plugins]"));
+    assert!(read(&b, "infra/auth_provider_dispatch.nrv").contains("ProviderList(\"\")") && !read(&b, "nerva.toml").contains("[plugins.site]"));
     fill_slot(&b);
     let o = nerva(&["check", "--read-only", b.to_str().unwrap()]);
     assert!(o.status.success(), "{}{}", out(&o), err(&o));
@@ -226,18 +226,18 @@ fn plugin_add_routes_to_a_second_provider_and_refuses_a_class_that_does_not_fit(
     std::fs::write(app.join("infra/github_auth.nrv"), "import domain.auth_provider\n\nclass GithubAuth {\n  fn provider() -> ProviderName { ProviderName(\"github\") }\n\n  fn verify(token: Token) -> Option<Subject> {\n    if raw(token) == \"gh\" {\n      return Some(Subject(\"octo\"))\n    }\n    None\n  }\n}\n").unwrap();
     std::fs::write(app.join("infra/bad_auth.nrv"), "class BadAuth {\n  fn provider() -> text { \"bad\" }\n}\n").unwrap();
     let before = read(&app, "nerva.toml");
-    let o = nerva(&["blueprint", "plugin", "add", "auth", "BadAuth", a]);
+    let o = nerva(&["blueprint", "plugin", "add", "site.auth", "BadAuth", a]);
     assert_eq!(o.status.code(), Some(1));
     assert!(err(&o).contains("does not fit the contract `AuthProvider`; nothing was changed"), "{}", err(&o));
     assert_eq!(read(&app, "nerva.toml"), before);
     assert!(!app.join("tests/infra/bad_auth.nrvt").exists());
-    assert_eq!(nerva(&["blueprint", "plugin", "add", "auth", "local.pkg", a]).status.code(), Some(1));
-    assert_eq!(nerva(&["blueprint", "plugin", "add", "nope", "GithubAuth", a]).status.code(), Some(1));
-    let o = nerva(&["blueprint", "plugin", "add", "auth", "GithubAuth", a]);
+    assert_eq!(nerva(&["blueprint", "plugin", "add", "site.auth", "local.pkg", a]).status.code(), Some(1));
+    assert_eq!(nerva(&["blueprint", "plugin", "add", "site.nope", "GithubAuth", a]).status.code(), Some(1));
+    let o = nerva(&["blueprint", "plugin", "add", "site.auth", "GithubAuth", a]);
     assert!(o.status.success(), "{}{}", out(&o), err(&o));
-    assert!(out(&nerva(&["blueprint", "plugin", "list", a])).contains("auth (AuthProvider): GoogleAuth, GithubAuth"));
+    assert!(out(&nerva(&["blueprint", "plugin", "list", a])).contains("site.auth (AuthProvider): GoogleAuth, GithubAuth"));
     assert!(read(&app, "infra/auth_provider_dispatch.nrv").contains("GithubAuth.verify(token)") && app.join("tests/infra/github_auth.nrvt").exists());
-    assert_eq!(nerva(&["blueprint", "plugin", "add", "auth", "GithubAuth", a]).status.code(), Some(1), "adding twice is refused");
+    assert_eq!(nerva(&["blueprint", "plugin", "add", "site.auth", "GithubAuth", a]).status.code(), Some(1), "adding twice is refused");
     let o = nerva(&["test", a]);
     assert!(o.status.success() && out(&o).contains("GithubAuth names itself"), "{}{}", out(&o), err(&o));
     assert_eq!(nerva(&["blueprint", "plugin"]).status.code(), Some(2));

@@ -279,11 +279,11 @@ pub(super) fn run(c: Ctx) -> i32 {
     if decl.kind == "function" {
         let (slots, _) = crate::project::slots(Path::new(path));
         let required = slots.iter().any(|s| match s {
-            nerva_check::Slot::Usecase { class, ops } | nerva_check::Slot::Class { class, ops } => sym.strip_prefix(&format!("{class}.")).is_some_and(|f| ops.iter().any(|o| o.split('(').next() == Some(f))),
+            nerva_check::Slot::Usecase { class, ops, .. } | nerva_check::Slot::Class { class, ops, .. } => sym.strip_prefix(&format!("{class}.")).is_some_and(|f| ops.iter().any(|o| o.split('(').next() == Some(f))),
             nerva_check::Slot::Contract { .. } => false,
         });
         if required {
-            return refuse(diag("E1104", at.as_ref(), NOWHERE, format!("cannot rename `{sym}`: a blueprint slot requires this function (`[blueprint] slots`); nothing was written"), "keep the name the blueprint expects, or change the slot in the blueprint first", &sources));
+            return refuse(diag("E1104", at.as_ref(), NOWHERE, format!("cannot rename `{sym}`: a blueprint slot requires this function (a slot of an adopted blueprint); nothing was written"), "keep the name the blueprint expects, or change the slot in the blueprint first", &sources));
         }
     }
 
@@ -344,7 +344,7 @@ pub(super) fn run(c: Ctx) -> i32 {
     if !errs.is_empty() {
         return refuse(undone(&errs));
     }
-    // blueprint slots in nerva.toml name contracts, usecases and classes: keep them in step
+    // a blueprint project's `[blueprint] slots` name contracts, usecases and classes: keep them in step
     if let Ok(before) = std::fs::read_to_string(Path::new(path).join("nerva.toml")) {
         let after = ["contract", "usecase", "class"].iter().fold(before.clone(), |t, k| t.replace(&format!("{k} = \"{}\"", decl.bare), &format!("{k} = \"{new}\"")));
         if after != before {

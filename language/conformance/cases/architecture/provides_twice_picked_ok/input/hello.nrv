@@ -1,0 +1,3 @@
+class Hello {
+  fn hi() -> text { "hi" }
+}

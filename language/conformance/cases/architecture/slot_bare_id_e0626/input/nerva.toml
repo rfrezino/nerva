@@ -1,0 +1,5 @@
+[project]
+type = "app"
+
+[blueprints]
+site = "acme.site@0.1.0"

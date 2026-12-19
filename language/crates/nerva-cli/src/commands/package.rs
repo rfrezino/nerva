@@ -8,7 +8,7 @@ fn text(t: &toml::Table, key: &str) -> Option<String> {
 }
 
 /// What `package` and `publish` both need: the manifest's identity, the files that ship and the publish body.
-pub(super) struct Pkg {
+pub(crate) struct Pkg {
     pub name: String,
     pub version: String,
     pub kind: String,
@@ -31,7 +31,7 @@ pub(super) fn archive_bytes(name: &str, version: &str, files: &[(String, String)
     tar.into_inner()?.finish()
 }
 
-pub(super) fn read_pkg(dir: &Path) -> Result<Pkg, String> {
+pub(crate) fn read_pkg(dir: &Path) -> Result<Pkg, String> {
     let manifest = std::fs::read_to_string(dir.join("nerva.toml")).map_err(|_| "no nerva.toml in the project".to_string())?;
     let table = manifest.parse::<toml::Table>().map_err(|_| "nerva.toml is not valid TOML".to_string())?;
     let (kind, blueprint) = match crate::project::project_type(dir)? {
@@ -61,6 +61,10 @@ pub(super) fn read_pkg(dir: &Path) -> Result<Pkg, String> {
             return Err(format!("blueprint needs ARCHITECTURE.md with these sections: {}; see `nerva blueprint prompt {}`", miss.join(", "), dir.display()));
         }
         let facts = crate::blueprint::manifest::collect(dir)?;
+        if facts.guidance.trim().is_empty() {
+            return Err(format!("blueprint needs GUIDANCE.md (not empty): what it uses, the versions that matter and how an agent uses it; see `nerva blueprint prompt {}`", dir.display()));
+        }
+        files.push(("GUIDANCE.md".into(), facts.guidance.clone()));
         let fix = format!("run `nerva blueprint explain {} --write`", dir.display());
         if let Some((stale, _)) = facts.stale.first() {
             return Err(format!("{stale} is out of date (it is generated from the plugin classes): {fix}"));

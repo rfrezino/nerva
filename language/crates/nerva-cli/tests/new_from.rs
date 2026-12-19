@@ -34,8 +34,9 @@ fn blueprint(name: &str, manifest: &str, lock: Option<&str>) -> PathBuf {
         ("nerva.toml", manifest.to_string()),
         ("ARCHITECTURE.md", arch),
         ("README.md", "A tiny site\n".into()),
+        ("GUIDANCE.md", "Uses the built-in HTTP server. Write the SitePages usecase.\n".into()),
         ("host/serve.nrv", "import std.http\nimport usecase.site_pages\n\nhost Serve \"Serves the pages on the port in PORT\" {\n  fn run() needs Http, Env { http_serve(port: self.port(), handler: self.handle, limit: 0) }\n\n  private fn handle(_method: text, path: text, _body: text) -> HttpResponse {\n    match SitePages.run(path) {\n      Ok(page) => HttpResponse(status: 200, body: page),\n      Err(e) => HttpResponse(status: 404, body: e),\n    }\n  }\n\n  private fn port() -> integer needs Env {\n    match to_integer(env_or(name: \"PORT\", default: \"8080\")) {\n      Some(n) => n,\n      None => 8080,\n    }\n  }\n}\n".into()),
-        ("usecase/site_pages.nrv", "usecase SitePages \"Renders the pages\" fills site_pages {\n  fn run(page: text) -> Result<text, text> { Ok(\"page \" + page) }\n}\n".into()),
+        ("usecase/site_pages.nrv", "usecase SitePages \"Renders the pages\" fills site.site_pages {\n  fn run(page: text) -> Result<text, text> { Ok(\"page \" + page) }\n}\n".into()),
         ("tests/usecase/site_pages.nrvt", "import usecase.site_pages\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"/\") == Ok(\"page /\")\n  }\n}\n".into()),
         ("composition/app.nrv", "import host.serve\n\ncomposition Site {\n  start Serve\n}\n".into()),
     ];
@@ -130,27 +131,27 @@ fn scaffolds_an_app_that_must_fill_its_slots() {
     let o = nerva(&["new", "--from", "acme.site", a, &format!("--registry={url}")]);
     assert!(o.status.success(), "{}", err(&o));
     let text = out(&o);
-    for want in ["created", "from acme.site@0.1.0", "slots to write", "usecase SitePages in usecase/site_pages.nrv", "run(page: text) -> Result<text, text>", "belong to the blueprint and are not copied", "ARCHITECTURE.md sections: Context, Decisions", "next: nerva check"] {
+    for want in ["created", "from acme.site@0.1.0", "slots to write", "site.site_pages (usecase SitePages) in usecase/site_pages.nrv", "run(page: text) -> Result<text, text>", "are not copied", "next: nerva check"] {
         assert!(text.contains(want), "{want}\n{text}");
     }
-    for kept in ["host/serve.nrv", "composition/app.nrv", "README.md", "domain", "usecase"] {
+    for kept in ["host/serve.nrv", "composition/main.nrv", "domain", "usecase"] {
         assert!(app.join(kept).exists(), "{kept}");
     }
-    assert!(!app.join("ARCHITECTURE.md").exists() && !app.join("BLUEPRINT.json").exists(), "the blueprint keeps its own documents");
+    assert!(std::fs::read_to_string(app.join("ARCHITECTURE.md")).unwrap().contains("<!-- nerva:blueprint site begin -->") && !app.join("BLUEPRINT.json").exists() && !app.join("GUIDANCE.md").exists() && !app.join("README.md").exists(), "the blueprint keeps its own documents; the app gets its guidance in ARCHITECTURE.md");
     assert!(!app.join("usecase/site_pages.nrv").exists(), "a starter file is not copied");
     let manifest = std::fs::read_to_string(app.join("nerva.toml")).unwrap();
-    for want in ["type = \"app\"", "blueprint = \"acme.site@0.1.0\"", &format!("nerva = \"{pin}\"") ] {
+    for want in ["type = \"app\"", "[blueprints]", "site = \"acme.site@0.1.0\"", &format!("nerva = \"{pin}\"") ] {
         assert!(manifest.contains(want), "{want}\n{manifest}");
     }
     assert!(!manifest.contains("[package]") && !manifest.contains("starter") && !manifest.contains("slots"), "the slots are the blueprint's, not the app's: {manifest}");
     let lock = std::fs::read_to_string(app.join("nerva.lock")).unwrap();
-    assert!(lock.contains("[blueprint]") && lock.contains("id = \"acme.site@0.1.0\"") && lock.contains("sha256 = "), "{lock}");
-    assert!(app.join(".nerva/blueprint/BLUEPRINT.json").is_file());
+    assert!(lock.contains("[[blueprint]]") && lock.contains("name = \"site\"") && lock.contains("id = \"acme.site@0.1.0\"") && lock.contains("sha256 = "), "{lock}");
+    assert!(app.join(".nerva/blueprints/site/BLUEPRINT.json").is_file());
     // the new project fails with E0622 until the slot is written, then checks and tests
     let o = nerva(&["check", "--read-only", a]);
     assert_eq!(o.status.code(), Some(1));
     assert!(err(&o).contains("E0622") && err(&o).contains("SitePages"), "{}", err(&o));
-    std::fs::write(app.join("usecase/site_pages.nrv"), "usecase SitePages \"Renders my pages\" fills site_pages {\n  fn run(page: text) -> Result<text, text> { Ok(\"mine \" + page) }\n}\n").unwrap();
+    std::fs::write(app.join("usecase/site_pages.nrv"), "usecase SitePages \"Renders my pages\" fills site.site_pages {\n  fn run(page: text) -> Result<text, text> { Ok(\"mine \" + page) }\n}\n").unwrap();
     std::fs::create_dir_all(app.join("tests/usecase")).unwrap();
     std::fs::write(app.join("tests/usecase/site_pages.nrvt"), "import usecase.site_pages\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"/x\") == Ok(\"mine /x\")\n  }\n}\n").unwrap();
     let o = nerva(&["check", "--read-only", a]);
@@ -166,7 +167,7 @@ fn the_blueprint_copy_is_restored_by_fetch_and_a_changed_one_is_refused() {
     let a = app.to_str().unwrap();
     let reg = format!("--registry={url}");
     assert!(nerva(&["new", "--from", "acme.site", a, &reg]).status.success());
-    let copy = app.join(".nerva/blueprint/BLUEPRINT.json");
+    let copy = app.join(".nerva/blueprints/site/BLUEPRINT.json");
     let good = std::fs::read_to_string(&copy).unwrap();
     let check = || {
         let o = nerva(&["check", "--read-only", a]);
@@ -251,7 +252,7 @@ fn starts_from_a_blueprint_in_a_folder() {
     let app = scratch("app5");
     let o = nerva(&["new", app.to_str().unwrap(), "--from", s]);
     assert!(o.status.success(), "{}{}", out(&o), err(&o));
-    assert!(std::fs::read_to_string(app.join("nerva.toml")).unwrap().contains("blueprint = \"acme.site@0.1.0\""));
+    assert!(std::fs::read_to_string(app.join("nerva.toml")).unwrap().contains("site = \"acme.site@0.1.0\""));
     // the folder is pinned by checksum: a change is E0628 until `nerva fetch` accepts it
     let a = app.to_str().unwrap();
     assert!(!out(&nerva(&["check", a, "--read-only"])).contains("E0628"));
@@ -270,4 +271,39 @@ fn starts_from_a_blueprint_in_a_folder() {
     let o = nerva(&["new", scratch("app6").to_str().unwrap(), "--from", pkg.to_str().unwrap()]);
     assert_eq!(o.status.code(), Some(1));
     assert!(err(&o).contains("is not a blueprint"), "{}", err(&o));
+}
+
+#[test]
+fn a_bare_slot_id_is_e0626_and_a_key_that_is_not_the_package_name_is_e0628() {
+    let src = blueprint("src7", MANIFEST, None);
+    assert!(nerva(&["blueprint", "explain", "--write", src.to_str().unwrap()]).status.success());
+    let app = scratch("app7");
+    let a = app.to_str().unwrap();
+    assert!(nerva(&["new", a, "--from", src.to_str().unwrap()]).status.success());
+    std::fs::write(app.join("usecase/site_pages.nrv"), "usecase SitePages \"Renders my pages\" fills site_pages {\n  fn run(page: text) -> Result<text, text> { Ok(\"mine \" + page) }\n}\n").unwrap();
+    let e = err(&nerva(&["check", "--read-only", a]));
+    assert!(e.contains("E0626") && e.contains("site.site_pages"), "{e}");
+    let m = std::fs::read_to_string(app.join("nerva.toml")).unwrap();
+    std::fs::write(app.join("nerva.toml"), m.replace("[blueprints]\nsite =", "[blueprints]\nother =")).unwrap();
+    let l = std::fs::read_to_string(app.join("nerva.lock")).unwrap();
+    std::fs::write(app.join("nerva.lock"), l.replace("name = \"site\"", "name = \"other\"")).unwrap();
+    let e = err(&nerva(&["check", "--read-only", a]));
+    assert!(e.contains("E0628") && e.contains("other"), "{e}");
+}
+
+#[test]
+fn two_blueprint_locks_survive_fetch() {
+    let src = blueprint("src8", MANIFEST, None);
+    assert!(nerva(&["blueprint", "explain", "--write", src.to_str().unwrap()]).status.success());
+    let app = scratch("app8");
+    let a = app.to_str().unwrap();
+    assert!(nerva(&["new", a, "--from", src.to_str().unwrap()]).status.success());
+    let lock = std::fs::read_to_string(app.join("nerva.lock")).unwrap();
+    let block = lock.split("[[blueprint]]").nth(1).unwrap().to_string();
+    let second = format!("{lock}\n[[blueprint]]\n{}", block.replace("name = \"site\"", "name = \"two\"").trim_start());
+    std::fs::write(app.join("nerva.lock"), &second).unwrap();
+    assert!(nerva(&["fetch", a]).status.success());
+    let after = std::fs::read_to_string(app.join("nerva.lock")).unwrap();
+    assert_eq!(after.matches("[[blueprint]]").count(), 2, "{after}");
+    assert!(after.contains("name = \"two\"") && after.contains(block.trim()), "{after}");
 }

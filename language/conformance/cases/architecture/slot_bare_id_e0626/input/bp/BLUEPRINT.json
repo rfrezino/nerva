@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "slots": [
+    {
+      "kind": "contract",
+      "contract": "Pages",
+      "class": "SitePages"
+    }
+  ]
+}

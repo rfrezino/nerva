@@ -19,7 +19,7 @@ import usecase.limits
 import usecase.health
 import usecase.sign_in_google
 
-class Routes fills routes {
+class Routes fills api_shell.routes {
   // The HTTP map of the API: one row per route, in one place, each naming the usecase's `run` that answers it. A `:name` in the
   // path is the parameter of that name on `run`, `:kind(contracts=contract|...)` takes only the listed segments and gives `run` the
   // value after `=`, a `Token` parameter is the bearer token and the one other parameter is the request body. `raw_json` says the

@@ -1,0 +1,8 @@
+type HttpPort = integer
+
+type HttpLocalMode = bool
+
+contract HttpConfig {
+  fn port() -> HttpPort
+  fn local_mode() -> HttpLocalMode
+}

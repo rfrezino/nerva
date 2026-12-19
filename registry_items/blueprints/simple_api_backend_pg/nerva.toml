@@ -3,18 +3,12 @@ type = "blueprint"
 
 [package]
 name = "simple_api_backend_pg"
-version = "0.1.0"
+version = "0.2.0"
 owner = "local"
-description = "An HTTP service over Postgres functions with Google sign-in: the blueprint owns configuration, the host, local mode and the wiring; the app writes its store, its Api usecase and the local user."
+description = "A JSON API over Postgres with Google sign-in, as three blueprints adopted together: api_shell, postgres_storage and google_identity. It holds no code of its own."
 license = "MIT"
 keywords = ["http", "postgres", "google", "blueprint"]
 
-[packages]
-postgres = "../../packages/postgres"
-pg_calls = "../../packages/pg_calls"
-google_sign_in = "../../packages/google_sign_in"
-
 [blueprint]
-editable = ["composition/main.nrv", "host/routes.nrv", "host/server.nrv"]
-slots = [{ contract = "LocalUser", class = "AppLocalUser" }, { class = "Routes", file = "host/routes.nrv" }]
-starter = ["infra/app_local_user.nrv", "tests/infra/app_local_user.nrvt"]
+includes = ["local.api_shell@0.1.0", "local.postgres_storage@0.1.0", "local.google_identity@0.1.0"]
+guidance = "GUIDANCE.md"

@@ -1,6 +1,20 @@
 # Written by `nerva fetch`. Do not edit.
+roots = []
 
-[blueprint]
-id = "local.simple_api_backend_pg@0.1.0"
-sha256 = "7e675ed1712ddc681e93f089fc67b267e0e2a7d91a3be1911b5997b80dcb4e4d"
-source = "../../registry_items/blueprints/simple_api_backend_pg"
+[[blueprint]]
+name = "api_shell"
+id = "local.api_shell@0.1.0"
+sha256 = "c94922174aee2a893381d8891f87ac0d50faa40b16945cdef696dbe6245e8234"
+source = "../../registry_items/blueprints/api_shell"
+
+[[blueprint]]
+name = "google_identity"
+id = "local.google_identity@0.1.0"
+sha256 = "65f29688c93b5ab2f090ce4676c9e8981b91679885d79b9ca8fab54c7339118e"
+source = "../../registry_items/blueprints/google_identity"
+
+[[blueprint]]
+name = "postgres_storage"
+id = "local.postgres_storage@0.1.0"
+sha256 = "62be4bc240095c6c2fd1ff9fc41d16a968ddb861017aa4ef9b231d5208347aed"
+source = "../../registry_items/blueprints/postgres_storage"

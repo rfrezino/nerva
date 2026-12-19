@@ -86,6 +86,19 @@ use.nrv:3:5: error[E0635]: `Price.total` has no parameter `extra`
   3 |     Price.total(tax: 13, net: 100, extra: 1)
     |     ^
   fix: `Price.total` takes (net, tax)""")
+st("r055", "RFC-055", "Composable blueprints", "pkg", 37, "One capability per blueprint, several per app",
+   "A storage layer, an HTTP shell and a sign-in differ from one system to the next, so a blueprint for a whole system is rarely reusable. A blueprint is now one capability, and <code>nerva new --from a --from b</code> adopts several: each brings its files, its <code>bind</code> lines (merged into your <code>composition/</code>) and its guidance, and leaves slots named <code>blueprint.slot</code>. Two blueprints providing one contract is an error until you pick one.",
+   """$ nerva new my-api --from local.api_shell --from local.postgres_storage
+created my-api from local.api_shell@0.1.0, local.postgres_storage@0.1.0
+api_shell:
+  slots to write (nerva check reports E0622 until they exist):
+    api_shell.app_local_user (contract AppLocalUser) in infra/app_local_user.nrv
+      ensure() -> Result<unit, text>
+    api_shell.routes (class Routes) in host/routes.nrv
+      table() -> List<RouteEntry>
+
+$ nerva check my-api
+domain/local_user.nrv:1:10: error[E0622]: slot `api_shell.app_local_user` has no declaration that fills it: write `infra AppLocalUser satisfies LocalUser fills api_shell.app_local_user` in `infra/` (signatures: ensure() -> Result<unit, text>)""")
 st("r053", "RFC-053", "Blueprints", "pkg", 35, "Starting from an architecture, not from an empty folder",
    "A package is one part, but the value of an architecture is which parts and how they are bound. A blueprint is a published project that carries the host, the infra and the composition, and leaves slots for your <code>domain/</code> and <code>usecase/</code> code. <code>nerva new --from</code> writes it as plain source you then own; <code>BLUEPRINT.json</code> tells an agent the exact parts, the slots and what to read first. Features are chosen when the project is made, and a plugin point takes more implementations of a contract.",
    """$ nerva new my-site --from local.site
@@ -97,7 +110,7 @@ slots to write (nerva check reports E0622 until they exist):
     run(page: text, provider: ProviderName, token: Token) -> Result<text, text>
 
 $ nerva check my-site
-nerva.toml:1:1: error[E0622]: slot `site_pages` is not written: add `usecase SitePages "<what it does>" fills site_pages` in `usecase/` with these functions: run(page: text, provider: ProviderName, token: Token) -> Result<text, text>
+nerva.toml:1:1: error[E0622]: slot `site.site_pages` is not written: add `usecase SitePages "<what it does>" fills site.site_pages` in `usecase/` with these functions: run(page: text, provider: ProviderName, token: Token) -> Result<text, text>
 
 $ nerva blueprint plugin add auth GithubAuth my-site
 added GithubAuth to auth: infra/auth_provider_dispatch.nrv now routes to GoogleAuth, GithubAuth; the conformance test is tests/infra/github_auth.nrvt; run `nerva test my-site`""")
@@ -496,6 +509,7 @@ SPIN = {
 "r012": ("Has one async call spread through half of your signatures?", "Async colours every caller, and a background task nobody joined is a bug you find late."),
 "r011": ("Has a list ever changed under you after you passed it to a function?", "Shared mutable data means every call site has to be read to know what a value is now."),
 "r054": ("Do two integers in a call survive the day someone reorders the parameters?", "Both still type-check, so the program compiles and quietly does the wrong thing; nothing in the call says which value is which."),
+"r055": ("Does your storage layer have to be rewritten because the blueprint you started from was built for a different system?", "A blueprint for a whole system fits one shape of system, so the parts that are the same everywhere (a Postgres layer, an HTTP shell, a sign-in) are copied by hand again."),
 "r053": ("Does every new service start by copying the composition of the last one, and drift from it the same week?", "The choice of parts and the order they are bound in is the architecture, and a copied file has no owner, no version and no way to say what changed."),
 "r052": ("Do you keep a registry token in an environment variable, and have no way to say which package comes from which registry?", "One address and one token for everything means a private package and a public one cannot live in the same project, and the token ends up in shell history and CI logs."),
 "r051": ("Do you build a dictionary one call at a time, or write JSON as a string full of backslashes?", "A chain of set calls hides the shape, and an escaped string is not checked: a missing quote is found when something parses it."),
@@ -560,6 +574,7 @@ WHY = {
 "r012": ("Tasks cannot outlive their scope, so there are no stray background tasks to hunt for.", "One concurrency shape instead of a choice between threads, async and callbacks."),
 "r011": ("A list passed to a function is not changed behind your back.", "No aliasing for an agent to reason about when it edits a call site."),
 "r054": ("The name is the part of a call that survives a refactor.", "The toolchain writes the names, keeps them in parameter order and rejects a name that is not a parameter; rename edits them with the parameter."),
+"r055": ("Take the capability you need, not the whole system.", "Each blueprint is small enough to read, owns its own files, and merges only its <code>bind</code> lines into your composition; your guidance file lists what each one does."),
 "r053": ("A blueprint is the architecture as source you can read and change.", "The wiring is in your own <code>composition/</code>, so replacing one part is editing one <code>bind</code> line; a slot you have not written is a check error that names it."),
 "r052": ("Registries have names, keys are stored per registry, and a dependency says where it comes from.", "<code>nerva login</code> reads the key from stdin, <code>publish</code> sends the right one, and <code>nerva.lock</code> remembers each package's registry."),
 "r051": ("A dictionary looks like the JSON it becomes.", "<code>{\"a\": 1}</code> is a map you can read at a glance and a document you can encode, with keys and values checked."),
@@ -837,7 +852,7 @@ $ nerva check my-site        # E0622 until the slot is written
 $ nerva test my-site
 $ nerva run my-site
 $ nerva build my-site --out=my-site.bin"""
-    slot = """usecase SitePages "Renders the pages" fills site_pages {
+    slot = """usecase SitePages "Renders the pages" fills site.site_pages {
   fn run(page: text) -> Result<text, text> { Ok("page " + page) }
 }"""
     toml = """[project]
@@ -849,8 +864,8 @@ slots = [{ usecase = "SitePages", file = "usecase/site_pages.nrv" }]
 [blueprint.features]
 google_auth = { default = true, description = "Sign in with Google", files = ["infra/google_auth.nrv"] }
 audit_log = { description = "Print audit events", files = ["infra/console_audit_log.nrv"], binds = ["AuditLog=ConsoleAuditLog"], otherwise = ["AuditLog=NullAuditLog"] }"""
-    o = ['<section class="bp" id="blueprints"><h2>Blueprints: a whole platform, and you write the use cases</h2>'
-         '<p class="k">A package is one part. A blueprint is the choice of parts and how they are wired: the host, the infrastructure, the composition and the folders, published and versioned like a package. The app that starts from one writes only <code>domain/</code> and <code>usecase/</code>. Everything else is already there, checked and tested.</p>'
+    o = ['<section class="bp" id="blueprints"><h2>Blueprints: one capability each, and you write the use cases</h2>'
+         '<p class="k">A package is one part. A blueprint is one capability, the choice of parts and how they are wired, and an app adopts several (<code>--from</code> repeats): the host, the infrastructure, the composition and the folders, published and versioned like a package. The app that starts from one writes only <code>domain/</code> and <code>usecase/</code>. Everything else is already there, checked and tested.</p>'
          '<figure>' + BP_SVG + '<figcaption>The registry publishes contracts, packages and blueprints. A blueprint depends on packages and binds their classes to contracts; <code>nerva new --from</code> copies it into an app, which fills the slots.</figcaption></figure>']
     o.append('<h3>The vocabulary</h3><table class="caps"><thead><tr><th>Piece</th><th>What it is</th><th>Where it lives</th></tr></thead><tbody>'
              '<tr><td><b>Contract</b></td><td>An interface: operations and types, no code behind them. Anything that needs the outside world is one.</td><td><code>domain/</code>, or a published contract package</td></tr>'
@@ -870,7 +885,7 @@ audit_log = { description = "Print audit events", files = ["infra/console_audit_
     o.append('<h3>Features and plugin points</h3><p class="k">A <b>feature</b> is an optional part, chosen when the project is made (a composition is source, so there is no switch at run time): <code>--with=audit_log --without=google_auth</code>. A feature that is off drops its files, its binds and the dependencies only it needs, or swaps its bind for a fallback class the blueprint always ships. A <b>plugin point</b> takes more implementations of a contract: <code>nerva blueprint plugin add auth GithubAuth</code> lists the class, regenerates the dispatcher, writes its conformance test, runs the check and undoes everything if it fails.</p>'
              f'<pre><code>{esc(toml)}</code></pre>')
     o.append('<h3>Built for agents</h3><p class="k">A blueprint ships <code>BLUEPRINT.json</code>, generated from <code>nerva.toml</code>, <code>nerva.lock</code> and the code, so it cannot disagree with them: the files to read first, the slots with their signatures, what you own, the settings with defaults, the exact parts, the binds, the features and the plugin points. <code>nerva blueprint explain</code> prints it, <code>nerva publish</code> refuses a blueprint whose file is stale or whose <code>ARCHITECTURE.md</code> lacks the required headings, and <code>nerva docs blueprints</code> is the manual for this version.</p>')
-    o.append('<h3>Where it stands</h3><p class="k">Built and tested: the project types, slots, features, plugin points, <code>BLUEPRINT.json</code>, publishing to a registry and scaffolding back. There is one example blueprint so far, a layered website. An app cannot yet take a newer version of its blueprint, and one project holds one blueprint. The registry pages for blueprints have tests but have not yet been looked at in a browser.</p></section>')
+    o.append('<h3>Where it stands</h3><p class="k">Built and tested: the project types, slots, features, plugin points, <code>BLUEPRINT.json</code>, publishing to a registry and scaffolding back. There are four capability blueprints (an HTTP shell, Postgres storage, Google sign-in and the three together) and a layered website example; an app adopts several. An app cannot yet take a newer version of a blueprint. The registry pages for blueprints have tests but have not yet been looked at in a browser.</p></section>')
     return "".join(o)
 
 # ---- pages: the template is split once, each page is a tab in the top bar

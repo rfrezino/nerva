@@ -1,0 +1,15 @@
+import domain.other
+import domain.pages
+import host.serve
+import infra.other_impl
+import infra.site_pages
+
+class App needs Pages, Other {
+  fn main() -> unit needs Console { Serve.run() }
+}
+
+composition Site {
+  bind Pages to SitePages
+  bind Other to OtherImpl
+  start App.main
+}

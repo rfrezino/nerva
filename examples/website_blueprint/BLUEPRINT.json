@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "blueprint": {
     "name": "local.site",
     "version": "0.2.1",
@@ -42,9 +42,11 @@
       "implementation": "ConsoleAuditLog"
     }
   ],
+  "requires": [],
+  "includes": [],
   "slots": [
     {
-      "id": "site_pages",
+      "id": "site.site_pages",
       "kind": "usecase",
       "class": "SitePages",
       "file": "usecase/site_pages.nrv",
@@ -54,10 +56,6 @@
           "name": "run",
           "signature": "run(page: text, provider: ProviderName, token: Token) -> Result<text, text>"
         }
-      ],
-      "starter": [
-        "usecase/site_pages.nrv",
-        "tests/usecase/site_pages.nrvt"
       ]
     }
   ],
@@ -116,7 +114,7 @@
       ],
       "conformance": "tests/infra/<snake_case_class>.nrvt",
       "conformance_template": "import {module}\nimport domain.auth_provider\n\ntest for {class} {\n  test \"{class} names itself, accepts nothing for an empty token\" {\n    assert raw({class}.provider()) != \"\"\n    let refused = match {class}.verify(Token(\"\")) {\n      Some(s) => false,\n      None => true,\n    }\n    assert refused\n  }\n}\n",
-      "add_command": "nerva blueprint plugin add auth <Class>",
+      "add_command": "nerva blueprint plugin add site.auth <Class>",
       "implementations": []
     }
   ],
@@ -148,26 +146,27 @@
     "infra/state_site_info.nrv"
   ],
   "owns": {
+    "paths": [
+      "domain/audit_log.nrv",
+      "domain/auth_provider.nrv",
+      "domain/site_info.nrv",
+      "host/server.nrv",
+      "infra/auth_provider_dispatch.nrv",
+      "infra/console_audit_log.nrv",
+      "infra/google_auth.nrv",
+      "infra/null_audit_log.nrv",
+      "infra/state_site_info.nrv"
+    ],
     "app": [
       "domain/**",
       "usecase/**",
       "tests/domain/**",
       "tests/usecase/**",
-      "host/server.nrv"
-    ],
-    "blueprint": [
-      "host/**",
-      "infra/**",
-      "composition/**",
-      "tests/host/**",
-      "tests/infra/**",
-      "ARCHITECTURE.md",
-      "BLUEPRINT.json"
+      "usecase/site_pages.nrv",
+      "tests/usecase/site_pages.nrvt"
     ]
   },
-  "editable": [
-    "host/server.nrv"
-  ],
+  "guidance": "# Guidance: site\n\nUses the `greeting` contract and the `polite_greeting` package (`local.greeting@0.1.0`, `local.polite_greeting@0.1.0`) and Nerva's built-in HTTP server (`http_serve`, in `host/server.nrv`).\n\nHow an agent uses it:\n\n- Write the `SitePages` usecase in `usecase/site_pages.nrv` (slot `site.site_pages`); the host calls its `run`. Keep `fills site.site_pages` in its header.\n- Everything the blueprint copied (`host/server.nrv`, the infra classes) is yours afterwards: change it freely, and keep the `bind` lines in `composition/main.nrv` in step with the classes you add.\n- Features: `google_auth` (on) and `audit_log` (off). Choose them with `--with` / `--without` when adopting.\n- Plugin point `auth`: add a sign-in provider with `nerva blueprint plugin add site.auth <Class>`.\n",
   "architecture": {
     "file": "ARCHITECTURE.md",
     "headings": [

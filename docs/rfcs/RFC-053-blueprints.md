@@ -2,6 +2,8 @@
 
 Status: Built, with the limits listed under "Built so far" and "Verification" (several parts were never run in a browser or on a hosted registry).
 
+Superseded in part by RFC-055: a blueprint is now one capability and an app adopts several; the single `[project] blueprint`, unprefixed slot ids and whole-system blueprints described below no longer exist.
+
 ## Summary
 A blueprint is a published architecture: a project that carries the host, the HTTP wiring, the infra, the composition and the layer folders, and leaves *slots* for the app's own `domain/` and `usecase/` code. `nerva new my-site --from acme.site` writes a project with that wiring, and from then on the project owns it. A blueprint says, in a generated and checked machine-readable file (`BLUEPRINT.json`), what it uses (exact versions) and what to read first, so an agent does not have to guess.
 

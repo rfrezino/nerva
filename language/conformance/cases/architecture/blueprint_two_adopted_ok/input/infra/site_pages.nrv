@@ -1,0 +1,5 @@
+import domain.pages
+
+infra SitePages satisfies Pages fills site.site_pages {
+  fn home() -> text { "hello" }
+}

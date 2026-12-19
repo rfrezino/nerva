@@ -1,0 +1,13 @@
+# Written by `nerva fetch`. Do not edit.
+
+[[blueprint]]
+name = "a"
+id = "acme.a@0.1.0"
+sha256 = "e508786bd7640367a879352fd7df63e4cbe522c7e7d9c493f697608b585022e4"
+source = "bp_a"
+
+[[blueprint]]
+name = "b"
+id = "acme.b@0.1.0"
+sha256 = "3bf5b2843578545e4519ae6c15b0f8d70fbd0c0bc4f9569a461d8929f245555f"
+source = "bp_b"

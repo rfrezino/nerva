@@ -1,152 +1,37 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "blueprint": {
     "name": "local.simple_api_backend_pg",
-    "version": "0.1.0",
-    "description": "An HTTP service over Postgres functions with Google sign-in: the blueprint owns configuration, the host, local mode and the wiring; the app writes its store, its Api usecase and the local user.",
+    "version": "0.2.0",
+    "description": "A JSON API over Postgres with Google sign-in, as three blueprints adopted together: api_shell, postgres_storage and google_identity. It holds no code of its own.",
     "nerva": ""
   },
-  "parts": [
-    {
-      "ref": "google_sign_in",
-      "requirement": "folder",
-      "version": "0.1.0",
-      "kind": "package",
-      "sha256": "",
-      "registry": "folder:../../packages/google_sign_in"
-    },
-    {
-      "ref": "pg_calls",
-      "requirement": "folder",
-      "version": "0.1.0",
-      "kind": "package",
-      "sha256": "",
-      "registry": "folder:../../packages/pg_calls"
-    },
-    {
-      "ref": "postgres",
-      "requirement": "folder",
-      "version": "0.1.0",
-      "kind": "package",
-      "sha256": "",
-      "registry": "folder:../../packages/postgres"
-    }
+  "parts": [],
+  "provides": [],
+  "requires": [],
+  "includes": [
+    "local.api_shell@0.1.0",
+    "local.postgres_storage@0.1.0",
+    "local.google_identity@0.1.0"
   ],
-  "provides": [
-    {
-      "contract": "PostgresClient",
-      "implementation": "LibPq"
-    },
-    {
-      "contract": "PgConnection",
-      "implementation": "LibPgConnection"
-    },
-    {
-      "contract": "PostgresRows",
-      "implementation": "ClientPostgresRows"
-    },
-    {
-      "contract": "PgConfig",
-      "implementation": "AppPgConfig"
-    },
-    {
-      "contract": "HttpConfig",
-      "implementation": "AppHttpConfig"
-    },
-    {
-      "contract": "GoogleConfig",
-      "implementation": "AppGoogleConfig"
-    },
-    {
-      "contract": "IdentityVerifier",
-      "implementation": "GoogleIdTokens"
-    },
-    {
-      "contract": "LocalUser",
-      "implementation": "AppLocalUser"
-    }
-  ],
-  "slots": [
-    {
-      "id": "app_local_user",
-      "kind": "contract",
-      "contract": "LocalUser",
-      "class": "AppLocalUser",
-      "file": "domain/local_user.nrv",
-      "write_to": "infra/app_local_user.nrv",
-      "operations": [
-        {
-          "name": "ensure",
-          "signature": "ensure() -> Result<unit, text>"
-        }
-      ],
-      "starter": [
-        "infra/app_local_user.nrv",
-        "tests/infra/app_local_user.nrvt"
-      ]
-    },
-    {
-      "id": "routes",
-      "kind": "class",
-      "class": "Routes",
-      "file": "host/routes.nrv",
-      "write_to": "host/routes.nrv",
-      "operations": [
-        {
-          "name": "table",
-          "signature": "table() -> List<RouteEntry>"
-        }
-      ],
-      "starter": []
-    }
-  ],
+  "slots": [],
   "features": [],
   "plugin_points": [],
-  "settings": [
-    {
-      "name": "HTTP_BIND",
-      "function": "Server.local_setup",
-      "file": "host/server.nrv",
-      "default": "127.0.0.1"
-    }
-  ],
+  "settings": [],
   "read_first": [
     "ARCHITECTURE.md",
-    "nerva.toml",
-    "domain/local_user.nrv",
-    "host/routes.nrv",
-    "composition/main.nrv",
-    "host/replies.nrv",
-    "host/server.nrv",
-    "infra/app_http_config.nrv",
-    "infra/app_local_user.nrv"
+    "nerva.toml"
   ],
   "owns": {
+    "paths": [],
     "app": [
       "domain/**",
       "usecase/**",
       "tests/domain/**",
-      "tests/usecase/**",
-      "infra/app_local_user.nrv",
-      "composition/main.nrv",
-      "host/routes.nrv",
-      "host/server.nrv"
-    ],
-    "blueprint": [
-      "host/**",
-      "infra/**",
-      "composition/**",
-      "tests/host/**",
-      "tests/infra/**",
-      "ARCHITECTURE.md",
-      "BLUEPRINT.json"
+      "tests/usecase/**"
     ]
   },
-  "editable": [
-    "composition/main.nrv",
-    "host/routes.nrv",
-    "host/server.nrv"
-  ],
+  "guidance": "# Guidance: simple_api_backend_pg\n\nA whole system made of three capability blueprints, adopted as separate entries: `api_shell` (the HTTP host, routes and failure mapping), `postgres_storage` (libpq and SQL function calls) and `google_identity` (Google ID token verification). Adopt it when you want all three; adopt the parts one by one when you want only some.\n\nHow an agent uses it:\n\n- Fill the shell's slots (`api_shell.app_local_user`, `api_shell.routes`) and write your store over `PgConnection` and your usecases; see each blueprint's block in this app's ARCHITECTURE.md.\n- Add the keys of `postgres_storage` (`PG_*`) and `google_identity` (`GOOGLE_*`) to the host's `schema()` in `host/server.nrv`.\n",
   "architecture": {
     "file": "ARCHITECTURE.md",
     "headings": [

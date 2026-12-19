@@ -1,0 +1,9 @@
+[project]
+type = "app"
+
+[blueprints]
+a = "acme.a@0.1.0"
+b = "acme.b@0.1.0"
+
+[bind]
+Audit = "b"

@@ -4,7 +4,7 @@ use crate::project::{project_type, ProjectType};
 use nerva_parser::{walk_fn, Expr, ExprKind, FnDecl, Item, Member, Program, Visit};
 use std::path::Path;
 
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 
 pub struct Part {
     pub reference: String,
@@ -16,6 +16,8 @@ pub struct Part {
 }
 
 pub struct SlotFact {
+    /// `<blueprint name>.<snake_case(class)>`: what a declaration says after `fills`.
+    pub id: String,
     /// `usecase` (the app writes a `usecase` class), `contract` (the app writes an `infra` class that satisfies it) or `class` (a plain class the blueprint ships in an editable file and the app keeps).
     pub kind: &'static str,
     pub contract: Option<String>,
@@ -25,7 +27,6 @@ pub struct SlotFact {
     /// Where the app writes its class.
     pub write_to: String,
     pub operations: Vec<(String, String)>,
-    pub starter: Vec<String>,
 }
 
 pub struct Setting {
@@ -68,6 +69,10 @@ pub struct Facts {
     pub nerva: String,
     pub parts: Vec<Part>,
     pub provides: Vec<(String, String)>,
+    /// Contracts the blueprint needs from the app or from another blueprint.
+    pub requires: Vec<String>,
+    /// `owner.name@requirement` of blueprints that `add` adopts along with this one.
+    pub includes: Vec<String>,
     pub slots: Vec<SlotFact>,
     pub features: Vec<FeatureFact>,
     pub plugin_points: Vec<PointFact>,
@@ -75,10 +80,17 @@ pub struct Facts {
     pub stale: Vec<(String, String)>,
     pub settings: Vec<Setting>,
     pub read_first: Vec<String>,
+    /// The exact files `new --from` / `blueprint add` copy into the app (RFC-055): what the blueprint owns there.
+    pub owns_paths: Vec<String>,
     pub owns_app: Vec<String>,
-    /// Blueprint files the app is expected to edit (it adds its own binds, for example); copied once, then the app's.
-    pub editable: Vec<String>,
-    pub owns_blueprint: Vec<String>,
+    /// The text of `GUIDANCE.md`: what the blueprint uses, versions, how agents use it.
+    pub guidance: String,
+}
+
+/// Files of a blueprint that are not copied into an app: its own manifest and docs, the composition (merged into the app's
+/// one composition) and the starters (the app writes its own). `new --from` and `owns.paths` both use this, so they cannot drift.
+pub fn is_scaffolded(path: &str, starters: &[String]) -> bool {
+    !matches!(path, "nerva.toml" | "ARCHITECTURE.md" | "GUIDANCE.md" | "BLUEPRINT.json" | "README.md") && !path.starts_with("composition/") && !starters.iter().any(|s| s == path)
 }
 
 /// A JSON value that keeps the order its keys were written in (`serde_json` sorts them without a feature that would change every other JSON the toolchain prints).
@@ -148,28 +160,22 @@ impl J {
 }
 
 impl Facts {
-    /// The `BLUEPRINT.json` document, keys in the order of the spec. New sections (features, plugin points) are added in their own function.
+    /// The `BLUEPRINT.json` document, keys in the order of the spec.
     pub fn json(&self) -> J {
-        let J::O(mut fields) = self.json_base() else { unreachable!() };
-        if !self.editable.is_empty() {
-            let at = fields.iter().position(|(k, _)| *k == "architecture").unwrap_or(fields.len());
-            fields.insert(at, ("editable", J::strs(&self.editable)));
-        }
-        J::O(fields)
-    }
-
-    fn json_base(&self) -> J {
         J::O(vec![
             ("schema_version", J::I(SCHEMA_VERSION)),
             ("blueprint", J::O(vec![("name", J::s(&self.name)), ("version", J::s(&self.version)), ("description", J::s(&self.description)), ("nerva", J::s(&self.nerva))])),
             ("parts", J::A(self.parts.iter().map(|p| J::O(vec![("ref", J::s(&p.reference)), ("requirement", J::s(&p.requirement)), ("version", J::s(&p.version)), ("kind", J::s(&p.kind)), ("sha256", J::s(&p.sha256)), ("registry", J::s(&p.registry))])).collect())),
             ("provides", J::A(self.provides.iter().map(|(c, i)| J::O(vec![("contract", J::s(c)), ("implementation", J::s(i))])).collect())),
+            ("requires", J::strs(&self.requires)),
+            ("includes", J::strs(&self.includes)),
             ("slots", J::A(self.slots.iter().map(slot_json).collect())),
             ("features", J::A(self.features.iter().map(feature_json).collect())),
             ("plugin_points", J::A(self.plugin_points.iter().map(point_json).collect())),
             ("settings", J::A(self.settings.iter().map(setting_json).collect())),
             ("read_first", J::strs(&self.read_first)),
-            ("owns", J::O(vec![("app", J::strs(&self.owns_app)), ("blueprint", J::strs(&self.owns_blueprint))])),
+            ("owns", J::O(vec![("paths", J::strs(&self.owns_paths)), ("app", J::strs(&self.owns_app))])),
+            ("guidance", J::s(&self.guidance)),
             ("architecture", J::O(vec![("file", J::s("ARCHITECTURE.md")), ("headings", J::A(super::architecture::HEADINGS.iter().map(|h| J::s(h)).collect()))])),
         ])
     }
@@ -181,7 +187,7 @@ impl Facts {
 }
 
 fn slot_json(s: &SlotFact) -> J {
-    let mut f = vec![("id", J::s(&nerva_check::snake_case(&s.class))), ("kind", J::s(s.kind))];
+    let mut f = vec![("id", J::s(&s.id)), ("kind", J::s(s.kind))];
     if let Some(c) = &s.contract {
         f.push(("contract", J::s(c)));
     }
@@ -189,7 +195,6 @@ fn slot_json(s: &SlotFact) -> J {
     f.push(("file", J::s(&s.file)));
     f.push(("write_to", J::s(&s.write_to)));
     f.push(("operations", J::A(s.operations.iter().map(|(n, g)| J::O(vec![("name", J::s(n)), ("signature", J::s(g))])).collect())));
-    f.push(("starter", J::strs(&s.starter)));
     J::O(f)
 }
 
@@ -281,12 +286,15 @@ fn contract_ops(p: &Program, contract: &str) -> Option<(String, Vec<(String, Str
     })
 }
 
-fn slots(p: &Program, table: &toml::Table, dir: &Path) -> Result<Vec<SlotFact>, String> {
-    let starters: Vec<String> = table.get("blueprint").and_then(|b| b.get("starter")).and_then(|s| s.as_array()).into_iter().flatten().filter_map(|s| s.as_str().map(String::from)).collect();
+fn starters(table: &toml::Table) -> Vec<String> {
+    table.get("blueprint").and_then(|b| b.get("starter")).and_then(|s| s.as_array()).into_iter().flatten().filter_map(|s| s.as_str().map(String::from)).collect()
+}
+
+fn slots(p: &Program, table: &toml::Table, dir: &Path, prefix: &str) -> Result<Vec<SlotFact>, String> {
+    let starters = starters(table);
     if let Some(missing) = starters.iter().find(|s| !dir.join(s).is_file()) {
         return Err(format!("[blueprint] starter lists `{missing}`, which does not exist"));
     }
-    let stem = |f: &str| Path::new(f).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let list = table.get("blueprint").and_then(|b| b.get("slots")).and_then(|s| s.as_array()).cloned().unwrap_or_default();
     let mut out = vec![];
     for s in &list {
@@ -312,9 +320,7 @@ fn slots(p: &Program, table: &toml::Table, dir: &Path) -> Result<Vec<SlotFact>, 
             }
             (f.clone(), f, ops)
         };
-        let want = nerva_check::snake_case(&class);
-        let starter = starters.iter().filter(|f| stem(f) == want).cloned().collect();
-        out.push(SlotFact { kind, contract, class, file, write_to, operations, starter });
+        out.push(SlotFact { id: format!("{prefix}.{}", nerva_check::snake_case(&class)), kind, contract, class, file, write_to, operations });
     }
     Ok(out)
 }
@@ -344,7 +350,7 @@ fn composition_binds(p: &Program) -> Vec<String> {
 type Extras = (Vec<FeatureFact>, Vec<PointFact>, Vec<(String, String)>);
 
 /// Features and plugin points, validated against the code and the composition.
-fn extras(p: &Program, table: &toml::Table, dir: &Path) -> Result<Extras, String> {
+fn extras(p: &Program, table: &toml::Table, dir: &Path, prefix: &str) -> Result<Extras, String> {
     let bp = table.get("blueprint");
     let feats = features::parse(bp.and_then(|b| b.get("features")))?;
     let defs = plugins::parse(bp.and_then(|b| b.get("plugins")))?;
@@ -395,7 +401,7 @@ fn extras(p: &Program, table: &toml::Table, dir: &Path) -> Result<Extras, String
             default: plugged(true).into_iter().map(|c| c.0).collect(),
             conformance: "tests/infra/<snake_case_class>.nrvt".into(),
             conformance_template: pt.def.template.clone(),
-            add_command: format!("nerva blueprint plugin add {} <Class>", pt.def.name),
+            add_command: format!("nerva blueprint plugin add {prefix}.{} <Class>", pt.def.name),
         });
     }
     Ok((facts, out, stale))
@@ -418,15 +424,32 @@ pub fn collect(dir: &Path) -> Result<Facts, String> {
     if let Some(d) = diags.iter().find(|d| d.is_error()) {
         return Err(format!("the project does not load ({}: {}); run `nerva check {}`", d.file, d.message, dir.display()));
     }
-    let slots = slots(&program, &table, dir)?;
-    let (features, plugin_points, stale) = extras(&program, &table, dir)?;
+    let slots = slots(&program, &table, dir, &field("name"))?;
+    let (features, plugin_points, stale) = extras(&program, &table, dir, &field("name"))?;
+    let bp = table.get("blueprint");
+    let list = |k: &str| bp.and_then(|b| b.get(k)).and_then(|s| s.as_array()).into_iter().flatten().filter_map(|s| s.as_str().map(String::from)).collect::<Vec<_>>();
+    let requires = list("requires");
+    if let Some(c) = requires.iter().find(|c| contract_ops(&program, c).is_none()) {
+        return Err(format!("[blueprint] requires: contract `{c}` is not declared in the project or its parts"));
+    }
+    let includes = list("includes");
+    if let Some(i) = includes.iter().find(|i| crate::registry::parse_ref(i).is_none()) {
+        return Err(format!("[blueprint] includes: `{i}` is not a blueprint reference (owner.name@requirement)"));
+    }
+    let guidance_file = bp.and_then(|b| b.get("guidance")).and_then(|g| g.as_str());
+    let guidance = std::fs::read_to_string(dir.join(guidance_file.unwrap_or("GUIDANCE.md"))).unwrap_or_default();
+    if let (Some(f), true) = (guidance_file, guidance.trim().is_empty()) {
+        return Err(format!("[blueprint] guidance: `{f}` must exist and not be empty"));
+    }
+    let starters = starters(&table);
+    let (inputs, _) = crate::load::read_inputs(dir);
+    let mut owns_paths: Vec<String> = inputs.into_iter().filter(|i| !i.2 && !i.0.starts_with("tests/") && is_scaffolded(&i.0, &starters)).map(|i| i.0).collect();
+    owns_paths.sort_by(|a, b| a.as_bytes().cmp(b.as_bytes()));
     let mut owns_app: Vec<String> = ["domain/**", "usecase/**", "tests/domain/**", "tests/usecase/**"].map(String::from).to_vec();
     owns_app.extend(slots.iter().filter(|s| s.kind == "contract").map(|s| s.write_to.clone()));
-    let editable: Vec<String> = table.get("blueprint").and_then(|b| b.get("editable")).and_then(|s| s.as_array()).into_iter().flatten().filter_map(|s| s.as_str().map(String::from)).collect();
-    if let Some(missing) = editable.iter().find(|f| !dir.join(f).is_file()) {
-        return Err(format!("[blueprint] editable lists `{missing}`, which does not exist"));
-    }
-    owns_app.extend(editable.iter().cloned());
+    owns_app.extend(starters.iter().cloned());
+    let mut seen = vec![];
+    owns_app.retain(|p| !seen.contains(p) && { seen.push(p.clone()); true });
     let read_first = read_first(dir, &slots);
     Ok(Facts {
         name,
@@ -435,15 +458,17 @@ pub fn collect(dir: &Path) -> Result<Facts, String> {
         nerva,
         parts,
         provides: provides(&program),
+        requires,
+        includes,
         slots,
         features,
         plugin_points,
         stale,
         settings: settings(&program),
         read_first,
+        owns_paths,
         owns_app,
-        editable,
-        owns_blueprint: ["host/**", "infra/**", "composition/**", "tests/host/**", "tests/infra/**", "ARCHITECTURE.md", "BLUEPRINT.json"].map(String::from).to_vec(),
+        guidance,
     })
 }
 
@@ -461,9 +486,11 @@ pub fn text(f: &Facts) -> String {
     };
     section("parts", f.parts.iter().map(|p| format!("{}@{} ({}, wanted {})", p.reference, p.version, p.kind, p.requirement)).collect());
     section("provides", f.provides.iter().map(|(c, i)| format!("{c} -> {i}")).collect());
+    section("requires", f.requires.clone());
+    section("includes", f.includes.clone());
     let mut slot_lines = vec![];
     for s in &f.slots {
-        slot_lines.push(format!("{} slot {} (write {}, read {})", s.kind, s.class, s.write_to, s.file));
+        slot_lines.push(format!("{}: {} slot {} (write {}, read {})", s.id, s.kind, s.class, s.write_to, s.file));
         slot_lines.extend(s.operations.iter().map(|(_, g)| format!("    {g}")));
     }
     section("slots", slot_lines);
@@ -472,7 +499,6 @@ pub fn text(f: &Facts) -> String {
     section("settings", f.settings.iter().map(|s| format!("{} in {} ({}){}", s.name, s.function, s.file, s.default.as_ref().map(|d| format!(", default {d:?}")).unwrap_or_default())).collect());
     section("read first", f.read_first.iter().enumerate().map(|(i, p)| format!("{}. {p}", i + 1)).collect());
     section("the app owns", f.owns_app.clone());
-    section("the blueprint owns", f.owns_blueprint.clone());
-    section("the app edits (shared)", f.editable.clone());
+    section("the blueprint copies into the app", f.owns_paths.clone());
     o
 }

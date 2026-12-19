@@ -1,0 +1,15 @@
+import domain.pg_config
+import domain.pg_connection
+import domain.postgres.postgres_client
+import domain.postgres.rows
+import infra.app_pg_config
+import infra.client_postgres_rows
+import infra.lib_pg_connection
+import infra.libpq
+
+composition Storage {
+  bind PostgresClient to LibPq
+  bind PgConnection to LibPgConnection
+  bind PostgresRows to ClientPostgresRows
+  bind PgConfig to AppPgConfig
+}

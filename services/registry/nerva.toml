@@ -1,6 +1,10 @@
 [project]
 type = "app"
-blueprint = "local.simple_api_backend_pg@0.1.0"
+
+[blueprints]
+api_shell = "local.api_shell@0.1.0"
+google_identity = "local.google_identity@0.1.0"
+postgres_storage = "local.postgres_storage@0.1.0"
 
 [packages]
 google_sign_in = "../../registry_items/packages/google_sign_in"

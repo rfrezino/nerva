@@ -432,7 +432,7 @@ fn round_trip(root: &Path, rel: &str, cap: usize) -> (usize, usize) {
     std::fs::create_dir_all(&dir).unwrap();
     copy_project(&root.join(rel), &dir);
     // packages the project points at live beside it
-    for pkg in ["registry_items/packages/mysql", "registry_items/packages/postgres", "registry_items/packages/pg_calls", "registry_items/packages/google_sign_in", "registry_items/blueprints/simple_api_backend_pg"] {
+    for pkg in ["registry_items/packages/mysql", "registry_items/packages/postgres", "registry_items/packages/pg_calls", "registry_items/packages/google_sign_in", "registry_items/blueprints/api_shell", "registry_items/blueprints/postgres_storage", "registry_items/blueprints/google_identity"] {
         let to = work.join(pkg);
         std::fs::create_dir_all(&to).unwrap();
         copy_project(&root.join(pkg), &to);

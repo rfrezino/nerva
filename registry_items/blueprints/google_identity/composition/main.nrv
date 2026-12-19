@@ -1,0 +1,9 @@
+import domain.google_config
+import domain.identity
+import infra.app_google_config
+import infra.google_id_tokens
+
+composition Identity {
+  bind GoogleConfig to AppGoogleConfig
+  bind IdentityVerifier to GoogleIdTokens
+}

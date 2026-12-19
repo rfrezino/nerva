@@ -1,15 +1,15 @@
 use nerva_diagnostics::Diagnostic;
 use nerva_parser::{ClassDecl, DeclKind, Item, Member, Param, Program, TypeRef};
 
-/// What a blueprint leaves for the app (RFC-053).
+/// What a blueprint leaves for the app (RFC-053, RFC-055). `prefix` is the blueprint's package name: it is in the id.
 pub enum Slot {
     /// A contract the app implements with an `infra` class that the blueprint's composition binds.
-    Contract { contract: String, class: String },
+    Contract { prefix: String, contract: String, class: String },
     /// A `usecase` class the app writes in `usecase/` and the blueprint's host calls by name; `ops` are the
     /// signatures (`name(a: T) -> R`) of the blueprint's starter class, which the app's class must have.
-    Usecase { class: String, ops: Vec<String> },
+    Usecase { prefix: String, class: String, ops: Vec<String> },
     /// A plain `class` the blueprint ships in an editable file (a table of routes) and the app must keep, with these public functions.
-    Class { class: String, ops: Vec<String> },
+    Class { prefix: String, class: String, ops: Vec<String> },
 }
 
 fn ty(t: &TypeRef) -> String {
@@ -58,10 +58,10 @@ fn parse(sig: &str) -> Option<(String, Vec<String>, String)> {
 }
 
 impl Slot {
-    /// The id a declaration names after `fills`: the snake_case of the slot's class (`SitePages` is `site_pages`).
+    /// The id a declaration names after `fills`: the blueprint's name and the snake_case of the slot's class (`site.site_pages`).
     pub fn id(&self) -> String {
         match self {
-            Slot::Contract { class, .. } | Slot::Usecase { class, .. } | Slot::Class { class, .. } => crate::snake_case(class),
+            Slot::Contract { prefix, class, .. } | Slot::Usecase { prefix, class, .. } | Slot::Class { prefix, class, .. } => format!("{prefix}.{}", crate::snake_case(class)),
         }
     }
 }
@@ -82,7 +82,7 @@ pub fn slots(p: &Program, slots: &[Slot], enforce: bool) -> Vec<Diagnostic> {
         let at = c.fills_pos.unwrap_or(c.pos);
         if !ids.iter().any(|i| i == id) {
             let known = if ids.is_empty() { "this project has no blueprint slots".to_string() } else { format!("the slots are: {}", ids.join(", ")) };
-            out.push(Diagnostic::error("E0626", file, at.line, at.col, format!("`{}` fills `{id}`, which is no slot of the blueprint ({known})", c.name)).symbol(&c.name).fix("name one of the blueprint's slots, or drop `fills`"));
+            out.push(Diagnostic::error("E0626", file, at.line, at.col, format!("`{}` fills `{id}`, which is no slot of the blueprint ({known})", c.name)).symbol(&c.name).fix("name one of the blueprint's slots with its blueprint prefix (`<blueprint>.<slot>`), or drop `fills`"));
         } else if seen.contains(&id) {
             out.push(Diagnostic::error("E0627", file, at.line, at.col, format!("`{}` fills `{id}`, which another declaration already fills", c.name)).symbol(&c.name).fix("a slot has one filler: drop `fills` from one of them"));
         }
@@ -91,9 +91,9 @@ pub fn slots(p: &Program, slots: &[Slot], enforce: bool) -> Vec<Diagnostic> {
     if enforce {
         for s in slots {
             match s {
-                Slot::Contract { contract, class } => out.extend(contract_slot(p, contract, class, &s.id(), &fillers)),
-                Slot::Usecase { class, ops } => out.extend(class_slot(p, DeclKind::Usecase, class, ops, &s.id(), &fillers)),
-                Slot::Class { class, ops } => out.extend(class_slot(p, DeclKind::Class, class, ops, &s.id(), &fillers)),
+                Slot::Contract { contract, class, .. } => out.extend(contract_slot(p, contract, class, &s.id(), &fillers)),
+                Slot::Usecase { class, ops, .. } => out.extend(class_slot(p, DeclKind::Usecase, class, ops, &s.id(), &fillers)),
+                Slot::Class { class, ops, .. } => out.extend(class_slot(p, DeclKind::Class, class, ops, &s.id(), &fillers)),
             }
         }
     }

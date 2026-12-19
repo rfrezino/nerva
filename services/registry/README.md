@@ -6,7 +6,7 @@ The Nerva package registry. People and companies sign in with Google, create org
 |---|---|
 | API (Nerva, layers + composition root) | `usecase/`, `infra/`, `composition/`, `tests/` |
 | Data rules (PL/pgSQL, Postgres 16) | `db/migrations`, tested by `db/tests/functions.sql` |
-| Generic plumbing | blueprint `../../registry_items/blueprints/simple_api_backend_pg` (its `ARCHITECTURE.md` explains the layers; this app was made from it and owns the files); packages `../../registry_items/packages/postgres` (libpq FFI), `pg_calls` (SQL function calls), `google_sign_in` (ID token verification) |
+| Generic plumbing | three blueprints adopted together (`[blueprints]` in `nerva.toml`): `../../registry_items/blueprints/api_shell` (the HTTP host, routes, failures), `postgres_storage` and `google_identity`; each one's `ARCHITECTURE.md` explains it and this app owns the files they copied; packages `../../registry_items/packages/postgres` (libpq FFI), `pg_calls` (SQL function calls), `google_sign_in` (ID token verification) |
 | Web app (Vite, React, TypeScript) | `web/` |
 | API description | `api/openapi.yaml` |
 

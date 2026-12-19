@@ -46,7 +46,7 @@ fn an_app_cannot_be_packaged() {
 
 #[test]
 fn a_blueprint_packages_without_a_flag() {
-    let d = project("flag", &format!("[project]\ntype = \"blueprint\"\n\n{PKG}"), &[("domain/p.nrv", "type Cents = integer\n"), ("ARCHITECTURE.md", "## Context\n## Decisions\n## Layers\n## Parts\n## You own / the blueprint owns\n## Extension points\n## Operations\n## Replacing a part\n")]);
+    let d = project("flag", &format!("[project]\ntype = \"blueprint\"\n\n{PKG}"), &[("domain/p.nrv", "type Cents = integer\n"), ("GUIDANCE.md", "Uses nothing special.\n"), ("ARCHITECTURE.md", "## Context\n## Decisions\n## Layers\n## Parts\n## You own / the blueprint owns\n## Extension points\n## Operations\n## Replacing a part\n")]);
     assert!(nerva(&["blueprint", "explain", "--write"], &d).status.success());
     let o = nerva(&["package", "--body"], &d);
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));

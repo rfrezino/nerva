@@ -1,3 +1,3 @@
-class Routes fills routes {
+class Routes fills site.routes {
   fn find(method: text, extra: text) -> text { method + extra }
 }

@@ -19,16 +19,17 @@ pub fn render(f: &Facts) -> String {
     o += &format!("- description: {}\n", f.description);
     o += &format!("- parts:\n{}", list(f.parts.iter().map(|p| format!("{}@{} ({}, wanted {})", p.reference, p.version, p.kind, p.requirement)).collect()));
     o += &format!("- binds (contract -> implementation):\n{}", list(f.provides.iter().map(|(c, i)| format!("{c} -> {i}")).collect()));
-    o += &format!("- slots the app fills:\n{}", list(f.slots.iter().map(|s| format!("{} slot `{}` (the declaration says `fills {}`), written in {}: {}", s.kind, s.class, nerva_check::snake_case(&s.class), s.write_to, s.operations.iter().map(|o| o.1.clone()).collect::<Vec<_>>().join("; "))).collect()));
+    o += &format!("- slots the app fills:\n{}", list(f.slots.iter().map(|s| format!("{} slot `{}` (the declaration says `fills {}`), written in {}: {}", s.kind, s.class, s.id, s.write_to, s.operations.iter().map(|o| o.1.clone()).collect::<Vec<_>>().join("; "))).collect()));
     o += &format!("- features (chosen with `nerva new --from <ref> --with=<name> --without=<name>`):\n{}", list(f.features.iter().map(|x| format!("{} ({}): {}; adds files {}, binds {}", x.name, if x.default { "on by default" } else { "off by default" }, x.description, x.files.join(" "), x.binds.join(" "))).collect()));
     o += &format!("- plugin points (more implementations of a contract):\n{}", list(f.plugin_points.iter().map(|x| format!("{} for contract `{}`: {}; default {}; add with `{}`", x.name, x.contract, x.operations.iter().map(|o| o.1.clone()).collect::<Vec<_>>().join("; "), x.default.join(", "), x.add_command)).collect()));
     o += &format!("- settings read:\n{}", list(f.settings.iter().map(|s| format!("{} (in {}){}", s.name, s.function, s.default.as_ref().map(|d| format!(", default {d:?}")).unwrap_or_default())).collect()));
-    o += &format!("- the app owns: {}\n- the blueprint owns: {}\n", f.owns_app.join(", "), f.owns_blueprint.join(", "));
+    o += &format!("- requires (contracts from the app or another blueprint): {}\n- includes: {}\n", f.requires.join(", "), f.includes.join(", "));
+    o += &format!("- the app owns: {}\n- copied into the app once: {}\n", f.owns_app.join(", "), f.owns_paths.join(", "));
     o += "\nWrite these level-2 headings (`## Name`), all of them, in this order. `nerva publish` checks that they exist; it does not read your prose, so the prose is for the reader:\n";
     for (h, g) in HEADINGS.iter().zip(GUIDE) {
         o += &format!("## {h}: {g}\n");
     }
-    o += "\nRules:\n- Name only parts, contracts, slots and settings from the facts above.\n- In Decisions, name the alternative that was refused for each choice.\n- In Extension points, show one example class for every slot.\n- Keep it short enough to read in one sitting.\n\nSave the result as ARCHITECTURE.md next to nerva.toml, run `nerva blueprint explain <path> --write`, then `nerva publish <path>`.\n";
+    o += "\nRules:\n- Name only parts, contracts, slots and settings from the facts above.\n- In Decisions, name the alternative that was refused for each choice.\n- In Extension points, show one example class for every slot.\n- Keep it short enough to read in one sitting.\n\nAlso write GUIDANCE.md next to it (not empty): what the blueprint uses, the versions that matter, and how an agent should use it; `nerva blueprint add` merges it into the app's ARCHITECTURE.md.\n\nSave the result as ARCHITECTURE.md next to nerva.toml, run `nerva blueprint explain <path> --write`, then `nerva publish <path>`.\n";
     o
 }
 
@@ -38,7 +39,7 @@ mod tests {
 
     #[test]
     fn names_every_heading() {
-        let f = Facts { name: "acme.site".into(), version: "0.1.0".into(), description: "d".into(), nerva: String::new(), parts: vec![], provides: vec![], slots: vec![], features: vec![], plugin_points: vec![], stale: vec![], settings: vec![], read_first: vec![], owns_app: vec![], owns_blueprint: vec![], editable: vec![] };
+        let f = Facts { name: "acme.site".into(), version: "0.1.0".into(), description: "d".into(), nerva: String::new(), parts: vec![], provides: vec![], slots: vec![], features: vec![], plugin_points: vec![], stale: vec![], settings: vec![], read_first: vec![], owns_paths: vec![], owns_app: vec![], requires: vec![], includes: vec![], guidance: String::new() };
         let p = render(&f);
         assert!(HEADINGS.iter().all(|h| p.contains(&format!("## {h}"))));
     }

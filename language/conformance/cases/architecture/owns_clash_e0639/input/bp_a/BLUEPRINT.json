@@ -1,0 +1,13 @@
+{
+  "schema_version": 2,
+  "provides": [],
+  "requires": [],
+  "includes": [],
+  "slots": [],
+  "owns": {
+    "paths": [
+      "infra/x.nrv"
+    ],
+    "app": []
+  }
+}

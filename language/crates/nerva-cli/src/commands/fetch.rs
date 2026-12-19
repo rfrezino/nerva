@@ -26,35 +26,39 @@ pub(super) fn run(args: &[String], path: &str) -> i32 {
     }
 }
 
-/// The copy of the blueprint's `BLUEPRINT.json` an app keeps in `.nerva/blueprint/`, checked against `nerva.lock`: the
+/// The copy of each adopted blueprint's `BLUEPRINT.json` an app keeps in `.nerva/blueprints/<name>/`, checked against `nerva.lock`: the
 /// slots come from there, never from the app's own manifest. A blueprint read from a folder needs no copy.
 pub(crate) fn restore_blueprint(args: &[String], root: &Path) -> Result<(), String> {
-    let Some(lock) = crate::project::blueprint_lock(root) else { return Ok(()) };
-    if lock.id.is_empty() {
+    let mut locks = crate::project::blueprint_locks(root);
+    for lock in locks.iter_mut().filter(|l| !l.id.is_empty()) {
+        if !lock.source.is_empty() {
+            // a folder blueprint is read in place: `fetch` accepts what it holds now by pinning its checksum again
+            if let Ok(text) = std::fs::read_to_string(root.join(&lock.source).join("BLUEPRINT.json")) {
+                lock.sha256 = crate::project::sha(&text);
+            }
+            continue;
+        }
+        let copy = root.join(format!(".nerva/blueprints/{}/BLUEPRINT.json", lock.name));
+        if std::fs::read_to_string(&copy).is_ok_and(|t| crate::project::sha(&t) == lock.sha256) {
+            continue;
+        }
+        let (key, version) = lock.id.split_once('@').ok_or("nerva.lock records a blueprint without a version")?;
+        let (_, files) = download_matching(args, key, &Req::parse(version)?)?;
+        let json = files.iter().find(|f| f.0 == "BLUEPRINT.json").map(|f| f.1.clone()).ok_or_else(|| format!("{} has no BLUEPRINT.json", lock.id))?;
+        if !lock.sha256.is_empty() && crate::project::sha(&json) != lock.sha256 {
+            return Err(format!("{} on the registry differs from the checksum in nerva.lock; refusing to use it", lock.id));
+        }
+        std::fs::create_dir_all(copy.parent().unwrap_or(root)).and_then(|_| std::fs::write(&copy, &json)).map_err(|e| format!("cannot write {}: {e}", copy.display()))?;
+        lock.sha256 = crate::project::sha(&json);
+    }
+    if locks.is_empty() {
         return Ok(());
     }
-    if !lock.source.is_empty() {
-        // a folder blueprint is read in place: `fetch` accepts what it holds now by pinning its checksum again
-        let Ok(text) = std::fs::read_to_string(root.join(&lock.source).join("BLUEPRINT.json")) else { return Ok(()) };
-        let now = crate::project::sha(&text);
-        return if now == lock.sha256 { Ok(()) } else { crate::project::set_blueprint_lock(root, Some(&crate::project::BlueprintLock { sha256: now, ..lock })) };
-    }
-    let copy = root.join(".nerva/blueprint/BLUEPRINT.json");
-    if std::fs::read_to_string(&copy).is_ok_and(|t| crate::project::sha(&t) == lock.sha256) {
-        return Ok(());
-    }
-    let (key, version) = lock.id.split_once('@').ok_or("nerva.lock records a blueprint without a version")?;
-    let (_, files) = download_matching(args, key, &Req::parse(version)?)?;
-    let json = files.iter().find(|f| f.0 == "BLUEPRINT.json").map(|f| f.1.clone()).ok_or_else(|| format!("{} has no BLUEPRINT.json", lock.id))?;
-    if !lock.sha256.is_empty() && crate::project::sha(&json) != lock.sha256 {
-        return Err(format!("{} on the registry differs from the checksum in nerva.lock; refusing to use it", lock.id));
-    }
-    std::fs::create_dir_all(copy.parent().unwrap_or(root)).and_then(|_| std::fs::write(&copy, &json)).map_err(|e| format!("cannot write {}: {e}", copy.display()))?;
-    crate::project::set_blueprint_lock(root, Some(&crate::project::BlueprintLock { sha256: crate::project::sha(&json), ..lock }))
+    crate::project::set_blueprint_locks(root, &locks)
 }
 
 /// `nerva fetch` for another command (`new --from`): the number of packages installed into `dir`.
-pub(super) fn fetch_into(args: &[String], dir: &Path) -> Result<usize, String> {
+pub(crate) fn fetch_into(args: &[String], dir: &Path) -> Result<usize, String> {
     fetch(args, dir)
 }
 
@@ -346,7 +350,7 @@ fn fetch(args: &[String], root: &Path) -> Result<usize, String> {
     }
     let lock_path = root.join("nerva.lock");
     let old = std::fs::read_to_string(&lock_path).unwrap_or_default();
-    let blueprint = crate::project::blueprint_lock(root);
+    let blueprints = crate::project::blueprint_locks(root);
     let tail = crate::toolchain::toolchain_tail(&old);
     if !tail.is_empty() {
         lock_text += &format!("\n{tail}");
@@ -354,7 +358,9 @@ fn fetch(args: &[String], root: &Path) -> Result<usize, String> {
     if std::fs::read_to_string(&lock_path).ok().as_deref() != Some(&lock_text) {
         std::fs::write(&lock_path, lock_text).map_err(|_| "cannot write nerva.lock".to_string())?;
     }
-    crate::project::set_blueprint_lock(root, blueprint.as_ref())?;
+    if !blueprints.is_empty() {
+        crate::project::set_blueprint_locks(root, &blueprints)?;
+    }
     Ok(sums.len())
 }
 

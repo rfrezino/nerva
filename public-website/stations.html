@@ -572,10 +572,21 @@ slots to write (nerva check reports E0622 until they exist):
     run(page: text, provider: ProviderName, token: Token) -&gt; Result&lt;text, text&gt;
 
 $ nerva check my-site
-nerva.toml:1:1: error[E0622]: slot `site_pages` is not written: add `usecase SitePages &quot;&lt;what it does&gt;&quot; fills site_pages` in `usecase/` with these functions: run(page: text, provider: ProviderName, token: Token) -&gt; Result&lt;text, text&gt;
+nerva.toml:1:1: error[E0622]: slot `site.site_pages` is not written: add `usecase SitePages &quot;&lt;what it does&gt;&quot; fills site.site_pages` in `usecase/` with these functions: run(page: text, provider: ProviderName, token: Token) -&gt; Result&lt;text, text&gt;
 
 $ nerva blueprint plugin add auth GithubAuth my-site
-added GithubAuth to auth: infra/auth_provider_dispatch.nrv now routes to GoogleAuth, GithubAuth; the conformance test is tests/infra/github_auth.nrvt; run `nerva test my-site`</code></pre><div class="why2"><p><b>For people</b>A blueprint is the architecture as source you can read and change.</p><p><b>For agents</b>The wiring is in your own <code>composition/</code>, so replacing one part is editing one <code>bind</code> line; a slot you have not written is a check error that names it.</p></div></div></details></div></section>
+added GithubAuth to auth: infra/auth_provider_dispatch.nrv now routes to GoogleAuth, GithubAuth; the conformance test is tests/infra/github_auth.nrvt; run `nerva test my-site`</code></pre><div class="why2"><p><b>For people</b>A blueprint is the architecture as source you can read and change.</p><p><b>For agents</b>The wiring is in your own <code>composition/</code>, so replacing one part is editing one <code>bind</code> line; a slot you have not written is a check error that names it.</p></div></div></details>
+<details class="stop" id="r055" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-055</span><h4>Does your storage layer have to be rewritten because the blueprint you started from was built for a different system?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A blueprint for a whole system fits one shape of system, so the parts that are the same everywhere (a Postgres layer, an HTTP shell, a sign-in) are copied by hand again.</p><p><b>With Nerva: One capability per blueprint, several per app.</b> A storage layer, an HTTP shell and a sign-in differ from one system to the next, so a blueprint for a whole system is rarely reusable. A blueprint is now one capability, and <code>nerva new --from a --from b</code> adopts several: each brings its files, its <code>bind</code> lines (merged into your <code>composition/</code>) and its guidance, and leaves slots named <code>blueprint.slot</code>. Two blueprints providing one contract is an error until you pick one.</p><pre><code>$ nerva new my-api --from local.api_shell --from local.postgres_storage
+created my-api from local.api_shell@0.1.0, local.postgres_storage@0.1.0
+api_shell:
+  slots to write (nerva check reports E0622 until they exist):
+    api_shell.app_local_user (contract AppLocalUser) in infra/app_local_user.nrv
+      ensure() -&gt; Result&lt;unit, text&gt;
+    api_shell.routes (class Routes) in host/routes.nrv
+      table() -&gt; List&lt;RouteEntry&gt;
+
+$ nerva check my-api
+domain/local_user.nrv:1:10: error[E0622]: slot `api_shell.app_local_user` has no declaration that fills it: write `infra AppLocalUser satisfies LocalUser fills api_shell.app_local_user` in `infra/` (signatures: ensure() -&gt; Result&lt;unit, text&gt;)</code></pre><div class="why2"><p><b>For people</b>Take the capability you need, not the whole system.</p><p><b>For agents</b>Each blueprint is small enough to read, owns its own files, and merges only its <code>bind</code> lines into your composition; your guidance file lists what each one does.</p></div></div></details></div></section>
   </section>
 
 </div>

@@ -10,6 +10,7 @@ fn project(name: &str, ty: &str, arch: Option<String>) -> PathBuf {
     std::fs::write(d.join("nerva.toml"), format!("[project]\ntype = \"{ty}\"\n\n[package]\nname = \"site\"\nversion = \"0.1.0\"\nowner = \"acme\"\n")).unwrap();
     if let Some(a) = arch {
         std::fs::write(d.join("ARCHITECTURE.md"), a).unwrap();
+        std::fs::write(d.join("GUIDANCE.md"), "Uses nothing special.\n").unwrap();
     }
     d
 }

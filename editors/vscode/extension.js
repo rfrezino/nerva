@@ -81,22 +81,23 @@ function explain(nerva, root, symbol) {
   });
 }
 
-/** `fills routes`: the slot id is the snake_case of a class named in `[blueprint] slots` of the blueprint (its nerva.toml, or the kept BLUEPRINT.json): its class and that entry. */
+/** `fills site.routes`: the slot id is `<blueprint>.<snake_case class>` of a class named in `[blueprint] slots` of that blueprint (its nerva.toml when nerva.lock names a folder, else the kept .nerva/blueprints/<name>/BLUEPRINT.json). */
 function slotLocation(doc, pos, root) {
   const line = doc.lineAt(pos.line).text;
-  const m = /\bfills\s+(\w+)/.exec(line);
-  if (!m || pos.character < m.index + m[0].length - m[1].length || pos.character > m.index + m[0].length) return null;
-  // the slots are the blueprint's: its manifest when nerva.lock names a folder, else the copy kept in .nerva/blueprint/
-  const lock = fs.existsSync(path.join(root, "nerva.lock")) ? fs.readFileSync(path.join(root, "nerva.lock"), "utf8") : "";
-  const source = (lock.match(/^source\s*=\s*"([^"]+)"/m) || [])[1];
-  const file = source ? path.join(root, source, "nerva.toml") : path.join(root, ".nerva", "blueprint", "BLUEPRINT.json");
+  const m = /\bfills\s+(\w+)\.(\w+)/.exec(line);
+  if (!m || pos.character < m.index + 5 || pos.character > m.index + m[0].length) return null;
+  const lockFile = path.join(root, "nerva.lock");
+  const lock = fs.existsSync(lockFile) ? fs.readFileSync(lockFile, "utf8") : "";
+  const block = lock.split("[[blueprint]]").slice(1).find((b) => (/^name\s*=\s*"([^"]+)"/m.exec(b) || [])[1] === m[1]);
+  const source = block && (/^source\s*=\s*"([^"]+)"/m.exec(block) || [])[1];
+  const file = source ? path.join(root, source, "nerva.toml") : path.join(root, ".nerva", "blueprints", m[1], "BLUEPRINT.json");
   if (!fs.existsSync(file)) return null;
   const json = file.endsWith(".json");
   const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
   const snake = (n) => n.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
   for (let i = 0; i < lines.length; i++) {
     for (const q of lines[i].matchAll(/"([A-Za-z_]\w*)"/g)) {
-      if (snake(q[1]) === m[1] && (json ? /"class"\s*:\s*"[^"]*$/.test(lines[i].slice(0, q.index + 1)) : /\b(class|usecase|contract)\s*=\s*"[^"]*$/.test(lines[i].slice(0, q.index + 1)))) {
+      if (snake(q[1]) === m[2] && (json ? /"class"\s*:\s*"[^"]*$/.test(lines[i].slice(0, q.index + 1)) : /\b(class|usecase|contract)\s*=\s*"[^"]*$/.test(lines[i].slice(0, q.index + 1)))) {
         return { cls: q[1], location: new vscode.Location(vscode.Uri.file(file), new vscode.Position(i, q.index + 1)) };
       }
     }

@@ -32,7 +32,7 @@ fn package_body_validates_and_ships_the_documents() {
     let body: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
     assert!(body.get("blueprint").is_none(), "a blueprint is told apart by its path, not a flag");
     let files = body["files"].to_string();
-    for f in ["ARCHITECTURE.md", "BLUEPRINT.json", "usecase/site_pages.nrv"] {
+    for f in ["ARCHITECTURE.md", "GUIDANCE.md", "BLUEPRINT.json", "usecase/site_pages.nrv"] {
         assert!(files.contains(f), "{f} not shipped: {files}");
     }
 }

@@ -166,10 +166,14 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0619 | a contract operation `needs` something that is not a capability | name capabilities only |
 | E0620 | a class-level `needs` names a capability | declare `needs <Capability>` on the functions that use it |
 | E0621 | a comment on its own line sits outside every scope | put it inside the function, or in the first lines after the class `{`; or delete it |
-| E0622 | an app scaffolded from a blueprint (`[project] blueprint`) has a slot (listed by the blueprint) that no class fills: a contract slot needs an `infra` class that satisfies the contract and says `fills <id>`, a usecase slot a `usecase` class of that name that says `fills <id>` with the functions the blueprint's host calls; the message gives the class and the signatures | write `infra <Name> satisfies <Contract> fills <id>` in `infra/`, or `usecase <Name> fills <id>` with the listed functions in `usecase/` |
-| E0628 | the blueprint an app came from cannot be read: `nerva.lock` does not record it, `.nerva/blueprint/BLUEPRINT.json` is missing or differs from the lock, or `[project] blueprint` was removed | `nerva fetch <path>` restores it; `nerva blueprint detach <path>` stops being based on it |
-| E0626 | `fills <id>` names no slot of the blueprint (the id is the slot class in snake_case) | name one of the listed slots, or drop `fills` |
+| E0622 | an app that adopted a blueprint (`[blueprints]`) has a slot (listed by that blueprint) that no class fills: a contract slot needs an `infra` class that satisfies the contract and says `fills <name.slot>`, a usecase slot a `usecase` class of that name that says `fills <id>` with the functions the blueprint's host calls; the message gives the class and the signatures | write `infra <Name> satisfies <Contract> fills <id>` in `infra/`, or `usecase <Name> fills <id>` with the listed functions in `usecase/` |
+| E0628 | a blueprint the app adopted cannot be read: `nerva.lock` has no `[[blueprint]]` for it, `.nerva/blueprints/<name>/BLUEPRINT.json` is missing or differs from the lock, or the `[blueprints]` key is not its package name | `nerva fetch <path>` restores it; `nerva blueprint detach <name>` stops being based on it |
+| E0626 | `fills <id>` names no slot, or is a bare id (the id is `<blueprint>.<slot class in snake_case>`) | name one of the listed slots, or drop `fills` |
 | E0627 | two declarations fill the same slot | a slot has one filler: drop `fills` from one |
+| E0629 | a blueprint `requires` a contract no adopted blueprint provides | adopt one that does (`nerva blueprint add`) |
+| E0638 | two blueprints provide one contract and `[bind]` does not pick | `[bind] Contract = "<name>"` in `nerva.toml` (or `--bind=Contract`) |
+| E0639 | two blueprints own one path | adopt only one, or have the blueprint authors split the file |
+| E0640 | a blueprint `includes` another that is not adopted | `nerva blueprint add <ref>` for it |
 | E0630 | a `RouteOps` path is not a text literal | write the path as a literal: `RouteOps.get(path: "/items/:id", handler: Api.get, description: "...", status: 200, raw: false)` |
 | E0631 | a `:name` path segment has no handler parameter of that name | add the parameter, or fix the path |
 | E0632 | a path parameter is not text or integer, or the handler has more than one body parameter | take the body as one record; a `Token` parameter is the bearer token |
