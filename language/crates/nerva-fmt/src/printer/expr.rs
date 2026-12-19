@@ -65,6 +65,8 @@ impl Printer {
                 return;
             }
         }
+        // too long but printable on one line: break it after the `(` or `[`, one argument per line
+        self.wrap = self.inline(e, min).is_some() && matches!(e.kind, ExprKind::Call { .. } | ExprKind::MethodCall { .. } | ExprKind::Spawn { .. } | ExprKind::List { .. });
         let paren = prec(e) < min;
         if paren {
             self.out.push('(');
@@ -102,7 +104,9 @@ impl Printer {
                 self.out.push('}');
             }
             ExprKind::MethodCall { recv, name, args, names, .. } => {
+                let w = self.wrap;
                 self.expr(recv, 8, ind);
+                self.wrap = w;
                 self.out.push_str(&format!(".{name}("));
                 self.args(args, names, ind);
                 self.out.push(')');

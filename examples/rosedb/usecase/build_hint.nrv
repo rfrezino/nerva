@@ -14,7 +14,15 @@ usecase BuildHint "Builds the hint of a compacted log: one entry per record hold
   }
 
   private fn build_next(t: text, pos: integer, acc: text, d: Decoded) -> Result<text, text> {
-    let frame = EncodeRecord.run(LogRecord(kind: 0, batch: 0, expire: d.record.expire, key: d.record.key, value: to_text(pos) + " " + to_text(d.next - pos)))?
+    let frame = EncodeRecord.run(
+      LogRecord(
+        kind: 0,
+        batch: 0,
+        expire: d.record.expire,
+        key: d.record.key,
+        value: to_text(pos) + " " + to_text(d.next - pos),
+      ),
+    )?
     self.build(t: t, pos: d.next, acc: acc + frame)
   }
 }

@@ -24,7 +24,7 @@ pub fn format_items(file: &str, src: &str, items: &[Item]) -> Result<String, Dia
 }
 
 fn print_items(comments: Vec<nerva_lexer::Comment>, items: &[Item]) -> Result<String, Diagnostic> {
-    let mut p = Printer { out: String::new(), comments: comments.into(), cur_class: String::new(), static_fn: false };
+    let mut p = Printer { out: String::new(), comments: comments.into(), cur_class: String::new(), static_fn: false, wrap: false };
     p.items(items);
     Ok(p.out)
 }

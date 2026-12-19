@@ -11,7 +11,11 @@ test for GoogleIdTokens {
     bind HttpClient to FixedHttpClient("https://www.googleapis.com/oauth2/v3/certs={\"keys\":[{\"kid\":\"other\",\"kty\":\"RSA\",\"n\":\"AAAA\",\"e\":\"AQAB\"},{\"kid\":\"k1\",\"kty\":\"RSA\",\"n\":\"0gPwjHExH04DXVpYuYypPKAT-Kj2ds1BPJcyGVl78Ipa94BLmTFNgxPLKsLKCEFOZ02q1og1fQAZf7mPF8plBwjvL56J3_vx2LXBSQHbu68Jp9_THJwZ7LrIzrSbjCnsUxJs76lAE_s6OlsnMWSh1Z_Zjk5ErEfkWgR22blzHhbaEykzGXxjxq_8PSs4i7ApGQqfvGQMjpENDTFda7fgcIdNjg0b8CpZS5xDIIHzJ54w7ywPK-cGYXv_42UBD7az0uYvE9fJjVHKiNXVoJKRyWqKc_XFjEPq8JZhQBqrT3H8OZSHGbIDXNLYunt1tNMhLdbuj6LKV0ijkGiYmNEPOQ\",\"e\":\"AQAB\"}]}")
     bind GoogleConfig to AppGoogleConfig
     bind IdentityVerifier to GoogleIdTokens
-    assert IdentityVerifier.verify(IdToken("eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImhkIjoiZnJlc2hib29rcy5jb20iLCJleHAiOjQxMDI0NDQ4MDB9.rOsIaHJ-lMEE_yco85eHAzaDUO6l2VW9f0TE6h1eJ-cTurJDD1TZy4TOv7YmEBdA9Kk-8jUSyOyZNxhtehFgwn5KriXUjkc9BmvSZYCnWcQjVhgMqmtUMwt-6ddGjvgVMoNInC7Lw7021KoqEJaXvOfA8OeBZC0ROH74HxXUaatxP2TGkOlXrro1YQ8jg9vFskm3YcBeNyzH4tJfcI6pBKPLPgSms33VLToB-xD5qVLMTMBeURBQEy-XqQMpugsaWh6WnRtN8MUZ2MfVUbBtOkcxONpf_BcaM7gtyQYSy9gQb9dHiSFZ4V0CA1udJHwZxBNle2MtoFrJ8NNZScnqVg")) == Ok(Identity(subject: Subject("1234"), email: Email("rodrigo@freshbooks.com")))
+    assert IdentityVerifier.verify(
+      IdToken(
+        "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImhkIjoiZnJlc2hib29rcy5jb20iLCJleHAiOjQxMDI0NDQ4MDB9.rOsIaHJ-lMEE_yco85eHAzaDUO6l2VW9f0TE6h1eJ-cTurJDD1TZy4TOv7YmEBdA9Kk-8jUSyOyZNxhtehFgwn5KriXUjkc9BmvSZYCnWcQjVhgMqmtUMwt-6ddGjvgVMoNInC7Lw7021KoqEJaXvOfA8OeBZC0ROH74HxXUaatxP2TGkOlXrro1YQ8jg9vFskm3YcBeNyzH4tJfcI6pBKPLPgSms33VLToB-xD5qVLMTMBeURBQEy-XqQMpugsaWh6WnRtN8MUZ2MfVUbBtOkcxONpf_BcaM7gtyQYSy9gQb9dHiSFZ4V0CA1udJHwZxBNle2MtoFrJ8NNZScnqVg",
+      ),
+    ) == Ok(Identity(subject: Subject("1234"), email: Email("rodrigo@freshbooks.com")))
   }
 
   test "The allowed domain accepts its own addresses" {
@@ -20,7 +24,11 @@ test for GoogleIdTokens {
     bind HttpClient to FixedHttpClient("https://www.googleapis.com/oauth2/v3/certs={\"keys\":[{\"kid\":\"other\",\"kty\":\"RSA\",\"n\":\"AAAA\",\"e\":\"AQAB\"},{\"kid\":\"k1\",\"kty\":\"RSA\",\"n\":\"0gPwjHExH04DXVpYuYypPKAT-Kj2ds1BPJcyGVl78Ipa94BLmTFNgxPLKsLKCEFOZ02q1og1fQAZf7mPF8plBwjvL56J3_vx2LXBSQHbu68Jp9_THJwZ7LrIzrSbjCnsUxJs76lAE_s6OlsnMWSh1Z_Zjk5ErEfkWgR22blzHhbaEykzGXxjxq_8PSs4i7ApGQqfvGQMjpENDTFda7fgcIdNjg0b8CpZS5xDIIHzJ54w7ywPK-cGYXv_42UBD7az0uYvE9fJjVHKiNXVoJKRyWqKc_XFjEPq8JZhQBqrT3H8OZSHGbIDXNLYunt1tNMhLdbuj6LKV0ijkGiYmNEPOQ\",\"e\":\"AQAB\"}]}")
     bind GoogleConfig to AppGoogleConfig
     bind IdentityVerifier to GoogleIdTokens
-    assert IdentityVerifier.verify(IdToken("eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImhkIjoiZnJlc2hib29rcy5jb20iLCJleHAiOjQxMDI0NDQ4MDB9.rOsIaHJ-lMEE_yco85eHAzaDUO6l2VW9f0TE6h1eJ-cTurJDD1TZy4TOv7YmEBdA9Kk-8jUSyOyZNxhtehFgwn5KriXUjkc9BmvSZYCnWcQjVhgMqmtUMwt-6ddGjvgVMoNInC7Lw7021KoqEJaXvOfA8OeBZC0ROH74HxXUaatxP2TGkOlXrro1YQ8jg9vFskm3YcBeNyzH4tJfcI6pBKPLPgSms33VLToB-xD5qVLMTMBeURBQEy-XqQMpugsaWh6WnRtN8MUZ2MfVUbBtOkcxONpf_BcaM7gtyQYSy9gQb9dHiSFZ4V0CA1udJHwZxBNle2MtoFrJ8NNZScnqVg")) == Ok(Identity(subject: Subject("1234"), email: Email("rodrigo@freshbooks.com")))
+    assert IdentityVerifier.verify(
+      IdToken(
+        "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImhkIjoiZnJlc2hib29rcy5jb20iLCJleHAiOjQxMDI0NDQ4MDB9.rOsIaHJ-lMEE_yco85eHAzaDUO6l2VW9f0TE6h1eJ-cTurJDD1TZy4TOv7YmEBdA9Kk-8jUSyOyZNxhtehFgwn5KriXUjkc9BmvSZYCnWcQjVhgMqmtUMwt-6ddGjvgVMoNInC7Lw7021KoqEJaXvOfA8OeBZC0ROH74HxXUaatxP2TGkOlXrro1YQ8jg9vFskm3YcBeNyzH4tJfcI6pBKPLPgSms33VLToB-xD5qVLMTMBeURBQEy-XqQMpugsaWh6WnRtN8MUZ2MfVUbBtOkcxONpf_BcaM7gtyQYSy9gQb9dHiSFZ4V0CA1udJHwZxBNle2MtoFrJ8NNZScnqVg",
+      ),
+    ) == Ok(Identity(subject: Subject("1234"), email: Email("rodrigo@freshbooks.com")))
   }
 
   test "Another domain is refused" {
@@ -29,7 +37,11 @@ test for GoogleIdTokens {
     bind HttpClient to FixedHttpClient("https://www.googleapis.com/oauth2/v3/certs={\"keys\":[{\"kid\":\"other\",\"kty\":\"RSA\",\"n\":\"AAAA\",\"e\":\"AQAB\"},{\"kid\":\"k1\",\"kty\":\"RSA\",\"n\":\"0gPwjHExH04DXVpYuYypPKAT-Kj2ds1BPJcyGVl78Ipa94BLmTFNgxPLKsLKCEFOZ02q1og1fQAZf7mPF8plBwjvL56J3_vx2LXBSQHbu68Jp9_THJwZ7LrIzrSbjCnsUxJs76lAE_s6OlsnMWSh1Z_Zjk5ErEfkWgR22blzHhbaEykzGXxjxq_8PSs4i7ApGQqfvGQMjpENDTFda7fgcIdNjg0b8CpZS5xDIIHzJ54w7ywPK-cGYXv_42UBD7az0uYvE9fJjVHKiNXVoJKRyWqKc_XFjEPq8JZhQBqrT3H8OZSHGbIDXNLYunt1tNMhLdbuj6LKV0ijkGiYmNEPOQ\",\"e\":\"AQAB\"}]}")
     bind GoogleConfig to AppGoogleConfig
     bind IdentityVerifier to GoogleIdTokens
-    assert IdentityVerifier.verify(IdToken("eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImhkIjoiZnJlc2hib29rcy5jb20iLCJleHAiOjQxMDI0NDQ4MDB9.rOsIaHJ-lMEE_yco85eHAzaDUO6l2VW9f0TE6h1eJ-cTurJDD1TZy4TOv7YmEBdA9Kk-8jUSyOyZNxhtehFgwn5KriXUjkc9BmvSZYCnWcQjVhgMqmtUMwt-6ddGjvgVMoNInC7Lw7021KoqEJaXvOfA8OeBZC0ROH74HxXUaatxP2TGkOlXrro1YQ8jg9vFskm3YcBeNyzH4tJfcI6pBKPLPgSms33VLToB-xD5qVLMTMBeURBQEy-XqQMpugsaWh6WnRtN8MUZ2MfVUbBtOkcxONpf_BcaM7gtyQYSy9gQb9dHiSFZ4V0CA1udJHwZxBNle2MtoFrJ8NNZScnqVg")) == Err("403:this Google account is not allowed to sign in")
+    assert IdentityVerifier.verify(
+      IdToken(
+        "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImhkIjoiZnJlc2hib29rcy5jb20iLCJleHAiOjQxMDI0NDQ4MDB9.rOsIaHJ-lMEE_yco85eHAzaDUO6l2VW9f0TE6h1eJ-cTurJDD1TZy4TOv7YmEBdA9Kk-8jUSyOyZNxhtehFgwn5KriXUjkc9BmvSZYCnWcQjVhgMqmtUMwt-6ddGjvgVMoNInC7Lw7021KoqEJaXvOfA8OeBZC0ROH74HxXUaatxP2TGkOlXrro1YQ8jg9vFskm3YcBeNyzH4tJfcI6pBKPLPgSms33VLToB-xD5qVLMTMBeURBQEy-XqQMpugsaWh6WnRtN8MUZ2MfVUbBtOkcxONpf_BcaM7gtyQYSy9gQb9dHiSFZ4V0CA1udJHwZxBNle2MtoFrJ8NNZScnqVg",
+      ),
+    ) == Err("403:this Google account is not allowed to sign in")
   }
 
   test "A token for another application is refused" {
@@ -38,7 +50,11 @@ test for GoogleIdTokens {
     bind HttpClient to FixedHttpClient("https://www.googleapis.com/oauth2/v3/certs={\"keys\":[{\"kid\":\"other\",\"kty\":\"RSA\",\"n\":\"AAAA\",\"e\":\"AQAB\"},{\"kid\":\"k1\",\"kty\":\"RSA\",\"n\":\"0gPwjHExH04DXVpYuYypPKAT-Kj2ds1BPJcyGVl78Ipa94BLmTFNgxPLKsLKCEFOZ02q1og1fQAZf7mPF8plBwjvL56J3_vx2LXBSQHbu68Jp9_THJwZ7LrIzrSbjCnsUxJs76lAE_s6OlsnMWSh1Z_Zjk5ErEfkWgR22blzHhbaEykzGXxjxq_8PSs4i7ApGQqfvGQMjpENDTFda7fgcIdNjg0b8CpZS5xDIIHzJ54w7ywPK-cGYXv_42UBD7az0uYvE9fJjVHKiNXVoJKRyWqKc_XFjEPq8JZhQBqrT3H8OZSHGbIDXNLYunt1tNMhLdbuj6LKV0ijkGiYmNEPOQ\",\"e\":\"AQAB\"}]}")
     bind GoogleConfig to AppGoogleConfig
     bind IdentityVerifier to GoogleIdTokens
-    assert IdentityVerifier.verify(IdToken("eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJldmlsIiwic3ViIjoiMTIzNCIsImVtYWlsIjoicm9kcmlnb0BmcmVzaGJvb2tzLmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlLCJoZCI6ImZyZXNoYm9va3MuY29tIiwiZXhwIjo0MTAyNDQ0ODAwfQ.ZLPb5zmraP3eGH5gqV4w6Y_b52adAL2vwCChzoFtQoGOMp5V_ZnQjs__5b8N9NGAZHTJGh9B5NcWjVgp2LxldpBaSh0fsCEq1G8jK95P3IvJEhQ5z-4GOT6a70LTmmj5CGsCDFSJdKJYNjz2YtZLM9w5jkTpDjBlnIW-y3ANL30Z584HakRKMUsolPUpMvmMpHK2lhUvJttImJPgU8TyImSuVtc90WkkkPKdVxMsdf83Rat6mQULpyUw2RQm8XZRBX5Q5xrkdCKPXiZ4zsBOAxljjH9n-63fAwake82fvVLB9qZOhqe92f1iss2SYiuYVRM2aIEWiolidoXUmhL3Bw")) == Err("401:the token is for another application")
+    assert IdentityVerifier.verify(
+      IdToken(
+        "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJldmlsIiwic3ViIjoiMTIzNCIsImVtYWlsIjoicm9kcmlnb0BmcmVzaGJvb2tzLmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlLCJoZCI6ImZyZXNoYm9va3MuY29tIiwiZXhwIjo0MTAyNDQ0ODAwfQ.ZLPb5zmraP3eGH5gqV4w6Y_b52adAL2vwCChzoFtQoGOMp5V_ZnQjs__5b8N9NGAZHTJGh9B5NcWjVgp2LxldpBaSh0fsCEq1G8jK95P3IvJEhQ5z-4GOT6a70LTmmj5CGsCDFSJdKJYNjz2YtZLM9w5jkTpDjBlnIW-y3ANL30Z584HakRKMUsolPUpMvmMpHK2lhUvJttImJPgU8TyImSuVtc90WkkkPKdVxMsdf83Rat6mQULpyUw2RQm8XZRBX5Q5xrkdCKPXiZ4zsBOAxljjH9n-63fAwake82fvVLB9qZOhqe92f1iss2SYiuYVRM2aIEWiolidoXUmhL3Bw",
+      ),
+    ) == Err("401:the token is for another application")
   }
 
   test "An unverified email is refused" {
@@ -47,7 +63,11 @@ test for GoogleIdTokens {
     bind HttpClient to FixedHttpClient("https://www.googleapis.com/oauth2/v3/certs={\"keys\":[{\"kid\":\"other\",\"kty\":\"RSA\",\"n\":\"AAAA\",\"e\":\"AQAB\"},{\"kid\":\"k1\",\"kty\":\"RSA\",\"n\":\"0gPwjHExH04DXVpYuYypPKAT-Kj2ds1BPJcyGVl78Ipa94BLmTFNgxPLKsLKCEFOZ02q1og1fQAZf7mPF8plBwjvL56J3_vx2LXBSQHbu68Jp9_THJwZ7LrIzrSbjCnsUxJs76lAE_s6OlsnMWSh1Z_Zjk5ErEfkWgR22blzHhbaEykzGXxjxq_8PSs4i7ApGQqfvGQMjpENDTFda7fgcIdNjg0b8CpZS5xDIIHzJ54w7ywPK-cGYXv_42UBD7az0uYvE9fJjVHKiNXVoJKRyWqKc_XFjEPq8JZhQBqrT3H8OZSHGbIDXNLYunt1tNMhLdbuj6LKV0ijkGiYmNEPOQ\",\"e\":\"AQAB\"}]}")
     bind GoogleConfig to AppGoogleConfig
     bind IdentityVerifier to GoogleIdTokens
-    assert IdentityVerifier.verify(IdToken("eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOmZhbHNlLCJoZCI6ImZyZXNoYm9va3MuY29tIiwiZXhwIjo0MTAyNDQ0ODAwfQ.s5jYDF51bLWB0c_Hde6Owz21x9fRhAX03XXmpxfOh4yyYkYrmJPP8hnm-gYqa3ek--TEdiWC6ml_m38A0r7sgD2jQc_nSS_xwy9uk2ZdxJ0OzpRZ3d14NAkgsQQZTxws7Ath6DyS9XO_iojW1xI29byzpF86AZD6PgIwG0EuuOEMeQptC2nennJwKGJQmgxrWBl28egw8PqFhZSu5Kl7RUnk13jlCLNyrn_Cl8o1JzNtux1ZkVDviuScf4ymOOBND4IZiS3jLnpOm6mAH1YE2Y6iNxa22EM1JE-A-3Q9_rkLX65anJmoydgEWeWTO-yQ8tRflRfcA5K1aCWBte7oWg")) == Err("401:the Google email is not verified")
+    assert IdentityVerifier.verify(
+      IdToken(
+        "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOmZhbHNlLCJoZCI6ImZyZXNoYm9va3MuY29tIiwiZXhwIjo0MTAyNDQ0ODAwfQ.s5jYDF51bLWB0c_Hde6Owz21x9fRhAX03XXmpxfOh4yyYkYrmJPP8hnm-gYqa3ek--TEdiWC6ml_m38A0r7sgD2jQc_nSS_xwy9uk2ZdxJ0OzpRZ3d14NAkgsQQZTxws7Ath6DyS9XO_iojW1xI29byzpF86AZD6PgIwG0EuuOEMeQptC2nennJwKGJQmgxrWBl28egw8PqFhZSu5Kl7RUnk13jlCLNyrn_Cl8o1JzNtux1ZkVDviuScf4ymOOBND4IZiS3jLnpOm6mAH1YE2Y6iNxa22EM1JE-A-3Q9_rkLX65anJmoydgEWeWTO-yQ8tRflRfcA5K1aCWBte7oWg",
+      ),
+    ) == Err("401:the Google email is not verified")
   }
 
   test "An expired token is refused" {
@@ -56,7 +76,11 @@ test for GoogleIdTokens {
     bind HttpClient to FixedHttpClient("https://www.googleapis.com/oauth2/v3/certs={\"keys\":[{\"kid\":\"other\",\"kty\":\"RSA\",\"n\":\"AAAA\",\"e\":\"AQAB\"},{\"kid\":\"k1\",\"kty\":\"RSA\",\"n\":\"0gPwjHExH04DXVpYuYypPKAT-Kj2ds1BPJcyGVl78Ipa94BLmTFNgxPLKsLKCEFOZ02q1og1fQAZf7mPF8plBwjvL56J3_vx2LXBSQHbu68Jp9_THJwZ7LrIzrSbjCnsUxJs76lAE_s6OlsnMWSh1Z_Zjk5ErEfkWgR22blzHhbaEykzGXxjxq_8PSs4i7ApGQqfvGQMjpENDTFda7fgcIdNjg0b8CpZS5xDIIHzJ54w7ywPK-cGYXv_42UBD7az0uYvE9fJjVHKiNXVoJKRyWqKc_XFjEPq8JZhQBqrT3H8OZSHGbIDXNLYunt1tNMhLdbuj6LKV0ijkGiYmNEPOQ\",\"e\":\"AQAB\"}]}")
     bind GoogleConfig to AppGoogleConfig
     bind IdentityVerifier to GoogleIdTokens
-    assert IdentityVerifier.verify(IdToken("eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImhkIjoiZnJlc2hib29rcy5jb20iLCJleHAiOjV9.yDKRj6YUNkgJpevvO53e_sQiP9rLcuA-Y7a7kOXvbaeQkM4M5xx7h2lAz2WeecYGSmLFNMG3ACBkjwO1frOC4OsJJDF75FruLMvSYQaljLzx59FZVcJKFqlHzbFer9BTMTTnYcEAtd0TdEamO1Dd7rorAe5BNoDZJNBC_HPxh2fvP3Tw1xf4RP6CmLPZMSuq1tFCRkiy7QQC0Gb460tkwfBXHMRFq9NBHPlN8G6GUkC6qnC6SuigyKe3BdZiCfteta_91tkPSAVViXYByZNwBJhPIKNMAtrD3aZ0MaeBIu7iPjnVMhO6uXzxMFUS8pzLqniO6KcLQWHOvPc0rNZkxQ")) == Err("401:the token has expired")
+    assert IdentityVerifier.verify(
+      IdToken(
+        "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImhkIjoiZnJlc2hib29rcy5jb20iLCJleHAiOjV9.yDKRj6YUNkgJpevvO53e_sQiP9rLcuA-Y7a7kOXvbaeQkM4M5xx7h2lAz2WeecYGSmLFNMG3ACBkjwO1frOC4OsJJDF75FruLMvSYQaljLzx59FZVcJKFqlHzbFer9BTMTTnYcEAtd0TdEamO1Dd7rorAe5BNoDZJNBC_HPxh2fvP3Tw1xf4RP6CmLPZMSuq1tFCRkiy7QQC0Gb460tkwfBXHMRFq9NBHPlN8G6GUkC6qnC6SuigyKe3BdZiCfteta_91tkPSAVViXYByZNwBJhPIKNMAtrD3aZ0MaeBIu7iPjnVMhO6uXzxMFUS8pzLqniO6KcLQWHOvPc0rNZkxQ",
+      ),
+    ) == Err("401:the token has expired")
   }
 
   test "The none algorithm is refused" {
@@ -65,7 +89,11 @@ test for GoogleIdTokens {
     bind HttpClient to FixedHttpClient("https://www.googleapis.com/oauth2/v3/certs={\"keys\":[{\"kid\":\"other\",\"kty\":\"RSA\",\"n\":\"AAAA\",\"e\":\"AQAB\"},{\"kid\":\"k1\",\"kty\":\"RSA\",\"n\":\"0gPwjHExH04DXVpYuYypPKAT-Kj2ds1BPJcyGVl78Ipa94BLmTFNgxPLKsLKCEFOZ02q1og1fQAZf7mPF8plBwjvL56J3_vx2LXBSQHbu68Jp9_THJwZ7LrIzrSbjCnsUxJs76lAE_s6OlsnMWSh1Z_Zjk5ErEfkWgR22blzHhbaEykzGXxjxq_8PSs4i7ApGQqfvGQMjpENDTFda7fgcIdNjg0b8CpZS5xDIIHzJ54w7ywPK-cGYXv_42UBD7az0uYvE9fJjVHKiNXVoJKRyWqKc_XFjEPq8JZhQBqrT3H8OZSHGbIDXNLYunt1tNMhLdbuj6LKV0ijkGiYmNEPOQ\",\"e\":\"AQAB\"}]}")
     bind GoogleConfig to AppGoogleConfig
     bind IdentityVerifier to GoogleIdTokens
-    assert IdentityVerifier.verify(IdToken("eyJhbGciOiJub25lIiwia2lkIjoiazEifQ.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImhkIjoiZnJlc2hib29rcy5jb20iLCJleHAiOjQxMDI0NDQ4MDB9.sEfjksDdzKwY9u1c-R7X6NI1H09b70235tlRqzRcaammwJLu7yBa5LXokTdBd4DCIvoshAEWnVyWg8qjDWU1teMEeqL5TEDi1DMs6i_1_KidPXm3H6nDA9i_3Kl23trDDA1RtlTObwC11-xw00JT0YGLn_cAkeATolyu7mYsexEstQNmohUtHIu-WL97rcLyH-4FddU483OoOC9dV5DRklqq4M7aWhdZXqRcIISzPMwYvCqK26bZrgGuvfu0HTNNhuQfjovSc0C7K6SBwd2gr_AyttzWpLna1xSj3fx8trq986ETxFfsf58RzjJP7Ptz5mGofl9GElMOf52DxPWpMw")) == Err("401:the token is not signed with RS256")
+    assert IdentityVerifier.verify(
+      IdToken(
+        "eyJhbGciOiJub25lIiwia2lkIjoiazEifQ.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImhkIjoiZnJlc2hib29rcy5jb20iLCJleHAiOjQxMDI0NDQ4MDB9.sEfjksDdzKwY9u1c-R7X6NI1H09b70235tlRqzRcaammwJLu7yBa5LXokTdBd4DCIvoshAEWnVyWg8qjDWU1teMEeqL5TEDi1DMs6i_1_KidPXm3H6nDA9i_3Kl23trDDA1RtlTObwC11-xw00JT0YGLn_cAkeATolyu7mYsexEstQNmohUtHIu-WL97rcLyH-4FddU483OoOC9dV5DRklqq4M7aWhdZXqRcIISzPMwYvCqK26bZrgGuvfu0HTNNhuQfjovSc0C7K6SBwd2gr_AyttzWpLna1xSj3fx8trq986ETxFfsf58RzjJP7Ptz5mGofl9GElMOf52DxPWpMw",
+      ),
+    ) == Err("401:the token is not signed with RS256")
   }
 
   test "An unknown key id is refused" {
@@ -74,7 +102,11 @@ test for GoogleIdTokens {
     bind HttpClient to FixedHttpClient("https://www.googleapis.com/oauth2/v3/certs={\"keys\":[{\"kid\":\"other\",\"kty\":\"RSA\",\"n\":\"AAAA\",\"e\":\"AQAB\"},{\"kid\":\"k1\",\"kty\":\"RSA\",\"n\":\"0gPwjHExH04DXVpYuYypPKAT-Kj2ds1BPJcyGVl78Ipa94BLmTFNgxPLKsLKCEFOZ02q1og1fQAZf7mPF8plBwjvL56J3_vx2LXBSQHbu68Jp9_THJwZ7LrIzrSbjCnsUxJs76lAE_s6OlsnMWSh1Z_Zjk5ErEfkWgR22blzHhbaEykzGXxjxq_8PSs4i7ApGQqfvGQMjpENDTFda7fgcIdNjg0b8CpZS5xDIIHzJ54w7ywPK-cGYXv_42UBD7az0uYvE9fJjVHKiNXVoJKRyWqKc_XFjEPq8JZhQBqrT3H8OZSHGbIDXNLYunt1tNMhLdbuj6LKV0ijkGiYmNEPOQ\",\"e\":\"AQAB\"}]}")
     bind GoogleConfig to AppGoogleConfig
     bind IdentityVerifier to GoogleIdTokens
-    assert IdentityVerifier.verify(IdToken("eyJhbGciOiJSUzI1NiIsImtpZCI6Inp6eiJ9.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImhkIjoiZnJlc2hib29rcy5jb20iLCJleHAiOjQxMDI0NDQ4MDB9.cM_tkMuUJYtkmW1tvnFr39tn4YaBuCH2mh-l0-uqS6FmsFLJGfZ36cT2Q7ATi3hIX-quQBfI_VX0QOR2CtC4E3xh2_9MKS5GudPTuk7fhmt4QbvuUxLGIc2fC0oXZPt-nJ7Y0kualUtx3ugKMhopq6HcO7RgTnm99a0a_7R7CQqdFwQn74QHKov3lWFDQCQCiE10COg-nDQtOKRgVjR0cxFYJuI9IR51eR1v___2RanPoO_2IvOVjJqfiZBN986oG5O-fnbCLxTf-bA3S4QEwGewhG5jpeKgdRCHxVxo3xULgqbXpwVfcsNYYiO_XL6zQTKJXAMvCpsNBquM8QP5VQ")) == Err("401:the token was signed with an unknown key")
+    assert IdentityVerifier.verify(
+      IdToken(
+        "eyJhbGciOiJSUzI1NiIsImtpZCI6Inp6eiJ9.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImhkIjoiZnJlc2hib29rcy5jb20iLCJleHAiOjQxMDI0NDQ4MDB9.cM_tkMuUJYtkmW1tvnFr39tn4YaBuCH2mh-l0-uqS6FmsFLJGfZ36cT2Q7ATi3hIX-quQBfI_VX0QOR2CtC4E3xh2_9MKS5GudPTuk7fhmt4QbvuUxLGIc2fC0oXZPt-nJ7Y0kualUtx3ugKMhopq6HcO7RgTnm99a0a_7R7CQqdFwQn74QHKov3lWFDQCQCiE10COg-nDQtOKRgVjR0cxFYJuI9IR51eR1v___2RanPoO_2IvOVjJqfiZBN986oG5O-fnbCLxTf-bA3S4QEwGewhG5jpeKgdRCHxVxo3xULgqbXpwVfcsNYYiO_XL6zQTKJXAMvCpsNBquM8QP5VQ",
+      ),
+    ) == Err("401:the token was signed with an unknown key")
   }
 
   test "A changed payload fails the signature" {
@@ -83,7 +115,11 @@ test for GoogleIdTokens {
     bind HttpClient to FixedHttpClient("https://www.googleapis.com/oauth2/v3/certs={\"keys\":[{\"kid\":\"other\",\"kty\":\"RSA\",\"n\":\"AAAA\",\"e\":\"AQAB\"},{\"kid\":\"k1\",\"kty\":\"RSA\",\"n\":\"0gPwjHExH04DXVpYuYypPKAT-Kj2ds1BPJcyGVl78Ipa94BLmTFNgxPLKsLKCEFOZ02q1og1fQAZf7mPF8plBwjvL56J3_vx2LXBSQHbu68Jp9_THJwZ7LrIzrSbjCnsUxJs76lAE_s6OlsnMWSh1Z_Zjk5ErEfkWgR22blzHhbaEykzGXxjxq_8PSs4i7ApGQqfvGQMjpENDTFda7fgcIdNjg0b8CpZS5xDIIHzJ54w7ywPK-cGYXv_42UBD7az0uYvE9fJjVHKiNXVoJKRyWqKc_XFjEPq8JZhQBqrT3H8OZSHGbIDXNLYunt1tNMhLdbuj6LKV0ijkGiYmNEPOQ\",\"e\":\"AQAB\"}]}")
     bind GoogleConfig to AppGoogleConfig
     bind IdentityVerifier to GoogleIdTokens
-    assert IdentityVerifier.verify(IdToken("eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJtYWxsb3J5QHguaW8iLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwiaGQiOiJmcmVzaGJvb2tzLmNvbSIsImV4cCI6NDEwMjQ0NDgwMH0.rOsIaHJ-lMEE_yco85eHAzaDUO6l2VW9f0TE6h1eJ-cTurJDD1TZy4TOv7YmEBdA9Kk-8jUSyOyZNxhtehFgwn5KriXUjkc9BmvSZYCnWcQjVhgMqmtUMwt-6ddGjvgVMoNInC7Lw7021KoqEJaXvOfA8OeBZC0ROH74HxXUaatxP2TGkOlXrro1YQ8jg9vFskm3YcBeNyzH4tJfcI6pBKPLPgSms33VLToB-xD5qVLMTMBeURBQEy-XqQMpugsaWh6WnRtN8MUZ2MfVUbBtOkcxONpf_BcaM7gtyQYSy9gQb9dHiSFZ4V0CA1udJHwZxBNle2MtoFrJ8NNZScnqVg")) == Err("401:the token signature is not valid")
+    assert IdentityVerifier.verify(
+      IdToken(
+        "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJtYWxsb3J5QHguaW8iLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwiaGQiOiJmcmVzaGJvb2tzLmNvbSIsImV4cCI6NDEwMjQ0NDgwMH0.rOsIaHJ-lMEE_yco85eHAzaDUO6l2VW9f0TE6h1eJ-cTurJDD1TZy4TOv7YmEBdA9Kk-8jUSyOyZNxhtehFgwn5KriXUjkc9BmvSZYCnWcQjVhgMqmtUMwt-6ddGjvgVMoNInC7Lw7021KoqEJaXvOfA8OeBZC0ROH74HxXUaatxP2TGkOlXrro1YQ8jg9vFskm3YcBeNyzH4tJfcI6pBKPLPgSms33VLToB-xD5qVLMTMBeURBQEy-XqQMpugsaWh6WnRtN8MUZ2MfVUbBtOkcxONpf_BcaM7gtyQYSy9gQb9dHiSFZ4V0CA1udJHwZxBNle2MtoFrJ8NNZScnqVg",
+      ),
+    ) == Err("401:the token signature is not valid")
   }
 
   test "Text that is not a token is refused" {
@@ -110,6 +146,12 @@ test for GoogleIdTokens {
     bind HttpClient to FixedHttpClient("")
     bind GoogleConfig to AppGoogleConfig
     bind IdentityVerifier to GoogleIdTokens
-    assert IdentityVerifier.verify(IdToken("eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImhkIjoiZnJlc2hib29rcy5jb20iLCJleHAiOjQxMDI0NDQ4MDB9.rOsIaHJ-lMEE_yco85eHAzaDUO6l2VW9f0TE6h1eJ-cTurJDD1TZy4TOv7YmEBdA9Kk-8jUSyOyZNxhtehFgwn5KriXUjkc9BmvSZYCnWcQjVhgMqmtUMwt-6ddGjvgVMoNInC7Lw7021KoqEJaXvOfA8OeBZC0ROH74HxXUaatxP2TGkOlXrro1YQ8jg9vFskm3YcBeNyzH4tJfcI6pBKPLPgSms33VLToB-xD5qVLMTMBeURBQEy-XqQMpugsaWh6WnRtN8MUZ2MfVUbBtOkcxONpf_BcaM7gtyQYSy9gQb9dHiSFZ4V0CA1udJHwZxBNle2MtoFrJ8NNZScnqVg")) == Err("503:cannot fetch Google's keys: https://www.googleapis.com/oauth2/v3/certs: no answer is set for this url")
+    assert IdentityVerifier.verify(
+      IdToken(
+        "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiJjaWQuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLCJzdWIiOiIxMjM0IiwiZW1haWwiOiJyb2RyaWdvQGZyZXNoYm9va3MuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImhkIjoiZnJlc2hib29rcy5jb20iLCJleHAiOjQxMDI0NDQ4MDB9.rOsIaHJ-lMEE_yco85eHAzaDUO6l2VW9f0TE6h1eJ-cTurJDD1TZy4TOv7YmEBdA9Kk-8jUSyOyZNxhtehFgwn5KriXUjkc9BmvSZYCnWcQjVhgMqmtUMwt-6ddGjvgVMoNInC7Lw7021KoqEJaXvOfA8OeBZC0ROH74HxXUaatxP2TGkOlXrro1YQ8jg9vFskm3YcBeNyzH4tJfcI6pBKPLPgSms33VLToB-xD5qVLMTMBeURBQEy-XqQMpugsaWh6WnRtN8MUZ2MfVUbBtOkcxONpf_BcaM7gtyQYSy9gQb9dHiSFZ4V0CA1udJHwZxBNle2MtoFrJ8NNZScnqVg",
+      ),
+    ) == Err(
+      "503:cannot fetch Google's keys: https://www.googleapis.com/oauth2/v3/certs: no answer is set for this url",
+    )
   }
 }

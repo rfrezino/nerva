@@ -50,8 +50,17 @@ usecase DecodeRecord """
   }
 
   private fn fields(t: text, pos: integer, f: List<text>, body_at: integer) -> Result<Option<Decoded>, CodecError> {
-    if count(f) == 6 && all(items: f, f: self.is_number) && self.at(f: f, i: 4) >= 0 && self.at(f: f, i: 5) >= 0 {
-      self.sized(t: t, pos: pos, f: f, body_at: body_at, end: body_at + self.at(f: f, i: 4) + self.at(f: f, i: 5))
+    if count(f) == 6 && all(items: f, f: self.is_number) && self.at(f: f, i: 4) >= 0 && self.at(
+      f: f,
+      i: 5,
+    ) >= 0 {
+      self.sized(
+        t: t,
+        pos: pos,
+        f: f,
+        body_at: body_at,
+        end: body_at + self.at(f: f, i: 4) + self.at(f: f, i: 5),
+      )
     } else {
       self.corrupt(pos: pos, kind: BadHeader)
     }
@@ -59,7 +68,12 @@ usecase DecodeRecord """
 
   private fn header(t: text, pos: integer) -> Result<Option<Decoded>, CodecError> {
     match TextOps.find(text: TextOps.substring(text: t, offset: pos, count: 96), part: "\n") {
-      Some(nl) => self.fields(t: t, pos: pos, f: TextOps.split(text: TextOps.substring(text: t, offset: pos, count: nl), separator: " "), body_at: pos + nl + 1),
+      Some(nl) => self.fields(
+        t: t,
+        pos: pos,
+        f: TextOps.split(text: TextOps.substring(text: t, offset: pos, count: nl), separator: " "),
+        body_at: pos + nl + 1,
+      ),
       None => self.corrupt(pos: pos, kind: BadHeader),
     }
   }
@@ -85,7 +99,18 @@ usecase DecodeRecord """
       self.corrupt(pos: pos, kind: BadTerminator)
     } else {
       let klen = self.at(f: f, i: 4)
-      self.verify(pos: pos, crc: self.at(f: f, i: 0), rec: LogRecord(kind: self.at(f: f, i: 1), batch: self.at(f: f, i: 2), expire: self.at(f: f, i: 3), key: TextOps.substring(text: t, offset: body_at, count: klen), value: TextOps.substring(text: t, offset: body_at + klen, count: end - body_at - klen)), next: end + 1)
+      self.verify(
+        pos: pos,
+        crc: self.at(f: f, i: 0),
+        rec: LogRecord(
+          kind: self.at(f: f, i: 1),
+          batch: self.at(f: f, i: 2),
+          expire: self.at(f: f, i: 3),
+          key: TextOps.substring(text: t, offset: body_at, count: klen),
+          value: TextOps.substring(text: t, offset: body_at + klen, count: end - body_at - klen),
+        ),
+        next: end + 1,
+      )
     }
   }
 

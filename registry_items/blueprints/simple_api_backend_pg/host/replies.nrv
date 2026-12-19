@@ -26,6 +26,21 @@ class Replies {
 
   private fn escape(message: text) -> text {
     // JSON string escaping for backslash, quote and newline (the messages can echo a few user-supplied characters).
-    TextOps.join(items: TextOps.split(text: TextOps.join(items: TextOps.split(text: TextOps.join(items: TextOps.split(text: message, separator: "\\"), separator: "\\\\"), separator: "\""), separator: "\\\""), separator: "\n"), separator: "\\n")
+    TextOps.join(
+      items: TextOps.split(
+        text: TextOps.join(
+          items: TextOps.split(
+            text: TextOps.join(
+              items: TextOps.split(text: message, separator: "\\"),
+              separator: "\\\\",
+            ),
+            separator: "\"",
+          ),
+          separator: "\\\"",
+        ),
+        separator: "\n",
+      ),
+      separator: "\\n",
+    )
   }
 }

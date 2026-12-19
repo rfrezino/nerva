@@ -3,8 +3,12 @@ import usecase.entry
 
 test for KeydirText {
   test "Entry round trips through its stored text" {
-    assert KeydirText.parse(KeydirText.render(Entry(value: "a|b\nc", expire: 7))) == Some(Entry(value: "a|b\nc", expire: 7))
-    assert KeydirText.parse(KeydirText.render(Entry(value: "", expire: 0))) == Some(Entry(value: "", expire: 0))
+    assert KeydirText.parse(KeydirText.render(Entry(value: "a|b\nc", expire: 7))) == Some(
+      Entry(value: "a|b\nc", expire: 7),
+    )
+    assert KeydirText.parse(KeydirText.render(Entry(value: "", expire: 0))) == Some(
+      Entry(value: "", expire: 0),
+    )
   }
 
   test "Empty text is a tombstone" {

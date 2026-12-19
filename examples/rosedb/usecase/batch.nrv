@@ -20,7 +20,11 @@ usecase Batch """
   }
 
   fn delete(p: Pending, key: text) -> Pending {
-    Pending(keys: append(items: p.keys, item: key), values: append(items: p.values, item: ""), kinds: append(items: p.kinds, item: RecordKind.deleted()))
+    Pending(
+      keys: append(items: p.keys, item: key),
+      values: append(items: p.values, item: ""),
+      kinds: append(items: p.kinds, item: RecordKind.deleted()),
+    )
   }
 
   fn lookup(p: Pending, key: text) -> Option<Option<text>> {
@@ -29,7 +33,11 @@ usecase Batch """
   }
 
   fn put(p: Pending, key: text, value: text) -> Pending {
-    Pending(keys: append(items: p.keys, item: key), values: append(items: p.values, item: value), kinds: append(items: p.kinds, item: RecordKind.normal()))
+    Pending(
+      keys: append(items: p.keys, item: key),
+      values: append(items: p.values, item: value),
+      kinds: append(items: p.kinds, item: RecordKind.normal()),
+    )
   }
 
   fn record_at(p: Pending, i: integer, batch: integer) -> Option<LogRecord> {
@@ -56,7 +64,9 @@ usecase Batch """
 
   private fn build(p: Pending, i: integer, batch: integer, key: text) -> Option<LogRecord> {
     match get(items: p.kinds, index: i) {
-      Some(kind) => Some(LogRecord(kind: kind, batch: batch, expire: 0, key: key, value: self.value_at(p: p, i: i))),
+      Some(kind) => Some(
+        LogRecord(kind: kind, batch: batch, expire: 0, key: key, value: self.value_at(p: p, i: i)),
+      ),
       None => None,
     }
   }

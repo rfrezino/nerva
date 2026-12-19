@@ -7,7 +7,11 @@ import std.text
 usecase Command "Answers one protocol line (GET, SET or DEL) with one reply line; a failure never escapes, it becomes ERR and the reason" {
   fn run(path: text, line: text) -> text needs Keydir, Wal, Clock {
     match TextOps.find(text: line, part: " ") {
-      Some(i) => self.dispatch(path: path, verb: TextOps.substring(text: line, offset: 0, count: i), rest: TextOps.substring(text: line, offset: i + 1, count: length(line))),
+      Some(i) => self.dispatch(
+        path: path,
+        verb: TextOps.substring(text: line, offset: 0, count: i),
+        rest: TextOps.substring(text: line, offset: i + 1, count: length(line)),
+      ),
       None => self.dispatch(path: path, verb: line, rest: ""),
     }
   }
@@ -57,7 +61,11 @@ usecase Command "Answers one protocol line (GET, SET or DEL) with one reply line
 
   private fn set(path: text, rest: text) -> text needs Keydir, Wal {
     match TextOps.find(text: rest, part: " ") {
-      Some(i) => self.put(path: path, key: TextOps.substring(text: rest, offset: 0, count: i), value: TextOps.substring(text: rest, offset: i + 1, count: length(rest))),
+      Some(i) => self.put(
+        path: path,
+        key: TextOps.substring(text: rest, offset: 0, count: i),
+        value: TextOps.substring(text: rest, offset: i + 1, count: length(rest)),
+      ),
       None => self.put(path: path, key: rest, value: ""),
     }
   }

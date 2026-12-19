@@ -17,7 +17,16 @@ test for LibMysqlClient {
     bind Database to RealDatabase
     bind MysqlClient to LibMysqlClient
     let handle = MysqlClient.mysql_init(0)
-    assert MysqlClient.mysql_real_connect(handle: handle, host: "127.0.0.1", user: "nobody", password: "none", database: "none", port: 1, socket: 0, flags: 0) == 0
+    assert MysqlClient.mysql_real_connect(
+      handle: handle,
+      host: "127.0.0.1",
+      user: "nobody",
+      password: "none",
+      database: "none",
+      port: 1,
+      socket: 0,
+      flags: 0,
+    ) == 0
     assert MysqlClient.mysql_errno(handle) == 2003
     assert MysqlClient.mysql_error(handle) != ""
     MysqlClient.mysql_close(handle)

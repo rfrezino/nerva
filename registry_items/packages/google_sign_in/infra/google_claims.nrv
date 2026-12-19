@@ -23,7 +23,12 @@ class GoogleClaims {
     if self.claim(claims: claims, key: "sub") == "" || self.claim(claims: claims, key: "email") == "" {
       return Err("401:the token has no subject or email")
     }
-    Ok(Identity(subject: Subject(self.claim(claims: claims, key: "sub")), email: Email(self.claim(claims: claims, key: "email"))))
+    Ok(
+      Identity(
+        subject: Subject(self.claim(claims: claims, key: "sub")),
+        email: Email(self.claim(claims: claims, key: "email")),
+      ),
+    )
   }
 
   private fn claim(claims: text, key: text) -> text { Json.get(doc: claims, key: key) ?? "" }

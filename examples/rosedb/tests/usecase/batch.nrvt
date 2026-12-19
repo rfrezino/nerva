@@ -22,8 +22,12 @@ test for Batch {
 
   test "Records come out in order with the batch id" {
     let p = Batch.delete(p: Batch.put(p: Batch.begin(), key: "a", value: "1"), key: "b")
-    assert Batch.record_at(p: p, i: 0, batch: 7) == Some(LogRecord(kind: RecordKind.normal(), batch: 7, expire: 0, key: "a", value: "1"))
-    assert Batch.record_at(p: p, i: 1, batch: 7) == Some(LogRecord(kind: RecordKind.deleted(), batch: 7, expire: 0, key: "b", value: ""))
+    assert Batch.record_at(p: p, i: 0, batch: 7) == Some(
+      LogRecord(kind: RecordKind.normal(), batch: 7, expire: 0, key: "a", value: "1"),
+    )
+    assert Batch.record_at(p: p, i: 1, batch: 7) == Some(
+      LogRecord(kind: RecordKind.deleted(), batch: 7, expire: 0, key: "b", value: ""),
+    )
     assert Batch.record_at(p: p, i: 2, batch: 7) == None
   }
 
@@ -32,7 +36,14 @@ test for Batch {
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
     assert WriteKey.run(key: "gone", value: "x") == Ok(())
-    let p = Batch.delete(p: Batch.put(p: Batch.put(p: Batch.put(p: Batch.begin(), key: "a", value: "1"), key: "b", value: "2"), key: "a", value: "3"), key: "gone")
+    let p = Batch.delete(
+      p: Batch.put(
+        p: Batch.put(p: Batch.put(p: Batch.begin(), key: "a", value: "1"), key: "b", value: "2"),
+        key: "a",
+        value: "3",
+      ),
+      key: "gone",
+    )
     assert Batch.run(p) == Ok(())
     assert ReadKey.run("a") == Some("3")
     assert ReadKey.run("b") == Some("2")

@@ -61,7 +61,10 @@ test for Command {
     bind Filesystem to MemFs
     bind Wal to FileWal
     bind Clock to FixedClock(100)
-    assert TextOps.starts_with(text: Command.run(path: "/mem/missing/dir/c.log", line: "SET a 1"), prefix: "ERR ")
+    assert TextOps.starts_with(
+      text: Command.run(path: "/mem/missing/dir/c.log", line: "SET a 1"),
+      prefix: "ERR ",
+    )
     assert Command.run(path: "/mem/missing/dir/c.log", line: "GET a") == "NOT_FOUND"
   }
 }

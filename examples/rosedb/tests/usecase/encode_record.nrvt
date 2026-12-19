@@ -5,7 +5,9 @@ import usecase.log_record
 
 test for EncodeRecord {
   test "Encodes a fixed record exactly" {
-    assert EncodeRecord.run(LogRecord(kind: 0, batch: 0, expire: 0, key: "a", value: "1")) == Ok("802008580 0 0 0 1 1\na1\n")
+    assert EncodeRecord.run(LogRecord(kind: 0, batch: 0, expire: 0, key: "a", value: "1")) == Ok(
+      "802008580 0 0 0 1 1\na1\n",
+    )
   }
 
   test "Round trips keys and values with spaces, newlines and non-ASCII" {

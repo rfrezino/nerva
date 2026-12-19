@@ -45,15 +45,22 @@ import price
 
 test for Prices {
   test "Adds same currency" {
-    assert Prices.add(a: Price(cents: 100, currency: "CAD"), b: Price(cents: 250, currency: "CAD")) == Ok(Price(cents: 350, currency: "CAD"))
+    assert Prices.add(a: Price(cents: 100, currency: "CAD"), b: Price(cents: 250, currency: "CAD")) == Ok(
+      Price(cents: 350, currency: "CAD"),
+    )
   }
 
   test "Refuses mixed currency" {
-    assert Prices.add(a: Price(cents: 1, currency: "CAD"), b: Price(cents: 1, currency: "USD")) == Err("currency mismatch: CAD vs USD")
+    assert Prices.add(a: Price(cents: 1, currency: "CAD"), b: Price(cents: 1, currency: "USD")) == Err(
+      "currency mismatch: CAD vs USD",
+    )
   }
 
   test "An update copies and replaces only what it names" {
-    assert Prices.in_currency(p: Price(cents: 100, currency: "CAD"), currency: "USD") == Price(cents: 100, currency: "USD")
+    assert Prices.in_currency(p: Price(cents: 100, currency: "CAD"), currency: "USD") == Price(
+      cents: 100,
+      currency: "USD",
+    )
   }
 
   test "Alias unwraps with raw" {

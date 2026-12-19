@@ -5,12 +5,18 @@ test for AuthProviderDispatch {
   test "routes by provider name and knows the names" {
     bind AuthProviders to AuthProviderDispatch
     assert raw(AuthProviders.names()) == "google"
-    let who = match AuthProviders.verify(provider: ProviderName("google"), token: Token("google-demo-token")) {
+    let who = match AuthProviders.verify(
+      provider: ProviderName("google"),
+      token: Token("google-demo-token"),
+    ) {
       Some(s) => raw(s),
       None => "",
     }
     assert who == "demo-user"
-    let other = match AuthProviders.verify(provider: ProviderName("github"), token: Token("google-demo-token")) {
+    let other = match AuthProviders.verify(
+      provider: ProviderName("github"),
+      token: Token("google-demo-token"),
+    ) {
       Some(s) => raw(s),
       None => "none",
     }

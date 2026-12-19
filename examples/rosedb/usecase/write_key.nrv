@@ -11,7 +11,9 @@ usecase WriteKey """
 """ {
   fn run(key: text, value: text) -> Result<unit, text> needs Keydir {
     self.check_key(key)?
-    ApplyRecord.run(LogRecord(kind: RecordKind.normal(), batch: 0, expire: 0, key: key, value: value))
+    ApplyRecord.run(
+      LogRecord(kind: RecordKind.normal(), batch: 0, expire: 0, key: key, value: value),
+    )
   }
 
   fn check_key(key: text) -> Result<unit, text> {
@@ -43,12 +45,16 @@ usecase WriteKey """
   private fn put_ttl(key: text, value: text, ttl: integer) -> Result<unit, text> needs Keydir, Clock {
     self.check_key(key)?
     self.check_ttl(ttl)?
-    ApplyRecord.run(LogRecord(kind: RecordKind.normal(), batch: 0, expire: now() + ttl, key: key, value: value))
+    ApplyRecord.run(
+      LogRecord(kind: RecordKind.normal(), batch: 0, expire: now() + ttl, key: key, value: value),
+    )
   }
 
   private fn rewrite(key: text, expire: integer) -> Result<unit, text> needs Keydir, Clock {
     match ReadKey.live(key) {
-      Some(e) => ApplyRecord.run(LogRecord(kind: RecordKind.normal(), batch: 0, expire: expire, key: key, value: e.value)),
+      Some(e) => ApplyRecord.run(
+        LogRecord(kind: RecordKind.normal(), batch: 0, expire: expire, key: key, value: e.value),
+      ),
       None => Err("key not found"),
     }
   }

@@ -240,3 +240,13 @@ fn list_literals_are_canonical() {
     assert_eq!(once, "fn f() -> integer { count([1 + 2, g([3])]) }\n");
     assert_eq!(fmt(&once), once);
 }
+
+#[test]
+fn a_call_that_does_not_fit_breaks_one_argument_per_line() {
+    let long = "x".repeat(60);
+    let src = format!("class A {{\n  fn f() -> integer {{\n    g(first: \"{long}\", second: \"{long}\")\n  }}\n}}\n");
+    let out = fmt(&src);
+    assert!(out.lines().all(|l| l.len() <= 100), "{out}");
+    assert!(out.contains("    g(\n      first: \""), "{out}");
+    assert_eq!(fmt(&out), out);
+}

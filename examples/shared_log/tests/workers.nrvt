@@ -16,7 +16,11 @@ test for Workers {
     assert Workers.reader(lock: lock, path: path, rounds: 0) == Ok(100)
     for id in range(4) {
       for n in range(25) {
-        assert LogFile.has(lock: lock, path: path, line: "writer " + to_text(id) + " line " + to_text(n)) == Ok(true)
+        assert LogFile.has(
+          lock: lock,
+          path: path,
+          line: "writer " + to_text(id) + " line " + to_text(n),
+        ) == Ok(true)
       }
     }
   }

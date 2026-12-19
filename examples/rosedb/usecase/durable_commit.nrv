@@ -14,7 +14,15 @@ usecase DurableCommit """
     Batch.validate(p)?
     let batch = Keydir.next_batch_id()?
     let ops = self.frames(p: p, i: 0, batch: batch)?
-    let done = EncodeRecord.run(LogRecord(kind: RecordKind.batch_finished(), batch: batch, expire: 0, key: to_text(batch), value: ""))?
+    let done = EncodeRecord.run(
+      LogRecord(
+        kind: RecordKind.batch_finished(),
+        batch: batch,
+        expire: 0,
+        key: to_text(batch),
+        value: "",
+      ),
+    )?
     Wal.append(path: path, frames: ops + done)?
     Batch.run(p)
   }

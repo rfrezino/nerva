@@ -7,6 +7,17 @@ class Routes fills routes {
   // `RouteOps.created(row)` answers 201 and `RouteOps.no_content(row)` 204; `nerva routes` lists the table.
 
   fn table() -> List<RouteEntry> {
-    [RouteOps.get(path: "/healthz", handler: Health.run, description: "Liveness: the service is up"), RouteOps.get(path: "/api/v1/healthz", handler: Health.run, description: "Liveness under the API prefix")]
+    [
+      RouteOps.get(
+        path: "/healthz",
+        handler: Health.run,
+        description: "Liveness: the service is up",
+      ),
+      RouteOps.get(
+        path: "/api/v1/healthz",
+        handler: Health.run,
+        description: "Liveness under the API prefix",
+      ),
+    ]
   }
 }

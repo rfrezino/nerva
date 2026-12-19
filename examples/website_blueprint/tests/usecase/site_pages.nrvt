@@ -13,9 +13,15 @@ test for SitePages {
     bind Greeter to PoliteGreeter
     bind AuthProviders to AuthProviderDispatch
     state_set(key: "site_title", value: "Shop")
-    assert SitePages.run(page: "home", provider: ProviderName(""), token: Token("")) == Ok("Shop: Good day, visitor.")
-    assert SitePages.run(page: "about", provider: ProviderName(""), token: Token("")) == Ok("about Shop")
-    assert SitePages.run(page: "nope", provider: ProviderName(""), token: Token("")) == Err("not found")
+    assert SitePages.run(page: "home", provider: ProviderName(""), token: Token("")) == Ok(
+      "Shop: Good day, visitor.",
+    )
+    assert SitePages.run(page: "about", provider: ProviderName(""), token: Token("")) == Ok(
+      "about Shop",
+    )
+    assert SitePages.run(page: "nope", provider: ProviderName(""), token: Token("")) == Err(
+      "not found",
+    )
   }
 
   test "login goes to the provider named in the path" {
@@ -23,8 +29,18 @@ test for SitePages {
     bind SiteInfo to StateSiteInfo
     bind Greeter to PoliteGreeter
     bind AuthProviders to AuthProviderDispatch
-    assert SitePages.run(page: "login", provider: ProviderName("google"), token: Token("google-demo-token")) == Ok("signed in as demo-user")
-    assert SitePages.run(page: "login", provider: ProviderName("google"), token: Token("wrong")) == Err("not signed in")
-    assert SitePages.run(page: "login", provider: ProviderName("nobody"), token: Token("google-demo-token")) == Err("not signed in")
+    assert SitePages.run(
+      page: "login",
+      provider: ProviderName("google"),
+      token: Token("google-demo-token"),
+    ) == Ok("signed in as demo-user")
+    assert SitePages.run(page: "login", provider: ProviderName("google"), token: Token("wrong")) == Err(
+      "not signed in",
+    )
+    assert SitePages.run(
+      page: "login",
+      provider: ProviderName("nobody"),
+      token: Token("google-demo-token"),
+    ) == Err("not signed in")
   }
 }

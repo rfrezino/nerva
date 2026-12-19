@@ -17,7 +17,9 @@ test for DurableWrite {
     bind Clock to FixedClock(100)
     assert DurableWrite.run(path: "/mem/log", key: "a", value: "1") == Ok(())
     assert ReadKey.run("a") == Some("1")
-    assert Wal.read("/mem/log") == EncodeRecord.run(LogRecord(kind: 0, batch: 0, expire: 0, key: "a", value: "1"))
+    assert Wal.read("/mem/log") == EncodeRecord.run(
+      LogRecord(kind: 0, batch: 0, expire: 0, key: "a", value: "1"),
+    )
     assert VerifyLog.run("802008580 0 0 0 1 1\na1\n") == Ok(1)
   }
 
@@ -28,8 +30,12 @@ test for DurableWrite {
     bind Wal to FileWal
     bind Clock to FixedClock(100)
     assert DurableWrite.put_ttl(path: "/mem/log", key: "a", value: "1", ttl: 10) == Ok(())
-    assert Wal.read("/mem/log") == EncodeRecord.run(LogRecord(kind: 0, batch: 0, expire: 110, key: "a", value: "1"))
-    assert DurableWrite.put_ttl(path: "/mem/log", key: "b", value: "1", ttl: 0) == Err("ttl must be positive")
+    assert Wal.read("/mem/log") == EncodeRecord.run(
+      LogRecord(kind: 0, batch: 0, expire: 110, key: "a", value: "1"),
+    )
+    assert DurableWrite.put_ttl(path: "/mem/log", key: "b", value: "1", ttl: 0) == Err(
+      "ttl must be positive",
+    )
   }
 
   test "Delete writes a kind 1 record" {
@@ -62,9 +68,13 @@ test for DurableWrite {
     bind Filesystem to MemFs
     bind Wal to FileWal
     bind Clock to FixedClock(100)
-    assert DurableWrite.run(path: "/mem/missing/log", key: "a", value: "1") == Err("No such file or directory")
+    assert DurableWrite.run(path: "/mem/missing/log", key: "a", value: "1") == Err(
+      "No such file or directory",
+    )
     assert ReadKey.run("a") == None
-    assert DurableWrite.delete(path: "/mem/missing/log", key: "a") == Err("No such file or directory")
+    assert DurableWrite.delete(path: "/mem/missing/log", key: "a") == Err(
+      "No such file or directory",
+    )
     assert count(ReadKey.keys()) == 0
   }
 }

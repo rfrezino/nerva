@@ -29,7 +29,13 @@ usecase Compaction """
 
   private fn frame_of(keys: List<text>, i: integer, k: text) -> Result<text, text> {
     match Keydir.get(k) {
-      Some(e) => self.frame_next(keys: keys, i: i, frame: EncodeRecord.run(LogRecord(kind: RecordKind.normal(), batch: 0, expire: e.expire, key: k, value: e.value))?),
+      Some(e) => self.frame_next(
+        keys: keys,
+        i: i,
+        frame: EncodeRecord.run(
+          LogRecord(kind: RecordKind.normal(), batch: 0, expire: e.expire, key: k, value: e.value),
+        )?,
+      ),
       None => self.frames(keys: keys, i: i + 1),
     }
   }

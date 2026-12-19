@@ -19,8 +19,17 @@ infra GoogleIdTokens satisfies IdentityVerifier needs GoogleConfig, HttpClientOp
     } else {
       let header = self.part(column(items: parts, index: 0))?
       self.require_rs256(header)?
-      self.check_signature(header: header, signed: column(items: parts, index: 0) + "." + column(items: parts, index: 1), signature: column(items: parts, index: 2))?
-      GoogleClaims.identity(claims: self.part(column(items: parts, index: 1))?, audience: raw(GoogleConfig.client_id()), allowed_domain: raw(GoogleConfig.allowed_domain()), now: now())
+      self.check_signature(
+        header: header,
+        signed: column(items: parts, index: 0) + "." + column(items: parts, index: 1),
+        signature: column(items: parts, index: 2),
+      )?
+      GoogleClaims.identity(
+        claims: self.part(column(items: parts, index: 1))?,
+        audience: raw(GoogleConfig.client_id()),
+        allowed_domain: raw(GoogleConfig.allowed_domain()),
+        now: now(),
+      )
     }
   }
 
@@ -29,7 +38,12 @@ infra GoogleIdTokens satisfies IdentityVerifier needs GoogleConfig, HttpClientOp
     let keys = HttpClientOps.get("https://www.googleapis.com/oauth2/v3/certs")
     match keys {
       Err(e) => Err("503:cannot fetch Google's keys: " + e),
-      Ok(doc) => self.verify_with(doc: doc, kid: Json.get(doc: header, key: "kid") ?? "", signed: signed, signature: signature),
+      Ok(doc) => self.verify_with(
+        doc: doc,
+        kid: Json.get(doc: header, key: "kid") ?? "",
+        signed: signed,
+        signature: signature,
+      ),
     }
   }
 
@@ -61,12 +75,27 @@ infra GoogleIdTokens satisfies IdentityVerifier needs GoogleConfig, HttpClientOp
   }
 
   private fn verify_with(doc: text, kid: text, signed: text, signature: text) -> Result<unit, text> {
-    let found = filter(items: ListOps.map_with(items: Json.items(Json.get(doc: doc, key: "keys") ?? "[]"), context: kid, f: self.key_if), f: self.not_empty)
-    let pair = TextOps.split(text: ListOps.get_or(items: found, index: 0, fallback: ""), separator: ".")
+    let found = filter(
+      items: ListOps.map_with(
+        items: Json.items(Json.get(doc: doc, key: "keys") ?? "[]"),
+        context: kid,
+        f: self.key_if,
+      ),
+      f: self.not_empty,
+    )
+    let pair = TextOps.split(
+      text: ListOps.get_or(items: found, index: 0, fallback: ""),
+      separator: ".",
+    )
     if count(found) == 0 {
       Err("401:the token was signed with an unknown key")
     } else {
-      match HashOps.rsa_verify_sha256(modulus: column(items: pair, index: 0), exponent: column(items: pair, index: 1), message: signed, signature: signature) {
+      match HashOps.rsa_verify_sha256(
+        modulus: column(items: pair, index: 0),
+        exponent: column(items: pair, index: 1),
+        message: signed,
+        signature: signature,
+      ) {
         Ok(true) => Ok(()),
         _ => Err("401:the token signature is not valid"),
       }

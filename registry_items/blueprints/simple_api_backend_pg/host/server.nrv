@@ -23,12 +23,21 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
   }
 
   private fn handle(method: text, path: text, body: text, auth: text) -> HttpResponse {
-    RouterOps.handle(routes: RouteOps.on_error(routes: Routes.table(), failure: Replies.failure), method: method, path: path, body: body, auth: auth)
+    RouterOps.handle(
+      routes: RouteOps.on_error(routes: Routes.table(), failure: Replies.failure),
+      method: method,
+      path: path,
+      body: body,
+      auth: auth,
+    )
   }
 
   private fn load() -> Result<unit, text> needs Env, Filesystem, Config {
     // Sources in order, the last wins: app.env (optional), then the environment.
-    config_load(sources: concat(first: ConfigSources.from_file("app.env"), second: ConfigSources.from_env()), schema: self.schema())
+    config_load(
+      sources: concat(first: ConfigSources.from_file("app.env"), second: ConfigSources.from_env()),
+      schema: self.schema(),
+    )
   }
 
   private fn local_setup() -> Result<unit, text> needs Env, Console {
@@ -36,10 +45,17 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
     // makes the user a request without a token acts as.
     if !raw(PgConfig.local_mode()) {
       Ok(())
-    } else if !contains(items: TextOps.words("127.0.0.1 localhost ::1"), item: env_or(name: "HTTP_BIND", default: "127.0.0.1")) {
-      Err("LOCAL_MODE lifts the limits and needs no login: it refuses to run on a public address (HTTP_BIND)")
+    } else if !contains(
+      items: TextOps.words("127.0.0.1 localhost ::1"),
+      item: env_or(name: "HTTP_BIND", default: "127.0.0.1"),
+    ) {
+      Err(
+        "LOCAL_MODE lifts the limits and needs no login: it refuses to run on a public address (HTTP_BIND)",
+      )
     } else {
-      err("LOCAL MODE: no limits and no login; every request without a token acts as the local user. Never use this on a shared host.")
+      err(
+        "LOCAL MODE: no limits and no login; every request without a token acts as the local user. Never use this on a shared host.",
+      )
       match LocalUser.ensure() {
         Ok(_) => Ok(()),
         Err(e) => Err("cannot create the local user: " + e),
@@ -49,6 +65,8 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
 
   private fn schema() -> List<text> {
     // The one list of everything the API configures, with its defaults. Add a key here, then to a config contract.
-    TextOps.lines("PORT:integer=8080\nPG_HOST:text=127.0.0.1\nPG_PORT:integer=5433\nPG_USER:text=postgres\nPG_PASSWORD:secret=registry\nPG_DBNAME:text=registry\nGOOGLE_CLIENT_ID:text\nGOOGLE_ALLOWED_DOMAIN:text=\nPG_SCHEMA:text=registry\nLOCAL_MODE:bool=false")
+    TextOps.lines(
+      "PORT:integer=8080\nPG_HOST:text=127.0.0.1\nPG_PORT:integer=5433\nPG_USER:text=postgres\nPG_PASSWORD:secret=registry\nPG_DBNAME:text=registry\nGOOGLE_CLIENT_ID:text\nGOOGLE_ALLOWED_DOMAIN:text=\nPG_SCHEMA:text=registry\nLOCAL_MODE:bool=false",
+    )
   }
 }

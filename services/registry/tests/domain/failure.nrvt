@@ -2,9 +2,15 @@ import domain.failure
 
 test for Failures {
   test "A package's coded reason becomes a kind and a message" {
-    assert Failures.from_text("404:no account x") == Failure(kind: NotFound, message: "no account x")
+    assert Failures.from_text("404:no account x") == Failure(
+      kind: NotFound,
+      message: "no account x",
+    )
     assert Failures.from_text("409:a:b") == Failure(kind: Conflict, message: "a:b")
-    assert Failures.from_text("500:database unavailable") == Failure(kind: Internal, message: "database unavailable")
+    assert Failures.from_text("500:database unavailable") == Failure(
+      kind: Internal,
+      message: "database unavailable",
+    )
   }
 
   test "Anything else is internal and keeps the whole reason" {

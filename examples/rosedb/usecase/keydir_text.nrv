@@ -20,7 +20,12 @@ class KeydirText {
   fn parse(raw: text) -> Option<Entry> {
     // The stored form is "<expire>|<value>"; "" is a tombstone.
     match TextOps.find(text: raw, part: "|") {
-      Some(i) => Some(Entry(value: TextOps.substring(text: raw, offset: i + 1, count: length(raw)), expire: self.number(TextOps.substring(text: raw, offset: 0, count: i)))),
+      Some(i) => Some(
+        Entry(
+          value: TextOps.substring(text: raw, offset: i + 1, count: length(raw)),
+          expire: self.number(TextOps.substring(text: raw, offset: 0, count: i)),
+        ),
+      ),
       None => None,
     }
   }

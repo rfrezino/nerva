@@ -6,17 +6,25 @@ test for VerifyHint {
   test "A wrong key, size, offset or value is a mismatch" {
     let a = "802008580 0 0 0 1 1\na1\n"
     let size = to_text(length(a))
-    let h0 = match EncodeRecord.run(LogRecord(kind: 0, batch: 0, expire: 0, key: "b", value: "0 " + size)) {
+    let h0 = match EncodeRecord.run(
+      LogRecord(kind: 0, batch: 0, expire: 0, key: "b", value: "0 " + size),
+    ) {
       Ok(t) => t,
       Err(e) => e,
     }
-    assert VerifyHint.run(hint: h0, log: a) == Err("hint mismatch at 0: entry does not match the log record")
+    assert VerifyHint.run(hint: h0, log: a) == Err(
+      "hint mismatch at 0: entry does not match the log record",
+    )
     let h1 = match EncodeRecord.run(LogRecord(kind: 0, batch: 0, expire: 0, key: "a", value: "0 5")) {
       Ok(t) => t,
       Err(e) => e,
     }
-    assert VerifyHint.run(hint: h1, log: a) == Err("hint mismatch at 0: entry does not match the log record")
-    let h2 = match EncodeRecord.run(LogRecord(kind: 0, batch: 0, expire: 0, key: "a", value: "99 5")) {
+    assert VerifyHint.run(hint: h1, log: a) == Err(
+      "hint mismatch at 0: entry does not match the log record",
+    )
+    let h2 = match EncodeRecord.run(
+      LogRecord(kind: 0, batch: 0, expire: 0, key: "a", value: "99 5"),
+    ) {
       Ok(t) => t,
       Err(e) => e,
     }
@@ -30,15 +38,23 @@ test for VerifyHint {
       Ok(t) => t,
       Err(e) => e,
     }
-    assert VerifyHint.run(hint: h4, log: a) == Err("hint mismatch at 0: entry does not match the log record")
-    let far = match EncodeRecord.run(LogRecord(kind: 0, batch: 0, expire: 0, key: "a", value: "5 5")) {
+    assert VerifyHint.run(hint: h4, log: a) == Err(
+      "hint mismatch at 0: entry does not match the log record",
+    )
+    let far = match EncodeRecord.run(
+      LogRecord(kind: 0, batch: 0, expire: 0, key: "a", value: "5 5"),
+    ) {
       Ok(t) => t,
       Err(e) => e,
     }
-    assert VerifyHint.run(hint: far, log: "garbage here\n" + a) == Err("hint mismatch at 0: no record at the offset")
+    assert VerifyHint.run(hint: far, log: "garbage here\n" + a) == Err(
+      "hint mismatch at 0: no record at the offset",
+    )
   }
 
   test "A corrupt hint is a mismatch" {
-    assert VerifyHint.run(hint: "802008580 0 0 0 1 1\na2\n", log: "") == Err("hint mismatch at 0: corrupt record at 0: checksum mismatch")
+    assert VerifyHint.run(hint: "802008580 0 0 0 1 1\na2\n", log: "") == Err(
+      "hint mismatch at 0: corrupt record at 0: checksum mismatch",
+    )
   }
 }

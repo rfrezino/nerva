@@ -11,7 +11,11 @@ class Workers {
 
   fn writer(lock: RwLock, path: text, worker: integer, count: integer) -> Result<unit, text> needs Filesystem {
     for n in range(count) {
-      LogFile.append(lock: lock, path: path, line: "writer " + to_text(worker) + " line " + to_text(n))?
+      LogFile.append(
+        lock: lock,
+        path: path,
+        line: "writer " + to_text(worker) + " line " + to_text(n),
+      )?
     }
     Ok(())
   }

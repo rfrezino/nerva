@@ -12,18 +12,33 @@ usecase DurableWrite """
 """ needs Keydir, Wal {
   fn run(path: text, key: text, value: text) -> Result<unit, text> {
     WriteKey.check_key(key)?
-    self.write(path: path, rec: LogRecord(kind: RecordKind.normal(), batch: 0, expire: 0, key: key, value: value))
+    self.write(
+      path: path,
+      rec: LogRecord(kind: RecordKind.normal(), batch: 0, expire: 0, key: key, value: value),
+    )
   }
 
   fn delete(path: text, key: text) -> Result<unit, text> {
     WriteKey.check_key(key)?
-    self.write(path: path, rec: LogRecord(kind: RecordKind.deleted(), batch: 0, expire: 0, key: key, value: ""))
+    self.write(
+      path: path,
+      rec: LogRecord(kind: RecordKind.deleted(), batch: 0, expire: 0, key: key, value: ""),
+    )
   }
 
   fn put_ttl(path: text, key: text, value: text, ttl: integer) -> Result<unit, text> needs Clock {
     WriteKey.check_key(key)?
     WriteKey.check_ttl(ttl)?
-    self.write(path: path, rec: LogRecord(kind: RecordKind.normal(), batch: 0, expire: now() + ttl, key: key, value: value))
+    self.write(
+      path: path,
+      rec: LogRecord(
+        kind: RecordKind.normal(),
+        batch: 0,
+        expire: now() + ttl,
+        key: key,
+        value: value,
+      ),
+    )
   }
 
   private fn write(path: text, rec: LogRecord) -> Result<unit, text> {

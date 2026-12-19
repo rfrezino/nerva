@@ -14,17 +14,29 @@ test for DecodeRecord {
     let one = "802008580 0 0 0 1 1\na1\n"
     let log = one + "1393533997 1 0 0 2 0\nbb\n"
     assert DecodeRecord.run(t: log, pos: 0) == Ok(Some(Decoded(record: a, next: length(one))))
-    assert DecodeRecord.run(t: log, pos: length(one)) == Ok(Some(Decoded(record: b, next: length(log))))
+    assert DecodeRecord.run(t: log, pos: length(one)) == Ok(
+      Some(Decoded(record: b, next: length(log))),
+    )
   }
 
   test "Every corruption has a reason and an offset" {
     assert DecodeRecord.run(t: "no newline here", pos: 0) == Err(CodecError(kind: BadHeader, at: 0))
-    assert DecodeRecord.run(t: "zz 0 0 0 1 1\na1\n", pos: 0) == Err(CodecError(kind: BadHeader, at: 0))
+    assert DecodeRecord.run(t: "zz 0 0 0 1 1\na1\n", pos: 0) == Err(
+      CodecError(kind: BadHeader, at: 0),
+    )
     assert DecodeRecord.run(t: "1 0 0 0 1\na1\n", pos: 0) == Err(CodecError(kind: BadHeader, at: 0))
-    assert DecodeRecord.run(t: "1 0 0 0 -1 1\na1\n", pos: 0) == Err(CodecError(kind: BadHeader, at: 0))
-    assert DecodeRecord.run(t: "2695838035 0 0 0 1 5\na1\n", pos: 0) == Err(CodecError(kind: Truncated, at: 0))
-    assert DecodeRecord.run(t: "802008580 0 0 0 1 1\na1X", pos: 0) == Err(CodecError(kind: BadTerminator, at: 0))
-    assert DecodeRecord.run(t: "802008580 0 0 0 1 1\na2\n", pos: 0) == Err(CodecError(kind: ChecksumMismatch, at: 0))
+    assert DecodeRecord.run(t: "1 0 0 0 -1 1\na1\n", pos: 0) == Err(
+      CodecError(kind: BadHeader, at: 0),
+    )
+    assert DecodeRecord.run(t: "2695838035 0 0 0 1 5\na1\n", pos: 0) == Err(
+      CodecError(kind: Truncated, at: 0),
+    )
+    assert DecodeRecord.run(t: "802008580 0 0 0 1 1\na1X", pos: 0) == Err(
+      CodecError(kind: BadTerminator, at: 0),
+    )
+    assert DecodeRecord.run(t: "802008580 0 0 0 1 1\na2\n", pos: 0) == Err(
+      CodecError(kind: ChecksumMismatch, at: 0),
+    )
   }
 
   test "A message names the offset and the kind" {
@@ -35,7 +47,9 @@ test for DecodeRecord {
   }
 
   test "decode_text renders the same error as text" {
-    assert DecodeRecord.decode_text(t: "no newline here", pos: 0) == Err("corrupt record at 0: bad header")
+    assert DecodeRecord.decode_text(t: "no newline here", pos: 0) == Err(
+      "corrupt record at 0: bad header",
+    )
     assert DecodeRecord.decode_text(t: "", pos: 0) == Ok(None)
   }
 }

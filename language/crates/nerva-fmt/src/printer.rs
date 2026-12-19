@@ -16,6 +16,8 @@ pub(crate) struct Printer {
     pub(crate) cur_class: String,
     /// The function being printed has no `self` parameter.
     pub(crate) static_fn: bool,
+    /// The call or list being printed breaks after its opening bracket (see `args`).
+    pub(crate) wrap: bool,
 }
 
 impl Printer {

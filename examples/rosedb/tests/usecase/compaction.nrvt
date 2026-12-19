@@ -63,7 +63,9 @@ test for Compaction {
     assert Wal.append(path: "/mem/x.log", frames: "1844725468 1 0 0 1 0\na") == Ok(())
     assert Compaction.run("/mem/x.log") == Ok(1)
     assert Wal.read("/mem/x.log") == Ok("802008580 0 0 0 1 1\na1\n")
-    assert Wal.read("/mem/x.log.torn") == Ok("802008580 0 0 0 1 1\na1\n" + "1844725468 1 0 0 1 0\na")
+    assert Wal.read("/mem/x.log.torn") == Ok(
+      "802008580 0 0 0 1 1\na1\n" + "1844725468 1 0 0 1 0\na",
+    )
   }
 
   test "An empty or missing log compacts to nothing" {

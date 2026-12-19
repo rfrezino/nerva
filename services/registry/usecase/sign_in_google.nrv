@@ -10,7 +10,11 @@ usecase SignInGoogle "Checks the Google token, then makes the session" needs Reg
       Err(Failure(kind: Invalid, message: "credential is required"))
     } else {
       match IdentityVerifier.verify(IdToken(body.credential)) {
-        Ok(who) => RegistryStore.sign_in(provider: Provider("google"), subject: who.subject, email: who.email),
+        Ok(who) => RegistryStore.sign_in(
+          provider: Provider("google"),
+          subject: who.subject,
+          email: who.email,
+        ),
         Err(e) => Err(Failures.from_text(e)),
       }
     }
