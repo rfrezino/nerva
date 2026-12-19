@@ -69,7 +69,7 @@ function explain(nerva, root, symbol) {
   });
 }
 
-/** `fills routes`: the slot id is the snake_case of a class named in `[blueprint] slots` of nerva.toml; that entry is the definition. */
+/** `fills routes`: the slot id is the snake_case of a class named in `[blueprint] slots` of nerva.toml: its class and that entry. */
 function slotLocation(doc, pos, root) {
   const line = doc.lineAt(pos.line).text;
   const m = /\bfills\s+(\w+)/.exec(line);
@@ -81,11 +81,27 @@ function slotLocation(doc, pos, root) {
   for (let i = 0; i < lines.length; i++) {
     for (const q of lines[i].matchAll(/"([A-Za-z_]\w*)"/g)) {
       if (snake(q[1]) === m[1] && /\b(class|usecase|contract)\s*=\s*"[^"]*$/.test(lines[i].slice(0, q.index + 1))) {
-        return new vscode.Location(vscode.Uri.file(file), new vscode.Position(i, q.index + 1));
+        return { cls: q[1], location: new vscode.Location(vscode.Uri.file(file), new vscode.Position(i, q.index + 1)) };
       }
     }
   }
   return null;
+}
+
+/** Where a class is called from, outside its own file and the tests. */
+function usesOf(nerva, root, cls) {
+  return new Promise((resolve) => {
+    cp.execFile(nerva, ["explain", root, cls, "--refs", "--format=json"], { timeout: 15000, maxBuffer: 16 << 20 }, (err, stdout) => {
+      try {
+        const refs = JSON.parse(stdout).result.references;
+        const own = refs.find((r) => r.kind === "declaration");
+        resolve(refs.filter((r) => r.kind === "call" && !r.file.startsWith("tests/") && (!own || r.file !== own.file))
+          .map((r) => new vscode.Location(vscode.Uri.file(path.join(root, r.file)), new vscode.Position(r.line - 1, r.col - 1))));
+      } catch (e) {
+        resolve([]);
+      }
+    });
+  });
 }
 
 function activate(context) {
@@ -96,7 +112,12 @@ function activate(context) {
       const nerva = executable();
       const root = projectRoot(doc.uri.fsPath);
       const slot = slotLocation(doc, pos, root);
-      if (slot) return slot;
+      if (slot) {
+        // the code that uses the slot (calls outside tests) if there is any, else the slot's entry in nerva.toml
+        const nerva = executable();
+        const uses = await usesOf(nerva, root, slot.cls);
+        return uses.length ? uses : slot.location;
+      }
       for (const sym of candidates(doc.getText().split(/\r?\n/), pos.line, pos.character)) {
         const r = await explain(nerva, root, sym);
         if (r) return new vscode.Location(vscode.Uri.file(r.file), new vscode.Position(Math.max(r.line - 1, 0), Math.max(r.col - 1, 0)));

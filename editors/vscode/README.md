@@ -6,4 +6,4 @@ Highlights the declaration words (`usecase`, `infra`, `host`, `contract`, `compo
 
 **Go to definition.** Cmd/Ctrl+click (or F12) on a class, `Class.fn`, `self.fn`, usecase, contract or type name opens its declaration. It runs `nerva definition <project> <symbol>` (own code, packages, and the standard library: its source is written to `~/.nerva/std/`), so `nerva` must be on the PATH or set as `nerva.path` in the settings. Names that `definition` does not know (locals, parameters, argument names) are not followed.
 
-On `fills routes` the slot id jumps to its entry in `[blueprint] slots` of the project's `nerva.toml`.
+On `fills routes` the slot id jumps to the code that calls the slot class (for example the host calling `Routes.table`), or to its entry in `[blueprint] slots` of `nerva.toml` when nothing calls it.
