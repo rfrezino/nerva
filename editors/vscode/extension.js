@@ -5,6 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
+const FN = /^\s*(?:(?:private|protected|override)\s+)*fn\s+(\w+)/;
 const OWNER = /^\s*(?:class|usecase|infra|host|composition|contract|type)\s+(\w+)/;
 
 function projectRoot(file) {
@@ -35,6 +36,16 @@ function candidates(lines, line, col) {
     for (let l = line; l >= 0 && !owner; l--) owner = (lines[l].match(OWNER) || [])[1] || null;
   }
   const out = [];
+  // a bare name may be a parameter or a `let` of the enclosing function: `Owner.fn#name`
+  if (parts.length === 1 && parts[0] !== "self") {
+    let fn = null;
+    let o = null;
+    for (let l = line; l >= 0 && !(fn && o); l--) {
+      if (!fn) fn = (lines[l].match(FN) || [])[1] || null;
+      if (fn && !o) o = (lines[l].match(OWNER) || [])[1] || null;
+    }
+    if (fn && o) out.push(`${o}.${fn}#${parts[0]}`);
+  }
   for (let n = parts.length; n >= 1; n--) {
     let seg = parts.slice(0, n);
     if (seg[0] === "self") {
