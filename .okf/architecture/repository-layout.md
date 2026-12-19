@@ -17,7 +17,7 @@ sources:
 | `language/` | the implementation: `crates/` (Rust seed compiler) and `conformance/` (language-neutral suite and runner; any compiler must pass it) |
 | `docs/` | RFCs (`docs/rfcs`), decisions (`docs/adr`), experiments, `GLOSSARY.md`, and `docs/agent/*.md` (the pages embedded by `nerva docs`) |
 | `examples/` | runnable projects: `hello`, `words`, `billing`, `shared_log`, `native`, `items_api`, `coreutils` (33 Unix utilities as one multicall program) |
-| `registry_items/` | `packages/` (reusable Nerva packages) and `blueprints/` (one capability each, adopted several per app), used through `nerva.toml` |
+| `registry_items/` | `packages/` (reusable Nerva packages) and `solutions/` (one capability each, adopted several per app), used through `nerva.toml` |
 | `services/` | deployable services; `registry` is the package registry (Nerva API, Postgres, TypeScript web app) |
 | `benchmark/` | the agent benchmark: see [benchmark](/process/benchmark.md) |
 

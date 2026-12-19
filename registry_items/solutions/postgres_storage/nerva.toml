@@ -1,0 +1,17 @@
+[project]
+type = "solution"
+
+[package]
+name = "postgres_storage"
+version = "0.1.0"
+owner = "local"
+description = "Postgres storage through libpq: the postgres client, calls of SQL functions with escaped literals, and the connection settings. The app writes its store over PgConnection."
+license = "MIT"
+keywords = ["postgres", "storage", "solution"]
+
+[packages]
+postgres = "../../packages/postgres"
+pg_calls = "../../packages/pg_calls"
+
+[solution]
+guidance = "GUIDANCE.md"

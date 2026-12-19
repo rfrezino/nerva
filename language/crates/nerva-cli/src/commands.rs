@@ -3,7 +3,7 @@ use nerva_diagnostics::Diagnostic;
 use nerva_parser::Program;
 use std::path::Path;
 
-mod blueprint;
+mod solution;
 mod build;
 mod check;
 mod definition;
@@ -63,13 +63,13 @@ fn analyse(path: &str, write_diags: Vec<Diagnostic>) -> Analysed {
         d.source = out.3.iter().find(|(n, _)| *n == d.file).and_then(|(_, t)| t.lines().nth(d.line.saturating_sub(1) as usize)).map(|t| t.trim_end().to_string());
     }
     out.2.extend(exports);
-    // E0622: a slot of the blueprint this app came from, with no class of its own; it replaces the E0102 the bind to that class gives
+    // E0622: a slot of the solution this app came from, with no class of its own; it replaces the E0102 the bind to that class gives
     let (slot_list, is_app) = crate::project::slots(Path::new(path));
-    let lost: Vec<String> = crate::project::blueprint_usages(Path::new(path)).into_iter().filter_map(|(_, u)| u.err()).collect();
+    let lost: Vec<String> = crate::project::solution_usages(Path::new(path)).into_iter().filter_map(|(_, u)| u.err()).collect();
     for m in &lost {
-        out.2.push(nerva_diagnostics::Diagnostic::error("E0628", "nerva.toml", 1, 1, m.clone()).fix("run `nerva fetch <path>` to restore the blueprint, or `nerva blueprint detach <name> <path>` to stop being based on it"));
+        out.2.push(nerva_diagnostics::Diagnostic::error("E0628", "nerva.toml", 1, 1, m.clone()).fix("run `nerva fetch <path>` to restore the solution, or `nerva solution detach <name> <path>` to stop being based on it"));
     }
-    out.2.extend(crate::blueprint::checks::checks(Path::new(path), &out.0));
+    out.2.extend(crate::solution::checks::checks(Path::new(path), &out.0));
     let slots = nerva_check::slots(&out.0, &slot_list, is_app);
     // a contract slot nobody fills also leaves the bind to its class (E0102, an unknown `infra.<class>` module) and the contract's binding (E0601) open
     let open_contracts: Vec<&str> = slot_list.iter().filter_map(|s| match s {
@@ -82,7 +82,7 @@ fn analyse(path: &str, write_diags: Vec<Diagnostic>) -> Analysed {
         "E0101" => d.message.contains(&format!("`{c}.")) || d.message.contains(&format!("usecase.{}`", nerva_check::snake_case(c))) || d.message.contains(&format!("infra.{}`", nerva_check::snake_case(c))),
         _ => false,
     }) && !(d.code == "E0601" && open_contracts.iter().any(|c| d.message.contains(&format!("`{c}`")))));
-    // without the blueprint its slots are unknown: E0628 says so, and the slot errors would only repeat it wrongly
+    // without the solution its slots are unknown: E0628 says so, and the slot errors would only repeat it wrongly
     out.2.extend(slots.into_iter().filter(|d| lost.is_empty() || !matches!(d.code.as_str(), "E0622" | "E0626" | "E0627")));
     if !out.2.iter().any(|d| d.is_error()) {
         let mut hygiene = nerva_check::hygiene(&out.0, &out.4, own_package);
@@ -180,8 +180,8 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
     if args.first().is_some_and(|a| matches!(a.as_str(), "registry" | "login" | "logout")) {
         return registries::run(&args);
     }
-    if args.first().is_some_and(|a| a == "blueprint") {
-        return blueprint::run(&args);
+    if args.first().is_some_and(|a| a == "solution") {
+        return solution::run(&args);
     }
     if args.first().is_some_and(|a| a == "docs") {
         return docs::run(&args);

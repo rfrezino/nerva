@@ -29,6 +29,10 @@ h1,h2,h3,h4{text-wrap:balance}
 .pain>div,.pain>pre,.try .cols>div,.why>div{min-width:0}
 a:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:2px}
 .wrap{max-width:1280px;margin:0 auto;padding:0 32px}
+/* wide screens: the column grows, the type stays the same size */
+@media (min-width:1500px){.wrap{max-width:1560px}}
+@media (min-width:2000px){.wrap{max-width:1900px}}
+@media (min-width:2600px){.wrap{max-width:2300px}}
 code{font-family:var(--mono);font-size:.88em;background:rgba(20,38,63,.08);padding:1px 5px;border-radius:3px}
 pre code{background:none;padding:0;font-size:inherit}
 
@@ -206,12 +210,39 @@ table.caps.cmp th,table.caps.cmp td{padding-right:20px}
 .bpcols pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .bp{padding:56px 0 24px}
 .bp>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+.bp .panel p.k{max-width:64em}
 .bp>p.k{margin:0 0 24px;color:var(--mute);max-width:44em}
 .bp h3{font-size:24px;letter-spacing:-.02em;margin:44px 0 14px}
 .bp .cols2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .bp .cols2>*{min-width:0}
 .bp .fn{margin:0 0 6px;font-family:var(--mono);font-size:13px;color:var(--mute)}
 .bp figure+.cols2,.bp figure+pre,.bp figure+table{margin-top:20px}
+.bp .tabs2{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:36px 0 8px;border-bottom:2px solid var(--ink)}
+.bp .tabs2 button{font:inherit;text-align:left;background:none;border:0;border-bottom:4px solid transparent;margin-bottom:-2px;padding:14px 16px 12px;cursor:pointer;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.bp .tabs2 button b{font-size:22px;letter-spacing:-.02em;color:inherit}
+.bp .tabs2 button span{font-size:15px}
+.bp .tabs2 button:hover{color:var(--ink)}
+.bp .tabs2 button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--lang);background:var(--paper)}
+.bp .tabs2 button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.bp .panel[hidden]{display:none}
+@media (min-width:1200px){
+.bp .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}
+.bp .pair p{max-width:none}
+.bp .split{display:grid;grid-template-columns:5fr 6fr;gap:0 48px;align-items:start}
+.bp .split .l .pair{display:block}
+.bp .split .l .pair p{max-width:none}
+.bp .secs{display:grid;grid-template-columns:1fr 1fr;gap:0 56px;grid-auto-flow:dense;align-items:start}
+.bp .sec.wide{grid-column:1/-1}
+.bp .sec:not(.wide) .pair{display:block}
+.bp .sec:not(.wide) .pair p{max-width:none}
+.bp .sec p.k{max-width:none}
+.why{grid-template-columns:4fr 8fr}
+.why>div{column-count:2;column-gap:56px}
+.why p{max-width:none;break-inside:avoid}
+.why .cta,.why .fine{column-span:all}
+}
+@media (min-width:1500px){.loop{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:600px){.bp .tabs2{grid-template-columns:1fr}}
 .bp .jump{display:flex;flex-wrap:wrap;gap:6px 18px;margin:20px 0 0;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-size:15px;font-weight:600}
 .bp .jump a{text-decoration:none;border-bottom:2px solid transparent}
 .bp .jump a:hover{border-color:var(--ink)}
@@ -244,7 +275,7 @@ table.caps.cmp th,table.caps.cmp td{padding-right:20px}
   <div class="top">
     <a class="mark" href="index.html"><img src="favicon.svg" width="34" height="34" alt="">Nerva</a>
     <span class="flag">Experimental Programming Language · built also for AI agents</span>
-    <nav aria-label="Pages"><a href="index.html">Overview</a><a href="blueprints.html">Blueprints</a><a href="standard-library.html">Standard library</a><a href="stations.html" aria-current="page">Every station</a><a href="index.html#try">Try it</a><a href="https://github.com/rfrezino/nerva">GitHub</a></nav>
+    <nav aria-label="Pages"><a href="index.html">Overview</a><a href="registry.html">Registry</a><a href="standard-library.html">Standard library</a><a href="stations.html" aria-current="page">Every station</a><a href="index.html#try">Try it</a><a href="https://github.com/rfrezino/nerva">GitHub</a></nav>
   </div>
 </div>
 </div>
@@ -577,10 +608,10 @@ nerva publish registry_items/packages/mysql
 [dependencies]
 mysql = &quot;owner.mysql@^0.1&quot;
 redis = { ref = &quot;owner.redis@^2&quot;, registry = &quot;other&quot; }</code></pre><div class="why2"><p><b>For people</b>Registries have names, keys are stored per registry, and a dependency says where it comes from.</p><p><b>For agents</b><code>nerva login</code> reads the key from stdin, <code>publish</code> sends the right one, and <code>nerva.lock</code> remembers each package's registry.</p></div></div></details>
-<details class="stop" id="r053" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-053</span><h4>Does every new service start by copying the composition of the last one, and drift from it the same week?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> The choice of parts and the order they are bound in is the architecture, and a copied file has no owner, no version and no way to say what changed.</p><p><b>With Nerva: Starting from an architecture, not from an empty folder.</b> A package is one part, but the value of an architecture is which parts and how they are bound. A blueprint is a published project that carries the host, the infra and the composition, and leaves slots for your <code>domain/</code> and <code>usecase/</code> code. <code>nerva new --from</code> writes it as plain source you then own; <code>BLUEPRINT.json</code> tells an agent the exact parts, the slots and what to read first. Features are chosen when the project is made, and a plugin point takes more implementations of a contract.</p><pre><code>$ nerva new my-site --from local.site
+<details class="stop" id="r053" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-053</span><h4>Does every new service start by copying the composition of the last one, and drift from it the same week?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> The choice of parts and the order they are bound in is the architecture, and a copied file has no owner, no version and no way to say what changed.</p><p><b>With Nerva: Starting from an architecture, not from an empty folder.</b> A package is one part, but the value of an architecture is which parts and how they are bound. A solution is a published project that carries the host, the infra and the composition, and leaves slots for your <code>domain/</code> and <code>usecase/</code> code. <code>nerva new --from</code> writes it as plain source you then own; <code>SOLUTION.json</code> tells an agent the exact parts, the slots and what to read first. Features are chosen when the project is made, and a plugin point takes more implementations of a contract.</p><pre><code>$ nerva new my-site --from local.site
 created my-site from local.site@0.2.1
 features: audit_log (off), google_auth (on)
-plugin point auth (AuthProvider): GoogleAuth; add more with `nerva blueprint plugin add auth &lt;Class&gt; my-site`
+plugin point auth (AuthProvider): GoogleAuth; add more with `nerva solution plugin add auth &lt;Class&gt; my-site`
 slots to write (nerva check reports E0622 until they exist):
   usecase SitePages in usecase/site_pages.nrv
     run(page: text, provider: ProviderName, token: Token) -&gt; Result&lt;text, text&gt;
@@ -588,9 +619,9 @@ slots to write (nerva check reports E0622 until they exist):
 $ nerva check my-site
 nerva.toml:1:1: error[E0622]: slot `site.site_pages` is not written: add `usecase SitePages &quot;&lt;what it does&gt;&quot; fills site.site_pages` in `usecase/` with these functions: run(page: text, provider: ProviderName, token: Token) -&gt; Result&lt;text, text&gt;
 
-$ nerva blueprint plugin add auth GithubAuth my-site
-added GithubAuth to auth: infra/auth_provider_dispatch.nrv now routes to GoogleAuth, GithubAuth; the conformance test is tests/infra/github_auth.nrvt; run `nerva test my-site`</code></pre><div class="why2"><p><b>For people</b>A blueprint is the architecture as source you can read and change.</p><p><b>For agents</b>The wiring is in your own <code>composition/</code>, so replacing one part is editing one <code>bind</code> line; a slot you have not written is a check error that names it.</p></div></div></details>
-<details class="stop" id="r055" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-055</span><h4>Does your storage layer have to be rewritten because the blueprint you started from was built for a different system?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A blueprint for a whole system fits one shape of system, so the parts that are the same everywhere (a Postgres layer, an HTTP shell, a sign-in) are copied by hand again.</p><p><b>With Nerva: One capability per blueprint, several per app.</b> A storage layer, an HTTP shell and a sign-in differ from one system to the next, so a blueprint for a whole system is rarely reusable. A blueprint is now one capability, and <code>nerva new --from a --from b</code> adopts several: each brings its files, its <code>bind</code> lines (merged into your <code>composition/</code>) and its guidance, and leaves slots named <code>blueprint.slot</code>. Two blueprints providing one contract is an error until you pick one.</p><pre><code>$ nerva new my-api --from local.api_shell --from local.postgres_storage
+$ nerva solution plugin add auth GithubAuth my-site
+added GithubAuth to auth: infra/auth_provider_dispatch.nrv now routes to GoogleAuth, GithubAuth; the conformance test is tests/infra/github_auth.nrvt; run `nerva test my-site`</code></pre><div class="why2"><p><b>For people</b>A solution is the architecture as source you can read and change.</p><p><b>For agents</b>The wiring is in your own <code>composition/</code>, so replacing one part is editing one <code>bind</code> line; a slot you have not written is a check error that names it.</p></div></div></details>
+<details class="stop" id="r055" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-055</span><h4>Does your storage layer have to be rewritten because the solution you started from was built for a different system?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A solution for a whole system fits one shape of system, so the parts that are the same everywhere (a Postgres layer, an HTTP shell, a sign-in) are copied by hand again.</p><p><b>With Nerva: One capability per solution, several per app.</b> A storage layer, an HTTP shell and a sign-in differ from one system to the next, so a solution for a whole system is rarely reusable. A solution is now one capability, and <code>nerva new --from a --from b</code> adopts several: each brings its files, its <code>bind</code> lines (merged into your <code>composition/</code>) and its guidance, and leaves slots named <code>solution.slot</code>. Two solutions providing one contract is an error until you pick one.</p><pre><code>$ nerva new my-api --from local.api_shell --from local.postgres_storage
 created my-api from local.api_shell@0.1.0, local.postgres_storage@0.1.0
 api_shell:
   slots to write (nerva check reports E0622 until they exist):
@@ -600,7 +631,7 @@ api_shell:
       table() -&gt; List&lt;RouteEntry&gt;
 
 $ nerva check my-api
-domain/local_user.nrv:1:10: error[E0622]: slot `api_shell.app_local_user` has no declaration that fills it: write `infra AppLocalUser satisfies LocalUser fills api_shell.app_local_user` in `infra/` (signatures: ensure() -&gt; Result&lt;unit, text&gt;)</code></pre><div class="why2"><p><b>For people</b>Take the capability you need, not the whole system.</p><p><b>For agents</b>Each blueprint is small enough to read, owns its own files, and merges only its <code>bind</code> lines into your composition; your guidance file lists what each one does.</p></div></div></details></div></section>
+domain/local_user.nrv:1:10: error[E0622]: slot `api_shell.app_local_user` has no declaration that fills it: write `infra AppLocalUser satisfies LocalUser fills api_shell.app_local_user` in `infra/` (signatures: ensure() -&gt; Result&lt;unit, text&gt;)</code></pre><div class="why2"><p><b>For people</b>Take the capability you need, not the whole system.</p><p><b>For agents</b>Each solution is small enough to read, owns its own files, and merges only its <code>bind</code> lines into your composition; your guidance file lists what each one does.</p></div></div></details></div></section>
   </section>
 
 </div>

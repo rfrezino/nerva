@@ -154,14 +154,14 @@ begin
   perform set_config('registry.local_mode', 'off', true);
   begin perform registry.me(''); assert false; exception when sqlstate 'NR401' then null; end;
 
-  -- blueprints are their own kind: ARCHITECTURE.md is required, ARCHITECTURE.md and BLUEPRINT.json are allowed only here
-  perform registry.publish(ta, 'blueprint', 'alice', 'site', jsonb_build_object('version', '1',
-    'files', '[{"path":"nerva.toml","content":""},{"path":"ARCHITECTURE.md","content":"# a"},{"path":"BLUEPRINT.json","content":"{}"}]'::jsonb));
-  assert registry.get_item('blueprint', 'alice', 'site') ->> 'name' = 'site', 'a blueprint has its own item';
-  assert exists (select 1 from jsonb_array_elements(registry.list_items('blueprint', 'alice')) x where x ->> 'name' = 'site'), 'blueprint list has it';
+  -- solutions are their own kind: ARCHITECTURE.md is required, ARCHITECTURE.md and SOLUTION.json are allowed only here
+  perform registry.publish(ta, 'solution', 'alice', 'site', jsonb_build_object('version', '1',
+    'files', '[{"path":"nerva.toml","content":""},{"path":"ARCHITECTURE.md","content":"# a"},{"path":"SOLUTION.json","content":"{}"}]'::jsonb));
+  assert registry.get_item('solution', 'alice', 'site') ->> 'name' = 'site', 'a solution has its own item';
+  assert exists (select 1 from jsonb_array_elements(registry.list_items('solution', 'alice')) x where x ->> 'name' = 'site'), 'solution list has it';
   assert not exists (select 1 from jsonb_array_elements(registry.list_items('package', 'alice')) x where x ->> 'name' = 'site'), 'packages do not list it';
-  assert exists (select 1 from jsonb_array_elements(registry.search('site') -> 'blueprints') x where x ->> 'name' = 'site'), 'search finds it';
-  begin perform registry.publish(ta, 'blueprint', 'alice', 'nobp', jsonb_build_object('version', '1', 'files', files)); assert false; exception when sqlstate 'NR422' then null; end;
+  assert exists (select 1 from jsonb_array_elements(registry.search('site') -> 'solutions') x where x ->> 'name' = 'site'), 'search finds it';
+  begin perform registry.publish(ta, 'solution', 'alice', 'nobp', jsonb_build_object('version', '1', 'files', files)); assert false; exception when sqlstate 'NR422' then null; end;
   begin perform registry.publish(ta, 'package', 'alice', 'plainpkg', jsonb_build_object('version', '1', 'files', '[{"path":"ARCHITECTURE.md","content":"#"}]'::jsonb)); assert false; exception when sqlstate 'NR422' then null; end;
   begin perform registry.publish(ta, 'package', 'alice', 'notes', jsonb_build_object('version', '1', 'files', '[{"path":"NOTES.md","content":""}]'::jsonb)); assert false; exception when sqlstate 'NR422' then null; end;
 end $$;

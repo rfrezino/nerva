@@ -1,0 +1,5 @@
+[project]
+type = "app"
+
+[solutions]
+site = "acme.site@0.1.0"

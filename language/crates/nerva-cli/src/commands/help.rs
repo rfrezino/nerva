@@ -14,7 +14,7 @@ const COMMANDS: [(&str, &[(&str, &str)]); 6] = [
     (
         "Start",
         &[
-            ("new <dir> [--service|--from <ref>..]", "a layered project; --service: HTTP; --from (repeat): blueprints (--with --without --bind)"),
+            ("new <dir> [--service|--from <ref>..]", "a layered project; --service: HTTP; --from (repeat): solutions (--with --without --bind)"),
             ("docs [topic]", "the language reference (nerva docs --list; docs std <name> for one library)"),
         ],
     ),
@@ -35,10 +35,10 @@ const COMMANDS: [(&str, &[(&str, &str)]); 6] = [
         "Packages",
         &[
             ("fetch <path>", "install the dependencies in nerva.toml"),
-            ("blueprint explain|prompt <path>", "BLUEPRINT.json (what a blueprint uses; --write) or the ARCHITECTURE.md prompt"),
-            ("blueprint plugin add|list", "add a class to a blueprint plugin point, or list them"),
-            ("blueprint add <ref> [<path>]", "adopt a blueprint into an existing app"),
-            ("blueprint fill|slots|detach", "slot skeleton (name.slot), list slots, stop using one blueprint"),
+            ("solution explain|prompt <path>", "SOLUTION.json (what a solution uses; --write) or the ARCHITECTURE.md prompt"),
+            ("solution plugin add|list", "add a class to a solution plugin point, or list them"),
+            ("solution add <ref> [<path>]", "adopt a solution into an existing app"),
+            ("solution fill|slots|detach", "slot skeleton (name.slot), list slots, stop using one solution"),
             ("package <path>", "build a package"),
             ("publish <path>", "upload a package to a registry (--registry=<name|url>)"),
             ("login [<registry>]", "store an API key (read from stdin) for a registry"),

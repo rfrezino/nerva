@@ -1,12 +1,13 @@
 # Written by `nerva fetch`. Do not edit.
+roots = []
 
-[[blueprint]]
+[[solution]]
 name = "a"
 id = "acme.a@0.1.0"
 sha256 = "820387455a1de8b60cc75ff5a64f4b8bb16e27aeb4e90ee709a58ed54e2d64c6"
 source = "bp_a"
 
-[[blueprint]]
+[[solution]]
 name = "b"
 id = "acme.b@0.1.0"
 sha256 = "820387455a1de8b60cc75ff5a64f4b8bb16e27aeb4e90ee709a58ed54e2d64c6"

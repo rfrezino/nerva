@@ -115,7 +115,7 @@ pub struct ClassDecl {
     pub extends_pos: Option<Pos>,
     /// `satisfies A, B`: the contracts the class implements (empty for a plain class).
     pub satisfies: Vec<ContractRef>,
-    /// `fills slot_id`: the blueprint slot this declaration covers (RFC-053); the toolchain checks the id and the shape.
+    /// `fills slot_id`: the solution slot this declaration covers (RFC-053); the toolchain checks the id and the shape.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fills: Option<String>,
     #[serde(skip)]

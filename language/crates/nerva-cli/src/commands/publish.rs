@@ -21,8 +21,8 @@ pub(super) fn run(c: Ctx) -> i32 {
     let Some(owner) = args.iter().find_map(|a| a.strip_prefix("--owner=")).map(str::to_string).or(pkg.owner.clone()) else {
         return fail("give the account with --owner=<handle> or `owner` in [package]".into());
     };
-    if pkg.kind == "blueprint" && std::fs::read_to_string(Path::new(path).join("nerva.toml")).ok().and_then(|t| t.parse::<toml::Table>().ok()).is_some_and(|t| t.contains_key("packages")) {
-        return fail("a published blueprint cannot use parts from folders ([packages]): they only exist on this machine; publish them to a registry and list them in [dependencies], or use the blueprint with `nerva new --from <folder>`".into());
+    if pkg.kind == "solution" && std::fs::read_to_string(Path::new(path).join("nerva.toml")).ok().and_then(|t| t.parse::<toml::Table>().ok()).is_some_and(|t| t.contains_key("packages")) {
+        return fail("a published solution cannot use parts from folders ([packages]): they only exist on this machine; publish them to a registry and list them in [dependencies], or use the solution with `nerva new --from <folder>`".into());
     }
     if pkg.body.get("dependencies").is_some() {
         if let Err(m) = super::fetch::resolve_only(args, &Path::new(path).join("nerva.toml")) {

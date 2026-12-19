@@ -4,8 +4,8 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const HEADINGS: [&str; 8] = ["Context", "Decisions", "Layers", "Parts", "You own / the blueprint owns", "Extension points", "Operations", "Replacing a part"];
-const MANIFEST: &str = "[project]\ntype = \"blueprint\"\n\n[package]\nname = \"site\"\nversion = \"0.1.0\"\nowner = \"acme\"\ndescription = \"A tiny site\"\n\n[blueprint]\nslots = [{ usecase = \"SitePages\", file = \"usecase/site_pages.nrv\" }]\nstarter = [\"usecase/site_pages.nrv\", \"tests/usecase/site_pages.nrvt\"]\n";
+const HEADINGS: [&str; 8] = ["Context", "Decisions", "Layers", "Parts", "You own / the solution owns", "Extension points", "Operations", "Replacing a part"];
+const MANIFEST: &str = "[project]\ntype = \"solution\"\n\n[package]\nname = \"site\"\nversion = \"0.1.0\"\nowner = \"acme\"\ndescription = \"A tiny site\"\n\n[solution]\nslots = [{ usecase = \"SitePages\", file = \"usecase/site_pages.nrv\" }]\nstarter = [\"usecase/site_pages.nrv\", \"tests/usecase/site_pages.nrvt\"]\n";
 const LOCK: &str = "roots = [\"acme.pay@1.0.0\"]\n\n[[package]]\nowner = \"acme\"\nname = \"pay\"\nversion = \"1.0.0\"\nsha256 = \"abc\"\ndependencies = []\nregistry = \"http://127.0.0.1:9/api/v1\"\n";
 
 fn nerva(args: &[&str]) -> Output {
@@ -26,8 +26,8 @@ fn scratch(name: &str) -> PathBuf {
     d
 }
 
-/// A blueprint project in a folder, ready for `nerva package`.
-fn blueprint(name: &str, manifest: &str, lock: Option<&str>) -> PathBuf {
+/// A solution project in a folder, ready for `nerva package`.
+fn solution(name: &str, manifest: &str, lock: Option<&str>) -> PathBuf {
     let d = scratch(name);
     let arch: String = HEADINGS.iter().map(|h| format!("## {h}\ntext\n")).collect();
     let mut files = vec![
@@ -57,7 +57,7 @@ struct Served {
     version: String,
     files: Vec<(String, String)>,
     archive: Vec<u8>,
-    blueprint: bool,
+    solution: bool,
 }
 
 fn checksum(files: &[(String, String)]) -> String {
@@ -66,16 +66,16 @@ fn checksum(files: &[(String, String)]) -> String {
     hex::encode(Sha256::digest(f.iter().map(|(p, c)| format!("{p}\u{1}{c}")).collect::<Vec<_>>().join("\u{2}").as_bytes()))
 }
 
-/// Packages a project folder with the real `nerva package --body`; `explain --write` first for a blueprint.
+/// Packages a project folder with the real `nerva package --body`; `explain --write` first for a solution.
 fn served(key: &'static str, dir: &Path, write_usage: bool) -> Served {
     if write_usage {
-        assert!(nerva(&["blueprint", "explain", "--write", dir.to_str().unwrap()]).status.success());
+        assert!(nerva(&["solution", "explain", "--write", dir.to_str().unwrap()]).status.success());
     }
     let o = nerva(&["package", dir.to_str().unwrap(), "--body"]);
     assert!(o.status.success(), "{}", err(&o));
     let body: serde_json::Value = serde_json::from_str(&out(&o)).unwrap();
     let files = body["files"].as_array().unwrap().iter().map(|f| (f["path"].as_str().unwrap().to_string(), f["content"].as_str().unwrap().to_string())).collect();
-    Served { key, version: body["version"].as_str().unwrap().to_string(), files, archive: hex::decode(body["archive"].as_str().unwrap()).unwrap(), blueprint: write_usage }
+    Served { key, version: body["version"].as_str().unwrap().to_string(), files, archive: hex::decode(body["archive"].as_str().unwrap()).unwrap(), solution: write_usage }
 }
 
 fn respond(s: &mut std::net::TcpStream, status: &str, ctype: &str, body: &[u8]) {
@@ -93,13 +93,13 @@ fn server(vs: Vec<Served>) -> String {
             let mut buf = [0u8; 4096];
             let n = s.read(&mut buf).unwrap_or(0);
             let path = String::from_utf8_lossy(&buf[..n]).split_whitespace().nth(1).unwrap_or("").to_string();
-            // a blueprint is its own kind on the registry: served under /blueprints/, never under /packages/
-            let (kind, tail) = match path.strip_prefix("/api/v1/accounts/acme/blueprints/") {
+            // a solution is its own kind on the registry: served under /solutions/, never under /packages/
+            let (kind, tail) = match path.strip_prefix("/api/v1/accounts/acme/solutions/") {
                 Some(t) => (true, t),
                 None => (false, path.strip_prefix("/api/v1/accounts/acme/packages/").unwrap_or("")),
             };
             let rest: Vec<&str> = tail.split('/').collect();
-            let of = |name: &str| -> Vec<&Served> { vs.iter().filter(|x| x.blueprint == kind && x.key == format!("acme.{name}")).collect() };
+            let of = |name: &str| -> Vec<&Served> { vs.iter().filter(|x| x.solution == kind && x.key == format!("acme.{name}")).collect() };
             match rest[..] {
                 [pkg] if !of(pkg).is_empty() => {
                     let info: Vec<_> = of(pkg).iter().map(|x| serde_json::json!({"version": x.version, "withdrawn": false})).collect();
@@ -122,9 +122,9 @@ fn server(vs: Vec<Served>) -> String {
 
 #[test]
 fn scaffolds_an_app_that_must_fill_its_slots() {
-    // a blueprint that pins the toolchain passes the pin on
+    // a solution that pins the toolchain passes the pin on
     let pin = out(&nerva(&["--version"])).trim().trim_start_matches("nerva ").to_string();
-    let url = server(vec![served("acme.site", &blueprint("src1", &MANIFEST.replace("type = \"blueprint\"\n", &format!("type = \"blueprint\"\nnerva = \"{pin}\"\n")), None), true)]);
+    let url = server(vec![served("acme.site", &solution("src1", &MANIFEST.replace("type = \"solution\"\n", &format!("type = \"solution\"\nnerva = \"{pin}\"\n")), None), true)]);
     let app = scratch("app1");
     let a = app.to_str().unwrap();
     // `--from <ref>` may come before the path, and a bare owner.name takes the highest version
@@ -137,16 +137,16 @@ fn scaffolds_an_app_that_must_fill_its_slots() {
     for kept in ["host/serve.nrv", "composition/main.nrv", "domain", "usecase"] {
         assert!(app.join(kept).exists(), "{kept}");
     }
-    assert!(std::fs::read_to_string(app.join("ARCHITECTURE.md")).unwrap().contains("<!-- nerva:blueprint site begin -->") && !app.join("BLUEPRINT.json").exists() && !app.join("GUIDANCE.md").exists() && !app.join("README.md").exists(), "the blueprint keeps its own documents; the app gets its guidance in ARCHITECTURE.md");
+    assert!(std::fs::read_to_string(app.join("ARCHITECTURE.md")).unwrap().contains("<!-- nerva:solution site begin -->") && !app.join("SOLUTION.json").exists() && !app.join("GUIDANCE.md").exists() && !app.join("README.md").exists(), "the solution keeps its own documents; the app gets its guidance in ARCHITECTURE.md");
     assert!(!app.join("usecase/site_pages.nrv").exists(), "a starter file is not copied");
     let manifest = std::fs::read_to_string(app.join("nerva.toml")).unwrap();
-    for want in ["type = \"app\"", "[blueprints]", "site = \"acme.site@0.1.0\"", &format!("nerva = \"{pin}\"") ] {
+    for want in ["type = \"app\"", "[solutions]", "site = \"acme.site@0.1.0\"", &format!("nerva = \"{pin}\"") ] {
         assert!(manifest.contains(want), "{want}\n{manifest}");
     }
-    assert!(!manifest.contains("[package]") && !manifest.contains("starter") && !manifest.contains("slots"), "the slots are the blueprint's, not the app's: {manifest}");
+    assert!(!manifest.contains("[package]") && !manifest.contains("starter") && !manifest.contains("slots"), "the slots are the solution's, not the app's: {manifest}");
     let lock = std::fs::read_to_string(app.join("nerva.lock")).unwrap();
-    assert!(lock.contains("[[blueprint]]") && lock.contains("name = \"site\"") && lock.contains("id = \"acme.site@0.1.0\"") && lock.contains("sha256 = "), "{lock}");
-    assert!(app.join(".nerva/blueprints/site/BLUEPRINT.json").is_file());
+    assert!(lock.contains("[[solution]]") && lock.contains("name = \"site\"") && lock.contains("id = \"acme.site@0.1.0\"") && lock.contains("sha256 = "), "{lock}");
+    assert!(app.join(".nerva/solutions/site/SOLUTION.json").is_file());
     // the new project fails with E0622 until the slot is written, then checks and tests
     let o = nerva(&["check", "--read-only", a]);
     assert_eq!(o.status.code(), Some(1));
@@ -161,19 +161,19 @@ fn scaffolds_an_app_that_must_fill_its_slots() {
 }
 
 #[test]
-fn the_blueprint_copy_is_restored_by_fetch_and_a_changed_one_is_refused() {
-    let url = server(vec![served("acme.site", &blueprint("src-restore", MANIFEST, None), true)]);
+fn the_solution_copy_is_restored_by_fetch_and_a_changed_one_is_refused() {
+    let url = server(vec![served("acme.site", &solution("src-restore", MANIFEST, None), true)]);
     let app = scratch("app-restore");
     let a = app.to_str().unwrap();
     let reg = format!("--registry={url}");
     assert!(nerva(&["new", "--from", "acme.site", a, &reg]).status.success());
-    let copy = app.join(".nerva/blueprints/site/BLUEPRINT.json");
+    let copy = app.join(".nerva/solutions/site/SOLUTION.json");
     let good = std::fs::read_to_string(&copy).unwrap();
     let check = || {
         let o = nerva(&["check", "--read-only", a]);
         (o.status.code(), err(&o))
     };
-    // a fresh clone has no .nerva: E0628 until `nerva fetch` brings the blueprint back, verified against the lock
+    // a fresh clone has no .nerva: E0628 until `nerva fetch` brings the solution back, verified against the lock
     std::fs::remove_dir_all(app.join(".nerva")).unwrap();
     let (code, e) = check();
     assert!(code == Some(1) && e.contains("E0628") && e.contains("nerva fetch"), "{e}");
@@ -186,7 +186,7 @@ fn the_blueprint_copy_is_restored_by_fetch_and_a_changed_one_is_refused() {
     assert!(check().1.contains("does not match nerva.lock"));
     assert!(nerva(&["fetch", a, &reg]).status.success());
     assert_eq!(std::fs::read_to_string(&copy).unwrap(), good);
-    // a lock whose checksum the registry's blueprint does not satisfy is refused, not trusted
+    // a lock whose checksum the registry's solution does not satisfy is refused, not trusted
     let lock = std::fs::read_to_string(app.join("nerva.lock")).unwrap();
     let sha = lock.lines().find_map(|l| l.strip_prefix("sha256 = \"")).unwrap().trim_end_matches('"').to_string();
     std::fs::write(app.join("nerva.lock"), lock.replace(&sha, &"0".repeat(64))).unwrap();
@@ -208,9 +208,9 @@ fn copies_the_parts_and_fetches_them() {
         h.set_cksum();
         tar.append_data(&mut h, format!("pay-1.0.0/{p}"), c.as_bytes()).unwrap();
     }
-    let pay = Served { key: "acme.pay", version: "1.0.0".into(), files: pay_files, archive: tar.into_inner().unwrap().finish().unwrap(), blueprint: false };
+    let pay = Served { key: "acme.pay", version: "1.0.0".into(), files: pay_files, archive: tar.into_inner().unwrap().finish().unwrap(), solution: false };
     let manifest = format!("{MANIFEST}\n[dependencies]\npay = \"acme.pay@^1\"\n");
-    let url = server(vec![served("acme.site", &blueprint("src2", &manifest, Some(LOCK)), true), pay]);
+    let url = server(vec![served("acme.site", &solution("src2", &manifest, Some(LOCK)), true), pay]);
     let app = scratch("app2");
     let o = nerva(&["new", app.to_str().unwrap(), "--from=acme.site@^0.1", &format!("--registry={url}")]);
     assert!(o.status.success(), "{}{}", out(&o), err(&o));
@@ -220,12 +220,12 @@ fn copies_the_parts_and_fetches_them() {
 }
 
 #[test]
-fn refuses_what_is_not_a_blueprint_or_cannot_be_used() {
+fn refuses_what_is_not_a_solution_or_cannot_be_used() {
     let pkg = scratch("plain");
     std::fs::create_dir_all(pkg.join("infra")).unwrap();
     std::fs::write(pkg.join("nerva.toml"), "[project]\ntype = \"package\"\n\n[package]\nname = \"plain\"\nversion = \"1.0.0\"\nowner = \"acme\"\n").unwrap();
     std::fs::write(pkg.join("infra/x.nrv"), "type Cents = integer\n").unwrap();
-    let url = server(vec![served("acme.plain", &pkg, false), served("acme.site", &blueprint("src3", MANIFEST, None), true)]);
+    let url = server(vec![served("acme.plain", &pkg, false), served("acme.site", &solution("src3", MANIFEST, None), true)]);
     let reg = format!("--registry={url}");
     let app = scratch("app3");
     let a = app.to_str().unwrap();
@@ -245,10 +245,10 @@ fn refuses_what_is_not_a_blueprint_or_cannot_be_used() {
 }
 
 #[test]
-fn starts_from_a_blueprint_in_a_folder() {
-    let src = blueprint("src5", MANIFEST, None);
+fn starts_from_a_solution_in_a_folder() {
+    let src = solution("src5", MANIFEST, None);
     let s = src.to_str().unwrap();
-    assert!(nerva(&["blueprint", "explain", "--write", s]).status.success());
+    assert!(nerva(&["solution", "explain", "--write", s]).status.success());
     let app = scratch("app5");
     let o = nerva(&["new", app.to_str().unwrap(), "--from", s]);
     assert!(o.status.success(), "{}{}", out(&o), err(&o));
@@ -256,27 +256,27 @@ fn starts_from_a_blueprint_in_a_folder() {
     // the folder is pinned by checksum: a change is E0628 until `nerva fetch` accepts it
     let a = app.to_str().unwrap();
     assert!(!out(&nerva(&["check", a, "--read-only"])).contains("E0628"));
-    let json = src.join("BLUEPRINT.json");
+    let json = src.join("SOLUTION.json");
     let text = std::fs::read_to_string(&json).unwrap();
     std::fs::write(&json, format!("{text}\n")).unwrap();
     let o = nerva(&["check", a, "--read-only"]);
     assert!(format!("{}{}", out(&o), err(&o)).contains("E0628"), "{}{}", out(&o), err(&o));
     assert!(nerva(&["fetch", a]).status.success());
     assert!(!out(&nerva(&["check", a, "--read-only"])).contains("E0628"));
-    // a folder that is not a blueprint is refused
+    // a folder that is not a solution is refused
     let pkg = scratch("plain5");
     std::fs::create_dir_all(pkg.join("infra")).unwrap();
     std::fs::write(pkg.join("nerva.toml"), "[project]\ntype = \"package\"\n\n[package]\nname = \"plain\"\nversion = \"1.0.0\"\n").unwrap();
     std::fs::write(pkg.join("infra/x.nrv"), "type Cents = integer\n").unwrap();
     let o = nerva(&["new", scratch("app6").to_str().unwrap(), "--from", pkg.to_str().unwrap()]);
     assert_eq!(o.status.code(), Some(1));
-    assert!(err(&o).contains("is not a blueprint"), "{}", err(&o));
+    assert!(err(&o).contains("is not a solution"), "{}", err(&o));
 }
 
 #[test]
 fn a_bare_slot_id_is_e0626_and_a_key_that_is_not_the_package_name_is_e0628() {
-    let src = blueprint("src7", MANIFEST, None);
-    assert!(nerva(&["blueprint", "explain", "--write", src.to_str().unwrap()]).status.success());
+    let src = solution("src7", MANIFEST, None);
+    assert!(nerva(&["solution", "explain", "--write", src.to_str().unwrap()]).status.success());
     let app = scratch("app7");
     let a = app.to_str().unwrap();
     assert!(nerva(&["new", a, "--from", src.to_str().unwrap()]).status.success());
@@ -284,7 +284,7 @@ fn a_bare_slot_id_is_e0626_and_a_key_that_is_not_the_package_name_is_e0628() {
     let e = err(&nerva(&["check", "--read-only", a]));
     assert!(e.contains("E0626") && e.contains("site.site_pages"), "{e}");
     let m = std::fs::read_to_string(app.join("nerva.toml")).unwrap();
-    std::fs::write(app.join("nerva.toml"), m.replace("[blueprints]\nsite =", "[blueprints]\nother =")).unwrap();
+    std::fs::write(app.join("nerva.toml"), m.replace("[solutions]\nsite =", "[solutions]\nother =")).unwrap();
     let l = std::fs::read_to_string(app.join("nerva.lock")).unwrap();
     std::fs::write(app.join("nerva.lock"), l.replace("name = \"site\"", "name = \"other\"")).unwrap();
     let e = err(&nerva(&["check", "--read-only", a]));
@@ -292,18 +292,18 @@ fn a_bare_slot_id_is_e0626_and_a_key_that_is_not_the_package_name_is_e0628() {
 }
 
 #[test]
-fn two_blueprint_locks_survive_fetch() {
-    let src = blueprint("src8", MANIFEST, None);
-    assert!(nerva(&["blueprint", "explain", "--write", src.to_str().unwrap()]).status.success());
+fn two_solution_locks_survive_fetch() {
+    let src = solution("src8", MANIFEST, None);
+    assert!(nerva(&["solution", "explain", "--write", src.to_str().unwrap()]).status.success());
     let app = scratch("app8");
     let a = app.to_str().unwrap();
     assert!(nerva(&["new", a, "--from", src.to_str().unwrap()]).status.success());
     let lock = std::fs::read_to_string(app.join("nerva.lock")).unwrap();
-    let block = lock.split("[[blueprint]]").nth(1).unwrap().to_string();
-    let second = format!("{lock}\n[[blueprint]]\n{}", block.replace("name = \"site\"", "name = \"two\"").trim_start());
+    let block = lock.split("[[solution]]").nth(1).unwrap().to_string();
+    let second = format!("{lock}\n[[solution]]\n{}", block.replace("name = \"site\"", "name = \"two\"").trim_start());
     std::fs::write(app.join("nerva.lock"), &second).unwrap();
     assert!(nerva(&["fetch", a]).status.success());
     let after = std::fs::read_to_string(app.join("nerva.lock")).unwrap();
-    assert_eq!(after.matches("[[blueprint]]").count(), 2, "{after}");
+    assert_eq!(after.matches("[[solution]]").count(), 2, "{after}");
     assert!(after.contains("name = \"two\"") && after.contains(block.trim()), "{after}");
 }

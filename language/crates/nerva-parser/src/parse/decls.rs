@@ -259,7 +259,7 @@ impl P {
         let (mut fills, mut fills_pos) = (None, None);
         if self.kw("fills") {
             self.bump();
-            // `blueprint.slot`: the lexer reads the dotted name as one identifier, as in `alias.Name`
+            // `solution.slot`: the lexer reads the dotted name as one identifier, as in `alias.Name`
             let (slot, spos) = self.ref_name()?;
             (fills, fills_pos) = (Some(slot), Some(spos));
         }

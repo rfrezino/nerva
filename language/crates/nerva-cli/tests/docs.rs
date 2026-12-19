@@ -4,7 +4,7 @@ use std::process::{Command, Output};
 
 const BIN: &str = env!("CARGO_BIN_EXE_nerva");
 const DOCS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../docs/agent");
-const TOPICS: [&str; 9] = ["syntax", "std", "types", "effects", "layers", "tests", "errors", "commands", "blueprints"];
+const TOPICS: [&str; 9] = ["syntax", "std", "types", "effects", "layers", "tests", "errors", "commands", "solutions"];
 /// Bytes of printed output (about 4 characters per token). Raising one is a deliberate edit reviewed with RFC-017.
 const CORE_BUDGET: usize = 16_000;
 const TOPIC_BUDGET: usize = 24_000;

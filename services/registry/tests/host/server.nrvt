@@ -394,11 +394,11 @@ test for Server {
     assert r26.status == 404
     let bp = Server.handle(
       method: "GET",
-      path: "/api/v1/accounts/a/blueprints/site",
+      path: "/api/v1/accounts/a/solutions/site",
       body: "",
       auth: "",
     )
-    assert bp.body == Json.encode({"name": "site", "kind": "blueprint"})
+    assert bp.body == Json.encode({"name": "site", "kind": "solution"})
   }
 
   test "Version actions route to the store" {

@@ -34,11 +34,11 @@ pub(super) fn archive_bytes(name: &str, version: &str, files: &[(String, String)
 pub(crate) fn read_pkg(dir: &Path) -> Result<Pkg, String> {
     let manifest = std::fs::read_to_string(dir.join("nerva.toml")).map_err(|_| "no nerva.toml in the project".to_string())?;
     let table = manifest.parse::<toml::Table>().map_err(|_| "nerva.toml is not valid TOML".to_string())?;
-    let (kind, blueprint) = match crate::project::project_type(dir)? {
+    let (kind, solution) = match crate::project::project_type(dir)? {
         crate::project::ProjectType::Contract => ("contract", false),
         crate::project::ProjectType::Package => ("package", false),
-        crate::project::ProjectType::Blueprint => ("blueprint", true),
-        crate::project::ProjectType::App => return Err("nerva package needs `[project] type` contract, package or blueprint".into()),
+        crate::project::ProjectType::Solution => ("solution", true),
+        crate::project::ProjectType::App => return Err("nerva package needs `[project] type` contract, package or solution".into()),
     };
     let pkg = table.get("package").and_then(|p| p.as_table().cloned()).ok_or("nerva.toml needs a [package] table with name and version")?;
     let (Some(name), Some(version)) = (text(&pkg, "name"), text(&pkg, "version")) else { return Err("[package] needs name and version".into()) };
@@ -48,35 +48,35 @@ pub(crate) fn read_pkg(dir: &Path) -> Result<Pkg, String> {
     let (inputs, _) = read_inputs(dir);
     let mut files: Vec<(String, String)> = inputs.into_iter().filter(|i| !i.2 && !i.0.starts_with("tests/")).map(|i| (i.0, i.1)).collect();
     files.push(("nerva.toml".into(), manifest));
-    if blueprint {
+    if solution {
         let miss = match std::fs::read_to_string(dir.join("ARCHITECTURE.md")) {
             Ok(a) => {
-                let m = crate::blueprint::architecture::missing(&a);
+                let m = crate::solution::architecture::missing(&a);
                 files.push(("ARCHITECTURE.md".into(), a));
                 m
             }
-            Err(_) => crate::blueprint::architecture::HEADINGS.to_vec(),
+            Err(_) => crate::solution::architecture::HEADINGS.to_vec(),
         };
         if !miss.is_empty() {
-            return Err(format!("blueprint needs ARCHITECTURE.md with these sections: {}; see `nerva blueprint prompt {}`", miss.join(", "), dir.display()));
+            return Err(format!("solution needs ARCHITECTURE.md with these sections: {}; see `nerva solution prompt {}`", miss.join(", "), dir.display()));
         }
-        let facts = crate::blueprint::manifest::collect(dir)?;
+        let facts = crate::solution::manifest::collect(dir)?;
         if facts.guidance.trim().is_empty() {
-            return Err(format!("blueprint needs GUIDANCE.md (not empty): what it uses, the versions that matter and how an agent uses it; see `nerva blueprint prompt {}`", dir.display()));
+            return Err(format!("solution needs GUIDANCE.md (not empty): what it uses, the versions that matter and how an agent uses it; see `nerva solution prompt {}`", dir.display()));
         }
         files.push(("GUIDANCE.md".into(), facts.guidance.clone()));
-        let fix = format!("run `nerva blueprint explain {} --write`", dir.display());
+        let fix = format!("run `nerva solution explain {} --write`", dir.display());
         if let Some((stale, _)) = facts.stale.first() {
             return Err(format!("{stale} is out of date (it is generated from the plugin classes): {fix}"));
         }
         let want = facts.file_text();
-        match std::fs::read_to_string(dir.join("BLUEPRINT.json")) {
-            Ok(have) if have == want => files.push(("BLUEPRINT.json".into(), have)),
+        match std::fs::read_to_string(dir.join("SOLUTION.json")) {
+            Ok(have) if have == want => files.push(("SOLUTION.json".into(), have)),
             Ok(have) => {
                 let diff = have.lines().zip(want.lines()).enumerate().find(|(_, (h, w))| h != w).map(|(n, (_, w))| format!(" (line {} should be `{}`)", n + 1, w.trim())).unwrap_or_default();
-                return Err(format!("BLUEPRINT.json is out of date{diff}: {fix}"));
+                return Err(format!("SOLUTION.json is out of date{diff}: {fix}"));
             }
-            Err(_) => return Err(format!("BLUEPRINT.json is missing: {fix}")),
+            Err(_) => return Err(format!("SOLUTION.json is missing: {fix}")),
         }
     }
     if let Ok(readme) = std::fs::read_to_string(dir.join("README.md")) {
@@ -93,8 +93,8 @@ pub(crate) fn read_pkg(dir: &Path) -> Result<Pkg, String> {
             body[k] = serde_json::to_value(v).unwrap_or_default();
         }
     }
-    // a blueprint's dependencies travel in its nerva.toml and are fetched by `nerva new --from`; the registry keeps no graph for them
-    if let Some(deps) = table.get("dependencies").and_then(|d| d.as_table()).filter(|_| !blueprint) {
+    // a solution's dependencies travel in its nerva.toml and are fetched by `nerva new --from`; the registry keeps no graph for them
+    if let Some(deps) = table.get("dependencies").and_then(|d| d.as_table()).filter(|_| !solution) {
         let refs: Vec<&str> = deps.values().filter_map(|v| v.as_str().or_else(|| v.get("ref")?.as_str())).collect();
         body["dependencies"] = serde_json::json!(refs);
     }

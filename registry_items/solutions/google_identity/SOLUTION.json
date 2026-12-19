@@ -1,0 +1,63 @@
+{
+  "schema_version": 2,
+  "solution": {
+    "name": "local.google_identity",
+    "version": "0.1.0",
+    "description": "Sign-in with Google: verifies a Google ID token (RS256 against Google's published keys, then the claims) behind IdentityVerifier.",
+    "nerva": ""
+  },
+  "parts": [
+    {
+      "ref": "google_sign_in",
+      "requirement": "folder",
+      "version": "0.1.0",
+      "kind": "package",
+      "sha256": "",
+      "registry": "folder:../../packages/google_sign_in"
+    }
+  ],
+  "provides": [
+    {
+      "contract": "GoogleConfig",
+      "implementation": "AppGoogleConfig"
+    },
+    {
+      "contract": "IdentityVerifier",
+      "implementation": "GoogleIdTokens"
+    }
+  ],
+  "requires": [],
+  "includes": [],
+  "slots": [],
+  "features": [],
+  "plugin_points": [],
+  "settings": [],
+  "read_first": [
+    "ARCHITECTURE.md",
+    "nerva.toml",
+    "composition/main.nrv"
+  ],
+  "owns": {
+    "paths": [],
+    "app": [
+      "domain/**",
+      "usecase/**",
+      "tests/domain/**",
+      "tests/usecase/**"
+    ]
+  },
+  "guidance": "# Guidance: google_identity\n\nUses the `google_sign_in` package (the version in `nerva.toml`): `GoogleConfig` and `IdentityVerifier -> GoogleIdTokens`.\n\nHow an agent uses it:\n\n- Call `IdentityVerifier` from your usecases with the bearer token; it returns the verified claims or a failure.\n- Add these keys to the host's `schema()` (the shell's `host/server.nrv`): `GOOGLE_CLIENT_ID` (required) and `GOOGLE_ALLOWED_DOMAIN` (empty allows any domain).\n- For an offline run replace the bind with a fixed verifier: `bind IdentityVerifier to FixedIdentityVerifier` in `composition/main.nrv`.\n",
+  "architecture": {
+    "file": "ARCHITECTURE.md",
+    "headings": [
+      "Context",
+      "Decisions",
+      "Layers",
+      "Parts",
+      "You own / the solution owns",
+      "Extension points",
+      "Operations",
+      "Replacing a part"
+    ]
+  }
+}

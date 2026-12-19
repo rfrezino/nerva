@@ -1,0 +1,183 @@
+{
+  "schema_version": 2,
+  "solution": {
+    "name": "local.site",
+    "version": "0.2.1",
+    "description": "A layered HTTP website: the solution owns the host, the infra and the wiring; the app writes only domain/ and usecase/.",
+    "nerva": ""
+  },
+  "parts": [
+    {
+      "ref": "local.greeting",
+      "requirement": "0.1.0",
+      "version": "0.1.0",
+      "kind": "contract",
+      "sha256": "0890cf659c787fabc01105e9d24f0cbf0b17ff271db15fd4621f093a57740e03",
+      "registry": "http://127.0.0.1:8080"
+    },
+    {
+      "ref": "local.polite_greeting",
+      "requirement": "0.1.0",
+      "version": "0.1.0",
+      "kind": "package",
+      "sha256": "6aef6e95437d82a55588c39cc41a040414845c6b00ddaf6dfc667351f63fba3c",
+      "registry": "http://127.0.0.1:8080"
+    }
+  ],
+  "provides": [
+    {
+      "contract": "SiteInfo",
+      "implementation": "StateSiteInfo"
+    },
+    {
+      "contract": "Greeter",
+      "implementation": "PoliteGreeter"
+    },
+    {
+      "contract": "AuthProviders",
+      "implementation": "AuthProviderDispatch"
+    },
+    {
+      "contract": "AuditLog",
+      "implementation": "ConsoleAuditLog"
+    }
+  ],
+  "requires": [],
+  "includes": [],
+  "slots": [
+    {
+      "id": "site.site_pages",
+      "kind": "usecase",
+      "class": "SitePages",
+      "file": "usecase/site_pages.nrv",
+      "write_to": "usecase/site_pages.nrv",
+      "operations": [
+        {
+          "name": "run",
+          "signature": "run(page: text, provider: ProviderName, token: Token) -> Result<text, text>"
+        }
+      ]
+    }
+  ],
+  "features": [
+    {
+      "name": "audit_log",
+      "default": false,
+      "description": "Print audit events to the console (off: they are discarded by NullAuditLog)",
+      "adds": {
+        "dependencies": [],
+        "files": [
+          "infra/console_audit_log.nrv"
+        ],
+        "binds": [
+          "AuditLog=ConsoleAuditLog"
+        ],
+        "otherwise": [
+          "AuditLog=NullAuditLog"
+        ],
+        "plugs": []
+      }
+    },
+    {
+      "name": "google_auth",
+      "default": true,
+      "description": "Sign in with Google (a fixed verifier, so the solution runs offline)",
+      "adds": {
+        "dependencies": [],
+        "files": [
+          "infra/google_auth.nrv"
+        ],
+        "binds": [],
+        "otherwise": [],
+        "plugs": [
+          "auth=GoogleAuth"
+        ]
+      }
+    }
+  ],
+  "plugin_points": [
+    {
+      "name": "auth",
+      "contract": "AuthProvider",
+      "operations": [
+        {
+          "name": "provider",
+          "signature": "provider() -> ProviderName"
+        },
+        {
+          "name": "verify",
+          "signature": "verify(token: Token) -> Option<Subject>"
+        }
+      ],
+      "default": [
+        "GoogleAuth"
+      ],
+      "conformance": "tests/infra/<snake_case_class>.nrvt",
+      "conformance_template": "import {module}\nimport domain.auth_provider\n\ntest for {class} {\n  test \"{class} names itself, accepts nothing for an empty token\" {\n    assert raw({class}.provider()) != \"\"\n    let refused = match {class}.verify(Token(\"\")) {\n      Some(s) => false,\n      None => true,\n    }\n    assert refused\n  }\n}\n",
+      "add_command": "nerva solution plugin add site.auth <Class>",
+      "implementations": []
+    }
+  ],
+  "settings": [
+    {
+      "name": "SITE_TITLE",
+      "function": "Server.run",
+      "file": "host/server.nrv",
+      "default": "My site"
+    },
+    {
+      "name": "PORT",
+      "function": "Server.port",
+      "file": "host/server.nrv",
+      "default": "8080"
+    }
+  ],
+  "read_first": [
+    "ARCHITECTURE.md",
+    "README.md",
+    "nerva.toml",
+    "usecase/site_pages.nrv",
+    "composition/main.nrv",
+    "host/server.nrv",
+    "infra/auth_provider_dispatch.nrv",
+    "infra/console_audit_log.nrv",
+    "infra/google_auth.nrv",
+    "infra/null_audit_log.nrv",
+    "infra/state_site_info.nrv"
+  ],
+  "owns": {
+    "paths": [
+      "domain/audit_log.nrv",
+      "domain/auth_provider.nrv",
+      "domain/site_info.nrv",
+      "host/server.nrv",
+      "infra/auth_provider_dispatch.nrv",
+      "infra/console_audit_log.nrv",
+      "infra/google_auth.nrv",
+      "infra/null_audit_log.nrv",
+      "infra/state_site_info.nrv"
+    ],
+    "app": [
+      "domain/**",
+      "usecase/**",
+      "tests/domain/**",
+      "tests/usecase/**",
+      "usecase/site_pages.nrv",
+      "tests/usecase/site_pages.nrvt"
+    ]
+  },
+  "guidance": "# Guidance: site\n\nUses the `greeting` contract and the `polite_greeting` package (`local.greeting@0.1.0`, `local.polite_greeting@0.1.0`) and Nerva's built-in HTTP server (`http_serve`, in `host/server.nrv`).\n\nHow an agent uses it:\n\n- Write the `SitePages` usecase in `usecase/site_pages.nrv` (slot `site.site_pages`); the host calls its `run`. Keep `fills site.site_pages` in its header.\n- Everything the solution copied (`host/server.nrv`, the infra classes) is yours afterwards: change it freely, and keep the `bind` lines in `composition/main.nrv` in step with the classes you add.\n- Features: `google_auth` (on) and `audit_log` (off). Choose them with `--with` / `--without` when adopting.\n- Plugin point `auth`: add a sign-in provider with `nerva solution plugin add site.auth <Class>`.\n",
+  "architecture": {
+    "file": "ARCHITECTURE.md",
+    "headings": [
+      "Context",
+      "Decisions",
+      "Layers",
+      "Parts",
+      "You own / the solution owns",
+      "Extension points",
+      "Operations",
+      "Replacing a part"
+    ]
+  }
+}

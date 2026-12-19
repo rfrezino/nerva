@@ -1,6 +1,7 @@
 # Written by `nerva fetch`. Do not edit.
+roots = []
 
-[[blueprint]]
+[[solution]]
 name = "site"
 id = "acme.site@0.1.0"
 sha256 = "0fdd83bd912583dcba4d1ceb42db07be4dd86f2bb6eb8a666296a4943a3bad5b"

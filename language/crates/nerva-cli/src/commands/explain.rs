@@ -207,7 +207,7 @@ fn print_text(v: &Value) {
         println!("  extends {p}");
     }
     if let Some(id) = v["fills"].as_str() {
-        println!("  fills blueprint slot {id}");
+        println!("  fills solution slot {id}");
     }
     for f in v["fields"].as_array().into_iter().flatten() {
         let vis = match f["visibility"].as_str() {

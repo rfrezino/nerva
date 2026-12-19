@@ -1,4 +1,4 @@
-use crate::blueprint::adopt;
+use crate::solution::adopt;
 use std::path::Path;
 
 /// The files of `nerva new <dir> --service`: the layered service of `nerva docs effects` ("Serving HTTP"), with tests and a `run.sh`.
@@ -45,8 +45,8 @@ pub(super) fn run(path: &str, service: bool) -> i32 {
 }
 
 /// `nerva new <dir> --from <ref> [--with=a,b] [--without=c] [--bind=C] [--from <ref> ...] [--registry=<name|url>]` (RFC-053, RFC-055):
-/// an app made from one or several blueprints. The flags belong to the `--from` before them. The new project is ordinary source;
-/// it records `[blueprints]` and the slots it still has to fill, and nothing else ties it to the blueprints.
+/// an app made from one or several solutions. The flags belong to the `--from` before them. The new project is ordinary source;
+/// it records `[solutions]` and the slots it still has to fill, and nothing else ties it to the solutions.
 pub(super) fn run_from(path: &str, args: &[String]) -> i32 {
     let dir = Path::new(path);
     if dir.exists() {
@@ -64,7 +64,7 @@ pub(super) fn run_from(path: &str, args: &[String]) -> i32 {
         let a = &args[i];
         if a == "--from" {
             let Some(r) = args.get(i + 1).filter(|r| !r.starts_with("--")) else {
-                eprintln!("nerva new: --from needs a blueprint (owner.name[@requirement])");
+                eprintln!("nerva new: --from needs a solution (owner.name[@requirement])");
                 return 2;
             };
             groups.push((r.clone(), vec![]));
@@ -81,7 +81,7 @@ pub(super) fn run_from(path: &str, args: &[String]) -> i32 {
         i += 1;
     }
     if groups.is_empty() {
-        eprintln!("nerva new: --from needs a blueprint (owner.name[@requirement])");
+        eprintln!("nerva new: --from needs a solution (owner.name[@requirement])");
         return 2;
     }
     let fail = |m: String, code: i32| {
@@ -106,7 +106,7 @@ pub(super) fn run_from(path: &str, args: &[String]) -> i32 {
         }
     }
     println!("created {path} from {}", ids.join(", "));
-    println!("ARCHITECTURE.md has each blueprint's guidance; the blueprints' own ARCHITECTURE.md, GUIDANCE.md and BLUEPRINT.json are not copied");
+    println!("ARCHITECTURE.md has each solution's guidance; the solutions' own ARCHITECTURE.md, GUIDANCE.md and SOLUTION.json are not copied");
     print!("{guides}");
     println!("next: nerva check {path}");
     0

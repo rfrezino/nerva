@@ -43,7 +43,7 @@ export function Badge({ className, tone = "muted", ...p }: HTMLAttributes<HTMLSp
 const KINDS = {
   package: { Icon: Package, badge: "bg-amber-100 text-amber-800", tile: "bg-amber-100 text-amber-700", edge: "border-l-amber-400" },
   contract: { Icon: FileSignature, badge: "bg-sky-100 text-sky-800", tile: "bg-sky-100 text-sky-700", edge: "border-l-sky-400" },
-  blueprint: { Icon: LayoutTemplate, badge: "bg-violet-100 text-violet-800", tile: "bg-violet-100 text-violet-700", edge: "border-l-violet-400" },
+  solution: { Icon: LayoutTemplate, badge: "bg-violet-100 text-violet-800", tile: "bg-violet-100 text-violet-700", edge: "border-l-violet-400" },
 } as const;
 export const kindEdge = (kind: keyof typeof KINDS) => cn("border-l-4", KINDS[kind].edge);
 export function KindBadge({ kind }: { kind: keyof typeof KINDS }) {

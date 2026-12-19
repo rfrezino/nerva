@@ -1,5 +1,5 @@
 [project]
 type = "app"
 
-[blueprints]
+[solutions]
 a = "acme.a@0.1.0"

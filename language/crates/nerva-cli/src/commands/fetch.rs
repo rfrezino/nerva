@@ -14,7 +14,7 @@ use std::path::Path;
 /// package can coexist. Shortcut: an entry reuses an already-chosen instance it accepts, else takes the highest
 /// version, with no backtracking; upgrade with a real solver if graphs get large (RFC-015).
 pub(super) fn run(args: &[String], path: &str) -> i32 {
-    match fetch(args, Path::new(path)).and_then(|n| restore_blueprint(args, Path::new(path)).map(|_| n)) {
+    match fetch(args, Path::new(path)).and_then(|n| restore_solution(args, Path::new(path)).map(|_| n)) {
         Ok(n) => {
             println!("fetched {n} package(s)");
             0
@@ -26,25 +26,25 @@ pub(super) fn run(args: &[String], path: &str) -> i32 {
     }
 }
 
-/// The copy of each adopted blueprint's `BLUEPRINT.json` an app keeps in `.nerva/blueprints/<name>/`, checked against `nerva.lock`: the
-/// slots come from there, never from the app's own manifest. A blueprint read from a folder needs no copy.
-pub(crate) fn restore_blueprint(args: &[String], root: &Path) -> Result<(), String> {
-    let mut locks = crate::project::blueprint_locks(root);
+/// The copy of each adopted solution's `SOLUTION.json` an app keeps in `.nerva/solutions/<name>/`, checked against `nerva.lock`: the
+/// slots come from there, never from the app's own manifest. A solution read from a folder needs no copy.
+pub(crate) fn restore_solution(args: &[String], root: &Path) -> Result<(), String> {
+    let mut locks = crate::project::solution_locks(root);
     for lock in locks.iter_mut().filter(|l| !l.id.is_empty()) {
         if !lock.source.is_empty() {
-            // a folder blueprint is read in place: `fetch` accepts what it holds now by pinning its checksum again
-            if let Ok(text) = std::fs::read_to_string(root.join(&lock.source).join("BLUEPRINT.json")) {
+            // a folder solution is read in place: `fetch` accepts what it holds now by pinning its checksum again
+            if let Ok(text) = std::fs::read_to_string(root.join(&lock.source).join("SOLUTION.json")) {
                 lock.sha256 = crate::project::sha(&text);
             }
             continue;
         }
-        let copy = root.join(format!(".nerva/blueprints/{}/BLUEPRINT.json", lock.name));
+        let copy = root.join(format!(".nerva/solutions/{}/SOLUTION.json", lock.name));
         if std::fs::read_to_string(&copy).is_ok_and(|t| crate::project::sha(&t) == lock.sha256) {
             continue;
         }
-        let (key, version) = lock.id.split_once('@').ok_or("nerva.lock records a blueprint without a version")?;
+        let (key, version) = lock.id.split_once('@').ok_or("nerva.lock records a solution without a version")?;
         let (_, files) = download_matching(args, key, &Req::parse(version)?)?;
-        let json = files.iter().find(|f| f.0 == "BLUEPRINT.json").map(|f| f.1.clone()).ok_or_else(|| format!("{} has no BLUEPRINT.json", lock.id))?;
+        let json = files.iter().find(|f| f.0 == "SOLUTION.json").map(|f| f.1.clone()).ok_or_else(|| format!("{} has no SOLUTION.json", lock.id))?;
         if !lock.sha256.is_empty() && crate::project::sha(&json) != lock.sha256 {
             return Err(format!("{} on the registry differs from the checksum in nerva.lock; refusing to use it", lock.id));
         }
@@ -54,7 +54,7 @@ pub(crate) fn restore_blueprint(args: &[String], root: &Path) -> Result<(), Stri
     if locks.is_empty() {
         return Ok(());
     }
-    crate::project::set_blueprint_locks(root, &locks)
+    crate::project::set_solution_locks(root, &locks)
 }
 
 /// `nerva fetch` for another command (`new --from`): the number of packages installed into `dir`.
@@ -242,13 +242,13 @@ fn read_lock(path: &Path) -> Lock {
     (list(table.get("roots")), pkgs)
 }
 
-/// The dependencies of a blueprint's manifest as the lock resolved them (for `BLUEPRINT.json`): every entry of
+/// The dependencies of a solution's manifest as the lock resolved them (for `SOLUTION.json`): every entry of
 /// `[dependencies]` must have a root in `nerva.lock` whose version satisfies it, else the error says to run `nerva fetch`.
 fn dir_of(rel: &str, base: &Path) -> std::path::PathBuf {
     base.join(rel).join("nerva.toml")
 }
 
-pub(crate) fn locked_parts(base: &Path) -> Result<Vec<crate::blueprint::manifest::Part>, String> {
+pub(crate) fn locked_parts(base: &Path) -> Result<Vec<crate::solution::manifest::Part>, String> {
     let text = std::fs::read_to_string(base.join("nerva.toml")).map_err(|_| "no nerva.toml in the project".to_string())?;
     let table = text.parse::<toml::Table>().map_err(|_| "nerva.toml is not valid TOML".to_string())?;
     let entries: Vec<&toml::Value> = table.get("dependencies").and_then(|d| d.as_table()).into_iter().flat_map(|d| d.values()).collect();
@@ -259,7 +259,7 @@ pub(crate) fn locked_parts(base: &Path) -> Result<Vec<crate::blueprint::manifest
         let m = std::fs::read_to_string(dir_of(dir, base)).ok().and_then(|t| t.parse::<toml::Table>().ok());
         let field = |t: &str, k: &str| m.as_ref().and_then(|m| m.get(t)?.get(k)?.as_str().map(String::from)).unwrap_or_default();
         let kind = if field("project", "type") == "contract" { "contract" } else { "package" };
-        local.push(crate::blueprint::manifest::Part { reference: name.clone(), requirement: "folder".into(), version: field("package", "version"), kind: kind.into(), sha256: String::new(), registry: format!("folder:{dir}") });
+        local.push(crate::solution::manifest::Part { reference: name.clone(), requirement: "folder".into(), version: field("package", "version"), kind: kind.into(), sha256: String::new(), registry: format!("folder:{dir}") });
     }
     if entries.is_empty() {
         local.sort_by(|a, b| a.reference.cmp(&b.reference));
@@ -279,7 +279,7 @@ pub(crate) fn locked_parts(base: &Path) -> Result<Vec<crate::blueprint::manifest
         let id = roots.iter().find(|id| id.split_once('@').is_some_and(|(k, v)| k == key && semver::Version::parse(v).is_ok_and(|v| req.matches(&v)))).ok_or_else(|| format!("nerva.lock has no version of {key} that satisfies `{}`: {again}", req.text))?;
         let (sha256, _, registry, contract) = lock.get(id).ok_or_else(|| format!("nerva.lock does not list {id}: {again}"))?;
         let version = id.split_once('@').map_or("", |p| p.1).to_string();
-        parts.push(crate::blueprint::manifest::Part { reference: key, requirement: req.text.clone(), version, kind: if *contract { "contract" } else { "package" }.into(), sha256: sha256.clone(), registry: registry.clone() });
+        parts.push(crate::solution::manifest::Part { reference: key, requirement: req.text.clone(), version, kind: if *contract { "contract" } else { "package" }.into(), sha256: sha256.clone(), registry: registry.clone() });
     }
     parts.extend(local);
     parts.sort_by(|a, b| (&a.reference, &a.version).cmp(&(&b.reference, &b.version)));
@@ -350,7 +350,7 @@ fn fetch(args: &[String], root: &Path) -> Result<usize, String> {
     }
     let lock_path = root.join("nerva.lock");
     let old = std::fs::read_to_string(&lock_path).unwrap_or_default();
-    let blueprints = crate::project::blueprint_locks(root);
+    let solutions = crate::project::solution_locks(root);
     let tail = crate::toolchain::toolchain_tail(&old);
     if !tail.is_empty() {
         lock_text += &format!("\n{tail}");
@@ -358,8 +358,8 @@ fn fetch(args: &[String], root: &Path) -> Result<usize, String> {
     if std::fs::read_to_string(&lock_path).ok().as_deref() != Some(&lock_text) {
         std::fs::write(&lock_path, lock_text).map_err(|_| "cannot write nerva.lock".to_string())?;
     }
-    if !blueprints.is_empty() {
-        crate::project::set_blueprint_locks(root, &blueprints)?;
+    if !solutions.is_empty() {
+        crate::project::set_solution_locks(root, &solutions)?;
     }
     Ok(sums.len())
 }
@@ -408,10 +408,10 @@ fn download(client: &Client, key: &str, v: &str, locked: Option<&str>, pin: Opti
 
 /// The highest non-withdrawn version of `owner.name` meeting `req` on the registry `args` name (`--registry=`, else the default),
 /// with its verified files: what `nerva new --from` starts from. Returns the version and the files.
-/// The newest version of a blueprint (its own kind on the registry, never a dependency) that satisfies `req`.
+/// The newest version of a solution (its own kind on the registry, never a dependency) that satisfies `req`.
 pub(crate) fn download_matching(args: &[String], key: &str, req: &Req) -> Result<(String, Vec<(String, String)>), String> {
     let mut client = Client::new(args, Path::new("."))?;
-    client.kinds.borrow_mut().insert(key.into(), "blueprints");
+    client.kinds.borrow_mut().insert(key.into(), "solutions");
     let default = client.default.clone();
     client.place(key, &default)?;
     let vs = client.versions_of(key)?;

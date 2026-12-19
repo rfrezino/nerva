@@ -1,0 +1,15 @@
+[project]
+type = "solution"
+
+[package]
+name = "api_shell"
+version = "0.1.0"
+owner = "local"
+description = "The HTTP shell of a JSON API: the host (configuration, local-mode guard, http_serve), the route table, failure-to-status mapping and a health route. The app writes its routes and its local user."
+license = "MIT"
+keywords = ["http", "api", "solution"]
+
+[solution]
+slots = [{ contract = "LocalUser", class = "AppLocalUser" }, { class = "Routes", file = "host/routes.nrv" }]
+starter = ["infra/app_local_user.nrv", "tests/infra/app_local_user.nrvt"]
+guidance = "GUIDANCE.md"

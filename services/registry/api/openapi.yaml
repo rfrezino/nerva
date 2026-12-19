@@ -173,23 +173,23 @@ paths:
       responses:
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Version' } } } }
         '404': { $ref: '#/components/responses/Error' }
-  /accounts/{handle}/blueprints:
+  /accounts/{handle}/solutions:
     get:
-      summary: Blueprints of an account
+      summary: Solutions of an account
       parameters: [{ $ref: '#/components/parameters/handle' }]
       responses:
         '200': { description: ok, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ItemSummary' } } } } }
         '404': { $ref: '#/components/responses/Error' }
-  /accounts/{handle}/blueprints/{name}:
+  /accounts/{handle}/solutions/{name}:
     get:
-      summary: A blueprint with its versions
+      summary: A solution with its versions
       parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/name' }]
       responses:
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/PackageDetail' } } } }
         '404': { $ref: '#/components/responses/Error' }
-  /accounts/{handle}/blueprints/{name}/versions:
+  /accounts/{handle}/solutions/{name}/versions:
     post:
-      summary: Publish a blueprint version; it needs ARCHITECTURE.md and may carry BLUEPRINT.json (owner or publisher)
+      summary: Publish a solution version; it needs ARCHITECTURE.md and may carry SOLUTION.json (owner or publisher)
       security: [{ bearer: [] }]
       parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/name' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PublishRequest' } } } }
@@ -200,9 +200,9 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
-  /accounts/{handle}/blueprints/{name}/versions/{version}:
+  /accounts/{handle}/solutions/{name}/versions/{version}:
     get:
-      summary: One blueprint version with its files
+      summary: One solution version with its files
       parameters: [{ $ref: '#/components/parameters/handle' }, { $ref: '#/components/parameters/name' }, { $ref: '#/components/parameters/version' }]
       responses:
         '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Version' } } } }
@@ -259,7 +259,7 @@ components:
     id: { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9]+$' } }
     handle: { name: handle, in: path, required: true, schema: { type: string, pattern: '^[a-z][a-z0-9-]{1,38}$' } }
     name: { name: name, in: path, required: true, schema: { type: string, pattern: '^[a-z0-9][a-z0-9_-]{0,63}$' } }
-    kind: { name: kind, in: path, required: true, schema: { type: string, enum: [contracts, packages, blueprints] } }
+    kind: { name: kind, in: path, required: true, schema: { type: string, enum: [contracts, packages, solutions] } }
     version: { name: version, in: path, required: true, schema: { type: string, pattern: '^[0-9]+(\.[0-9]+){0,2}$' } }
   responses:
     Error:
@@ -325,7 +325,7 @@ components:
         version_info: { type: array, items: { type: object, properties: { version: { type: string }, created_at: { type: string }, size_bytes: { type: integer }, license: { type: string, nullable: true }, withdrawn: { type: boolean }, downloads: { type: integer } } } }
         downloads: { type: integer }
         dependents: { type: array, items: { type: object, properties: { owner: { type: string }, name: { type: string } } }, description: packages that depend on any version of this one }
-    File: { type: object, required: [path, content], properties: { path: { type: string, description: 'a-z0-9_./- ending .nrv, or nerva.toml, README.md, ARCHITECTURE.md or BLUEPRINT.json; no ..' }, content: { type: string } } }
+    File: { type: object, required: [path, content], properties: { path: { type: string, description: 'a-z0-9_./- ending .nrv, or nerva.toml, README.md, ARCHITECTURE.md or SOLUTION.json; no ..' }, content: { type: string } } }
     PublishRequest:
       type: object
       required: [version, files]
@@ -363,8 +363,8 @@ components:
         satisfies: { type: array, items: { type: object, properties: { ref: { type: string }, status: { type: string, enum: [claimed] } } }, description: packages only }
     SearchResult:
       type: object
-      required: [contracts, packages, blueprints]
+      required: [contracts, packages, solutions]
       properties:
         contracts: { type: array, items: { type: object, properties: { owner: { type: string }, name: { type: string } } } }
         packages: { type: array, items: { type: object, properties: { owner: { type: string }, name: { type: string } } } }
-        blueprints: { type: array, items: { type: object, properties: { owner: { type: string }, name: { type: string } } } }
+        solutions: { type: array, items: { type: object, properties: { owner: { type: string }, name: { type: string } } } }

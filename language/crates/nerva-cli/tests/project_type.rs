@@ -20,8 +20,8 @@ const HOST: (&str, &str) = ("host/serve.nrv", "host Serve \"Serves\" {\n  fn run
 const PKG: &str = "[package]\nname = \"pay\"\nversion = \"0.1.0\"\n";
 
 #[test]
-fn a_blueprint_may_carry_a_host_but_a_package_may_not() {
-    let bp = project("bp", &format!("[project]\ntype = \"blueprint\"\n\n{PKG}"), &[HOST]);
+fn a_solution_may_carry_a_host_but_a_package_may_not() {
+    let bp = project("bp", &format!("[project]\ntype = \"solution\"\n\n{PKG}"), &[HOST]);
     assert!(!String::from_utf8_lossy(&nerva(&["check", "--read-only"], &bp).stderr).contains("E0519"));
     let pk = project("pk", &format!("[project]\ntype = \"package\"\n\n{PKG}"), &[HOST]);
     assert!(String::from_utf8_lossy(&nerva(&["check", "--read-only"], &pk).stderr).contains("E0519"));
@@ -41,14 +41,14 @@ fn kind_is_gone_and_a_package_needs_a_type() {
 fn an_app_cannot_be_packaged() {
     let d = project("app", "[project]\ntype = \"app\"\n", &[]);
     let o = nerva(&["package"], &d);
-    assert!(String::from_utf8_lossy(&o.stderr).contains("contract, package or blueprint"));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("contract, package or solution"));
 }
 
 #[test]
-fn a_blueprint_packages_without_a_flag() {
-    let d = project("flag", &format!("[project]\ntype = \"blueprint\"\n\n{PKG}"), &[("domain/p.nrv", "type Cents = integer\n"), ("GUIDANCE.md", "Uses nothing special.\n"), ("ARCHITECTURE.md", "## Context\n## Decisions\n## Layers\n## Parts\n## You own / the blueprint owns\n## Extension points\n## Operations\n## Replacing a part\n")]);
-    assert!(nerva(&["blueprint", "explain", "--write"], &d).status.success());
+fn a_solution_packages_without_a_flag() {
+    let d = project("flag", &format!("[project]\ntype = \"solution\"\n\n{PKG}"), &[("domain/p.nrv", "type Cents = integer\n"), ("GUIDANCE.md", "Uses nothing special.\n"), ("ARCHITECTURE.md", "## Context\n## Decisions\n## Layers\n## Parts\n## You own / the solution owns\n## Extension points\n## Operations\n## Replacing a part\n")]);
+    assert!(nerva(&["solution", "explain", "--write"], &d).status.success());
     let o = nerva(&["package", "--body"], &d);
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
-    assert!(!String::from_utf8_lossy(&o.stdout).contains("\"blueprint\""));
+    assert!(!String::from_utf8_lossy(&o.stdout).contains("\"solution\""));
 }

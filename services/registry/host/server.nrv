@@ -95,7 +95,7 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
       items: segments,
       index: 4,
     ) == "versions" && column(items: segments, index: 6) == "archive" && contains(
-      items: TextOps.words("contracts packages blueprints"),
+      items: TextOps.words("contracts packages solutions"),
       item: column(items: segments, index: 2),
     )
   }
@@ -103,7 +103,7 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
   private fn kind(plural: text) -> text {
     if plural == "contracts" {
       "contract"
-    } else if plural == "packages" { "package" } else { "blueprint" }
+    } else if plural == "packages" { "package" } else { "solution" }
   }
 
   private fn load() -> Result<unit, text> needs Env, Filesystem, Config {

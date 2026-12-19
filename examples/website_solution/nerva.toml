@@ -1,0 +1,39 @@
+[project]
+type = "solution"
+
+[package]
+name = "site"
+version = "0.2.1"
+owner = "local"
+description = "A layered HTTP website: the solution owns the host, the infra and the wiring; the app writes only domain/ and usecase/."
+license = "MIT"
+keywords = ["website", "http", "solution"]
+
+[solution]
+slots = [{ usecase = "SitePages", file = "usecase/site_pages.nrv" }]
+starter = ["usecase/site_pages.nrv", "tests/usecase/site_pages.nrvt"]
+
+[solution.features]
+google_auth = { default = true, description = "Sign in with Google (a fixed verifier, so the solution runs offline)", files = ["infra/google_auth.nrv"] }
+audit_log = { default = false, description = "Print audit events to the console (off: they are discarded by NullAuditLog)", files = ["infra/console_audit_log.nrv"], binds = ["AuditLog=ConsoleAuditLog"], otherwise = ["AuditLog=NullAuditLog"] }
+
+[solution.plugins]
+auth = { contract = "AuthProvider", conformance = """
+import {module}
+import domain.auth_provider
+
+test for {class} {
+  test "{class} names itself, accepts nothing for an empty token" {
+    assert raw({class}.provider()) != ""
+    let refused = match {class}.verify(Token("")) {
+      Some(s) => false,
+      None => true,
+    }
+    assert refused
+  }
+}
+""" }
+
+[dependencies]
+greeting = "local.greeting@0.1.0"
+polite = "local.polite_greeting@0.1.0"

@@ -114,11 +114,11 @@ function Sidebar({ v, handle, item, kind }: { v: VersionDetail; handle: string; 
           {v.meta.homepage && row("Homepage", ext(v.meta.homepage))}
         </dl>
       </Card>
-      {kind === "blueprint" && (
+      {kind === "solution" && (
         <Card className="p-4">
           <h2 className="mb-1 font-semibold">Start a project</h2>
           <pre aria-label="install snippet" className="mt-2 overflow-auto rounded bg-muted p-2 font-mono text-xs">{`nerva new my-app --from ${v.owner}.${v.name}`}</pre>
-          <p className="mt-2 text-xs text-muted-foreground">Writing a blueprint? <code>nerva blueprint prompt .</code> prints a prompt for ARCHITECTURE.md</p>
+          <p className="mt-2 text-xs text-muted-foreground">Writing a solution? <code>nerva solution prompt .</code> prints a prompt for ARCHITECTURE.md</p>
         </Card>
       )}
       {kind === "package" && (
@@ -137,16 +137,16 @@ function Sidebar({ v, handle, item, kind }: { v: VersionDetail; handle: string; 
   );
 }
 
-type Json = any; // BLUEPRINT.json is untrusted and optional-shaped: every access below is guarded
+type Json = any; // SOLUTION.json is untrusted and optional-shaped: every access below is guarded
 const list = (x: Json): Json[] => (Array.isArray(x) ? x : []);
 const str = (x: Json) => (typeof x === "string" || typeof x === "number" ? String(x) : "");
 
 function Parts({ v }: { v: VersionDetail }) {
-  const file = v.files.find((f) => f.path === "BLUEPRINT.json");
-  if (!file) return <Empty>This version has no BLUEPRINT.json.</Empty>;
+  const file = v.files.find((f) => f.path === "SOLUTION.json");
+  if (!file) return <Empty>This version has no SOLUTION.json.</Empty>;
   let m: Json;
   try { m = JSON.parse(file.content); if (!m || typeof m !== "object") throw new Error("not an object"); } catch {
-    return <Card><pre aria-label="BLUEPRINT.json" className="overflow-auto p-4 font-mono text-xs">{file.content}</pre></Card>;
+    return <Card><pre aria-label="SOLUTION.json" className="overflow-auto p-4 font-mono text-xs">{file.content}</pre></Card>;
   }
   const h = (t: string) => <h3 className="mb-2 mt-6 font-semibold first:mt-0">{t}</h3>;
   const cell = "px-3 py-2 text-left align-top";
@@ -177,7 +177,7 @@ function Parts({ v }: { v: VersionDetail }) {
 type Section = "architecture" | "parts" | "readme" | "code" | "versions" | "contracts" | "dependencies" | "dependents";
 
 function Body({ handle, kind, version, v, item, section, file, base, root }: { handle: string; kind: Kind; version: string; v: VersionDetail; item: ItemDetail; section: Section; file: string; base: string; root: string }) {
-  const bp = kind === "blueprint";
+  const bp = kind === "solution";
   const arch = v.files.find((f) => f.path === "ARCHITECTURE.md");
   const readme = v.files.find((f) => f.path === "README.md");
   const claims = kind === "contract" ? (item.satisfied_by ?? []).length : (v.satisfies ?? []).length;
@@ -235,7 +235,7 @@ export function Item({ kind }: { kind: Kind }) {
   const { me } = useAuth();
   const { data, error, reload } = useLoad(() => api.item(handle, kind, name), `${handle}/${kind}/${name}`);
   const version = url.version || data?.versions[0] || "";
-  const section: Section = url.section ?? (kind === "blueprint" ? "architecture" : "readme");
+  const section: Section = url.section ?? (kind === "solution" ? "architecture" : "readme");
   const base = `/${handle}/${kind}s/${name}`;
   const root = url.version ? `${base}/versions/${url.version}` : base;
   const { data: current, error: versionError, reload: reloadVersion } = useLoad(() => (version ? api.version(handle, kind, name, version) : Promise.resolve(undefined)), `${handle}/${kind}/${name}/${version}`);

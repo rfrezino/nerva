@@ -1,6 +1,6 @@
 // Typed client for services/registry/api/openapi.yaml. Types mirror its schemas; keep them in step by review.
 export type Role = "owner" | "publisher" | "member";
-export type Kind = "contract" | "package" | "blueprint";
+export type Kind = "contract" | "package" | "solution";
 export interface Session { token: string; id: number; account?: { handle: string; kind: string } }
 export interface Me { email: string; accounts: { handle: string; kind: "person" | "organization"; role: Role }[] }
 export interface TokenInfo { id: number; name: string; created_at: string }
@@ -17,7 +17,7 @@ export interface VersionDetail {
   owner: string; name: string; version: string; description: string; files: SourceFile[]; source_sha256: string; size_bytes: number; meta: Meta; withdrawn: boolean; downloads: number; dependencies?: string[]; created_at: string;
   published_by?: string; satisfies?: { ref: string; status: string }[];
 }
-export interface SearchResult { contracts: { owner: string; name: string }[]; packages: { owner: string; name: string }[]; blueprints: { owner: string; name: string }[] }
+export interface SearchResult { contracts: { owner: string; name: string }[]; packages: { owner: string; name: string }[]; solutions: { owner: string; name: string }[] }
 export interface Limit { name: string; max: number; per_seconds: number | null; what: string }
 export interface RecentItem { kind: Kind; owner: string; name: string; version: string; description: string; created_at: string }
 

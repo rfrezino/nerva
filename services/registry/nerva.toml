@@ -1,7 +1,7 @@
 [project]
 type = "app"
 
-[blueprints]
+[solutions]
 api_shell = "local.api_shell@0.1.0"
 google_identity = "local.google_identity@0.1.0"
 postgres_storage = "local.postgres_storage@0.1.0"

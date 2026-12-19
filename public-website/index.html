@@ -29,6 +29,10 @@ h1,h2,h3,h4{text-wrap:balance}
 .pain>div,.pain>pre,.try .cols>div,.why>div{min-width:0}
 a:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:2px}
 .wrap{max-width:1280px;margin:0 auto;padding:0 32px}
+/* wide screens: the column grows, the type stays the same size */
+@media (min-width:1500px){.wrap{max-width:1560px}}
+@media (min-width:2000px){.wrap{max-width:1900px}}
+@media (min-width:2600px){.wrap{max-width:2300px}}
 code{font-family:var(--mono);font-size:.88em;background:rgba(20,38,63,.08);padding:1px 5px;border-radius:3px}
 pre code{background:none;padding:0;font-size:inherit}
 
@@ -206,12 +210,39 @@ table.caps.cmp th,table.caps.cmp td{padding-right:20px}
 .bpcols pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .bp{padding:56px 0 24px}
 .bp>h2{font-size:clamp(34px,4.4vw,56px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:800}
+.bp .panel p.k{max-width:64em}
 .bp>p.k{margin:0 0 24px;color:var(--mute);max-width:44em}
 .bp h3{font-size:24px;letter-spacing:-.02em;margin:44px 0 14px}
 .bp .cols2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .bp .cols2>*{min-width:0}
 .bp .fn{margin:0 0 6px;font-family:var(--mono);font-size:13px;color:var(--mute)}
 .bp figure+.cols2,.bp figure+pre,.bp figure+table{margin-top:20px}
+.bp .tabs2{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:36px 0 8px;border-bottom:2px solid var(--ink)}
+.bp .tabs2 button{font:inherit;text-align:left;background:none;border:0;border-bottom:4px solid transparent;margin-bottom:-2px;padding:14px 16px 12px;cursor:pointer;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.bp .tabs2 button b{font-size:22px;letter-spacing:-.02em;color:inherit}
+.bp .tabs2 button span{font-size:15px}
+.bp .tabs2 button:hover{color:var(--ink)}
+.bp .tabs2 button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--lang);background:var(--paper)}
+.bp .tabs2 button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.bp .panel[hidden]{display:none}
+@media (min-width:1200px){
+.bp .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}
+.bp .pair p{max-width:none}
+.bp .split{display:grid;grid-template-columns:5fr 6fr;gap:0 48px;align-items:start}
+.bp .split .l .pair{display:block}
+.bp .split .l .pair p{max-width:none}
+.bp .secs{display:grid;grid-template-columns:1fr 1fr;gap:0 56px;grid-auto-flow:dense;align-items:start}
+.bp .sec.wide{grid-column:1/-1}
+.bp .sec:not(.wide) .pair{display:block}
+.bp .sec:not(.wide) .pair p{max-width:none}
+.bp .sec p.k{max-width:none}
+.why{grid-template-columns:4fr 8fr}
+.why>div{column-count:2;column-gap:56px}
+.why p{max-width:none;break-inside:avoid}
+.why .cta,.why .fine{column-span:all}
+}
+@media (min-width:1500px){.loop{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:600px){.bp .tabs2{grid-template-columns:1fr}}
 .bp .jump{display:flex;flex-wrap:wrap;gap:6px 18px;margin:20px 0 0;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-size:15px;font-weight:600}
 .bp .jump a{text-decoration:none;border-bottom:2px solid transparent}
 .bp .jump a:hover{border-color:var(--ink)}
@@ -244,7 +275,7 @@ table.caps.cmp th,table.caps.cmp td{padding-right:20px}
   <div class="top">
     <a class="mark" href="index.html"><img src="favicon.svg" width="34" height="34" alt="">Nerva</a>
     <span class="flag">Experimental Programming Language · built also for AI agents</span>
-    <nav aria-label="Pages"><a href="index.html" aria-current="page">Overview</a><a href="blueprints.html">Blueprints</a><a href="standard-library.html">Standard library</a><a href="stations.html">Every station</a><a href="index.html#try">Try it</a><a href="https://github.com/rfrezino/nerva">GitHub</a></nav>
+    <nav aria-label="Pages"><a href="index.html" aria-current="page">Overview</a><a href="registry.html">Registry</a><a href="standard-library.html">Standard library</a><a href="stations.html">Every station</a><a href="index.html#try">Try it</a><a href="https://github.com/rfrezino/nerva">GitHub</a></nav>
   </div>
 </div>
 </div>
@@ -266,7 +297,7 @@ table.caps.cmp th,table.caps.cmp td{padding-right:20px}
       <p>Then AI agents arrived. They write above-average code most of the time, and teams ship more than ever. But pull requests pile up, reviews get quicker, and the codebase slowly becomes something its own maintainers no longer understand. Unless someone asks for an architecture, a layer or test coverage, an agent delivers what was asked, often as one large chunk. Long prompts and knowledge bases help, and it still drifts.</p>
       <p class="cost"><b>The cost.</b> Teams split pull requests by area, add linters, keep repositories of prompts, write documentation so product managers know what was built, even hire people to clean up after agents. The agents pay too: a tangled codebase means more context for every change, more tokens and more wrong assumptions. And when a person does open the code, during an incident, they meet whatever was accepted along the way.</p>
       <p><b>With Nerva.</b> What if the language guided design the way Rust guides memory, and was built around how agents work rather than adapted to them afterwards? That is the aim: the first language designed for agents to develop in. Where business logic lives, how it reaches a database, where a test goes and what a function may touch are part of the language. When code drifts, the compiler says where and how to fix it. Because it knows the structure, it also answers questions about it, the same way every time.</p>
-      <p class="bet"><b>Our bet.</b> With the design in the compiler instead of in the prompt, any model, even a smaller, cheaper one, can write code a senior would accept. Nerva does not invent new design: it takes what has been stable for decades (layers, contracts, dependency injection, composition, the patterns in those hundreds of books) and makes it the way the language works. The same goes for the code: build only what is needed, and reuse what is already there and proven, a standard library, a published package, a blueprint, instead of writing it again.</p>
+      <p class="bet"><b>Our bet.</b> With the design in the compiler instead of in the prompt, any model, even a smaller, cheaper one, can write code a senior would accept. Nerva does not invent new design: it takes what has been stable for decades (layers, contracts, dependency injection, composition, the patterns in those hundreds of books) and makes it the way the language works. The same goes for the code: build only what is needed, and reuse what is already there and proven, a standard library, a published package, a solution, instead of writing it again.</p>
       <div class="cta"><a class="btn solid" href="#try">Try it</a><a class="btn ghost" href="#agents">What agents get</a></div>
       <p class="fine">Nerva is an experiment, not a product. The code and the command output on this page were run, and the 56 stations cover every RFC and decision record in the repository.</p>
     </div>
@@ -297,13 +328,13 @@ confidence: complete  business: 2  plumbing: 1  needs a human: 0  tests changed:
     <p class="after">Notice the last line: the agent added a use case and changed no test. The reviewer sees it before reading a line of code.</p>
   </section>
 
-  <section class="bpband" id="blueprints" aria-labelledby="bp-h">
+  <section class="bpband" id="solutions" aria-labelledby="bp-h">
     <h2 id="bp-h">Do you start every service from a blank folder and last year's wiki page?</h2>
     <div class="bpcols">
       <div>
         <p class="cost"><b>The cost.</b> Each team decides again which host, which database access, which sign-in and how they are wired, copies the answer from the last repository, and the copy drifts the day it is made. The business code is a small part of what gets written.</p>
-        <p><b>With Nerva.</b> A <b>blueprint</b> is a whole platform, published as a package: the host, the infrastructure, the composition and the layer folders, already wired and tested. It leaves <em>slots</em>. You run <code>nerva new --from</code>, write the use cases and the domain, and the compiler tells you, slot by slot, what is still missing. You own the result as plain source; replacing a part is editing one <code>bind</code> line.</p>
-        <p class="more"><a class="btn solid" href="blueprints.html">How blueprints fit with packages and contracts</a></p>
+        <p><b>With Nerva.</b> A <b>solution</b> is a whole platform, published as a package: the host, the infrastructure, the composition and the layer folders, already wired and tested. It leaves <em>slots</em>. You run <code>nerva new --from</code>, write the use cases and the domain, and the compiler tells you, slot by slot, what is still missing. You own the result as plain source; replacing a part is editing one <code>bind</code> line.</p>
+        <p class="more"><a class="btn solid" href="registry.html">How contracts, packages and solutions fit together</a></p>
       </div>
 <pre><code><span class="cmd">$ nerva new my-site --from local.site</span>
 created my-site from local.site@0.2.1
@@ -478,14 +509,14 @@ composition Todos {
   start App.main
 }</code></pre>
       </article>
-      <article class="pain" id="pain-blueprint">
+      <article class="pain" id="pain-solution">
         <div>
           <h3>Have you built the same service structure over and over, one repository per service?</h3>
           <p class="cost"><b>The cost.</b> Every new service starts by copying the last one: the host, the database access, the sign-in, the wiring. The copies drift apart, a fix made in one never reaches the others, and each service is reviewed from scratch for code that is not its own.</p>
-          <p><b>With Nerva.</b> Publish the structure once, as a blueprint. Each service runs <code>nerva new --from</code> and writes only what makes it different: its domain and its use cases. The host, the infra and the wiring come ready, checked and tested, and <code>nerva check</code> lists the slots still to write. Options such as sign-in are chosen per service, and a service owns its copy as plain source afterwards. Today there is one example blueprint, a layered website; the catalogue is where we want to get to.</p>
-          <p class="more"><a href="blueprints.html">See how blueprints fit with packages and contracts</a> · <a href="stations.html#r053">The station</a></p>
+          <p><b>With Nerva.</b> Publish the structure once, as a solution. Each service runs <code>nerva new --from</code> and writes only what makes it different: its domain and its use cases. The host, the infra and the wiring come ready, checked and tested, and <code>nerva check</code> lists the slots still to write. Options such as sign-in are chosen per service, and a service owns its copy as plain source afterwards. Today there is one example solution, a layered website; the catalogue is where we want to get to.</p>
+          <p class="more"><a href="registry.html">See how contracts, packages and solutions fit together</a> · <a href="stations.html#r053">The station</a></p>
         </div>
-<pre><code><span class="cm"># one blueprint, two services, each writes its own use cases</span>
+<pre><code><span class="cm"># one solution, two services, each writes its own use cases</span>
 <span class="cmd">$ nerva new billing --from acme.site</span>
 <span class="cmd">$ nerva new notes --from acme.site --without=google_auth</span>
 

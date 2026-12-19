@@ -275,7 +275,7 @@ pub(super) fn run(c: Ctx) -> i32 {
         return refuse(d);
     }
 
-    // a function the blueprint's slot lists (`ops`) is part of what the blueprint calls: renaming it would break the slot
+    // a function the solution's slot lists (`ops`) is part of what the solution calls: renaming it would break the slot
     if decl.kind == "function" {
         let (slots, _) = crate::project::slots(Path::new(path));
         let required = slots.iter().any(|s| match s {
@@ -283,7 +283,7 @@ pub(super) fn run(c: Ctx) -> i32 {
             nerva_check::Slot::Contract { .. } => false,
         });
         if required {
-            return refuse(diag("E1104", at.as_ref(), NOWHERE, format!("cannot rename `{sym}`: a blueprint slot requires this function (a slot of an adopted blueprint); nothing was written"), "keep the name the blueprint expects, or change the slot in the blueprint first", &sources));
+            return refuse(diag("E1104", at.as_ref(), NOWHERE, format!("cannot rename `{sym}`: a solution slot requires this function (a slot of an adopted solution); nothing was written"), "keep the name the solution expects, or change the slot in the solution first", &sources));
         }
     }
 
@@ -344,7 +344,7 @@ pub(super) fn run(c: Ctx) -> i32 {
     if !errs.is_empty() {
         return refuse(undone(&errs));
     }
-    // a blueprint project's `[blueprint] slots` name contracts, usecases and classes: keep them in step
+    // a solution project's `[solution] slots` name contracts, usecases and classes: keep them in step
     if let Ok(before) = std::fs::read_to_string(Path::new(path).join("nerva.toml")) {
         let after = ["contract", "usecase", "class"].iter().fold(before.clone(), |t, k| t.replace(&format!("{k} = \"{}\"", decl.bare), &format!("{k} = \"{new}\"")));
         if after != before {

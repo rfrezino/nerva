@@ -14,7 +14,7 @@ export function Home() {
     <section>
       <div className="py-10 text-center">
         <h1 className="text-4xl font-semibold tracking-tight">Nerva registry</h1>
-        <p className="mx-auto mt-3 max-w-lg text-muted-foreground">Find contracts, the packages that claim to satisfy them, and blueprints to start from.</p>
+        <p className="mx-auto mt-3 max-w-lg text-muted-foreground">Find contracts, the packages that claim to satisfy them, and solutions to start from.</p>
         <form onSubmit={submit} role="search" className="mx-auto mt-6 flex max-w-md gap-2">
           <label className="relative flex-1">
             <span className="sr-only">Search by owner or name</span>

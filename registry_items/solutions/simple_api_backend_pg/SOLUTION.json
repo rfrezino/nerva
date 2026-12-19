@@ -1,0 +1,48 @@
+{
+  "schema_version": 2,
+  "solution": {
+    "name": "local.simple_api_backend_pg",
+    "version": "0.2.0",
+    "description": "A JSON API over Postgres with Google sign-in, as three solutions adopted together: api_shell, postgres_storage and google_identity. It holds no code of its own.",
+    "nerva": ""
+  },
+  "parts": [],
+  "provides": [],
+  "requires": [],
+  "includes": [
+    "local.api_shell@0.1.0",
+    "local.postgres_storage@0.1.0",
+    "local.google_identity@0.1.0"
+  ],
+  "slots": [],
+  "features": [],
+  "plugin_points": [],
+  "settings": [],
+  "read_first": [
+    "ARCHITECTURE.md",
+    "nerva.toml"
+  ],
+  "owns": {
+    "paths": [],
+    "app": [
+      "domain/**",
+      "usecase/**",
+      "tests/domain/**",
+      "tests/usecase/**"
+    ]
+  },
+  "guidance": "# Guidance: simple_api_backend_pg\n\nA whole system made of three capability solutions, adopted as separate entries: `api_shell` (the HTTP host, routes and failure mapping), `postgres_storage` (libpq and SQL function calls) and `google_identity` (Google ID token verification). Adopt it when you want all three; adopt the parts one by one when you want only some.\n\nHow an agent uses it:\n\n- Fill the shell's slots (`api_shell.app_local_user`, `api_shell.routes`) and write your store over `PgConnection` and your usecases; see each solution's block in this app's ARCHITECTURE.md.\n- Add the keys of `postgres_storage` (`PG_*`) and `google_identity` (`GOOGLE_*`) to the host's `schema()` in `host/server.nrv`.\n",
+  "architecture": {
+    "file": "ARCHITECTURE.md",
+    "headings": [
+      "Context",
+      "Decisions",
+      "Layers",
+      "Parts",
+      "You own / the solution owns",
+      "Extension points",
+      "Operations",
+      "Replacing a part"
+    ]
+  }
+}

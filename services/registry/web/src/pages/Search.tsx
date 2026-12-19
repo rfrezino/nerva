@@ -22,7 +22,7 @@ export function Search() {
           {list(data.contracts, "contracts", "No contracts.")}
           <SectionTitle>Packages</SectionTitle>
           {list(data.packages, "packages", "No packages.")}
-          {list(data.blueprints, "blueprints", "No blueprints.")}
+          {list(data.solutions, "solutions", "No solutions.")}
         </>
       )}
     </section>

@@ -231,15 +231,15 @@ test("a contract card says how many packages implement it", async () => {
   expect(screen.getByText(/3 implementations, latest 1.0.0/)).toBeTruthy();
 });
 
-function mountBlueprint(blueprintJson: string) {
+function mountSolution(solutionJson: string) {
   const bpVersion = { ...version, name: "site", version: "0.1.0", dependencies: [], satisfies: [], files: [
-    { path: "ARCHITECTURE.md", content: "# Site architecture" }, { path: "README.md", content: "# Readme text" }, { path: "BLUEPRINT.json", content: blueprintJson } ] };
+    { path: "ARCHITECTURE.md", content: "# Site architecture" }, { path: "README.md", content: "# Readme text" }, { path: "SOLUTION.json", content: solutionJson } ] };
   const bpItem = { ...item, name: "site", versions: ["0.1.0"], version_info: [item.version_info[0]] };
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url.endsWith("/me")) return json(200, me);
     return json(200, url.endsWith("/versions/0.1.0") ? bpVersion : bpItem);
   }));
-  return render(<MemoryRouter initialEntries={["/demo/blueprints/site"]}><AuthProvider><Routes><Route path="/:handle/blueprints/:name/*" element={<Item kind="blueprint" />} /></Routes></AuthProvider></MemoryRouter>);
+  return render(<MemoryRouter initialEntries={["/demo/solutions/site"]}><AuthProvider><Routes><Route path="/:handle/solutions/:name/*" element={<Item kind="solution" />} /></Routes></AuthProvider></MemoryRouter>);
 }
 
 const manifest = JSON.stringify({ schema_version: 1,
@@ -247,10 +247,10 @@ const manifest = JSON.stringify({ schema_version: 1,
   slots: [{ kind: "usecase", class: "SitePages", file: "usecase/pages.nrv", operations: [{ name: "home", signature: "fn home() -> text" }], starter: [] }],
   features: [{ name: "google_auth", description: "Sign in with Google", default: true }], read_first: ["ARCHITECTURE.md"] });
 
-test("a blueprint page shows the badge, the Architecture tab first, and its parts and slots", async () => {
-  mountBlueprint(manifest);
+test("a solution page shows the badge, the Architecture tab first, and its parts and slots", async () => {
+  mountSolution(manifest);
   await screen.findByRole("heading", { name: "Site architecture" });
-  expect(screen.getAllByText("blueprint").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("solution").length).toBeGreaterThan(0);
   expect(Array.from(screen.getByRole("navigation", { name: "Sections" }).querySelectorAll("a")).map((t) => t.textContent).slice(0, 3)).toEqual(["Architecture", "Parts and Slots", "Readme"]);
   expect(screen.getByLabelText("install snippet").textContent).toBe("nerva new my-app --from demo.site");
   fireEvent.click(screen.getByRole("link", { name: "Parts and Slots" }));
@@ -261,9 +261,9 @@ test("a blueprint page shows the badge, the Architecture tab first, and its part
   expect(screen.getByText("Sign in with Google", { exact: false })).toBeTruthy();
 });
 
-test("a malformed BLUEPRINT.json falls back to the file text", async () => {
-  mountBlueprint("{not json");
+test("a malformed SOLUTION.json falls back to the file text", async () => {
+  mountSolution("{not json");
   await screen.findByRole("heading", { name: "Site architecture" });
   fireEvent.click(screen.getByRole("link", { name: "Parts and Slots" }));
-  expect(screen.getByLabelText("BLUEPRINT.json").textContent).toBe("{not json");
+  expect(screen.getByLabelText("SOLUTION.json").textContent).toBe("{not json");
 });

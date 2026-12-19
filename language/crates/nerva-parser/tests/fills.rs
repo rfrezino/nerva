@@ -8,7 +8,7 @@ fn fills(src: &str) -> Option<String> {
 }
 
 #[test]
-fn a_slot_id_is_the_blueprint_name_and_the_slot() {
+fn a_slot_id_is_the_solution_name_and_the_slot() {
     assert_eq!(fills("class C fills pg.order_repo {\n}\n").as_deref(), Some("pg.order_repo"));
     assert_eq!(fills("class C {\n}\n"), None);
 }

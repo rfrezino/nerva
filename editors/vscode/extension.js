@@ -81,16 +81,16 @@ function explain(nerva, root, symbol) {
   });
 }
 
-/** `fills site.routes`: the slot id is `<blueprint>.<snake_case class>` of a class named in `[blueprint] slots` of that blueprint (its nerva.toml when nerva.lock names a folder, else the kept .nerva/blueprints/<name>/BLUEPRINT.json). */
+/** `fills site.routes`: the slot id is `<solution>.<snake_case class>` of a class named in `[solution] slots` of that solution (its nerva.toml when nerva.lock names a folder, else the kept .nerva/solutions/<name>/SOLUTION.json). */
 function slotLocation(doc, pos, root) {
   const line = doc.lineAt(pos.line).text;
   const m = /\bfills\s+(\w+)\.(\w+)/.exec(line);
   if (!m || pos.character < m.index + 5 || pos.character > m.index + m[0].length) return null;
   const lockFile = path.join(root, "nerva.lock");
   const lock = fs.existsSync(lockFile) ? fs.readFileSync(lockFile, "utf8") : "";
-  const block = lock.split("[[blueprint]]").slice(1).find((b) => (/^name\s*=\s*"([^"]+)"/m.exec(b) || [])[1] === m[1]);
+  const block = lock.split("[[solution]]").slice(1).find((b) => (/^name\s*=\s*"([^"]+)"/m.exec(b) || [])[1] === m[1]);
   const source = block && (/^source\s*=\s*"([^"]+)"/m.exec(block) || [])[1];
-  const file = source ? path.join(root, source, "nerva.toml") : path.join(root, ".nerva", "blueprints", m[1], "BLUEPRINT.json");
+  const file = source ? path.join(root, source, "nerva.toml") : path.join(root, ".nerva", "solutions", m[1], "SOLUTION.json");
   if (!fs.existsSync(file)) return null;
   const json = file.endsWith(".json");
   const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);

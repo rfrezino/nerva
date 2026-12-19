@@ -1,5 +1,5 @@
-mod blueprint;
 mod bundle;
+mod solution;
 mod commands;
 mod ir;
 mod load;

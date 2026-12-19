@@ -6,7 +6,7 @@ The Nerva package registry. People and companies sign in with Google, create org
 |---|---|
 | API (Nerva, layers + composition root) | `usecase/`, `infra/`, `composition/`, `tests/` |
 | Data rules (PL/pgSQL, Postgres 16) | `db/migrations`, tested by `db/tests/functions.sql` |
-| Generic plumbing | three blueprints adopted together (`[blueprints]` in `nerva.toml`): `../../registry_items/blueprints/api_shell` (the HTTP host, routes, failures), `postgres_storage` and `google_identity`; each one's `ARCHITECTURE.md` explains it and this app owns the files they copied; packages `../../registry_items/packages/postgres` (libpq FFI), `pg_calls` (SQL function calls), `google_sign_in` (ID token verification) |
+| Generic plumbing | three solutions adopted together (`[solutions]` in `nerva.toml`): `../../registry_items/solutions/api_shell` (the HTTP host, routes, failures), `postgres_storage` and `google_identity`; each one's `ARCHITECTURE.md` explains it and this app owns the files they copied; packages `../../registry_items/packages/postgres` (libpq FFI), `pg_calls` (SQL function calls), `google_sign_in` (ID token verification) |
 | Web app (Vite, React, TypeScript) | `web/` |
 | API description | `api/openapi.yaml` |
 
@@ -75,11 +75,11 @@ Downloads: `GET .../versions/{v}/archive` counts once per signed-in user (the CL
 
 Verified (2026-12-07, Chrome against the Compose stack): as the owner the Item page shows "Withdraw this version"; clicking it shows the withdrawn banner and "Undo withdraw", the version leaves `/recent`, "Undo withdraw" brings the button and the version back; no console errors. Not looked at in a browser: the signed-out view (covered by the web tests only) and the Home page list.
 
-## Blueprints
+## Solutions
 
-A blueprint is its own kind of item, beside contracts and packages: `nerva publish` sends `[project] type = "blueprint"` to `/accounts/<owner>/blueprints/<name>/versions` (tables `blueprints` and `blueprint_versions`, migration `0014_blueprint_kind.sql`). Its files may include `ARCHITECTURE.md` (required, 422 without) and `BLUEPRINT.json`; contracts and packages refuse both. The registry keeps no dependency graph for a blueprint (its `[dependencies]` stay in its `nerva.toml`), and `nerva fetch` never resolves one: `nerva new my-app --from owner.name` (or `--from http://localhost:5173/<owner>/blueprints/<name>`) reads blueprints only.
+A solution is its own kind of item, beside contracts and packages: `nerva publish` sends `[project] type = "solution"` to `/accounts/<owner>/solutions/<name>/versions` (tables `solutions` and `solution_versions`, migrations `0014_blueprint_kind.sql` and `0015_solution_kind.sql` (the rename)). Its files may include `ARCHITECTURE.md` (required, 422 without) and `SOLUTION.json`; contracts and packages refuse both. The registry keeps no dependency graph for a solution (its `[dependencies]` stay in its `nerva.toml`), and `nerva fetch` never resolves one: `nerva new my-app --from owner.name` (or `--from http://localhost:5173/<owner>/solutions/<name>`) reads solutions only.
 
-The account page lists Blueprints in their own section, and the page of a blueprint (`/<owner>/blueprints/<name>`) shows the **Architecture** tab first (`ARCHITECTURE.md`), then **Parts and Slots** (read from `BLUEPRINT.json`: parts with versions, slots with operation signatures, settings, features, plugin points, read-first list; a malformed file is shown as text), and the install card shows `nerva new my-app --from owner.name`. Search lists blueprints in their own group.
+The account page lists Solutions in their own section, and the page of a solution (`/<owner>/solutions/<name>`) shows the **Architecture** tab first (`ARCHITECTURE.md`), then **Parts and Slots** (read from `SOLUTION.json`: parts with versions, slots with operation signatures, settings, features, plugin points, read-first list; a malformed file is shown as text), and the install card shows `nerva new my-app --from owner.name`. Search lists solutions in their own group.
 
 ## Sign in with Google
 

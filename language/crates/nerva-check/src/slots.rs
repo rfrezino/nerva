@@ -1,14 +1,14 @@
 use nerva_diagnostics::Diagnostic;
 use nerva_parser::{ClassDecl, DeclKind, Item, Member, Param, Program, TypeRef};
 
-/// What a blueprint leaves for the app (RFC-053, RFC-055). `prefix` is the blueprint's package name: it is in the id.
+/// What a solution leaves for the app (RFC-053, RFC-055). `prefix` is the solution's package name: it is in the id.
 pub enum Slot {
-    /// A contract the app implements with an `infra` class that the blueprint's composition binds.
+    /// A contract the app implements with an `infra` class that the solution's composition binds.
     Contract { prefix: String, contract: String, class: String },
-    /// A `usecase` class the app writes in `usecase/` and the blueprint's host calls by name; `ops` are the
-    /// signatures (`name(a: T) -> R`) of the blueprint's starter class, which the app's class must have.
+    /// A `usecase` class the app writes in `usecase/` and the solution's host calls by name; `ops` are the
+    /// signatures (`name(a: T) -> R`) of the solution's starter class, which the app's class must have.
     Usecase { prefix: String, class: String, ops: Vec<String> },
-    /// A plain `class` the blueprint ships in an editable file (a table of routes) and the app must keep, with these public functions.
+    /// A plain `class` the solution ships in an editable file (a table of routes) and the app must keep, with these public functions.
     Class { prefix: String, class: String, ops: Vec<String> },
 }
 
@@ -16,7 +16,7 @@ fn ty(t: &TypeRef) -> String {
     if t.args.is_empty() { t.name.clone() } else { format!("{}<{}>", t.name, t.args.iter().map(ty).collect::<Vec<_>>().join(", ")) }
 }
 
-/// `name(a: T, b: U) -> R`, the one spelling used in messages, manifests and `BLUEPRINT.json`.
+/// `name(a: T, b: U) -> R`, the one spelling used in messages, manifests and `SOLUTION.json`.
 pub fn signature(name: &str, params: &[Param], ret: &Option<TypeRef>) -> String {
     format!("{}({}){}", name, params.iter().map(|a| format!("{}: {}", a.name, ty(&a.ty))).collect::<Vec<_>>().join(", "), ret.as_ref().map(|r| format!(" -> {}", ty(r))).unwrap_or_default())
 }
@@ -58,7 +58,7 @@ fn parse(sig: &str) -> Option<(String, Vec<String>, String)> {
 }
 
 impl Slot {
-    /// The id a declaration names after `fills`: the blueprint's name and the snake_case of the slot's class (`site.site_pages`).
+    /// The id a declaration names after `fills`: the solution's name and the snake_case of the slot's class (`site.site_pages`).
     pub fn id(&self) -> String {
         match self {
             Slot::Contract { prefix, class, .. } | Slot::Usecase { prefix, class, .. } | Slot::Class { prefix, class, .. } => format!("{prefix}.{}", crate::snake_case(class)),
@@ -66,8 +66,8 @@ impl Slot {
     }
 }
 
-/// E0622: a slot of the blueprint this project was scaffolded from is not covered by a declaration that says `fills <id>`
-/// (only when `enforce`: the blueprint itself ships starters and is not an app). E0626: `fills` names no slot. E0627: two
+/// E0622: a slot of the solution this project was scaffolded from is not covered by a declaration that says `fills <id>`
+/// (only when `enforce`: the solution itself ships starters and is not an app). E0626: `fills` names no slot. E0627: two
 /// declarations fill one slot.
 pub fn slots(p: &Program, slots: &[Slot], enforce: bool) -> Vec<Diagnostic> {
     let mut out = vec![];
@@ -81,8 +81,8 @@ pub fn slots(p: &Program, slots: &[Slot], enforce: bool) -> Vec<Diagnostic> {
         let id = c.fills.as_deref().unwrap_or_default();
         let at = c.fills_pos.unwrap_or(c.pos);
         if !ids.iter().any(|i| i == id) {
-            let known = if ids.is_empty() { "this project has no blueprint slots".to_string() } else { format!("the slots are: {}", ids.join(", ")) };
-            out.push(Diagnostic::error("E0626", file, at.line, at.col, format!("`{}` fills `{id}`, which is no slot of the blueprint ({known})", c.name)).symbol(&c.name).fix("name one of the blueprint's slots with its blueprint prefix (`<blueprint>.<slot>`), or drop `fills`"));
+            let known = if ids.is_empty() { "this project has no solution slots".to_string() } else { format!("the slots are: {}", ids.join(", ")) };
+            out.push(Diagnostic::error("E0626", file, at.line, at.col, format!("`{}` fills `{id}`, which is no slot of the solution ({known})", c.name)).symbol(&c.name).fix("name one of the solution's slots with its solution prefix (`<solution>.<slot>`), or drop `fills`"));
         } else if seen.contains(&id) {
             out.push(Diagnostic::error("E0627", file, at.line, at.col, format!("`{}` fills `{id}`, which another declaration already fills", c.name)).symbol(&c.name).fix("a slot has one filler: drop `fills` from one of them"));
         }
@@ -152,7 +152,7 @@ fn class_slot(p: &Program, kind: DeclKind, class: &str, ops: &[String], id: &str
                 Some(f) => (f.pos.line, f.pos.col, "has other parameters or result"),
                 None => (c.pos.line, c.pos.col, "is missing"),
             };
-            let msg = format!("slot `{class}`: function `{name}` {what}; the blueprint needs `{sig}`");
+            let msg = format!("slot `{class}`: function `{name}` {what}; the solution needs `{sig}`");
             out.push(Diagnostic::error("E0622", &file, line, col, msg).symbol(class).fix(format!("write `fn {sig}` in `{kw} {class}`")));
         }
     }

@@ -1,0 +1,70 @@
+import std.config
+import std.text
+import std.http
+import domain.http_config
+import domain.local_user
+import std.route
+import host.routes
+import host.replies
+
+host Server "Loads the configuration, guards local mode, then serves the API over HTTP on the configured port" needs HttpConfig, LocalUser, ConfigSources {
+  // The HTTP entry of the API; the one place that knows about requests and statuses. `handle` gives the route table
+  // (`Routes.table`, host/routes.nrv) and the request to the router: the path and the handler's parameters pick the route
+  // (404 no such path, 405 another method, 422 a path value or body that does not fit), a handler's Ok gets the route's
+  // status and its Err a status through `Replies.failure`. Usecases hold the rules and never see HTTP.
+  // To add a route: a row in `Routes.table` naming a usecase's `run`, and the usecase.
+
+  fn run() -> Result<unit, text> needs Http, Env, Filesystem, Config, Console {
+    self.load()?
+    self.local_setup()?
+    http_serve(port: raw(HttpConfig.port()), handler: self.handle, limit: 0)
+    Ok(())
+  }
+
+  private fn handle(method: text, path: text, body: text, auth: text) -> HttpResponse {
+    RouterOps.handle(
+      routes: RouteOps.on_error(routes: Routes.table(), failure: Replies.failure),
+      method: method,
+      path: path,
+      body: body,
+      auth: auth,
+    )
+  }
+
+  private fn load() -> Result<unit, text> needs Env, Filesystem, Config {
+    // Sources in order, the last wins: app.env (optional), then the environment.
+    config_load(
+      sources: concat(first: ConfigSources.from_file("app.env"), second: ConfigSources.from_env()),
+      schema: self.schema(),
+    )
+  }
+
+  private fn local_setup() -> Result<unit, text> needs Env, Console {
+    // Local mode lifts the limits and needs no login, so it starts only on a loopback address, says so on every start, and
+    // makes the user a request without a token acts as.
+    if !raw(HttpConfig.local_mode()) {
+      Ok(())
+    } else if !contains(
+      items: TextOps.words("127.0.0.1 localhost ::1"),
+      item: env_or(name: "HTTP_BIND", default: "127.0.0.1"),
+    ) {
+      Err(
+        "LOCAL_MODE lifts the limits and needs no login: it refuses to run on a public address (HTTP_BIND)",
+      )
+    } else {
+      err(
+        "LOCAL MODE: no limits and no login; every request without a token acts as the local user. Never use this on a shared host.",
+      )
+      match LocalUser.ensure() {
+        Ok(_) => Ok(()),
+        Err(e) => Err("cannot create the local user: " + e),
+      }
+    }
+  }
+
+  private fn schema() -> List<text> {
+    // The one list of everything the API configures, with its defaults. These are the shell's own keys: add the keys of the other
+    // solutions you adopt (`PG_*` for postgres_storage, `GOOGLE_*` for google_identity) here, then to their config contracts.
+    TextOps.lines("PORT:integer=8080\nLOCAL_MODE:bool=false")
+  }
+}

@@ -1,20 +1,20 @@
 # Written by `nerva fetch`. Do not edit.
 roots = []
 
-[[blueprint]]
+[[solution]]
 name = "api_shell"
 id = "local.api_shell@0.1.0"
-sha256 = "c94922174aee2a893381d8891f87ac0d50faa40b16945cdef696dbe6245e8234"
-source = "../../registry_items/blueprints/api_shell"
+sha256 = "62259ef05a9d561e6f2ad09206b5f877e0e968aaf550ded93db811f785e4aeca"
+source = "../../registry_items/solutions/api_shell"
 
-[[blueprint]]
+[[solution]]
 name = "google_identity"
 id = "local.google_identity@0.1.0"
-sha256 = "65f29688c93b5ab2f090ce4676c9e8981b91679885d79b9ca8fab54c7339118e"
-source = "../../registry_items/blueprints/google_identity"
+sha256 = "5aa966f66b50c47e2e55b253f63f4f7485887758126059016453d7b46f716c3b"
+source = "../../registry_items/solutions/google_identity"
 
-[[blueprint]]
+[[solution]]
 name = "postgres_storage"
 id = "local.postgres_storage@0.1.0"
-sha256 = "62be4bc240095c6c2fd1ff9fc41d16a968ddb861017aa4ef9b231d5208347aed"
-source = "../../registry_items/blueprints/postgres_storage"
+sha256 = "16430e7e6b37dfcf1d4e452024ef11a35992c84ed9198f6ecb8c2a4e1ebd56f5"
+source = "../../registry_items/solutions/postgres_storage"
