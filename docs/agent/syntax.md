@@ -63,7 +63,7 @@ test for Tally {
 ```
 
 - Fields are mutable unless `readonly` (assigning one is E0710). `private`/`protected` work as for functions (E0609 outside); no keyword is public. Fields come first in a class, in declaration order; the formatter never sorts them.
-- The constructor takes the fields without an initialiser (`= expr`, no `self`, no other field) in order (E0708); a non-public field without an initialiser makes it private to the class and its tests (E0709).
+- The constructor takes the fields without an initialiser (`= expr`, no `self`, no other field) in order, named like any call: `Order(id: 1, customer: c)` (E0708); a non-public field without an initialiser makes it private to the class and its tests (E0709).
 - Instances are shared references: `let b = a` aliases, and a callee's assignment is visible to its caller. Records, lists and scalars stay values. `==` on instances is E0201; compare fields.
 - Inside a class, its own functions are called `self.f(x)`: in a function with a `self` parameter `self` is the instance (`Class.f(self, x)` still works), in one without it `self.f(x)` names the class's own function, like a Rust associated function. `check` reformats the class name there to `self`; `Class.f(x)` is for callers outside the class (tests included). `self.f` works for a server handler too (`http_serve(port, self.handle, 0)`).
 - `self` is the first parameter of an instance function and takes no type. Only `obj.field = e` assigns (E0711 for a local, a record field or a list element). A satisfying class has no fields (E0707; an `infra` E0513).

@@ -26,9 +26,10 @@ impl Ck {
                 let t = self.call(callee, args, e.pos);
                 self.arg_names = None;
                 // `Rec(field: v)`: each written name is a use of that field (rename edits it)
-                if self.records.contains_key(callee.as_str()) && !self.class_fields.contains_key(callee.as_str()) {
+                if self.records.contains_key(callee.as_str()) {
                     for (n, at) in names.iter().zip(name_pos) {
-                        self.use_field(callee, n, *at);
+                        let owner = self.class_fields.get(callee.as_str()).and_then(|fs| fs.iter().find(|f| f.name == *n)).map_or(callee.as_str(), |f| f.owner.as_str()).to_string();
+                        self.use_field(&owner, n, *at);
                     }
                 }
                 t

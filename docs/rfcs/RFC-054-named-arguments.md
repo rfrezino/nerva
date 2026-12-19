@@ -11,7 +11,7 @@ A positional call breaks silently when the parameters of the function change ord
 ## Design
 - **The rule.** A call with two or more arguments names every argument (`f(x: a, y: b)`); a call with one or no argument may omit the name, and keeps it if written. Names are all written or none (**E0634**, at parse time).
 - **Canonical order is parameter order.** `nerva check` reorders named arguments into parameter order and rewrites positional calls to named ones. `nerva check --read-only` reports a file that is not in that form as **E0901**, the same as any other formatting difference. `nerva fmt <path>` applies the layout and the argument names without checking the rest.
-- **What it covers.** User functions (`Class.f`, free functions), instance calls (`obj.f(...)`, `self.f(...)`), contract operations (`Contract.op`), record constructors (the names are the fields) and the built-ins (`write_file(path: p, text: t)`, a table in the toolchain).
+- **What it covers.** User functions (`Class.f`, free functions), instance calls (`obj.f(...)`, `self.f(...)`), contract operations (`Contract.op`), record and class constructors (the names are the fields without an initialiser, ancestors first) and the built-ins (`write_file(path: p, text: t)`, a table in the toolchain).
 - **Diagnostics.** **E0635** a name that is not a parameter (the fix lists the parameters), **E0636** a name written twice, **E0637** a parameter with no argument.
 - **Resolution is syntactic.** The toolchain resolves the callee by name over the whole program (functions, contract operations, records, built-ins; an instance call by its unique method name). A callee it cannot resolve keeps its arguments as written; it is never guessed.
 - **Rename follows.** Renaming a parameter or a record field edits the argument names at every call, so a rename still round-trips.
@@ -27,7 +27,6 @@ class Quote {
 `Price.total(tax: 13, net: 100, extra: 1)` is E0635: `Price.total` takes (net, tax).
 
 ## Limits
-- Constructors of classes with fields are not named (they are positional by field order).
 - An instance call whose method name exists on several classes is not resolved, so it keeps what is written.
 - The names of std host primitives (`std_*`) are not named; they are called through contracts.
 - `f(name: name)` is redundant when the variable has the parameter's name; no shorthand yet.

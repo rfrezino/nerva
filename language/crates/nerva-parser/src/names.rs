@@ -53,6 +53,7 @@ fn names_of(params: &[Param]) -> Vec<String> {
 
 fn table(files: &[SourceFile]) -> Table {
     let mut t = Table::default();
+    let mut classes: HashMap<&str, (Option<&str>, Vec<String>)> = HashMap::new();
     for (n, p) in BUILTINS {
         t.calls.insert(n.to_string(), p.iter().map(|s| s.to_string()).collect());
     }
@@ -71,6 +72,8 @@ fn table(files: &[SourceFile]) -> Table {
                     }
                 }
                 Item::Class(c) => {
+                    let own = c.members.iter().filter_map(|m| if let Member::Field(f) = m { f.init.is_none().then(|| f.name.clone()) } else { None }).collect();
+                    classes.insert(&c.name, (c.extends.as_deref(), own));
                     for m in &c.members {
                         let Member::Fn(d) = m else { continue };
                         let names = names_of(&d.params);
@@ -83,6 +86,18 @@ fn table(files: &[SourceFile]) -> Table {
                 }
                 _ => {}
             }
+        }
+    }
+    // a class is built from the fields without an initialiser, ancestors first (the checker's `construct`)
+    for name in classes.keys() {
+        let (mut chain, mut cur) = (vec![], Some(*name));
+        while let Some(c) = cur.filter(|c| !chain.contains(c)) {
+            chain.push(c);
+            cur = classes.get(c).and_then(|(p, _)| *p);
+        }
+        let params: Vec<String> = chain.iter().rev().flat_map(|c| classes.get(c).map(|(_, f)| f.clone()).unwrap_or_default()).collect();
+        if !params.is_empty() {
+            t.calls.insert(name.to_string(), params);
         }
     }
     t
