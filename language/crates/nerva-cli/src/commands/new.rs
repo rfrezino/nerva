@@ -164,7 +164,7 @@ pub(super) fn run_from(path: &str, reference: &str, args: &[String]) -> i32 {
     // the blueprint, not this manifest, says which slots must be filled: its BLUEPRINT.json is kept next to the project and pinned in nerva.lock
     let usage_text = file("BLUEPRINT.json").unwrap_or_default().to_string();
     let lock = match folder {
-        Some(d) => crate::project::BlueprintLock { id: format!("{key}@{version}"), sha256: String::new(), source: relative_to(&app_abs, &d.canonicalize().unwrap_or_else(|_| d.to_path_buf())) },
+        Some(d) => crate::project::BlueprintLock { id: format!("{key}@{version}"), sha256: crate::project::sha(&usage_text), source: relative_to(&app_abs, &d.canonicalize().unwrap_or_else(|_| d.to_path_buf())) },
         None => crate::project::BlueprintLock { id: format!("{key}@{version}"), sha256: crate::project::sha(&usage_text), source: String::new() },
     };
     let kept = std::fs::create_dir_all(dir.join(".nerva/blueprint")).and_then(|_| std::fs::write(dir.join(".nerva/blueprint/BLUEPRINT.json"), &usage_text));

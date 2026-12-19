@@ -2,4 +2,5 @@
 
 [blueprint]
 id = "local.simple_api_backend_pg@0.1.0"
+sha256 = "7e675ed1712ddc681e93f089fc67b267e0e2a7d91a3be1911b5997b80dcb4e4d"
 source = "../../registry_items/blueprints/simple_api_backend_pg"

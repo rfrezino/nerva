@@ -252,6 +252,16 @@ fn starts_from_a_blueprint_in_a_folder() {
     let o = nerva(&["new", app.to_str().unwrap(), "--from", s]);
     assert!(o.status.success(), "{}{}", out(&o), err(&o));
     assert!(std::fs::read_to_string(app.join("nerva.toml")).unwrap().contains("blueprint = \"acme.site@0.1.0\""));
+    // the folder is pinned by checksum: a change is E0628 until `nerva fetch` accepts it
+    let a = app.to_str().unwrap();
+    assert!(!out(&nerva(&["check", a, "--read-only"])).contains("E0628"));
+    let json = src.join("BLUEPRINT.json");
+    let text = std::fs::read_to_string(&json).unwrap();
+    std::fs::write(&json, format!("{text}\n")).unwrap();
+    let o = nerva(&["check", a, "--read-only"]);
+    assert!(format!("{}{}", out(&o), err(&o)).contains("E0628"), "{}{}", out(&o), err(&o));
+    assert!(nerva(&["fetch", a]).status.success());
+    assert!(!out(&nerva(&["check", a, "--read-only"])).contains("E0628"));
     // a folder that is not a blueprint is refused
     let pkg = scratch("plain5");
     std::fs::create_dir_all(pkg.join("infra")).unwrap();

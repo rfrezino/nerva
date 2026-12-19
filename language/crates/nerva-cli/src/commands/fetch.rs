@@ -30,8 +30,14 @@ pub(super) fn run(args: &[String], path: &str) -> i32 {
 /// slots come from there, never from the app's own manifest. A blueprint read from a folder needs no copy.
 pub(crate) fn restore_blueprint(args: &[String], root: &Path) -> Result<(), String> {
     let Some(lock) = crate::project::blueprint_lock(root) else { return Ok(()) };
-    if !lock.source.is_empty() || lock.id.is_empty() {
+    if lock.id.is_empty() {
         return Ok(());
+    }
+    if !lock.source.is_empty() {
+        // a folder blueprint is read in place: `fetch` accepts what it holds now by pinning its checksum again
+        let Ok(text) = std::fs::read_to_string(root.join(&lock.source).join("BLUEPRINT.json")) else { return Ok(()) };
+        let now = crate::project::sha(&text);
+        return if now == lock.sha256 { Ok(()) } else { crate::project::set_blueprint_lock(root, Some(&crate::project::BlueprintLock { sha256: now, ..lock })) };
     }
     let copy = root.join(".nerva/blueprint/BLUEPRINT.json");
     if std::fs::read_to_string(&copy).is_ok_and(|t| crate::project::sha(&t) == lock.sha256) {

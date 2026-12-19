@@ -114,7 +114,7 @@ impl P {
         }
     }
 
-    /// The arguments of a call after its `(`: `a, b` or `x: a, y: b` (the names are all written or none, E0634 otherwise); eats the `)`.
+    /// The arguments of a call after its `(`: `a, b` or `x: a, y: b` (`x:` alone is `x: x`; the names are all written or none, E0634 otherwise); eats the `)`.
     fn call_args(&mut self) -> R<(Vec<Expr>, Vec<String>, Vec<Pos>)> {
         let (mut args, mut names, mut name_pos) = (vec![], vec![], vec![]);
         while !self.sym(")") {
@@ -126,7 +126,15 @@ impl P {
                 name_pos.push(self.pos());
                 self.bump();
                 self.bump();
-                names.push(n);
+                names.push(n.clone());
+                // `x:` before `,` or `)` is `x: x`; the formatter writes it out
+                if self.sym(",") || self.sym(")") {
+                    args.push(Expr { pos: name_pos[name_pos.len() - 1], kind: ExprKind::Var { name: n } });
+                    if !self.eat(",") {
+                        break;
+                    }
+                    continue;
+                }
             } else if !names.is_empty() {
                 let at = self.cur().clone();
                 return Err(Diagnostic::error("E0634", &self.file, at.line, at.col, "this argument has no name after named ones: a call writes every argument's name or none").fix("write `name: value` for every argument"));

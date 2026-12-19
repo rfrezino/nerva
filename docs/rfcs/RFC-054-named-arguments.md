@@ -29,4 +29,4 @@ class Quote {
 ## Limits
 - An instance call whose method name exists on several classes is not resolved, so it keeps what is written.
 - The names of std host primitives (`std_*`) are not named; they are called through contracts.
-- `f(name: name)` is redundant when the variable has the parameter's name; no shorthand yet.
+- `f(name:)` is accepted as input for `f(name: name)`; `check` and `fmt` write it out in full, so the canonical form stays one (the shorthand is typing sugar, like a positional call).

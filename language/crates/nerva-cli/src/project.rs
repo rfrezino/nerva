@@ -51,8 +51,8 @@ pub fn type_name(t: ProjectType) -> &'static str {
     }
 }
 
-/// What `nerva.lock` records about the blueprint an app came from: `[blueprint] id`, and either `sha256` (of the
-/// blueprint's `BLUEPRINT.json`, kept in `.nerva/blueprint/`) or `source` (a blueprint folder read in place).
+/// What `nerva.lock` records about the blueprint an app came from: `[blueprint] id`, and either `sha256` of the
+/// blueprint's `BLUEPRINT.json` (kept in `.nerva/blueprint/`) or, with `source`, a blueprint folder read in place.
 #[derive(Default)]
 pub struct BlueprintLock {
     pub id: String,
@@ -86,10 +86,12 @@ pub fn blueprint_usage(dir: &Path) -> Result<Option<serde_json::Value>, String> 
     if lock.id != id {
         return Err(format!("`[project] blueprint` is {id} but nerva.lock records {}: run `nerva fetch {}`", lock.id, dir.display()));
     }
-    let (file, check) = if lock.source.is_empty() { (dir.join(".nerva/blueprint/BLUEPRINT.json"), true) } else { (dir.join(&lock.source).join("BLUEPRINT.json"), false) };
+    let file = if lock.source.is_empty() { dir.join(".nerva/blueprint/BLUEPRINT.json") } else { dir.join(&lock.source).join("BLUEPRINT.json") };
     let text = std::fs::read_to_string(&file).map_err(|_| format!("the slots of blueprint {id} are not available ({} is missing): run `nerva fetch {}`", file.display(), dir.display()))?;
-    if check && sha(&text) != lock.sha256 {
-        return Err(format!("the copy of blueprint {id} in .nerva/blueprint/ does not match nerva.lock: run `nerva fetch {}`", dir.display()));
+    // a folder blueprint locked without a checksum (an older lock) is read as it is
+    if (!lock.sha256.is_empty() || lock.source.is_empty()) && sha(&text) != lock.sha256 {
+        let what = if lock.source.is_empty() { "the copy of blueprint in .nerva/blueprint/".to_string() } else { format!("the blueprint folder {}", lock.source) };
+        return Err(format!("{what} ({id}) does not match nerva.lock: run `nerva fetch {}` to accept it", dir.display()));
     }
     serde_json::from_str(&text).map(Some).map_err(|_| format!("the BLUEPRINT.json of {id} is not valid JSON"))
 }

@@ -250,3 +250,9 @@ fn a_call_that_does_not_fit_breaks_one_argument_per_line() {
     assert!(out.contains("    g(\n      first: \""), "{out}");
     assert_eq!(fmt(&out), out);
 }
+
+#[test]
+fn a_bare_argument_name_is_written_out() {
+    let out = fmt("class A {\n  fn f(x: integer, y: integer) -> integer {\n    g(x:, y: 2)\n  }\n}\n");
+    assert!(out.contains("g(x: x, y: 2)"), "{out}");
+}
