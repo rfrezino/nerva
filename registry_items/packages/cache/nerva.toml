@@ -1,9 +1,0 @@
-[project]
-type = "package"
-
-[package]
-name = "cache"
-version = "0.1.0"
-description = "A key-value cache with an expiry: the Cache contract and an in-memory implementation. A Redis (or other) implementation satisfies the same contract."
-license = "MIT"
-keywords = ["cache", "ttl"]

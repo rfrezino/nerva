@@ -575,14 +575,7 @@ $ nerva check my-site
 nerva.toml:1:1: error[E0622]: slot `site_pages` is not written: add `usecase SitePages &quot;&lt;what it does&gt;&quot; fills site_pages` in `usecase/` with these functions: run(page: text, provider: ProviderName, token: Token) -&gt; Result&lt;text, text&gt;
 
 $ nerva blueprint plugin add auth GithubAuth my-site
-added GithubAuth to auth: infra/auth_provider_dispatch.nrv now routes to GoogleAuth, GithubAuth; the conformance test is tests/infra/github_auth.nrvt; run `nerva test my-site`</code></pre><div class="why2"><p><b>For people</b>A blueprint is the architecture as source you can read and change.</p><p><b>For agents</b>The wiring is in your own <code>composition/</code>, so replacing one part is editing one <code>bind</code> line; a slot you have not written is a check error that names it.</p></div></div></details>
-<details class="stop" id="r055" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-055</span><h4>What happens to the service when the cache, the index or the database is slow?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Every call waits for it, and a slow dependency becomes an outage of the whole service; today each team writes its own retry and its own cache.</p><p><b>With Nerva: What happens to the service when the cache, the index or the database is slow.</b> Cache, search and a circuit breaker are packages that each hold a contract and an implementation; a blueprint binds them in <code>composition/</code>. Tests bind the in-memory ones, a service binds the real ones, and an infra that calls a remote service says <code>needs CircuitBreaker</code> and asks before it calls.</p><pre><code>$ nerva test registry_items/packages/circuit_breaker
-PASS tests/infra/state_circuit_breaker.nrvt::five failures in a row open the circuit, other circuits stay closed
-PASS tests/infra/state_circuit_breaker.nrvt::a success closes it again
-PASS tests/infra/state_circuit_breaker.nrvt::a damaged counter counts as zero
-PASS tests/infra/state_circuit_breaker.nrvt::after 30 seconds one call may try again
-4 passed, 0 failed
-coverage: functions 4/4 (100.0%), branches 6/6 (100.0%), statements 5/5 (100.0%)</code></pre><div class="why2"><p><b>For people</b>A dependency is a contract, so protecting it is one more contract.</p><p><b>For agents</b>The breaker is a package an infra asks before a call; in a test the clock is fixed and the state is in memory, so opening and closing a circuit needs nothing running.</p></div></div></details></div></section>
+added GithubAuth to auth: infra/auth_provider_dispatch.nrv now routes to GoogleAuth, GithubAuth; the conformance test is tests/infra/github_auth.nrvt; run `nerva test my-site`</code></pre><div class="why2"><p><b>For people</b>A blueprint is the architecture as source you can read and change.</p><p><b>For agents</b>The wiring is in your own <code>composition/</code>, so replacing one part is editing one <code>bind</code> line; a slot you have not written is a check error that names it.</p></div></div></details></div></section>
   </section>
 
 </div>

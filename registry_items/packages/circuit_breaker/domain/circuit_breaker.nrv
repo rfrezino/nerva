@@ -1,8 +1,0 @@
-type CircuitName = text
-
-contract CircuitBreaker {
-  // Ask `allow` before calling a remote service, then report the outcome with `succeeded` or `failed`. A circuit is named by what it protects ("postgres", "search"). While it is open `allow` is false and the caller answers with its own error at once.
-  fn allow(name: CircuitName) -> bool
-  fn succeeded(name: CircuitName) -> unit
-  fn failed(name: CircuitName) -> unit
-}
