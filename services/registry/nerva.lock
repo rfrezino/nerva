@@ -1,0 +1,5 @@
+# Written by `nerva fetch`. Do not edit.
+
+[blueprint]
+id = "local.simple_api_backend_pg@0.1.0"
+source = "../../registry_items/blueprints/simple_api_backend_pg"

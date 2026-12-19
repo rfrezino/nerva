@@ -155,11 +155,21 @@ pub(super) fn run_from(path: &str, reference: &str, args: &[String]) -> i32 {
             return fail(format!("cannot write {}: {e}", target.display()));
         }
     }
-    let mut app = app_manifest(&manifest, &usage, &format!("{key}@{version}"), (!all.is_empty()).then_some(&chosen[..]), &on, &off);
+    let mut app = app_manifest(&manifest, &format!("{key}@{version}"), (!all.is_empty()).then_some(&chosen[..]), &on, &off);
     let has_deps = app.contains("[dependencies]");
     let write = ["domain", "usecase"].iter().try_for_each(|l| std::fs::create_dir_all(dir.join(l))).and_then(|_| std::fs::write(dir.join("nerva.toml"), &app));
     if let Err(e) = write {
         return fail(format!("cannot write {path}/nerva.toml: {e}"));
+    }
+    // the blueprint, not this manifest, says which slots must be filled: its BLUEPRINT.json is kept next to the project and pinned in nerva.lock
+    let usage_text = file("BLUEPRINT.json").unwrap_or_default().to_string();
+    let lock = match folder {
+        Some(d) => crate::project::BlueprintLock { id: format!("{key}@{version}"), sha256: String::new(), source: relative_to(&app_abs, &d.canonicalize().unwrap_or_else(|_| d.to_path_buf())) },
+        None => crate::project::BlueprintLock { id: format!("{key}@{version}"), sha256: crate::project::sha(&usage_text), source: String::new() },
+    };
+    let kept = std::fs::create_dir_all(dir.join(".nerva/blueprint")).and_then(|_| std::fs::write(dir.join(".nerva/blueprint/BLUEPRINT.json"), &usage_text));
+    if let Err(e) = kept.map_err(|e| e.to_string()).and_then(|_| crate::project::set_blueprint_lock(dir, Some(&lock))) {
+        return fail(format!("cannot record the blueprint in {path}: {e}"));
     }
     println!("created {path} from {key}@{version}");
     if has_deps {
@@ -182,8 +192,8 @@ pub(super) fn run_from(path: &str, reference: &str, args: &[String]) -> i32 {
     0
 }
 
-/// The new project's `nerva.toml`: an app that records its blueprint and the slots it must fill, with the blueprint's parts and registries.
-fn app_manifest(blueprint: &toml::Table, usage: &serde_json::Value, from: &str, chosen: Option<&[String]>, on: &[&features::Feature], off: &[&features::Feature]) -> String {
+/// The new project's `nerva.toml`: an app that records its blueprint (the slots come from the blueprint itself, see `project::blueprint_usage`), with the blueprint's parts and registries.
+fn app_manifest(blueprint: &toml::Table, from: &str, chosen: Option<&[String]>, on: &[&features::Feature], off: &[&features::Feature]) -> String {
     let mut out = String::from("[project]\ntype = \"app\"\n");
     if let Some(n) = blueprint.get("project").and_then(|p| p.get("nerva")).and_then(|n| n.as_str()) {
         out += &format!("nerva = {}\n", toml::Value::from(n));
@@ -191,19 +201,6 @@ fn app_manifest(blueprint: &toml::Table, usage: &serde_json::Value, from: &str, 
     out += &format!("blueprint = {}\n", toml::Value::from(from));
     if let Some(c) = chosen {
         out += &format!("features = {}\n", toml::Value::Array(c.iter().map(|n| toml::Value::from(n.as_str())).collect()));
-    }
-    // the slots as the app's checker needs them: the signatures come from BLUEPRINT.json, which `publish` checked against the code
-    let slots: Vec<String> = usage["slots"].as_array().into_iter().flatten().filter_map(|s| {
-        let text = |k: &str| toml::Value::from(s[k].as_str().unwrap_or(""));
-        Some(if s["kind"] == "usecase" || s["kind"] == "class" {
-            let ops: Vec<toml::Value> = s["operations"].as_array()?.iter().filter_map(|o| o["signature"].as_str().map(toml::Value::from)).collect();
-            format!("  {{ {} = {}, ops = {} }},\n", if s["kind"] == "usecase" { "usecase" } else { "class" }, text("class"), toml::Value::Array(ops))
-        } else {
-            format!("  {{ contract = {}, class = {} }},\n", text("contract"), text("class"))
-        })
-    }).collect();
-    if !slots.is_empty() {
-        out += &format!("\n[blueprint]\nslots = [\n{}]\n", slots.concat());
     }
     // the plugin points: what `nerva blueprint plugin add` needs later (the contract and the conformance test template)
     if let Some(p) = blueprint.get("blueprint").and_then(|b| b.get("plugins")) {
@@ -327,10 +324,9 @@ mod tests {
     fn a_dependency_only_a_feature_that_is_off_needs_is_not_written() {
         let bp: toml::Table = "[dependencies]\na = \"o.a@1\"\nb = \"o.b@1\"\n\n[blueprint.features]\nf = { dependencies = [\"b\"] }\n".parse().unwrap();
         let all = features::parse(bp.get("blueprint").and_then(|b| b.get("features"))).unwrap();
-        let usage = serde_json::json!({"slots": []});
-        let off = app_manifest(&bp, &usage, "o.s@1.0.0", Some(&[]), &[], &[&all[0]]);
+        let off = app_manifest(&bp, "o.s@1.0.0", Some(&[]), &[], &[&all[0]]);
         assert!(off.contains("a = ") && !off.contains("b = "), "{off}");
-        let on = app_manifest(&bp, &usage, "o.s@1.0.0", Some(&["f".to_string()]), &[&all[0]], &[]);
+        let on = app_manifest(&bp, "o.s@1.0.0", Some(&["f".to_string()]), &[&all[0]], &[]);
         assert!(on.contains("a = ") && on.contains("b = ") && on.contains("features = [\"f\"]"), "{on}");
     }
 }

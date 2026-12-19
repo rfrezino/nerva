@@ -14,7 +14,7 @@ use std::path::Path;
 /// package can coexist. Shortcut: an entry reuses an already-chosen instance it accepts, else takes the highest
 /// version, with no backtracking; upgrade with a real solver if graphs get large (RFC-015).
 pub(super) fn run(args: &[String], path: &str) -> i32 {
-    match fetch(args, Path::new(path)) {
+    match fetch(args, Path::new(path)).and_then(|n| restore_blueprint(args, Path::new(path)).map(|_| n)) {
         Ok(n) => {
             println!("fetched {n} package(s)");
             0
@@ -24,6 +24,27 @@ pub(super) fn run(args: &[String], path: &str) -> i32 {
             1
         }
     }
+}
+
+/// The copy of the blueprint's `BLUEPRINT.json` an app keeps in `.nerva/blueprint/`, checked against `nerva.lock`: the
+/// slots come from there, never from the app's own manifest. A blueprint read from a folder needs no copy.
+pub(crate) fn restore_blueprint(args: &[String], root: &Path) -> Result<(), String> {
+    let Some(lock) = crate::project::blueprint_lock(root) else { return Ok(()) };
+    if !lock.source.is_empty() || lock.id.is_empty() {
+        return Ok(());
+    }
+    let copy = root.join(".nerva/blueprint/BLUEPRINT.json");
+    if std::fs::read_to_string(&copy).is_ok_and(|t| crate::project::sha(&t) == lock.sha256) {
+        return Ok(());
+    }
+    let (key, version) = lock.id.split_once('@').ok_or("nerva.lock records a blueprint without a version")?;
+    let (_, files) = download_matching(args, key, &Req::parse(version)?)?;
+    let json = files.iter().find(|f| f.0 == "BLUEPRINT.json").map(|f| f.1.clone()).ok_or_else(|| format!("{} has no BLUEPRINT.json", lock.id))?;
+    if !lock.sha256.is_empty() && crate::project::sha(&json) != lock.sha256 {
+        return Err(format!("{} on the registry differs from the checksum in nerva.lock; refusing to use it", lock.id));
+    }
+    std::fs::create_dir_all(copy.parent().unwrap_or(root)).and_then(|_| std::fs::write(&copy, &json)).map_err(|e| format!("cannot write {}: {e}", copy.display()))?;
+    crate::project::set_blueprint_lock(root, Some(&crate::project::BlueprintLock { sha256: crate::project::sha(&json), ..lock }))
 }
 
 /// `nerva fetch` for another command (`new --from`): the number of packages installed into `dir`.
@@ -319,6 +340,7 @@ fn fetch(args: &[String], root: &Path) -> Result<usize, String> {
     }
     let lock_path = root.join("nerva.lock");
     let old = std::fs::read_to_string(&lock_path).unwrap_or_default();
+    let blueprint = crate::project::blueprint_lock(root);
     let tail = crate::toolchain::toolchain_tail(&old);
     if !tail.is_empty() {
         lock_text += &format!("\n{tail}");
@@ -326,6 +348,7 @@ fn fetch(args: &[String], root: &Path) -> Result<usize, String> {
     if std::fs::read_to_string(&lock_path).ok().as_deref() != Some(&lock_text) {
         std::fs::write(&lock_path, lock_text).map_err(|_| "cannot write nerva.lock".to_string())?;
     }
+    crate::project::set_blueprint_lock(root, blueprint.as_ref())?;
     Ok(sums.len())
 }
 

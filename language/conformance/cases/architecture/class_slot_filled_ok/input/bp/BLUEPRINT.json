@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "slots": [
+    {
+      "kind": "class",
+      "class": "Routes",
+      "operations": [
+        {
+          "signature": "find(method: text) -> text"
+        }
+      ]
+    }
+  ]
+}

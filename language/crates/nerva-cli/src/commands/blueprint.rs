@@ -3,7 +3,7 @@ use crate::blueprint::{manifest, plugins, prompt};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-const USAGE: &str = "usage: nerva blueprint explain <path> [--format=json] [--write] | nerva blueprint prompt <path> | nerva blueprint plugin add <point> <Class> [<path>] | nerva blueprint plugin list [<path>] | nerva blueprint slots [<path>] | nerva blueprint add <slot> [<path>]";
+const USAGE: &str = "usage: nerva blueprint explain <path> [--format=json] [--write] | nerva blueprint prompt <path> | nerva blueprint detach [<path>] | nerva blueprint plugin add <point> <Class> [<path>] | nerva blueprint plugin list [<path>] | nerva blueprint slots [<path>] | nerva blueprint add <slot> [<path>]";
 
 pub(super) fn run(args: &[String]) -> i32 {
     let rest: Vec<&String> = args.iter().skip(1).filter(|a| !a.starts_with("--")).collect();
@@ -12,6 +12,7 @@ pub(super) fn run(args: &[String]) -> i32 {
     }
     match rest.first().map(|s| s.as_str()) {
         Some("slots") if rest.len() <= 2 => return slots_status(Path::new(rest.get(1).map(|s| s.as_str()).unwrap_or("."))),
+        Some("detach") if rest.len() <= 2 => return detach(Path::new(rest.get(1).map(|s| s.as_str()).unwrap_or("."))),
         Some("add") if rest.len() == 2 || rest.len() == 3 => return slot_add(Path::new(rest.get(2).map(|s| s.as_str()).unwrap_or(".")), rest[1]),
         _ => {}
     }
@@ -194,6 +195,33 @@ fn slot_label(s: &nerva_check::Slot) -> (&'static str, &str) {
         nerva_check::Slot::Contract { class, .. } => ("contract", class),
         nerva_check::Slot::Usecase { class, .. } => ("usecase", class),
         nerva_check::Slot::Class { class, .. } => ("class", class),
+    }
+}
+
+/// `nerva blueprint detach [<path>]`: the app stops being based on its blueprint. Its slots stop being checked, so this is
+/// a step of its own: `[project] blueprint`, the `[blueprint]` table of `nerva.lock` and `.nerva/blueprint/` go.
+fn detach(dir: &Path) -> i32 {
+    let manifest = dir.join("nerva.toml");
+    let Ok(text) = std::fs::read_to_string(&manifest) else {
+        eprintln!("nerva blueprint detach: no nerva.toml in {}", dir.display());
+        return 1;
+    };
+    let Some(lock) = crate::project::blueprint_lock(dir) else {
+        eprintln!("nerva blueprint detach: {} is not based on a blueprint", dir.display());
+        return 1;
+    };
+    let kept: Vec<&str> = text.lines().filter(|l| !(l.trim_start().starts_with("blueprint") && l.contains('=') && l.split('=').next().is_some_and(|k| k.trim() == "blueprint"))).collect();
+    let result = std::fs::write(&manifest, format!("{}\n", kept.join("\n"))).map_err(|e| e.to_string()).and_then(|_| crate::project::set_blueprint_lock(dir, None));
+    let _ = std::fs::remove_dir_all(dir.join(".nerva/blueprint"));
+    match result {
+        Ok(()) => {
+            println!("detached {} from {}: its slots are no longer checked", dir.display(), lock.id);
+            0
+        }
+        Err(m) => {
+            eprintln!("nerva blueprint detach: {m}");
+            1
+        }
     }
 }
 

@@ -139,10 +139,13 @@ fn scaffolds_an_app_that_must_fill_its_slots() {
     assert!(!app.join("ARCHITECTURE.md").exists() && !app.join("BLUEPRINT.json").exists(), "the blueprint keeps its own documents");
     assert!(!app.join("usecase/site_pages.nrv").exists(), "a starter file is not copied");
     let manifest = std::fs::read_to_string(app.join("nerva.toml")).unwrap();
-    for want in ["type = \"app\"", "blueprint = \"acme.site@0.1.0\"", &format!("nerva = \"{pin}\""), "usecase = \"SitePages\"", "run(page: text) -> Result<text, text>"] {
+    for want in ["type = \"app\"", "blueprint = \"acme.site@0.1.0\"", &format!("nerva = \"{pin}\"") ] {
         assert!(manifest.contains(want), "{want}\n{manifest}");
     }
-    assert!(!manifest.contains("[package]") && !manifest.contains("starter"), "{manifest}");
+    assert!(!manifest.contains("[package]") && !manifest.contains("starter") && !manifest.contains("slots"), "the slots are the blueprint's, not the app's: {manifest}");
+    let lock = std::fs::read_to_string(app.join("nerva.lock")).unwrap();
+    assert!(lock.contains("[blueprint]") && lock.contains("id = \"acme.site@0.1.0\"") && lock.contains("sha256 = "), "{lock}");
+    assert!(app.join(".nerva/blueprint/BLUEPRINT.json").is_file());
     // the new project fails with E0622 until the slot is written, then checks and tests
     let o = nerva(&["check", "--read-only", a]);
     assert_eq!(o.status.code(), Some(1));

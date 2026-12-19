@@ -1,0 +1,5 @@
+# Written by `nerva fetch`. Do not edit.
+
+[blueprint]
+id = "acme.site@0.1.0"
+source = "bp"

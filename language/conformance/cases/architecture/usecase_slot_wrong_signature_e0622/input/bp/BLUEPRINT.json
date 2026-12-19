@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "slots": [
+    {
+      "kind": "usecase",
+      "class": "SitePages",
+      "operations": [
+        {
+          "signature": "run(page: text) -> Result<text, text>"
+        }
+      ]
+    }
+  ]
+}

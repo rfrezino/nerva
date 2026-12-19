@@ -23,6 +23,7 @@ nerva blueprint explain <path> --format=json  # the same document as JSON
 nerva blueprint explain <path> --write        # write <path>/BLUEPRINT.json
 nerva blueprint prompt <path>                 # a prompt for writing ARCHITECTURE.md
 nerva blueprint slots <app>                   # in an app: each slot and what fills it
+nerva blueprint detach <app>                  # stop being based on the blueprint (slots no longer checked)
 nerva blueprint add <slot> <app>              # a skeleton for an unfilled slot, with `fills` already written
 ```
 
@@ -125,7 +126,7 @@ nerva new my-site --from acme.site            # the highest version; acme.site@^
 nerva check my-site                           # E0622 for every slot, with the signatures
 ```
 
-`nerva new` copies the blueprint's files except its starter files, writes `[project] type = "app"` and `blueprint = "acme.site@0.1.0"` with the slots still to fill, copies `[dependencies]`, and writes `nerva.lock` (it runs `nerva fetch`); `ARCHITECTURE.md` and `BLUEPRINT.json` stay with the blueprint, and it prints the slots and the files to read first. Add `--registry=<name|url>` for another registry. After that the project is ordinary source: edit `domain/` and `usecase/` only (see `owns` in the blueprint's `BLUEPRINT.json`), write each slot, then `nerva check`, `nerva test`, `nerva run`.
+`nerva new` copies the blueprint's files except its starter files, writes `[project] type = "app"` and `blueprint = "acme.site@0.1.0"` with the slots still to fill (the slots are the blueprint's, not written into the app: its `BLUEPRINT.json` is kept in `.nerva/blueprint/` and pinned in `nerva.lock` `[blueprint]`, E0628 when it is missing or changed: run `nerva fetch`; removing `blueprint =` is E0628 too, `nerva blueprint detach` is the way out), copies `[dependencies]`, and writes `nerva.lock` (it runs `nerva fetch`); `ARCHITECTURE.md` and `BLUEPRINT.json` stay with the blueprint, and it prints the slots and the files to read first. Add `--registry=<name|url>` for another registry. After that the project is ordinary source: edit `domain/` and `usecase/` only (see `owns` in the blueprint's `BLUEPRINT.json`), write each slot, then `nerva check`, `nerva test`, `nerva run`.
 
 ## Publishing one
 

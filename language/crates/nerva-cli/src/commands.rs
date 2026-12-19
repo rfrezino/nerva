@@ -64,6 +64,10 @@ fn analyse(path: &str, write_diags: Vec<Diagnostic>) -> Analysed {
     out.2.extend(exports);
     // E0622: a slot of the blueprint this app came from, with no class of its own; it replaces the E0102 the bind to that class gives
     let (slot_list, is_app) = crate::project::slots(Path::new(path));
+    let lost = crate::project::blueprint_usage(Path::new(path));
+    if let Err(m) = &lost {
+        out.2.push(nerva_diagnostics::Diagnostic::error("E0628", "nerva.toml", 1, 1, m.clone()).fix("run `nerva fetch <path>` to restore the blueprint, or `nerva blueprint detach <path>` to stop being based on it"));
+    }
     let slots = nerva_check::slots(&out.0, &slot_list, is_app);
     out.2.retain(|d| !slots.iter().filter_map(|s| s.symbol.as_deref()).any(|c| match d.code.as_str() {
         "E0102" => d.symbol.as_deref() == Some(c),
@@ -71,7 +75,8 @@ fn analyse(path: &str, write_diags: Vec<Diagnostic>) -> Analysed {
         "E0101" => d.message.contains(&format!("`{c}.")) || d.message.contains(&format!("usecase.{}`", nerva_check::snake_case(c))),
         _ => false,
     }));
-    out.2.extend(slots);
+    // without the blueprint its slots are unknown: E0628 says so, and the slot errors would only repeat it wrongly
+    out.2.extend(slots.into_iter().filter(|d| lost.is_ok() || !matches!(d.code.as_str(), "E0622" | "E0626" | "E0627")));
     if !out.2.iter().any(|d| d.is_error()) {
         let mut hygiene = nerva_check::hygiene(&out.0, &out.4, own_package);
         for d in &mut hygiene {

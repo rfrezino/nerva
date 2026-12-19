@@ -2,9 +2,6 @@
 type = "app"
 blueprint = "local.simple_api_backend_pg@0.1.0"
 
-[blueprint]
-slots = [{ contract = "LocalUser", class = "AppLocalUser" }, { class = "Routes", ops = ["table() -> List<RouteEntry>"] }]
-
 [packages]
 google_sign_in = "../../registry_items/packages/google_sign_in"
 pg_calls = "../../registry_items/packages/pg_calls"

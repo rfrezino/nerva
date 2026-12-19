@@ -1,6 +1,3 @@
 [project]
 type = "app"
 blueprint = "acme.site@0.1.0"
-
-[blueprint]
-slots = [{ class = "Routes", ops = ["find(method: text) -> text"] }]

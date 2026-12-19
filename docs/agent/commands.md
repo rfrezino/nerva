@@ -124,6 +124,7 @@ mysql = "../../registry_items/packages/mysql"
 | `fetch <path>` | install dependencies listed in `nerva.toml` into `.nerva/deps` and write `nerva.lock` |
 | `blueprint plugin add <point> <Class> [<path>]`, `blueprint plugin list [<path>]` | in a project made from a blueprint: switch a class of `infra/` on for a plugin point (regenerates the dispatcher, writes its conformance test, runs `check`, undoes everything if it fails) or list the active ones (`nerva docs blueprints`) |
 | `blueprint slots [<path>]`, `blueprint add <slot> [<path>]` | in an app made from a blueprint: list each slot and the class that fills it (exit 1 while one is open); write a skeleton for an unfilled usecase or contract slot, with `fills` in its header and placeholder bodies (`Err("not implemented")`, `()`, `""`, `0`), then format and check it |
+| `blueprint detach [<path>]` | an app stops being based on its blueprint: removes `[project] blueprint`, the `[blueprint]` table of `nerva.lock` and `.nerva/blueprint/`; its slots are no longer checked |
 | `blueprint explain <path> [--format=json] [--write]`, `blueprint prompt <path>` | print or write `BLUEPRINT.json` (what a blueprint uses: parts, slots, settings, read-first files, ownership) or print the prompt for its `ARCHITECTURE.md` (`nerva docs blueprints`) |
 | `package <path>`, `publish <path> [--registry=<name\|url>]` | build a package; upload it to a registry (the API key comes from `login`) |
 | `registry add <name> <url>`, `remove <name>`, `default <name>`, `list` | named registries kept in `~/.nerva/config.toml` |
