@@ -75,7 +75,7 @@ A feature is chosen when the project is made (a composition is source); there is
 
 ## Plugin points
 
-A plugin point lets the app add implementations of a contract, such as another sign-in. The blueprint declares it under `[blueprint.plugins]` with the contract and a conformance test (text with `{class}` and `{module}`), and writes the contract `AuthProvider` plus a set contract `AuthProviders` in `domain/`. A plugin is a plain `class` in the app's `infra/` with the contract's functions (an `infra` is never called directly, E0505, and a package's class cannot be called from an `infra`, E0616); a generated `infra/<contract>_dispatch.nrv` routes by `provider()`. Never edit the generated file.
+A plugin point lets the app add implementations of a contract, such as another sign-in. The blueprint declares it under `[blueprint.plugins]` with the contract and a conformance test (text with `{class}` and `{module}`; an app reads the points from its pinned copy of `BLUEPRINT.json`, not from its own manifest), and writes the contract `AuthProvider` plus a set contract `AuthProviders` in `domain/`. A plugin is a plain `class` in the app's `infra/` with the contract's functions (an `infra` is never called directly, E0505, and a package's class cannot be called from an `infra`, E0616); a generated `infra/<contract>_dispatch.nrv` routes by `provider()`. Never edit the generated file.
 
 ```nrv domain/auth_provider.nrv
 type ProviderName = text
