@@ -5,7 +5,7 @@ use super::*;
 /// needs one asks a domain contract that an `infra` (formats, config, client) or the `host` (delivery) implements.
 const EDGE_STD: [(&str, &str); 11] = [("std.json", "a data format"), ("std.jsonlines", "a data format"), ("std.csv", "a data format"), ("std.url", "a data format"), ("std.encoding", "a data format"), ("std.regex", "pattern matching on raw input"), ("std.hash", "cryptographic primitives"), ("std.config", "configuration sources"), ("std.webclient", "an outside service"), ("std.http", "HTTP delivery"), ("std.route", "HTTP delivery")];
 
-const PURE_STD: [&str; 21] = ["std.route", "std.option", "std.result", "std.jsonlines", "std.error", "std.regex", "std.char", "std.duration", "std.hash", "std.map", "std.set", "std.json", "std.datetime", "std.url", "std.encoding", "std.list", "std.text", "std.num", "std.path", "std.fmt", "std.csv"];
+const PURE_STD: [&str; 22] = ["std.bytes", "std.route", "std.option", "std.result", "std.jsonlines", "std.error", "std.regex", "std.char", "std.duration", "std.hash", "std.map", "std.set", "std.json", "std.datetime", "std.url", "std.encoding", "std.list", "std.text", "std.num", "std.path", "std.fmt", "std.csv"];
 
 impl Ck {
     pub(super) fn set_file(&mut self, f: &SourceFile) {
@@ -99,6 +99,10 @@ impl Ck {
                 want(2, self);
                 Ty::Map(Box::new(t.args.first().map_or(Ty::Any, |a| self.resolve(a))), Box::new(t.args.get(1).map_or(Ty::Any, |a| self.resolve(a))))
             }
+            "bytes" => {
+                want(0, self);
+                Ty::Bytes
+            }
             "Set" => {
                 want(1, self);
                 Ty::Set(Box::new(t.args.first().map_or(Ty::Any, |a| self.resolve(a))))
@@ -121,10 +125,22 @@ impl Ck {
                 let b = t.args.get(1).map_or(Ty::Any, |a| self.resolve(a));
                 Ty::Res(Box::new(a), Box::new(b))
             }
+            n if self.tparams.iter().any(|p| p == n) => {
+                want(0, self);
+                Ty::Param(n.into())
+            }
             n if self.types.contains_key(n) || self.records.contains_key(n) || self.enums.contains_key(n) => {
                 let m = self.type_module[n].clone();
                 self.visible(n, &m, t.pos);
                 self.use_type(n, t.pos, "type");
+                if let Some(params) = self.generics.get(n).cloned() {
+                    if t.args.len() != params.len() {
+                        let msg = format!("`{n}` takes {} type argument{}, found {}", params.len(), if params.len() == 1 { "" } else { "s" }, t.args.len());
+                        self.push(self.d("E0102", t.pos, msg).symbol(n).fix(format!("write `{n}<{}>`", params.join(", "))));
+                        return Ty::Any;
+                    }
+                    return Ty::Generic(n.into(), t.args.iter().map(|a| self.resolve(a)).collect());
+                }
                 Ty::Named(n.into())
             }
             n => {
@@ -139,7 +155,19 @@ impl Ck {
     }
 
     pub(super) fn bind(&mut self, n: &str, t: Ty) {
-        self.scopes.last_mut().unwrap().insert(n.into(), t);
+        let s = self.scopes.last_mut().unwrap();
+        s.remove(&format!("\0mut:{n}"));
+        s.insert(n.into(), t);
+    }
+
+    /// The name just bound is a `var`: a marker key in the same scope (a `let` that shadows it removes the marker).
+    pub(super) fn mark_mut(&mut self, n: &str) {
+        self.scopes.last_mut().unwrap().insert(format!("\0mut:{n}"), Ty::Unit);
+    }
+
+    /// Is the innermost local called `n` a `var`?
+    pub(super) fn is_mut(&self, n: &str) -> bool {
+        self.scopes.iter().rev().find(|s| s.contains_key(n)).is_some_and(|s| s.contains_key(&format!("\0mut:{n}")))
     }
 
     pub(super) fn want(&mut self, got: &Ty, exp: &Ty, pos: Pos) -> bool {

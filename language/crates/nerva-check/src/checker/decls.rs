@@ -2,7 +2,7 @@ use super::*;
 
 impl Ck {
     pub(super) fn declare(&mut self, p: &Program) {
-        let reserved = ["integer", "decimal", "text", "bool", "unit", "Secret", "Option", "List", "Result", "Map", "Set", "Mutex", "RwLock", "Handle", "Some", "None", "Ok", "Err"];
+        let reserved = ["integer", "decimal", "text", "bool", "unit", "Secret", "Option", "List", "Result", "Map", "Set", "bytes", "Mutex", "RwLock", "Handle", "Some", "None", "Ok", "Err"];
         // types first (fns refer to them)
         for f in &p.files {
             self.set_file(f);
@@ -41,11 +41,13 @@ impl Ck {
                 match item {
                     Item::Fn(d) => {
                         self.in_fn = d.name.clone();
+                        self.tparams = d.type_params.clone();
                         let params: Vec<Ty> = d.params.iter().enumerate().map(|(i, x)| self.param_ty(i, x)).collect();
                         for (x, t) in d.params.iter().zip(&params) {
                             self.recommend(&x.name, x.pos, t);
                         }
                         let ret = d.ret.as_ref().map_or(Ty::Unit, |r| self.resolve(r));
+                        self.tparams.clear();
                         for n in &d.needs {
                             self.check_need(n);
                         }
@@ -90,6 +92,9 @@ impl Ck {
                     self.redefined(r.pos, &r.name, reserved);
                 } else {
                     self.records.insert(r.name.clone(), vec![]);
+                    if !r.type_params.is_empty() {
+                        self.generics.insert(r.name.clone(), r.type_params.clone());
+                    }
                     self.type_module.insert(r.name.clone(), self.module.clone());
                     if r.class.is_some() {
                         self.decl(format!("class:{}", r.name), "class", r.pos, &r.name, false);
@@ -108,6 +113,7 @@ impl Ck {
                 }
                 let mut fields: Vec<(String, Ty)> = vec![];
                 self.in_fn = r.name.clone();
+                self.tparams = r.type_params.clone();
                 for fd in &r.fields {
                     self.decl(format!("field:{}.{}", r.name, fd.name), "field", fd.pos, &fd.name, false);
                     let t = self.resolve(&fd.ty);
@@ -125,6 +131,7 @@ impl Ck {
                     self.class_fields.insert(r.name.clone(), info);
                 }
                 self.records.insert(r.name.clone(), fields);
+                self.tparams.clear();
             }
         }
     }

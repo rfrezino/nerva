@@ -52,7 +52,7 @@ Closes seven backlog items with the smallest complete version of each and record
 | 4 | `Args` capability | Done |
 | 5 | Trail with equal payloads | Pinned and documented, not fixed |
 | 6 | `declared` vs `reaching` | Documented, `covering` added |
-| 7 | Teardown | Deferred (RFC-007) |
+| 7 | Teardown | Built later as `teardown { }` (RFC-057) |
 
 ## Examples
 `nerva run examples/coreutils -- factor 360` prints `360: 2 2 2 3 3 5`.

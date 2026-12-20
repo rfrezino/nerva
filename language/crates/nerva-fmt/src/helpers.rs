@@ -76,6 +76,11 @@ pub(crate) fn pat(p: &Pat) -> String {
     }
 }
 
+/// `name` followed by its type parameters, `first<T>` (RFC-059).
+pub(crate) fn generic_name(name: &str, type_params: &[String]) -> String {
+    if type_params.is_empty() { name.to_string() } else { format!("{name}<{}>", type_params.join(", ")) }
+}
+
 pub(crate) fn signature(kw: &str, name: &str, ps: &[Param], ret: &Option<TypeRef>, needs: &[Need]) -> String {
     let mut s = format!("{kw} {name}({})", params(ps));
     if let Some(r) = ret {

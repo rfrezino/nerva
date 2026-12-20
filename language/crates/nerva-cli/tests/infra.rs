@@ -86,7 +86,7 @@ fn the_ast_dump_names_an_infra_and_its_version() {
     std::fs::write(d.join("domain/c.nrv"), "contract C {\n  fn f() -> unit\n}\n").unwrap();
     std::fs::write(d.join("infra/a.nrv"), "import domain.c\n\ninfra A \"d\" satisfies C {\n  fn f() -> unit {}\n}\n").unwrap();
     let dump = String::from_utf8_lossy(&nerva(&["check", "--dump=ast", "--read-only", d.to_str().unwrap()]).stdout).into_owned();
-    assert!(dump.contains("\"kind\": \"infra\"") && dump.contains("\"description\": \"d\"") && dump.contains("\"ast_version\": 21"), "{dump}");
+    assert!(dump.contains("\"kind\": \"infra\"") && dump.contains("\"description\": \"d\"") && dump.contains("\"ast_version\": 24"), "{dump}");
 }
 
 #[test]

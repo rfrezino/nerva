@@ -1,0 +1,37 @@
+[
+ {
+  "category": "pure",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::passes with a teardown",
+  "line": 13,
+  "name": "passes with a teardown",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "failure": {
+   "assertion": "Main.inc(base) == 12",
+   "col": 5,
+   "file": "tests/main.nrvt",
+   "kind": "assertion",
+   "left": {
+    "source": "Main.inc(base)",
+    "value": "11"
+   },
+   "line": 18,
+   "right": {
+    "source": "12",
+    "value": "12"
+   },
+   "source": "    assert Main.inc(base) == 12"
+  },
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::a failing test still gets its teardown",
+  "line": 17,
+  "message": "assertion failed: tests/main.nrvt:18:5\n  18 |     assert Main.inc(base) == 12\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    left : Main.inc(base) = 11\n    right: 12\n  test \"a failing test still gets its teardown\"",
+  "name": "a failing test still gets its teardown",
+  "scope": "unit",
+  "status": "fail"
+ }
+]

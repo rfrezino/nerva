@@ -173,12 +173,20 @@ impl Ck {
                 self.construct(name, args, &ats, pos);
                 return Ty::Named(name.into());
             }
+            let tps = self.generics.get(name).cloned();
+            let mut bound = HashMap::new();
             if self.arity(name, args, fields.len(), pos) {
+                if tps.is_some() {
+                    fields.iter().zip(&ats).for_each(|((_, ft), t)| unify(ft, t, &mut bound));
+                }
                 for ((a, t), (_, ft)) in args.iter().zip(&ats).zip(&fields) {
-                    self.want(t, ft, a.pos);
+                    self.want(t, &subst_if(tps.is_some(), ft, &bound), a.pos);
                 }
             }
-            return Ty::Named(name.into());
+            return match tps {
+                Some(ps) => Ty::Generic(name.into(), ps.iter().map(|p| bound.get(p).cloned().unwrap_or(Ty::Any)).collect()),
+                None => Ty::Named(name.into()),
+            };
         }
         if let Some(inner) = self.types.get(name).cloned() {
             let m = self.type_module[name].clone();
@@ -221,9 +229,15 @@ impl Ck {
         for cap in &sig.needs {
             self.need(cap, name, pos);
         }
+        // a generic function: bind its type parameters from the arguments, then check each argument against the result (RFC-059)
+        let generic = sig.params.iter().chain([&sig.ret]).any(has_param);
+        let mut bound = HashMap::new();
         if self.arity(name, args, sig.params.len(), pos) {
+            if generic {
+                sig.params.iter().zip(&ats).for_each(|(p, t)| unify(p, t, &mut bound));
+            }
             for ((a, t), p) in args.iter().zip(&ats).zip(&sig.params) {
-                self.want(t, p, a.pos);
+                self.want(t, &subst_if(generic, p, &bound), a.pos);
             }
         }
         // list built-ins return the element type of their argument, which a signature cannot say
@@ -232,7 +246,7 @@ impl Ck {
             ("concat", Some(Ty::List(a)), Some(Ty::List(b))) => Ty::List(Box::new(join((**a).clone(), (**b).clone()))),
             ("slice" | "reverse", Some(t @ Ty::List(_)), _) => t.clone(),
             ("get", Some(Ty::List(e)), _) => Ty::Opt(e.clone()),
-            _ => sig.ret,
+            _ => subst_if(generic, &sig.ret, &bound),
         }
     }
 
@@ -373,6 +387,7 @@ impl Ck {
     fn json_blocker(&self, t: &Ty, seen: &mut Vec<String>) -> Option<String> {
         match t {
             Ty::Int | Ty::Dec | Ty::Text | Ty::Bool | Ty::Any => None,
+            Ty::Bytes => Some("`bytes`".into()),
             Ty::List(e) | Ty::Opt(e) | Ty::Set(e) => self.json_blocker(e, seen),
             Ty::Map(k, _) if self.record_key(k) => Some("a Map keyed by a record (a JSON object key is text: use a Set of records, or key the Map by an id)".into()),
             Ty::Map(k, v) => self.json_blocker(k, seen).or_else(|| self.json_blocker(v, seen)),

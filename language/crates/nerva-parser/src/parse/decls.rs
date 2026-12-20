@@ -51,6 +51,25 @@ impl P {
         self.fail("`from <owner.name> version \"<req>\" as <alias>` (an import with `from` needs `version` and `as`)")
     }
 
+    /// `<T, U>` after the name of a function or a record type: the type parameters (RFC-059).
+    fn type_params(&mut self) -> R<Vec<String>> {
+        let mut out = vec![];
+        if self.eat("<") {
+            loop {
+                let (n, p) = self.name()?;
+                if out.contains(&n) {
+                    return Err(Diagnostic::error("E0103", &self.file, p.line, p.col, format!("type parameter `{n}` is already defined")));
+                }
+                out.push(n);
+                if !self.eat(",") {
+                    break;
+                }
+            }
+            self.want(">")?;
+        }
+        Ok(out)
+    }
+
     pub(super) fn type_ref(&mut self) -> R<TypeRef> {
         let (name, pos) = self.ref_name()?;
         let mut args = vec![];
@@ -69,6 +88,7 @@ impl P {
     pub(super) fn type_decl(&mut self) -> R<Item> {
         self.want_kw("type")?;
         let (name, pos) = self.name()?;
+        let type_params = self.type_params()?;
         if self.eat("{") {
             let mut fields = vec![];
             while !self.eat("}") {
@@ -80,7 +100,10 @@ impl P {
                     break;
                 }
             }
-            return Ok(Item::Record(RecordDecl { name, pos, fields, class: None, extends: None, extends_pos: None }));
+            return Ok(Item::Record(RecordDecl { name, pos, type_params, fields, class: None, extends: None, extends_pos: None }));
+        }
+        if !type_params.is_empty() {
+            return self.fail("`{` (only a record type takes type parameters)");
         }
         self.want("=")?;
         let leading = self.eat("|");
@@ -123,6 +146,7 @@ impl P {
     pub(super) fn fn_header(&mut self) -> R<FnHeader> {
         self.want_kw("fn")?;
         let (name, pos) = self.name()?;
+        self.tparams = self.type_params()?;
         self.want("(")?;
         let mut params = vec![];
         while !self.sym(")") {
@@ -162,13 +186,14 @@ impl P {
 
     pub(super) fn fn_decl_inner(&mut self) -> R<FnDecl> {
         let (name, pos, params, ret, needs) = self.fn_header()?;
+        let type_params = std::mem::take(&mut self.tparams);
         self.ret_ok = true;
         self.static_fn = !params.first().is_some_and(|p| p.name == "self");
         self.self_sites.clear();
         let body = self.block();
         self.ret_ok = false;
         let self_sites = std::mem::take(&mut self.self_sites);
-        Ok(FnDecl { name, pos, params, ret, needs, body: body?, foreign: None, visibility: Visibility::Public, is_override: false, class_pos: None, self_sites })
+        Ok(FnDecl { name, pos, type_params, params, ret, needs, body: body?, foreign: None, visibility: Visibility::Public, is_override: false, class_pos: None, self_sites })
     }
 
     /// `unsafe extern "C" ["lib"] fn name(...) -> T needs X` — a declaration without a body.
@@ -188,8 +213,9 @@ impl P {
             _ => None,
         };
         let (name, pos, params, ret, needs) = self.fn_header()?;
+        let type_params = std::mem::take(&mut self.tparams);
         let body = Block { pos, end: pos, stmts: vec![], tail: None };
-        Ok(FnDecl { name, pos, params, ret, needs, body, foreign: Some(Foreign { lib }), visibility: Visibility::Public, is_override: false, class_pos: None, self_sites: vec![] })
+        Ok(FnDecl { name, pos, type_params, params, ret, needs, body, foreign: Some(Foreign { lib }), visibility: Visibility::Public, is_override: false, class_pos: None, self_sites: vec![] })
     }
 
     pub(super) fn fn_decl(&mut self) -> R<Item> {
@@ -207,6 +233,9 @@ impl P {
             self.eat("}")
         } {
             let (name, pos, params, ret, needs) = self.fn_header()?;
+            if !std::mem::take(&mut self.tparams).is_empty() {
+                return Err(Diagnostic::error("E0001", &self.file, pos.line, pos.col, "a contract operation cannot have type parameters").fix("only a function or a record type is generic"));
+            }
             if params.first().is_some_and(|p| p.name == "self") {
                 return Err(Diagnostic::error("E0001", &self.file, pos.line, pos.col, "a contract operation has no `self`").fix("remove `self`; contract operations are not instance functions"));
             }
@@ -411,6 +440,7 @@ impl P {
         self.want("{")?;
         let mut tests = vec![];
         let mut setup = None;
+        let mut teardown = None;
         let mut end: Pos;
         while !{
             end = self.pos();
@@ -425,10 +455,20 @@ impl P {
                 setup = Some(b);
                 continue;
             }
+            if self.kw("teardown") && teardown.is_none() && tests.is_empty() {
+                self.bump();
+                let mut b = self.block()?;
+                // the last call is a statement here, not a value
+                if let Some(t) = b.tail.take() {
+                    b.stmts.push(Stmt::Expr { expr: *t });
+                }
+                teardown = Some(b);
+                continue;
+            }
             let Item::Test(t) = self.test_decl()? else { unreachable!() };
             tests.push(t);
         }
-        Ok(Item::TestFor(TestForDecl { target, pos, target_pos, setup, tests, end }))
+        Ok(Item::TestFor(TestForDecl { target, pos, target_pos, setup, teardown, tests, end }))
     }
 
     pub(super) fn test_decl(&mut self) -> R<Item> {

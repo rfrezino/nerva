@@ -60,12 +60,12 @@ impl Printer {
                 }
             },
             Item::Record(r) => {
-                let one = format!("type {} {{ {} }}", r.name, params(&r.fields));
+                let one = format!("type {} {{ {} }}", generic_name(&r.name, &r.type_params), params(&r.fields));
                 if one.len() <= WIDTH {
                     self.out.push_str(&one);
                     self.trail(r.pos.line);
                 } else {
-                    self.out.push_str(&format!("type {} {{\n", r.name));
+                    self.out.push_str(&format!("type {} {{\n", generic_name(&r.name, &r.type_params)));
                     for f in &r.fields {
                         self.out.push_str(&format!("  {}: {},\n", f.name, ty(&f.ty)));
                     }
@@ -133,8 +133,18 @@ impl Printer {
                     self.block(setup, 1, false);
                     self.out.push('\n');
                 }
+                if let Some(teardown) = &t.teardown {
+                    if t.setup.is_some() {
+                        self.out.push('\n');
+                    }
+                    self.flush(teardown.pos.line, 1);
+                    self.pad(1);
+                    self.out.push_str("teardown ");
+                    self.block(teardown, 1, false);
+                    self.out.push('\n');
+                }
                 for (k, c) in t.tests.iter().enumerate() {
-                    if k > 0 || t.setup.is_some() {
+                    if k > 0 || t.setup.is_some() || t.teardown.is_some() {
                         self.out.push('\n');
                     }
                     self.flush(c.pos.line, 1);

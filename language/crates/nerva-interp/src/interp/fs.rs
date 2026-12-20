@@ -4,7 +4,7 @@
 use super::*;
 use std::collections::{BTreeSet, HashMap};
 
-type Store = HashMap<String, String>;
+type Store = HashMap<String, Vec<u8>>;
 type Out = Result<Value, String>;
 
 const NOENT: &str = "No such file or directory";
@@ -20,7 +20,7 @@ pub(super) fn oserr(e: std::io::Error) -> String {
 
 /// `write_file` on the real disk: a crash leaves the old file or the new one, never half of one. The content goes to a
 /// synced temp file in the same folder, which then replaces the target (a symlink is followed, permissions are kept).
-pub(super) fn write_atomic(path: &str, content: &str) -> std::io::Result<()> {
+pub(super) fn write_atomic(path: &str, content: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     use std::sync::atomic::{AtomicU64, Ordering};
     static N: AtomicU64 = AtomicU64::new(0); // tasks may write the same path at once: one temp name each
@@ -29,7 +29,7 @@ pub(super) fn write_atomic(path: &str, content: &str) -> std::io::Result<()> {
     let tmp = target.with_file_name(format!(".{}.tmp{}-{}", name.to_string_lossy(), std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
     let done = (|| {
         let mut f = std::fs::File::create(&tmp)?;
-        f.write_all(content.as_bytes())?;
+        f.write_all(content)?;
         if let Ok(m) = std::fs::metadata(&target) {
             f.set_permissions(m.permissions())?;
         }
@@ -77,7 +77,7 @@ fn mem(m: &mut Store, name: &str, p: &str, q: &str) -> Out {
             if mem_kind(m, parent(p)) != "dir" {
                 return Err(NOENT.into());
             }
-            m.entry(p.to_string()).or_default().push_str(q);
+            m.entry(p.to_string()).or_default().extend_from_slice(q.as_bytes());
             unit()
         }
         "remove_file" => match kind {
@@ -104,7 +104,7 @@ fn mem(m: &mut Store, name: &str, p: &str, q: &str) -> Out {
             if mem_kind(m, parent(p)) != "dir" {
                 return Err(NOENT.into());
             }
-            m.insert(format!("{p}/"), String::new());
+            m.insert(format!("{p}/"), Vec::new());
             unit()
         }
         "create_dir_all" => {
@@ -115,7 +115,7 @@ fn mem(m: &mut Store, name: &str, p: &str, q: &str) -> Out {
             for part in p.split('/').filter(|s| !s.is_empty()) {
                 cur = format!("{cur}/{part}");
                 if cur != "/mem" && !m.contains_key(&cur) {
-                    m.insert(format!("{cur}/"), String::new());
+                    m.insert(format!("{cur}/"), Vec::new());
                 }
             }
             unit()
@@ -168,7 +168,7 @@ fn mem(m: &mut Store, name: &str, p: &str, q: &str) -> Out {
         "make_link" => Err("not supported in memory".into()),
         "touch" => {
             if kind == "none" {
-                m.insert(p.to_string(), String::new());
+                m.insert(p.to_string(), Vec::new());
             }
             unit()
         }
@@ -230,6 +230,56 @@ impl Interp<'_> {
             (Ok(v), "path_kind") => v,
             (Ok(v), _) => Value::OkV(Box::new(v)),
             (Err(e), _) => Value::ErrV(Box::new(Value::Str(e))),
+        })
+    }
+}
+
+impl Interp<'_> {
+    /// `read_bytes`, `write_bytes` and `append_bytes` (RFC-058): the same store and the same errors as the text ones.
+    pub(super) fn bytes_io(&self, name: &str, a: &[Value]) -> R {
+        let (Some(Value::Str(path)), data) = (a.first(), a.get(1)) else { return Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs a path"))) };
+        let data: Option<&[u8]> = match data {
+            Some(Value::Bytes(b)) => Some(b.as_slice()),
+            None => None,
+            _ => return Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs bytes"))),
+        };
+        let r: Out = match (&self.caps.fs, self.caps.host, name) {
+            (Some(m), _, _) => {
+                let mut m = m.lock().unwrap_or_else(|e| e.into_inner());
+                let p = norm(path);
+                match (name, data) {
+                    ("read_bytes", _) => match m.get(p) {
+                        Some(c) => Ok(Value::Bytes(Arc::new(c.clone()))),
+                        None if mem_kind(&m, p) == "dir" => Err("Is a directory".into()),
+                        None => Err(NOENT.into()),
+                    },
+                    ("write_bytes", Some(d)) => {
+                        m.insert(p.to_string(), d.to_vec());
+                        unit()
+                    }
+                    (_, Some(d)) if mem_kind(&m, p) == "dir" => {
+                        let _ = d;
+                        Err("Is a directory".into())
+                    }
+                    (_, Some(_)) if mem_kind(&m, parent(p)) != "dir" => Err(NOENT.into()),
+                    (_, Some(d)) => {
+                        m.entry(p.to_string()).or_default().extend_from_slice(d);
+                        unit()
+                    }
+                    _ => Err(format!("{name} needs bytes")),
+                }
+            }
+            (None, true, "read_bytes") => std::fs::read(path).map(|b| Value::Bytes(Arc::new(b))).map_err(oserr),
+            (None, true, "write_bytes") => write_atomic(path, data.unwrap_or_default()).map(|_| Value::Unit).map_err(oserr),
+            (None, true, _) => {
+                use std::io::Write;
+                std::fs::OpenOptions::new().append(true).create(true).open(path).and_then(|mut f| f.write_all(data.unwrap_or_default())).map(|_| Value::Unit).map_err(oserr)
+            }
+            _ => return Err(Ctl::Fail(ErrorKind::Capability, "Filesystem is not available".into())),
+        };
+        Ok(match r {
+            Ok(v) => Value::OkV(Box::new(v)),
+            Err(e) => Value::ErrV(Box::new(Value::Str(e))),
         })
     }
 }

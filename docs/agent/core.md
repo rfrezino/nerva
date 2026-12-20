@@ -130,7 +130,7 @@ tests/reply.nrvt:3:8: warning[W0706]: import `std.http` is never used
 | Types | `integer` (64 bit), `decimal`, `text`, `bool`, `unit` (value `()`), `List<T>`, `Option<T>` (`Some(x)`, `None`), `Result<T, E>` (`Ok(x)`, `Err(e)`) |
 | Record | `type Point { x: integer, y: integer }`; build `Point(1, 2)`, read `p.x` |
 | Alias | `type CustomerId = integer` (a distinct type; `raw(id)` unwraps it) |
-| Binding | `let n = expr`, or `let xs: List<integer> = []` (the type names an empty `[]` or `MapOps.new()`). No mutation, no `while`, no `continue`: `for x in xs { ... }` runs for effect; build a value with `fold`, stop at the first `Err` with `ListOps.try_fold(xs, init, Class.step)`, or recurse |
+| Binding | `let n = expr` (fixed), `var n = expr` (a local you change with `n = expr`, same type), or `let xs: List<integer> = []` (the type names an empty `[]` or `MapOps.new()`). No `while`: `for x in xs { ... }` is the loop, with `continue` and `break`; for a pure accumulation use `fold`, to stop at the first `Err` use `ListOps.try_fold(xs, init, Class.step)`, or recurse |
 | Conditional | `if c { a } else { b }` is an expression; `else if` chains. `if c { return v }` is a guard that leaves early; an `if` with no `else` runs for effect |
 | Match | `match v { Some(n) => n, None => 0 }`; must be exhaustive (E0203, an enum lists its missing variants); `_` matches anything; patterns nest (`Ok(Some(n))`) and accept text and integer literals |
 | Operators | `+ - *`, `== != < > <= >=`, `&& || !`; `+` joins text. No division operator: `div(a, b)` and `rem(a, b)` return `Result` |

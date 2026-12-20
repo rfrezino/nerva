@@ -191,7 +191,8 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0706 | `override` with nothing to override, a private parent function, or a different signature | match the inherited signature, or remove `override` |
 | E0709 | constructor of a class with a `private`/`protected` field without an initialiser used outside it | add a public factory or an initialiser |
 | E0710 | assignment to a `readonly` field | remove `readonly` or build a new instance |
-| E0711 | assignment target is not a field of a class instance | use `let`, or assign a field of an instance |
+| E0711 | assignment target is not a `var` local or a field of a class instance (a `let`, a parameter, a record field, a list element) | declare it with `var`, or build a changed copy |
+| E0715 | `continue` or `break` outside a `for` body (a function, a test, a `scope` or `with` block) | use `return`, or move the code into the loop |
 | E0712 | instance with a mutable field in a `spawn` argument or task result | make fields `readonly` or use `State` |
 | E0714 | `return` outside a function (in a test) | a test has no function to leave: assert instead |
 | E0713 | `.nrv` file under `tests/` (test files use `.nrvt`) | rename it to `.nrvt` |

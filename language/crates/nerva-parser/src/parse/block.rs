@@ -12,12 +12,22 @@ impl P {
                 break;
             }
             let spos = self.pos();
-            if self.kw("let") {
+            if self.kw("let") || self.kw("var") {
+                let mutable = self.kw("var");
                 self.bump();
                 let (name, npos) = self.name()?;
                 let ty = if self.eat(":") { Some(self.type_ref()?) } else { None };
                 self.want("=")?;
-                stmts.push(Stmt::Let { name, pos: npos, ty, value: self.expr()? });
+                stmts.push(Stmt::Let { name, pos: npos, mutable, ty, value: self.expr()? });
+            } else if self.kw("continue") || self.kw("break") {
+                let at = self.cur().clone();
+                let is_break = self.kw("break");
+                self.bump();
+                if self.loops == 0 {
+                    let w = if is_break { "break" } else { "continue" };
+                    return Err(Diagnostic::error("E0715", &self.file, at.line, at.col, format!("`{w}` is only allowed inside a `for` body")).fix("a `scope` block, a function or a test has no loop to leave: use `return`, or move the code into the loop"));
+                }
+                stmts.push(if is_break { Stmt::Break { pos: spos } } else { Stmt::Continue { pos: spos } });
             } else if self.kw("return") {
                 let at = self.cur().clone();
                 self.bump();
@@ -61,7 +71,10 @@ impl P {
                 let (var, var_pos) = self.name()?;
                 self.want_kw("in")?;
                 let iter = self.expr()?;
-                stmts.push(Stmt::For { pos: spos, var, var_pos, iter, body: self.block()? });
+                self.loops += 1;
+                let body = self.block();
+                self.loops -= 1;
+                stmts.push(Stmt::For { pos: spos, var, var_pos, iter, body: body? });
             } else if self.kw("bind") {
                 self.bump();
                 let (cap, cap_pos) = self.ref_name()?;
@@ -82,9 +95,8 @@ impl P {
                 let e = self.expr()?;
                 if self.sym("=") {
                     let at = self.cur().clone();
-                    let field_path = matches!(&e.kind, ExprKind::Var { name } if name.contains('.')) || matches!(e.kind, ExprKind::Field { .. });
-                    if !field_path {
-                        return Err(Diagnostic::error("E0711", &self.file, at.line, at.col, "only a field of a class instance can be assigned (`obj.field = e`)").fix("bind a new name with `let x = e`; a local, a record field and a list element cannot be assigned"));
+                    if !matches!(e.kind, ExprKind::Var { .. } | ExprKind::Field { .. }) {
+                        return Err(Diagnostic::error("E0711", &self.file, at.line, at.col, "only a `var` local or a field of a class instance can be assigned (`x = e`, `obj.field = e`)").fix("a record field and a list element cannot be assigned: build a changed copy with `T(..r, f: v)` or `ListOps`"));
                     }
                     self.bump();
                     stmts.push(Stmt::Assign { pos: spos, target: e, value: self.expr()? });

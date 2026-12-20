@@ -28,6 +28,10 @@ impl<'a> Interp<'a> {
     pub(super) fn hashops(&self, name: &str, a: &[Value]) -> R {
         let bad = || Ctl::Fail(ErrorKind::Internal, format!("{name} needs text"));
         Ok(match (name, a) {
+            ("std_sha256_bytes", [Value::Bytes(b)]) => Value::Str(hex::encode(sha256(b))),
+            ("std_sha512_bytes", [Value::Bytes(b)]) => Value::Str(hex::encode(Sha512::digest(b.as_slice()))),
+            ("std_crc32_bytes", [Value::Bytes(b)]) => Value::Int(i64::from(crc32fast::hash(b))),
+            ("std_hmac_sha256_bytes", [Value::Bytes(k), Value::Bytes(m)]) => Value::Str(hex::encode(hmac_sha256(k, m))),
             ("std_sha256", [Value::Str(t)]) => Value::Str(hex::encode(sha256(t.as_bytes()))),
             ("std_sha512", [Value::Str(t)]) => Value::Str(hex::encode(Sha512::digest(t.as_bytes()))),
             ("std_crc32", [Value::Str(t)]) => Value::Int(i64::from(crc32fast::hash(t.as_bytes()))),

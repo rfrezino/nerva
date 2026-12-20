@@ -24,7 +24,7 @@ Customer impact: a validation loop is written once, with its error type visible 
 - Both take a function name like `fold` (`Class.fn`, `Record.field` for `map_with`), so rename, `review` and the `needs` charge follow it unchanged.
 
 ## Alternatives considered
-1. **Local mutation and `continue`.** The usual fix; it brings assignment order, aliasing and loop-carried state into every function an agent must reason about. Rejected: a fold names its accumulator.
+1. **Local mutation and `continue`** (later reversed by RFC-056). The usual fix; it brings assignment order, aliasing and loop-carried state into every function an agent must reason about. Rejected: a fold names its accumulator.
 2. **Lambdas that capture.** Nerva has none on purpose (one way to name a function). `map_with` passes the one value that was needed.
 3. **`MapOps.entries`.** Needs a generic pair type. Deferred until a program needs more than `map_with` gives.
 

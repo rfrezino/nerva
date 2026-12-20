@@ -12,6 +12,7 @@
 | `List<T>` | `[1, 2]`, `range(3)` | immutable; `append` and `concat` return new lists |
 | `Option<T>` | `Some(x)`, `None` | `get`, `find`, `to_integer` return one |
 | `Result<T, E>` | `Ok(x)`, `Err(e)` | the only error mechanism; see `nerva docs errors` |
+| `bytes` | `BytesOps.from_text(t)`, `read_bytes(path)` | an immutable sequence of octets for binary data; no literal, no JSON form (`nerva docs std`) |
 | `Map<K, V>`, `Set<T>` | `{"a": 1}` or `MapOps.new()`, `SetOps.new()` | immutable, ordered; built with `MapOps` and `SetOps` (`nerva docs syntax`) |
 | `Secret` | from `config_secret` | prints as `<secret>`; `reveal(s)` is the only way to the text |
 | `Handle<T>` (what `spawn` returns), `Mutex`, `RwLock` | | concurrency (`scope`, `spawn`, `join`) |
@@ -76,6 +77,15 @@ test for Prices {
 - A class with fields is a type named like the class, but unlike a record it is a shared reference (see `nerva docs syntax`, "Classes with fields"): `List<Counter>`, `Option<Counter>` and `Result<Counter, text>` hold references, and the instance is never copied.
 - Records and aliases are declared at the top of a file next to its class and used by name from any module that imports it. Type, class and test names are unique program-wide (E0103), and a name of a built-in (`Handle`, `List`, `Map`, `Set`, `Option`, `Result`, `Mutex`, `RwLock`, `Secret`, `integer`, `decimal`, `text`, `bool`, `unit`, `Some`, `None`, `Ok`, `Err`) is refused with the same code, including the standard modules `std.money`, `std.http`, `std.config` (which define `Money`, `Currency`, the contracts `MoneyOps`, `HttpReply`, `ConfigSources` and their default infra `StdMoneyOps`, `StdHttpReply`, `StdConfigSources`): pick another name.
 - `==` works on every type including records, lists and `Result`. Tests compare whole values: `assert f() == Err("why")`.
+
+## Generics
+
+A function and a record type may take type parameters: `fn first<T>(xs: List<T>) -> Option<T> { get(xs, 0) }` and `type Pair<A, B> { left: A, right: B }`. A call needs no type arguments: `Main.first(["a"])` is `Option<text>`, `Pair(left: 1, right: "a")` is `Pair<integer, text>`, and `p.left` and `Pair(..p, left: 2)` keep them. Write the arguments where a type is named: `fn swap<A, B>(p: Pair<A, B>) -> Pair<B, A>`. Rules:
+
+- Inside the function a type parameter is opaque: only passing it, storing it and returning it type-check (`x + x` on a `T` is E0201). There are no bounds.
+- Arguments that disagree (`Main.both(1, "x")` for `both<T>(a: T, b: T)`) are E0201 at the second one; a record named with the wrong number of arguments, or an unknown name, is E0102.
+- Not generic: contract operations, enums, classes and aliases (a type parameter there is E0001).
+- A generic function named as a callback (`map(xs, Main.ident)`) reads its type parameters as unknown.
 
 ## List literals
 

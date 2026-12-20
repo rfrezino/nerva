@@ -1,0 +1,18 @@
+contract BytesOps {
+  // `bytes` is an immutable sequence of octets: what a file, a checksum or a binary format holds that is not text.
+  fn from_text(text: text) -> bytes
+  // Strict: the octets must be valid UTF-8.
+  fn to_text(data: bytes) -> Result<text, text>
+  fn length(data: bytes) -> integer
+  fn get(data: bytes, index: integer) -> Option<integer>
+  // `count` octets from `first`, clamped: past the end gives the rest, a count of 0 or less gives nothing.
+  fn slice(data: bytes, first: integer, count: integer) -> bytes
+  fn concat(left: bytes, right: bytes) -> bytes
+  // Every item must be 0 to 255.
+  fn from_list(items: List<integer>) -> Result<bytes, text>
+  fn to_list(data: bytes) -> List<integer>
+  fn hex(data: bytes) -> text
+  fn from_hex(hex: text) -> Result<bytes, text>
+  fn base64(data: bytes) -> text
+  fn from_base64(base64: text) -> Result<bytes, text>
+}

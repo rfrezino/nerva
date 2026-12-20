@@ -39,7 +39,8 @@ fn depth_block(b: &Block) -> usize {
             Stmt::Expr { expr } | Stmt::Assert { expr, .. } => depth_expr(expr),
             Stmt::For { iter, body, .. } => depth_expr(iter).max(1 + depth_block(body)),
             Stmt::Assign { value, .. } => depth_expr(value),
-            Stmt::Bind { .. } => 0,
+            Stmt::Defer { body, .. } => depth_block(body),
+            Stmt::Bind { .. } | Stmt::Continue { .. } | Stmt::Break { .. } => 0,
             Stmt::Return { value, .. } => value.as_ref().map_or(0, depth_expr),
             Stmt::When { cond, then, .. } => depth_expr(cond).max(1 + depth_block(then)),
         });
@@ -77,7 +78,7 @@ fn metrics(b: &Block) -> Metrics {
         stmts += 1;
         match s {
             Stmt::Let { name, pos, .. } => lets.push((name.clone(), *pos)),
-            Stmt::For { .. } => cyclomatic += 1,
+            Stmt::For { .. } | Stmt::Continue { .. } | Stmt::Break { .. } => cyclomatic += 1,
             _ => {}
         }
     };

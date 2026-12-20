@@ -7,6 +7,7 @@ import domain.pg_calls.pg_connection
 import std.config
 import std.text
 import std.http
+import std.bytes
 import domain.http_config
 import domain.pg_config
 import domain.local_user
@@ -44,12 +45,15 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
 
   private fn archive_bytes(result: Result<Payload, Failure>, disposition: text) -> HttpResponse {
     match result {
-      Ok(hex) => HttpReply.bytes(
-        status: 200,
-        content_type: "application/gzip",
-        disposition: disposition,
-        hex: raw(hex),
-      ),
+      Ok(hex) => match BytesOps.from_hex(hex: raw(hex)) {
+        Ok(data) => HttpReply.bytes(
+          status: 200,
+          content_type: "application/gzip",
+          disposition: disposition,
+          data: data,
+        ),
+        Err(e) => HttpResponse(status: 500, body: "{\"error\": \"stored archive is not hex\"}"),
+      },
       Err(e) => Replies.failure(e),
     }
   }

@@ -5,7 +5,7 @@ use std::io::Read;
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-fn base64_encode(b: &[u8]) -> String {
+pub(super) fn base64_encode(b: &[u8]) -> String {
     b.chunks(3)
         .map(|c| {
             let n = (u32::from(c[0]) << 16) | (u32::from(*c.get(1).unwrap_or(&0)) << 8) | u32::from(*c.get(2).unwrap_or(&0));
@@ -15,7 +15,7 @@ fn base64_encode(b: &[u8]) -> String {
         .collect()
 }
 
-fn base64_decode(s: &str) -> Result<Vec<u8>, String> {
+pub(super) fn base64_decode(s: &str) -> Result<Vec<u8>, String> {
     let b = s.as_bytes();
     if b.len() % 4 != 0 {
         return Err("base64 length must be a multiple of 4".into());

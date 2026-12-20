@@ -224,7 +224,11 @@ impl P {
             }
             Tok::Ident(s) if s == "scope" && matches!(self.toks[self.p + 1].tok, Tok::Sym("{")) => {
                 self.bump();
-                ExprKind::Scope { body: self.block()? }
+                // a task scope joins its tasks on the way out: no `continue` or `break` crosses it
+                let loops = std::mem::take(&mut self.loops);
+                let body = self.block();
+                self.loops = loops;
+                ExprKind::Scope { body: body? }
             }
             Tok::Ident(s) if s == "with" => {
                 self.bump();
@@ -239,7 +243,10 @@ impl P {
                     self.bump();
                 }
                 let lock = Box::new(self.expr()?);
-                ExprKind::With { mode, lock, body: self.block()? }
+                let loops = std::mem::take(&mut self.loops);
+                let body = self.block();
+                self.loops = loops;
+                ExprKind::With { mode, lock, body: body? }
             }
             Tok::Ident(s) if s == "spawn" => {
                 self.bump();

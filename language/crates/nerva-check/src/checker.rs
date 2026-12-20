@@ -81,6 +81,8 @@ struct Ck {
     kinds: HashMap<String, DeclKind>, // usecases by class name (RFC-038); plain classes are absent
     starts: HashSet<String>,      // the functions named by an application's `start`
     external_modules: HashSet<String>, // modules of packages and the prelude
+    tparams: Vec<String>,              // type parameters in scope: the function or record being declared or checked (RFC-059)
+    generics: HashMap<String, Vec<String>>, // generic record -> its type parameters
 }
 
 pub fn check(p: &Program) -> Vec<Diagnostic> {
@@ -123,6 +125,8 @@ pub fn check_refs(p: &Program) -> (Vec<Diagnostic>, Refs) {
         kinds: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Class(c) = i { Some((c.name.clone(), c.kind)) } else { None }).collect(),
         starts: p.files.iter().flat_map(|f| &f.items).filter_map(|i| if let Item::Application(a) = i { a.start_fn() } else { None }).collect(),
         external_modules: p.files.iter().filter(|f| f.external).map(|f| module_of(&f.name)).collect(),
+        tparams: vec![],
+        generics: HashMap::new(),
     };
     c.declare(p);
     for (name, kind) in c.kinds.clone().iter().filter(|(_, k)| !k.is_class()) {

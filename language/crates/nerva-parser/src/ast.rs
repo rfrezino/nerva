@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const AST_VERSION: u32 = 21;
+pub const AST_VERSION: u32 = 24;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 pub struct Pos {
@@ -46,6 +46,8 @@ pub struct TestForDecl {
     pub target_pos: Pos,
     /// `setup { ... }`: statements run first in every test of the block (`lower` prepends them).
     pub setup: Option<Block>,
+    /// `teardown { ... }`: statements run after every test of the block, also when it fails (`lower` turns it into a `Stmt::Defer`).
+    pub teardown: Option<Block>,
     pub tests: Vec<TestDecl>,
     #[serde(skip)]
     pub end: Pos,
@@ -136,6 +138,9 @@ pub struct ClassDecl {
 pub struct RecordDecl {
     pub name: String,
     pub pos: Pos,
+    /// `type Pair<A, B> { ... }`: the type parameters (RFC-059); empty for an ordinary record.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub type_params: Vec<String>,
     pub fields: Vec<Param>,
     /// Only produced by `lower`: a class with fields, whose instances are shared references, not values (RFC-035).
     /// Holds the full field declarations (visibility, `readonly`, initialiser); `fields` repeats name and type.
@@ -298,6 +303,9 @@ pub struct Need {
 pub struct FnDecl {
     pub name: String,
     pub pos: Pos,
+    /// `fn first<T>(...)`: the type parameters (RFC-059); empty for an ordinary function.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub type_params: Vec<String>,
     pub params: Vec<Param>,
     pub ret: Option<TypeRef>,
     pub needs: Vec<Need>,
@@ -401,11 +409,17 @@ pub struct Block {
 #[derive(Serialize, Clone, Debug)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Stmt {
-    Let { name: String, pos: Pos, ty: Option<TypeRef>, value: Expr },
+    /// `let` (immutable) or `var` (`mutable`: a later `name = e` may change it).
+    Let { name: String, pos: Pos, mutable: bool, ty: Option<TypeRef>, value: Expr },
     Expr { expr: Expr },
     Assert { pos: Pos, expr: Expr, msg: Option<String> },
     For { pos: Pos, var: String, #[serde(skip)] var_pos: Pos, iter: Expr, body: Block },
-    /// `obj.field = e`: changes a field of a class instance (RFC-035 D2.1). No value; the target is a field path.
+    /// `continue` / `break` inside a `for` body: skip to the next item, or leave the loop (RFC-056).
+    /// Made by `lower` from `teardown { }`, first in a test body: the block runs when the test ends, whether it passed or not (RFC-057).
+    Defer { pos: Pos, body: Block },
+    Continue { pos: Pos },
+    Break { pos: Pos },
+    /// `obj.field = e` (RFC-035 D2.1) or `name = e` for a `var` local (RFC-056). No value; the target is a field path or a plain name.
     Assign { pos: Pos, target: Expr, value: Expr },
     Bind { pos: Pos, cap: String, cap_pos: Pos, provider: String, #[serde(skip)] provider_pos: Pos, args: Vec<Expr> },
     /// `return e` (or `return`): the last statement of a function body or of a guard block; `lower` turns it into the block's value.

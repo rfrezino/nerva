@@ -5,6 +5,18 @@ fn arity3(name: &str) -> bool {
 }
 
 impl Ck {
+    /// The signature of a function named as a callback. A generic function (RFC-059) has no arguments to bind its type
+    /// parameters from here, so each one reads as `Any`.
+    fn callback_sig(&self, f: &str) -> Option<Sig> {
+        let mut sig = self.fns.get(f).cloned()?;
+        if sig.params.iter().chain([&sig.ret]).any(has_param) {
+            let none = HashMap::new();
+            sig.params = sig.params.iter().map(|t| subst(t, &none)).collect();
+            sig.ret = subst(&sig.ret, &none);
+        }
+        Some(sig)
+    }
+
     /// `map|filter|all|any(xs, Class.fn)` and `fold(xs, init, Class.fn)`: the callback is a function name, typed against
     /// the list's element type (and the accumulator for `fold`). Its `needs` are charged to the caller, so effects
     /// stay sound without effect polymorphism.
@@ -63,7 +75,7 @@ impl Ck {
             Some(Sig { params: vec![Ty::Named(rec.to_string())], ret: ty, needs: vec![], module: String::new(), visibility: nerva_parser::Visibility::Public, class: String::new() })
         });
         let is_field = field_sig.is_some();
-        let Some(sig) = field_sig.or_else(|| self.fns.get(f.as_str()).cloned()) else {
+        let Some(sig) = field_sig.or_else(|| self.callback_sig(f.as_str())) else {
             self.push(self.d("E0101", at, format!("unknown function `{f}`")).symbol(f).fix(hint));
             return Ty::Any;
         };
@@ -166,7 +178,7 @@ impl Ck {
             }
             ExprKind::Var { name: f } if f.contains('.') && self.lookup(f.split('.').next().unwrap_or(f)).is_none() => {
                 let hint = format!("pass a function name, e.g. `{name}(port, Server.handle, 0)`");
-                let Some(sig) = self.fns.get(f.as_str()).cloned() else {
+                let Some(sig) = self.callback_sig(f.as_str()) else {
                     self.push(self.d("E0101", at, format!("unknown function `{f}`")).symbol(f).fix(hint));
                     return;
                 };
@@ -216,7 +228,7 @@ impl Ck {
             self.push(self.d("E0201", at, format!("`{f}` is a local value, not a function")).symbol(f).fix(hint.to_string()));
             return None;
         }
-        let Some(sig) = self.fns.get(f.as_str()).cloned() else {
+        let Some(sig) = self.callback_sig(f.as_str()) else {
             self.push(self.d("E0101", at, format!("unknown function `{f}`")).symbol(f).fix(hint.to_string()));
             return None;
         };

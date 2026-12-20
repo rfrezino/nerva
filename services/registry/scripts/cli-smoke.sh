@@ -20,8 +20,8 @@ if "$NERVA" publish "$ROOT/registry_items/packages/mysql" --owner="cli$N" >/dev/
 
 mkdir -p "$W/app/composition"
 cat > "$W/app/composition/app.nrv" <<'EOF'
-import usecase.mysql_client
-import infrastructure.fixed_mysql_client
+import domain.mysql_client
+import infra.fixed_mysql_client
 
 class Main {
   fn main() -> unit needs MysqlClient, Console {
@@ -34,7 +34,7 @@ composition Demo {
   start Main.main
 }
 EOF
-printf '[package]\nname = "app"\nversion = "0.1.0"\nowner = "cli%s"\n\n[dependencies]\nmysql = "cli%s.mysql@0.1.0"\n' "$N" "$N" > "$W/app/nerva.toml"
+printf '[project]\ntype = "package"\n\n[package]\nname = "app"\nversion = "0.1.0"\nowner = "cli%s"\n\n[dependencies]\nmysql = "cli%s.mysql@0.1.0"\n' "$N" "$N" > "$W/app/nerva.toml"
 
 if "$NERVA" check "$W/app" >/dev/null 2>&1; then die "check must fail before fetch"; fi; ok "unfetched dependency is an error"
 "$NERVA" fetch "$W/app" >/dev/null && ok "fetch"
@@ -92,10 +92,10 @@ grep -q "cannot be resolved" "$W/err" && ok "publish refuses an unsatisfiable de
 "$NERVA" publish "$ROOT/registry_items/packages/postgres" --owner="cli$N" >/dev/null && ok "publish postgres"
 mkdir -p "$W/both/composition"
 cat > "$W/both/composition/app.nrv" <<'EOF'
-import usecase.mysql_client
-import usecase.postgres_client
-import infrastructure.fixed_mysql_client
-import infrastructure.fixed_postgres_client
+import domain.mysql_client
+import domain.postgres_client
+import infra.fixed_mysql_client
+import infra.fixed_postgres_client
 
 class Main {
   fn main() -> unit needs MysqlClient, PostgresClient, Console {

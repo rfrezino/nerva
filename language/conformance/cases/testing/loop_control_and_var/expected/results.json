@@ -1,0 +1,38 @@
+[
+ {
+  "category": "pure",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::break leaves the loop at the first match",
+  "line": 4,
+  "name": "break leaves the loop at the first match",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::no match leaves the initial value",
+  "line": 8,
+  "name": "no match leaves the initial value",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::continue skips the even numbers",
+  "line": 12,
+  "name": "continue skips the even numbers",
+  "scope": "unit",
+  "status": "pass"
+ },
+ {
+  "category": "pure",
+  "file": "tests/main.nrvt",
+  "id": "tests/main.nrvt::break stops counting at the stop value",
+  "line": 16,
+  "name": "break stops counting at the stop value",
+  "scope": "unit",
+  "status": "pass"
+ }
+]

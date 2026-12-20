@@ -9,6 +9,7 @@ use nerva_parser::*;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, RwLock};
 
+mod bytes;
 mod call;
 mod chars;
 mod durations;
@@ -39,7 +40,7 @@ mod text;
 #[derive(Default, Clone)]
 struct Caps {
     clock: Option<i64>,
-    fs: Option<Arc<Mutex<HashMap<String, String>>>>, // in-memory filesystem when a test binds MemFs; shared by tasks
+    fs: Option<Arc<Mutex<HashMap<String, Vec<u8>>>>>, // in-memory filesystem when a test binds MemFs; shared by tasks
     args: Option<Vec<String>>, // FixedArgs
     stdin: Option<String>,     // FixedStdin
     tokens: Option<Arc<Mutex<(Vec<String>, usize)>>>, // FixedToken: the tokens and how many were used
@@ -218,6 +219,33 @@ impl<'a> Interp<'a> {
         }
     }
 
+    /// A test body: its statements run in order and a `teardown` (a `Stmt::Defer` that `lower` put first) runs when the
+    /// body ends, in the same scope, also after a failure. The body's outcome wins; a failing teardown shows only when the body passed.
+    pub(super) fn test_body(&mut self, b: &Block) -> R {
+        self.env.push(HashMap::new());
+        let mut deferred = vec![];
+        let mut r = Ok(Value::Unit);
+        for s in &b.stmts {
+            if let Stmt::Defer { body, .. } = s {
+                deferred.push(body);
+            } else if let Err(e) = self.stmt(s) {
+                r = Err(e);
+                break;
+            }
+        }
+        if let (Ok(_), Some(e)) = (&r, &b.tail) {
+            r = self.eval(e);
+        }
+        for body in deferred.into_iter().rev() {
+            let t = self.block(body);
+            if r.is_ok() {
+                r = t;
+            }
+        }
+        self.env.pop();
+        r
+    }
+
     /// `block`, but the tail expression may come back as `Ctl::Tail` (see `eval_tail`).
     pub(super) fn block_tail(&mut self, b: &Block) -> R {
         self.env.push(HashMap::new());
@@ -238,7 +266,7 @@ impl<'a> Interp<'a> {
         self.hit(s);
         if self.depth == 0 {
             self.stmt_pos = Some(match s {
-                Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } | Stmt::Assign { pos, .. } | Stmt::Return { pos, .. } | Stmt::When { pos, .. } => *pos,
+                Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } | Stmt::Assign { pos, .. } | Stmt::Defer { pos, .. } | Stmt::Continue { pos } | Stmt::Break { pos } | Stmt::Return { pos, .. } | Stmt::When { pos, .. } => *pos,
                 Stmt::Expr { expr } => expr.pos,
             });
         }
@@ -250,6 +278,10 @@ impl<'a> Interp<'a> {
             Stmt::Expr { expr } => {
                 self.eval(expr)?;
             }
+            // run at the end of the test body by `run_test_body`
+            Stmt::Defer { .. } => {}
+            Stmt::Continue { .. } => return Err(Ctl::Continue),
+            Stmt::Break { .. } => return Err(Ctl::Break),
             Stmt::Return { value, .. } => {
                 let v = match value {
                     Some(e) => self.eval(e)?,
@@ -285,7 +317,13 @@ impl<'a> Interp<'a> {
                     self.env.push(HashMap::from([(var.clone(), item)]));
                     let r = self.block(body);
                     self.env.pop();
-                    r?;
+                    match r {
+                        Err(Ctl::Continue) => {}
+                        Err(Ctl::Break) => break,
+                        r => {
+                            r?;
+                        }
+                    }
                 }
             }
             Stmt::Assign { target, value, .. } => {

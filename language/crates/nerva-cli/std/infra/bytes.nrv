@@ -1,0 +1,18 @@
+import std.bytes
+
+infra StdBytes satisfies BytesOps {
+  // The default implementation of `BytesOps`: the toolchain binds it unless the composition or a test binds another.
+
+  fn from_text(text: text) -> bytes { std_bytes_from_text(text) }
+  fn to_text(data: bytes) -> Result<text, text> { std_bytes_to_text(data) }
+  fn length(data: bytes) -> integer { std_bytes_length(data) }
+  fn get(data: bytes, index: integer) -> Option<integer> { std_bytes_get(data, index) }
+  fn slice(data: bytes, first: integer, count: integer) -> bytes { std_bytes_slice(data, first, count) }
+  fn concat(left: bytes, right: bytes) -> bytes { std_bytes_concat(left, right) }
+  fn from_list(items: List<integer>) -> Result<bytes, text> { std_bytes_from_list(items) }
+  fn to_list(data: bytes) -> List<integer> { std_bytes_to_list(data) }
+  fn hex(data: bytes) -> text { std_bytes_hex(data) }
+  fn from_hex(hex: text) -> Result<bytes, text> { std_bytes_from_hex(hex) }
+  fn base64(data: bytes) -> text { std_bytes_base64(data) }
+  fn from_base64(base64: text) -> Result<bytes, text> { std_bytes_from_base64(base64) }
+}

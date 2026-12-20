@@ -206,6 +206,8 @@ fn block(b: &mut Block, f: &mut dyn FnMut(&mut Expr)) {
                 expr(iter, f);
                 block(body, f);
             }
+            Stmt::Continue { .. } | Stmt::Break { .. } => {}
+            Stmt::Defer { body, .. } => block(body, f),
             Stmt::Return { value, .. } => {
                 if let Some(v) = value {
                     expr(v, f);

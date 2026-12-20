@@ -1,0 +1,12 @@
+class Main {
+  fn even(n: integer) -> bool { bit_and(a: n, b: 1) == 0 }
+
+  fn main() needs Console {
+    let xs = filter(items: map(items: range(200000), f: self.square), f: self.even)
+    print(to_text(fold(items: xs, init: 0, f: self.plus)))
+  }
+
+  fn plus(acc: integer, n: integer) -> integer { acc + n }
+
+  fn square(n: integer) -> integer { n * n }
+}

@@ -45,6 +45,18 @@ impl<'a> Interp<'a> {
 
     /// `obj.field = value`.
     pub(super) fn assign(&mut self, target: &Expr, value: Value) -> Result<(), Ctl> {
+        if let ExprKind::Var { name } = &target.kind {
+            if !name.contains('.') {
+                // a `var` local: replace it in the innermost frame that holds it
+                return match self.env.iter_mut().rev().find_map(|f| f.get_mut(name)) {
+                    Some(slot) => {
+                        *slot = value;
+                        Ok(())
+                    }
+                    None => Err(Ctl::Fail(ErrorKind::Internal, format!("cannot assign `{name}`"))),
+                };
+            }
+        }
         let (recv, field) = match &target.kind {
             ExprKind::Var { name } => {
                 let (r, f) = name.rsplit_once('.').ok_or_else(|| Ctl::Fail(ErrorKind::Internal, "assignment needs a field".into()))?;

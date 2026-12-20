@@ -1,0 +1,20 @@
+import main
+
+test for Main {
+  setup {
+    bind Console to MemConsole
+    let base = 10
+  }
+
+  teardown {
+    print("done " + to_text(base))
+  }
+
+  test "passes with a teardown" {
+    assert Main.inc(base) == 11
+  }
+
+  test "a failing test still gets its teardown" {
+    assert Main.inc(base) == 12
+  }
+}

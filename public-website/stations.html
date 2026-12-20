@@ -341,7 +341,21 @@ PASS tests/usecase/say.nrvt::Greets by name
 1 passed, 0 failed</code></pre><div class="why2"><p><b>For people</b>Fast tests and slow ones are separated without anyone maintaining a label.</p><p><b>For agents</b><code>--scope</code> and <code>--category</code> let an agent run only what it needs.</p></div></div></details>
 <details class="stop" id="r031" data-line="test" style="--c:#17897f"><summary><span class="no">RFC-031</span><h4>Which parts of your own code did the tests never reach?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Coverage that counts libraries, or is never checked, hides exactly the code that was never run.</p><p><b>With Nerva: Coverage of your own code.</b> <code>nerva test --coverage=80</code> reports functions, branches and statements reached by the tests that ran, with each uncovered site, and fails when any of the three is under the threshold. A plain <code>nerva test</code> ends with the same totals and the first uncovered sites on stderr, so nobody has to remember the flag.</p><pre><code>$ nerva test . --coverage=80
 coverage: functions 66.7% is under 80%
-  uncovered: composition/app.nrv:6 fn App.main, composition/app.nrv:7:9 statement, infra/memory_todos.nrv:6 fn complete, usecase/finish_todo.nrv:4 fn FinishTodo.run, usecase/plan_day.nrv:5 fn PlanDay.run</code></pre><div class="why2"><p><b>For people</b>Coverage shows which functions, branches and statements no test reached.</p><p><b>For agents</b>Uncovered sites are listed by position, so the agent knows exactly what to test next.</p></div></div></details></div></section>
+  uncovered: composition/app.nrv:6 fn App.main, composition/app.nrv:7:9 statement, infra/memory_todos.nrv:6 fn complete, usecase/finish_todo.nrv:4 fn FinishTodo.run, usecase/plan_day.nrv:5 fn PlanDay.run</code></pre><div class="why2"><p><b>For people</b>Coverage shows which functions, branches and statements no test reached.</p><p><b>For agents</b>Uncovered sites are listed by position, so the agent knows exactly what to test next.</p></div></div></details>
+<details class="stop" id="r057" data-line="test" style="--c:#17897f"><summary><span class="no">RFC-057</span><h4>Does a failed assert leave the test database dirty for the next run?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Cleanup written as the last line of a test is skipped when an assert above it fails, so one failure poisons the next run.</p><p><b>With Nerva: Cleanup that still runs when the test fails.</b> A <code>teardown</code> block in a <code>test for</code> runs after every test of the block, also after a failed assert, and sees the names <code>setup</code> made. Doubles need none (every test starts with fresh ones); it is for tests that bind a real provider and leave something behind.</p><pre><code>test for Main {
+  setup {
+    bind Console to MemConsole
+    let base = 10
+  }
+
+  teardown {
+    print(&quot;done &quot; + to_text(base))
+  }
+
+  test &quot;Adds one&quot; {
+    assert Main.inc(base) == 11
+  }
+}</code></pre><div class="why2"><p><b>For people</b>A teardown block runs after each test, passed or failed.</p><p><b>For agents</b>Cleanup lives in one place and cannot be skipped by a failing assert.</p></div></div></details></div></section>
 <section class="tt" id="line-lang" style="--c:#d4402a"><header><span class="bar"></span><div><h3>Language: small, typed, explicit</h3><p>What the code is, what it can fail with and what it can touch are all visible in the source.</p></div></header>
 <div class="stops"><details class="stop" id="r021" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-021</span><h4>Do two people on your team write the same feature the same way?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Every construct has three spellings, so reviews argue about style and an agent picks whichever it saw last.</p><p><b>With Nerva: A small, canonical syntax.</b> Modules, types, functions with declared effects, `Result` matching and `test` blocks. One canonical way per construct, so two people (or two agents) write the same program the same way.</p><pre><code>class Main {
   fn greet(name: text) -&gt; text { &quot;hello, &quot; + name }
@@ -516,7 +530,37 @@ class Limits {
 use.nrv:3:5: error[E0635]: `Price.total` has no parameter `extra`
   3 |     Price.total(tax: 13, net: 100, extra: 1)
     |     ^
-  fix: `Price.total` takes (net, tax)</code></pre><div class="why2"><p><b>For people</b>The name is the part of a call that survives a refactor.</p><p><b>For agents</b>The toolchain writes the names, keeps them in parameter order and rejects a name that is not a parameter; rename edits them with the parameter.</p></div></div></details></div></section>
+  fix: `Price.total` takes (net, tax)</code></pre><div class="why2"><p><b>For people</b>The name is the part of a call that survives a refactor.</p><p><b>For agents</b>The toolchain writes the names, keeps them in parameter order and rejects a name that is not a parameter; rename edits them with the parameter.</p></div></div></details>
+<details class="stop" id="r056" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-056</span><h4>Do you write a recursive helper just to count the matches in a loop?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A counter, a first hit and an early exit become a function with an index and an accumulator, so the reader follows a signature instead of reading a loop.</p><p><b>With Nerva: A loop you can read as a loop.</b> <code>let</code> is fixed and <code>var</code> is not: <code>var total = 0</code> and <code>total = total + n</code> inside a <code>for</code>. <code>continue</code> skips to the next item and <code>break</code> leaves the loop. A <code>var</code> lives in one function body (there are no closures to capture it), and assigning a <code>let</code> is an error whose fix names <code>var</code>.</p><pre><code>class Rows {
+  fn sum_odd_until(xs: List&lt;integer&gt;, stop: integer) -&gt; integer {
+    var total = 0
+    for n in xs {
+      if n == stop {
+        break
+      }
+      if bit_and(a: n, b: 1) == 0 {
+        continue
+      }
+      total = total + n
+    }
+    total
+  }
+}</code></pre><div class="why2"><p><b>For people</b>A var in a for loop, and continue or break to skip or stop.</p><p><b>For agents</b>The loop an agent or a reviewer reads is the loop that runs, and a var can never be seen by another function.</p></div></div></details>
+<details class="stop" id="r058" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-058</span><h4>Do you Base64 a file just to hold it in a string?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Text must be valid UTF-8, so binary data is pushed through encodings and back, and a length or a checksum is computed on the wrong thing.</p><p><b>With Nerva: Binary data that is not text.</b> <code>bytes</code> is a type for octets: <code>BytesOps</code> converts to and from text, lists of integers, hex and base64, and <code>read_bytes</code> and <code>write_bytes</code> read and write whole files. An invalid UTF-8 file is an <code>Err</code> when read as text, not a corrupted string. Hashes, the HTTP client and HTTP replies take and give <code>bytes</code> too.</p><pre><code>import std.bytes
+
+class Blobs {
+  fn first_two_hex(s: text) -&gt; text {
+    let data = BytesOps.from_text(s)
+    BytesOps.hex(BytesOps.slice(data: data, first: 0, count: 2))
+  }
+}</code></pre><div class="why2"><p><b>For people</b>bytes is its own type, with its own operations and file IO.</p><p><b>For agents</b>Binary data stays data: it is never mistaken for text, and a bad decode is an Err.</p></div></div></details>
+<details class="stop" id="r059" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-059</span><h4>Do you copy a helper for each element type, or give up types with Any?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A first, a swap or a Page of anything is written once per type, or typed Any so the checker stops looking at it.</p><p><b>With Nerva: One helper for every element type.</b> A function or a record type can take type parameters: <code>fn first&lt;T&gt;(xs: List&lt;T&gt;)</code>, <code>type Pair&lt;A, B&gt;</code>. Nothing is written at the call: the types are inferred, <code>Pair(left: 1, right: "one")</code> is a <code>Pair&lt;integer, text&gt;</code>, and a mismatch is reported where it happens. Inside the function a <code>T</code> is opaque, so it can be passed and returned but not added.</p><pre><code>type Pair&lt;A, B&gt; { left: A, right: B }
+
+class Pairs {
+  fn first&lt;T&gt;(xs: List&lt;T&gt;) -&gt; Option&lt;T&gt; { get(items: xs, index: 0) }
+
+  fn swap&lt;A, B&gt;(p: Pair&lt;A, B&gt;) -&gt; Pair&lt;B, A&gt; { Pair(left: p.right, right: p.left) }
+}</code></pre><div class="why2"><p><b>For people</b>Type parameters, inferred at every call and checked inside the function.</p><p><b>For agents</b>One definition serves every element type, and a mix-up is reported at the argument, not at run time.</p></div></div></details></div></section>
 <section class="tt" id="line-agent" style="--c:#1f8f3f"><header><span class="bar"></span><div><h3>Agents: ask the toolchain</h3><p>Anything with a definite answer comes from the compiler's own tables, not from reading files. The model spends tokens on the work only a model can do.</p></div></header>
 <div class="stops"><details class="stop" id="r017" data-line="agent" style="--c:#1f8f3f"><summary><span class="no">RFC-017</span><h4>Does your agent read documentation for the version of the language you are using?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Docs on the web drift from the compiler you run, and an agent writes code for a version you do not have.</p><p><b>With Nerva: The manual ships in the binary.</b> <code>nerva docs</code> prints a short description of the language, compiled into the toolchain, so it always matches the compiler in use. An agent reads it once instead of the RFCs.</p><pre><code>$ nerva docs --list
 core     the language in one page (default)

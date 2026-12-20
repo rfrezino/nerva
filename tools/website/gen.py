@@ -99,6 +99,58 @@ api_shell:
 
 $ nerva check my-api
 domain/local_user.nrv:1:10: error[E0622]: slot `api_shell.app_local_user` has no declaration that fills it: write `infra AppLocalUser satisfies LocalUser fills api_shell.app_local_user` in `infra/` (signatures: ensure() -> Result<unit, text>)""")
+st("r056", "RFC-056", "Variables and loop control", "lang", 38, "A loop you can read as a loop",
+   "<code>let</code> is fixed and <code>var</code> is not: <code>var total = 0</code> and <code>total = total + n</code> inside a <code>for</code>. <code>continue</code> skips to the next item and <code>break</code> leaves the loop. A <code>var</code> lives in one function body (there are no closures to capture it), and assigning a <code>let</code> is an error whose fix names <code>var</code>.",
+   """class Rows {
+  fn sum_odd_until(xs: List<integer>, stop: integer) -> integer {
+    var total = 0
+    for n in xs {
+      if n == stop {
+        break
+      }
+      if bit_and(a: n, b: 1) == 0 {
+        continue
+      }
+      total = total + n
+    }
+    total
+  }
+}""")
+st("r057", "RFC-057", "Test teardown", "test", 39, "Cleanup that still runs when the test fails",
+   "A <code>teardown</code> block in a <code>test for</code> runs after every test of the block, also after a failed assert, and sees the names <code>setup</code> made. Doubles need none (every test starts with fresh ones); it is for tests that bind a real provider and leave something behind.",
+   """test for Main {
+  setup {
+    bind Console to MemConsole
+    let base = 10
+  }
+
+  teardown {
+    print("done " + to_text(base))
+  }
+
+  test "Adds one" {
+    assert Main.inc(base) == 11
+  }
+}""")
+st("r058", "RFC-058", "Bytes", "lang", 40, "Binary data that is not text",
+   "<code>bytes</code> is a type for octets: <code>BytesOps</code> converts to and from text, lists of integers, hex and base64, and <code>read_bytes</code> and <code>write_bytes</code> read and write whole files. An invalid UTF-8 file is an <code>Err</code> when read as text, not a corrupted string. Hashes, the HTTP client and HTTP replies take and give <code>bytes</code> too.",
+   """import std.bytes
+
+class Blobs {
+  fn first_two_hex(s: text) -> text {
+    let data = BytesOps.from_text(s)
+    BytesOps.hex(BytesOps.slice(data: data, first: 0, count: 2))
+  }
+}""")
+st("r059", "RFC-059", "Generics", "lang", 41, "One helper for every element type",
+   "A function or a record type can take type parameters: <code>fn first&lt;T&gt;(xs: List&lt;T&gt;)</code>, <code>type Pair&lt;A, B&gt;</code>. Nothing is written at the call: the types are inferred, <code>Pair(left: 1, right: \"one\")</code> is a <code>Pair&lt;integer, text&gt;</code>, and a mismatch is reported where it happens. Inside the function a <code>T</code> is opaque, so it can be passed and returned but not added.",
+   """type Pair<A, B> { left: A, right: B }
+
+class Pairs {
+  fn first<T>(xs: List<T>) -> Option<T> { get(items: xs, index: 0) }
+
+  fn swap<A, B>(p: Pair<A, B>) -> Pair<B, A> { Pair(left: p.right, right: p.left) }
+}""")
 st("r053", "RFC-053", "Solutions", "pkg", 35, "Starting from an architecture, not from an empty folder",
    "A package is one part, but the value of an architecture is which parts and how they are bound. A solution is a published project that carries the host, the infra and the composition, and leaves slots for your <code>domain/</code> and <code>usecase/</code> code. <code>nerva new --from</code> writes it as plain source you then own; <code>SOLUTION.json</code> tells an agent the exact parts, the slots and what to read first. Features are chosen when the project is made, and a plugin point takes more implementations of a contract.",
    """$ nerva new my-site --from local.site
@@ -518,6 +570,10 @@ SPIN = {
 "r048": ("How many review turns has your team spent on an unused or missing import?", "The tool knows the exact line to add or remove and still hands it back, so every change pays a round trip for something with one right answer."),
 "r047": ("Have you rebuilt a ten-field record by hand just to change one field?", "Each rebuild repeats nine fields that did not change, so adding a field means editing every site, and a reader cannot see which field a function really changes."),
 "r046": ("Do you hand-write a recursive function every time a loop must stop at the first bad row?", "The error type and the stop condition are buried in recursion that a reviewer, or a model, has to read line by line."),
+"r056": ("Do you write a recursive helper just to count the matches in a loop?", "A counter, a first hit and an early exit become a function with an index and an accumulator, so the reader follows a signature instead of reading a loop."),
+"r057": ("Does a failed assert leave the test database dirty for the next run?", "Cleanup written as the last line of a test is skipped when an assert above it fails, so one failure poisons the next run."),
+"r058": ("Do you Base64 a file just to hold it in a string?", "Text must be valid UTF-8, so binary data is pushed through encodings and back, and a length or a checksum is computed on the wrong thing."),
+"r059": ("Do you copy a helper for each element type, or give up types with Any?", "A first, a swap or a Page of anything is written once per type, or typed Any so the checker stops looking at it."),
 "r045": ("Do you skip typed errors because wrapping every builtin failure takes four lines?", "Programs stay on text errors and branch on message wording, so rewording a message changes behaviour."),
 "r044": ("Is the happy path of your function buried four else-blocks deep?", "Every error check pushes the rest one level in, so the logic that matters sits at the bottom of a pyramid and a review has to climb it."),
 "r043": ("Do you rewrite the same JSON codec, date parser and URL decoder in every program?", "Each copy costs tokens and can be wrong, and none of them can be replaced in a test."),
@@ -583,6 +639,10 @@ WHY = {
 "r048": ("The toolchain writes what it can prove; you write the program.", "Imports follow from the names used, so an agent never edits them and a reviewer never reads them as a decision."),
 "r047": ("Name the fields you change; the rest is copied.", "A function states exactly what it changes, and adding a field to the record touches no update."),
 "r046": ("The step says what it can fail with; the fold stops at the first Err.", "A validation loop is one call over a typed step, so an agent writes it the same way every time."),
+"r056": ("A var in a for loop, and continue or break to skip or stop.", "The loop an agent or a reviewer reads is the loop that runs, and a var can never be seen by another function."),
+"r057": ("A teardown block runs after each test, passed or failed.", "Cleanup lives in one place and cannot be skipped by a failing assert."),
+"r058": ("bytes is its own type, with its own operations and file IO.", "Binary data stays data: it is never mistaken for text, and a bad decode is an Err."),
+"r059": ("Type parameters, inferred at every call and checked inside the function.", "One definition serves every element type, and a mix-up is reported at the argument, not at run time."),
 "r045": ("Convert the error where it happens, in one call you can read.", "The kind is chosen on the line that can fail, so the caller matches on a name and the toolchain tells it when a case is missing."),
 "r044": ("Check and leave at the top; the rest of the function reads straight down.", "The error paths come first and the code that does the work stays flat, which is also easier for a model to extend without breaking the nesting."),
 "r043": ("Standard modules are contracts with a base implementation, so a test swaps them like any other dependency.", "An agent imports a module and calls it instead of writing a codec, and the toolchain explains the contract."),
@@ -681,7 +741,7 @@ check_coverage()
 # ---- the standard library page: contracts parsed from the embedded std sources, so it cannot drift from the language
 STD_DIR = os.path.join(ROOT, "language", "crates", "nerva-cli", "std")
 STD_GROUPS = [
-    ("Text and data formats", ["text", "fmt", "char", "regex", "json", "jsonlines", "csv", "encoding", "url", "path"]),
+    ("Text and data formats", ["text", "fmt", "char", "regex", "json", "jsonlines", "csv", "encoding", "bytes", "url", "path"]),
     ("Numbers and time", ["num", "datetime", "duration"]),
     ("Collections and values", ["list", "map", "set", "option", "result", "error"]),
     ("Security, identity and diagnostics", ["hash", "tokens", "log"]),
@@ -696,6 +756,7 @@ STD_ABOUT = {  # module -> what it is for, in a sentence a reader without the do
     "jsonlines": "Newline-delimited JSON, one document per line, parsed strictly.",
     "csv": "RFC 4180: quoted fields, newlines inside quotes, LF or CRLF.",
     "encoding": "Hex, base64 and URL-safe base64, both ways. Decoding is strict.",
+    "bytes": "Octets that are not text: build from text, a list, hex or base64, slice, join and read or write whole files.",
     "url": "Parse a URL into scheme, host, port, path, query and fragment; percent-encode and read query strings.",
     "path": "Join, parent, file name, extension and normalise, without touching the file system.",
     "num": "Checked, saturating and Euclidean arithmetic, parsing with bounds, gcd, min and max, sums.",

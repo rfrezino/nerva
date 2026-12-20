@@ -10,6 +10,12 @@ impl Ck {
     }
 
     pub(super) fn check_fn_sig(&mut self, d: &FnDecl, sig: Sig, class: String) {
+        self.tparams = d.type_params.clone();
+        self.check_fn_body(d, sig, class);
+        self.tparams.clear();
+    }
+
+    fn check_fn_body(&mut self, d: &FnDecl, sig: Sig, class: String) {
         if d.foreign.is_some() {
             return; // no body to check; `structure` validates the declaration
         }
@@ -35,14 +41,19 @@ impl Ck {
         self.scopes.push(HashMap::new());
         for (i, s) in b.stmts.iter().enumerate() {
             self.stmt(s);
-            if let Stmt::Return { pos, .. } = s {
+            if let Stmt::Return { pos, .. } | Stmt::Continue { pos } | Stmt::Break { pos } = s {
                 if i + 1 < b.stmts.len() || b.tail.is_some() {
-                    self.push(Diagnostic::warning("W0716", &self.file, pos.line, pos.col, "the code after this `return` never runs").fix("remove it, or move the `return` below it"));
+                    let w = match s {
+                        Stmt::Continue { .. } => "continue",
+                        Stmt::Break { .. } => "break",
+                        _ => "return",
+                    };
+                    self.push(Diagnostic::warning("W0716", &self.file, pos.line, pos.col, format!("the code after this `{w}` never runs")).fix(format!("remove it, or move the `{w}` below it")));
                 }
             }
         }
         // a block that ends in `return` never yields a value of its own, so it fits any branch type
-        let ends_in_return = b.tail.is_none() && matches!(b.stmts.last(), Some(Stmt::Return { .. }));
+        let ends_in_return = b.tail.is_none() && matches!(b.stmts.last(), Some(Stmt::Return { .. } | Stmt::Continue { .. } | Stmt::Break { .. }));
         let t = b.tail.as_ref().map_or(if ends_in_return { Ty::Any } else { Ty::Unit }, |e| self.expr(e));
         self.scopes.pop();
         t
@@ -60,7 +71,11 @@ impl Ck {
             }
             // `lower` rewrites it before a program is checked
             Stmt::When { .. } => {}
-            Stmt::Let { name, pos, ty, value } => {
+            Stmt::Continue { .. } | Stmt::Break { .. } => {}
+            Stmt::Defer { body, .. } => {
+                self.block(body);
+            }
+            Stmt::Let { name, pos, mutable, ty, value } => {
                 let mut t = self.expr(value);
                 if let Some(r) = ty {
                     // the annotation types an empty list or `MapOps.new()` and is checked against the value
@@ -70,6 +85,9 @@ impl Ck {
                 }
                 self.decl_local(name, *pos, "local");
                 self.bind(name, t);
+                if *mutable {
+                    self.mark_mut(name);
+                }
             }
             Stmt::Assign { target, value, .. } => self.assign(target, value),
             Stmt::Expr { expr } => {

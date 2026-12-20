@@ -44,6 +44,8 @@ pub fn walk_block<V: Visit + ?Sized>(v: &mut V, b: &Block) {
                 walk_expr(v, iter);
                 walk_block(v, body);
             }
+            Stmt::Continue { .. } | Stmt::Break { .. } => {}
+            Stmt::Defer { body, .. } => walk_block(v, body),
             Stmt::Return { value, .. } => {
                 if let Some(e) = value {
                     walk_expr(v, e);
@@ -162,6 +164,9 @@ mod tests {
                 Stmt::Bind { .. } => "bind".into(),
                 Stmt::Assign { .. } => "assign".into(),
                 Stmt::For { .. } => "for".into(),
+                Stmt::Defer { .. } => "defer".into(),
+                Stmt::Continue { .. } => "continue".into(),
+                Stmt::Break { .. } => "break".into(),
                 Stmt::Return { .. } => "return".into(),
                 Stmt::When { .. } => "when".into(),
             });

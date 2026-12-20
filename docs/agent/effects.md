@@ -32,7 +32,7 @@ fn read_config() -> Result<text, text> needs Filesystem, Console
 | Capability | Functions | Double in a test |
 |---|---|---|
 | `Console` | `print`, `out`, `err`, `read_stdin` | `MemConsole`, `FixedStdin("text")` |
-| `Filesystem` | `read_file`, `read_lines(path, offset, count)` (`Result<List<text>, text>`: up to `count` lines from byte `offset`, each with its newline, so the next offset is `offset` plus their byte lengths; an empty list is the end; read a big JSON-lines file in chunks and `Json.decode` each line), `write_file`, `append_file`, `list_dir`, `create_dir`, `remove_file`, `temp_path`, ... | `MemFs` (empty in-memory files) |
+| `Filesystem` | `read_file`, `read_lines(path, offset, count)` (`Result<List<text>, text>`: up to `count` lines from byte `offset`, each with its newline, so the next offset is `offset` plus their byte lengths; an empty list is the end; read a big JSON-lines file in chunks and `Json.decode` each line), `write_file`, `append_file`, `read_bytes`, `write_bytes`, `append_bytes` (octets, `nerva docs std` bytes), `list_dir`, `create_dir`, `remove_file`, `temp_path`, ... | `MemFs` (empty in-memory files) |
 | `Clock` | `now`, `pause`, `monotonic_ms` (milliseconds that never go back, for elapsed time; origin unspecified; `FixedClock(n)` gives `n * 1000`) | `FixedClock(100)` (integer time) |
 | `Env` | `env_or`, `env_get`, `env_list` | `FixedEnv("A=1 HOME=/h")` |
 | `Args` | `args()`: `List<text>` of the arguments after `--` (no program name); `get(args(), 0)` is an `Option` | `FixedArgs("a b")`; `FixedArgs("")` is no arguments |
@@ -42,7 +42,7 @@ fn read_config() -> Result<text, text> needs Filesystem, Console
 | `Native`, `Database` | foreign calls, SQL | `RealNative`, `RealDatabase` |
 | `State` | `state_get(key, default)`, `state_set(key, value)`, `state_delete(key)` (absent key: no-op), `state_keys()` (`List<text>`, sorted) | `MemState` (empty store; bind it in each test) |
 | `Net` | `tcp_serve` | `MemNet`: `tcp_serve` checks the handler and returns at once, no port; call the handler directly |
-| `HttpClient` | `HttpClientOps.get`, `HttpClientOps.post` (`import std.webclient`; one request to a server) | `FixedHttpClient("url=body")` |
+| `HttpClient` | `HttpClientOps.get`, `post`, `get_bytes`, `post_bytes` (`import std.webclient`; one request to a server) | `FixedHttpClient("url=body")` |
 | `Http` | `http_serve` | `MemHttp`: `http_serve` checks the handler and returns at once, no port; call the handler directly to test responses |
 
 `write_file` replaces the file whole: a crash leaves the old content or the new, never half (it writes a temp file beside it, then renames). `append_file` is not atomic: after a crash the last line of an append-only log may be cut, so a reader of such a log skips a final line that does not parse.

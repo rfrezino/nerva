@@ -1,0 +1,6 @@
+class Main {
+  fn f() -> integer {
+    continue
+    1
+  }
+}

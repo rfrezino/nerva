@@ -3,4 +3,7 @@ contract HttpClientOps {
   fn get(url: text) -> Result<text, text> needs HttpClient
   // The same with a request body of the given content type (`application/json`, `application/x-www-form-urlencoded`).
   fn post(url: text, content_type: text, body: text) -> Result<text, text> needs HttpClient
+  // The same two requests with the octets of the body kept: an archive, an image. Same limits, same `Err` forms.
+  fn get_bytes(url: text) -> Result<bytes, text> needs HttpClient
+  fn post_bytes(url: text, content_type: text, body: bytes) -> Result<bytes, text> needs HttpClient
 }

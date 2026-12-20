@@ -138,11 +138,11 @@ fn run_tests_here(p: &Program, only: Option<&[String]>, sources: &[(String, Stri
                 f.source = sources.iter().find(|(n, _)| *n == f.file).and_then(|(_, s)| s.lines().nth(f.line.saturating_sub(1) as usize)).map(|l| l.trim_end().to_string());
                 TestOutcome { id: t.id(), file: t.file.clone(), line: t.pos.line, name: t.name.clone(), status: "fail", message: Some(describe(t, &f)), failure: Some(f) }
             };
-            match it.block(&t.body) {
+            match it.test_body(&t.body) {
                 Ok(_) => TestOutcome { id: t.id(), file: t.file.clone(), line: t.pos.line, name: t.name.clone(), status: "pass", message: None, failure: None },
                 Err(Ctl::Fail(..)) if it.failure.is_some() => fail(&mut it, None),
                 Err(Ctl::Fail(k, m)) => fail(&mut it, Some((k, m))),
-                Err(Ctl::Ret(_) | Ctl::Tail(..)) => fail(&mut it, Some((ErrorKind::Internal, "unexpected early return".into()))),
+                Err(Ctl::Ret(_) | Ctl::Continue | Ctl::Break | Ctl::Tail(..)) => fail(&mut it, Some((ErrorKind::Internal, "unexpected early return".into()))),
             }
         })
         .collect();
@@ -189,7 +189,7 @@ fn run_main_here(p: &Program) -> Result<i32, (Option<ErrorKind>, String)> {
         Ok(Value::OkV(v)) => Ok(if let Value::Int(n) = *v { n as i32 } else { 0 }),
         Ok(_) => Ok(0),
         Err(Ctl::Fail(k, m)) => Err((Some(k), m)),
-        Err(Ctl::Ret(_) | Ctl::Tail(..)) => Err((Some(ErrorKind::Internal), "unexpected early return".into())),
+        Err(Ctl::Ret(_) | Ctl::Continue | Ctl::Break | Ctl::Tail(..)) => Err((Some(ErrorKind::Internal), "unexpected early return".into())),
     }
 }
 

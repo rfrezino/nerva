@@ -1,0 +1,3 @@
+class Main {
+  fn as_int<T>(x: T) -> integer { x }
+}

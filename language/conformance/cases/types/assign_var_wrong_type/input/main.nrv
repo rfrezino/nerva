@@ -1,0 +1,7 @@
+class Main {
+  fn f() -> integer {
+    var x = 1
+    x = "two"
+    x
+  }
+}

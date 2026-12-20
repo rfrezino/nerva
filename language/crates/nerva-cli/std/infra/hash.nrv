@@ -6,6 +6,10 @@ infra StdHashOps satisfies HashOps {
   fn sha256(text: text) -> text { std_sha256(text) }
   fn sha512(text: text) -> text { std_sha512(text) }
   fn crc32(text: text) -> integer { std_crc32(text) }
+  fn sha256_bytes(data: bytes) -> text { std_sha256_bytes(data) }
+  fn sha512_bytes(data: bytes) -> text { std_sha512_bytes(data) }
+  fn crc32_bytes(data: bytes) -> integer { std_crc32_bytes(data) }
+  fn hmac_sha256_bytes(key: bytes, message: bytes) -> text { std_hmac_sha256_bytes(key, message) }
   fn hmac_sha256(key: text, message: text) -> text { std_hmac_sha256(key, message) }
   fn secure_equals(first: text, second: text) -> bool { std_secure_equals(first, second) }
   fn rsa_verify_sha256(modulus: text, exponent: text, message: text, signature: text) -> Result<bool, text> { std_rsa_verify_sha256(modulus, exponent, message, signature) }

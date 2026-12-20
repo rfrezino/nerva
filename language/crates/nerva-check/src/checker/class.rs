@@ -137,6 +137,11 @@ impl Ck {
     /// `obj.field = e`: the receiver is an instance, the field is visible, not `readonly`, and the value fits.
     pub(super) fn assign(&mut self, target: &Expr, value: &Expr) {
         let vt = self.expr(value);
+        if let ExprKind::Var { name } = &target.kind {
+            if !name.contains('.') {
+                return self.assign_local(name, target.pos, &vt, value.pos);
+            }
+        }
         let (rt, field, at) = match &target.kind {
             ExprKind::Var { name } if name.contains('.') => {
                 let (recv, f) = name.rsplit_once('.').unwrap_or((name, ""));
@@ -172,6 +177,19 @@ impl Ck {
             return;
         }
         self.want(&vt, &f.ty, value.pos);
+    }
+
+    /// `name = value` for a local: it must be a `var`, and the value must fit its type (RFC-056).
+    fn assign_local(&mut self, name: &str, at: Pos, vt: &Ty, vpos: Pos) {
+        let Some(t) = self.lookup(name) else {
+            self.push(self.d("E0101", at, format!("`{name}` is not declared")).symbol(name).fix(format!("declare it first with `var {name} = ...`")));
+            return;
+        };
+        if !self.is_mut(name) {
+            self.push(self.d("E0711", at, format!("`{name}` is not a `var`: a `let` or a parameter cannot be assigned")).fix(format!("declare it with `var {name} = ...`, or bind a new name with `let`")));
+            return;
+        }
+        self.want(vt, &t, vpos);
     }
 
     /// Initialisers of a class's fields: typed against the field, with no `self` and no other field in scope.

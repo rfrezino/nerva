@@ -63,7 +63,6 @@ mod field_tests {
             "class C { public field n: integer }",
             "class C { readonly fn f() -> integer { 1 } }",
             "class C { private protected field n: integer }",
-            "class C { fn f(a: integer) -> unit { a = 1 } }",
             "class C { fn f(x: integer, self) -> unit { } }",
             "class C { fn f(self: C) -> unit { } }",
             "contract K { fn f(self) -> integer }",

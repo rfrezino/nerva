@@ -1,5 +1,5 @@
 type HttpResponse { status: integer, body: text }
 
 contract HttpReply {
-  fn bytes(status: integer, content_type: text, disposition: text, hex: text) -> HttpResponse
+  fn bytes(status: integer, content_type: text, disposition: text, data: bytes) -> HttpResponse
 }

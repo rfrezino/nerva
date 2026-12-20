@@ -13,7 +13,7 @@
     { "match": "\\b(test)\\s+(for)\\s+([A-Za-z_]\\w*)",
       "captures": { "1": { "name": "keyword.declaration.nerva" }, "2": { "name": "keyword.control.nerva" }, "3": { "name": "entity.name.type.nerva" } } },
     { "name": "keyword.declaration.nerva", "match": "\\b(import|test|private|protected|readonly|field|override|needs|satisfies|fills|extends|from|setup|unsafe|extern|bind|start|to)\\b" },
-    { "name": "keyword.control.nerva", "match": "\\b(if|else|match|for|in|return|let|assert|with|spawn|scope)\\b" },
+    { "name": "keyword.control.nerva", "match": "\\b(if|else|match|for|in|return|let|var|continue|break|assert|with|spawn|scope)\\b" },
     { "name": "keyword.operator.word.nerva", "match": "\\bnot\\b" },
     { "name": "variable.language.self.nerva", "match": "\\bself\\b" },
     { "name": "constant.language.nerva", "match": "\\b(true|false|None|Some|Ok|Err)\\b" },

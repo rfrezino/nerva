@@ -90,7 +90,8 @@ impl<'a> Interp<'a> {
             "std_duration_format" | "std_duration_parse" if !self.fns.contains_key(name) => return self.durations(name, &args),
             "std_clamp" | "std_checked_add" | "std_checked_sub" | "std_checked_mul" | "std_sign" | "std_isqrt" | "std_lcm" | "std_sum" | "std_sum_decimal" | "std_min_decimal" | "std_max_decimal" | "std_min_of" | "std_max_of" | "std_div_euclid" | "std_rem_euclid" | "std_gcd" | "std_checked_div" | "std_checked_rem" | "std_pow" | "std_saturating_add" | "std_saturating_sub" | "std_parse_decimal" if !self.fns.contains_key(name) => return self.numops(name, &args),
             "std_is_digit" | "std_is_alpha" | "std_is_alphanumeric" | "std_is_upper" | "std_is_lower" | "std_is_space" | "std_is_punctuation" | "std_digit_value" if !self.fns.contains_key(name) => return self.chars_op(name, &args),
-            "std_sha256" | "std_sha512" | "std_crc32" | "std_hmac_sha256" | "std_secure_equals" | "std_rsa_verify_sha256" if !self.fns.contains_key(name) => return self.hashops(name, &args),
+            "std_sha256" | "std_sha512" | "std_crc32" | "std_hmac_sha256" | "std_sha256_bytes" | "std_sha512_bytes" | "std_crc32_bytes" | "std_hmac_sha256_bytes" | "std_secure_equals" | "std_rsa_verify_sha256" if !self.fns.contains_key(name) => return self.hashops(name, &args),
+            n if n.starts_with("std_bytes_") && !self.fns.contains_key(n) => return self.bytes(name, &args),
             n if n.starts_with("std_map_") || n.starts_with("std_set_") || n.starts_with("std_option_") || n.starts_with("std_result_") => return self.collections(name, &args),
             "std_fixed" | "std_thousands" | "std_bytes" | "std_ordinal" | "std_percent" if !self.fns.contains_key(name) => return self.fmtops(name, &args),
             "std_csv_parse" | "std_csv_write" if !self.fns.contains_key(name) => return self.csv(name, &args),
@@ -138,7 +139,7 @@ impl<'a> Interp<'a> {
                 };
             }
             "std_zone_valid" | "std_zone_offset" | "std_zone_to_unix" if !self.fns.contains_key(name) => return self.zones(name, &args),
-            "std_http_get" | "std_http_post" if !self.fns.contains_key(name) => return self.webclient(name, &args),
+            "std_http_get" | "std_http_post" | "std_http_get_bytes" | "std_http_post_bytes" if !self.fns.contains_key(name) => return self.webclient(name, &args),
             "std_process_run" | "std_process_run_within" if !self.fns.contains_key(name) => return self.process(name, &args),
             "std_log_write" if !self.fns.contains_key(name) => {
                 let (Value::Str(level), Value::Str(msg)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "log needs a level and a message".into())) };
@@ -161,6 +162,7 @@ impl<'a> Interp<'a> {
             }
             "args" | "env_get" | "env_list" | "read_stdin" | "out" | "err" | "random_int" => return self.io(name, &args),
             "append_file" | "remove_file" | "remove_dir" | "create_dir" | "create_dir_all" | "rename" | "copy_file" | "list_dir" | "path_kind" | "file_size" | "read_link" | "canonicalize" | "current_dir" | "make_link" | "touch" => return self.fs(name, &args),
+            "read_bytes" | "write_bytes" | "append_bytes" => return self.bytes_io(name, &args),
             "std_split_text" => {
                 let (Value::Str(t), Value::Str(sep)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "split_text needs text and a separator".into())) };
                 if sep.is_empty() {
@@ -421,7 +423,7 @@ impl<'a> Interp<'a> {
                 let (Value::Str(path), Value::Int(offset), Value::Int(count)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail(ErrorKind::Internal, "read_lines needs a path, an offset and a count".into())) };
                 let res = match (&self.caps.fs, self.caps.host) {
                     (Some(m), _) => match m.lock().unwrap_or_else(|e| e.into_inner()).get(path) {
-                        Some(c) => fs::lines_from(std::io::Cursor::new(c.clone().into_bytes()), *offset, *count),
+                        Some(c) => fs::lines_from(std::io::Cursor::new(c.clone()), *offset, *count),
                         None => Err(format!("{path}: not found")),
                     },
                     (None, true) => std::fs::File::open(path).map_err(fs::oserr).and_then(|f| fs::lines_from(std::io::BufReader::new(f), *offset, *count)),
@@ -439,11 +441,11 @@ impl<'a> Interp<'a> {
                 let ok = |v: Value| Value::OkV(Box::new(v));
                 return match (&self.caps.fs, self.caps.host, content) {
                     (Some(m), _, Some(c)) => {
-                        m.lock().unwrap_or_else(|e| e.into_inner()).insert(path.clone(), c);
+                        m.lock().unwrap_or_else(|e| e.into_inner()).insert(path.clone(), c.into_bytes());
                         Ok(ok(Value::Unit))
                     }
-                    (Some(m), _, None) => Ok(m.lock().unwrap_or_else(|e| e.into_inner()).get(path).map_or_else(|| err(format!("{path}: not found")), |c| ok(Value::Str(c.clone())))),
-                    (None, true, Some(c)) => Ok(fs::write_atomic(path, &c).map_or_else(|e| err(fs::oserr(e)), |_| ok(Value::Unit))),
+                    (Some(m), _, None) => Ok(m.lock().unwrap_or_else(|e| e.into_inner()).get(path).map_or_else(|| err(format!("{path}: not found")), |c| String::from_utf8(c.clone()).map_or_else(|_| err("stream did not contain valid UTF-8".into()), |s| ok(Value::Str(s))))),
+                    (None, true, Some(c)) => Ok(fs::write_atomic(path, c.as_bytes()).map_or_else(|e| err(fs::oserr(e)), |_| ok(Value::Unit))),
                     (None, true, None) => Ok(std::fs::read_to_string(path).map_or_else(|e| err(fs::oserr(e)), |s| ok(Value::Str(s)))),
                     _ => Err(Ctl::Fail(ErrorKind::Capability, "Filesystem is not available".into())),
                 };

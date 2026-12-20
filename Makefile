@@ -1,4 +1,4 @@
-.PHONY: install test build site friction quality quality-summary quality-image quality-docker start stop
+.PHONY: install test build perf site friction quality quality-summary quality-image quality-docker start stop
 
 # Rebuild and reinstall the `nerva` CLI (and the agent docs embedded in it) from this checkout.
 # --locked is required: without it dependencies need a newer rustc.
@@ -10,6 +10,12 @@ build:
 
 test:
 	cargo test --workspace
+
+# Quick runtime benchmark (benchmark/perf): `nerva run` vs built binary, best of RUNS, on a release build.
+RUNS ?= 5
+perf:
+	cargo build --release -p nerva-cli --locked
+	python3 benchmark/perf/run.py $(RUNS)
 
 # The public website (public-website/): serve it, rebuild on changes under tools/website and docs/rfcs|adr,
 # and reload the browser. `make site PORT=9000` picks another port.

@@ -225,7 +225,17 @@ impl Ck {
         let m = self.type_module[ty].clone();
         self.visible(ty, &m, pos);
         self.use_type(ty, ty_pos, "type");
-        self.want(&bt, &Ty::Named(ty.into()), base.pos);
+        // a generic record keeps its type arguments: the base fixes them
+        let tps = self.generics.get(ty).cloned();
+        let mut bound = HashMap::new();
+        let result = match &tps {
+            Some(ps) => {
+                unify(&Ty::Generic(ty.into(), ps.iter().map(|p| Ty::Param(p.clone())).collect()), &bt, &mut bound);
+                Ty::Generic(ty.into(), ps.iter().map(|p| bound.get(p).cloned().unwrap_or(Ty::Any)).collect())
+            }
+            None => Ty::Named(ty.into()),
+        };
+        self.want(&bt, &result, base.pos);
         let mut seen: Vec<&str> = vec![];
         for (f, vt) in fields.iter().zip(&vts) {
             if seen.contains(&f.name.as_str()) {
@@ -236,7 +246,7 @@ impl Ck {
             match declared.iter().find(|(n, _)| *n == f.name) {
                 Some((_, ft)) => {
                     self.use_field(ty, &f.name, f.pos);
-                    self.want(vt, ft, f.value.pos);
+                    self.want(vt, &subst_if(tps.is_some(), ft, &bound), f.value.pos);
                 }
                 None => {
                     let names: Vec<&str> = declared.iter().map(|(n, _)| n.as_str()).collect();
@@ -244,12 +254,25 @@ impl Ck {
                 }
             }
         }
-        Ty::Named(ty.into())
+        result
     }
 
     pub(super) fn field_of(&mut self, t: &Ty, field: &str, pos: Pos, at: Pos) -> Ty {
         match t {
             Ty::Any => Ty::Any,
+            Ty::Generic(n, args) if self.records.contains_key(n) => {
+                let bound: HashMap<String, Ty> = self.generics.get(n).into_iter().flatten().cloned().zip(args.iter().cloned()).collect();
+                match self.records[n].iter().find(|(f, _)| f == field).map(|(_, ft)| subst(ft, &bound)) {
+                    Some(ft) => {
+                        self.use_field(n, field, at);
+                        ft
+                    }
+                    None => {
+                        self.push(self.d("E0101", pos, format!("`{n}` has no field `{field}`")).symbol(field));
+                        Ty::Any
+                    }
+                }
+            }
             Ty::Named(n) if self.records.contains_key(n) => match self.records[n].iter().find(|(f, _)| f == field).map(|(_, ft)| ft.clone()) {
                 Some(ft) => {
                     self.use_field(n, field, at);

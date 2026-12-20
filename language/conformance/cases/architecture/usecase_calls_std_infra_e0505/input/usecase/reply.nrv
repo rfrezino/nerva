@@ -1,7 +1,13 @@
+import std.bytes
 import std.http
 
 usecase Reply "Answers directly" {
   fn run(status: integer) -> HttpResponse {
-    StdHttpReply.bytes(status: status, content_type: "text/plain", disposition: "", hex: "6869")
+    StdHttpReply.bytes(
+      status: status,
+      content_type: "text/plain",
+      disposition: "",
+      data: BytesOps.from_text(text: "hi"),
+    )
   }
 }

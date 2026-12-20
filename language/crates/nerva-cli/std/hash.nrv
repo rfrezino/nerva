@@ -4,6 +4,10 @@ contract HashOps {
   fn sha512(text: text) -> text
   // CRC-32 (IEEE) of the UTF-8 bytes, 0 to 4294967295: a checksum for data errors, not a secret.
   fn crc32(text: text) -> integer
+  fn sha256_bytes(data: bytes) -> text
+  fn sha512_bytes(data: bytes) -> text
+  fn crc32_bytes(data: bytes) -> integer
+  fn hmac_sha256_bytes(key: bytes, message: bytes) -> text
   fn hmac_sha256(key: text, message: text) -> text
   fn secure_equals(first: text, second: text) -> bool
   // RSASSA-PKCS1-v1_5 with SHA-256 (JWT `RS256`): is `signature` valid for `message` under the public key (`modulus`, `exponent`)? The key and the signature are base64url without padding, as in a JWK and a JWT; 2048 to 8192 bit keys. `Ok(false)` for a signature that does not match, `Err` for input that is not base64url.

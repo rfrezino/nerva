@@ -1,0 +1,19 @@
+import main
+
+test for Main {
+  test "break leaves the loop at the first match" {
+    assert Main.first_negative([3, -2, -5]) == -2
+  }
+
+  test "no match leaves the initial value" {
+    assert Main.first_negative([1, 2]) == 0
+  }
+
+  test "continue skips the even numbers" {
+    assert Main.sum_odd([1, 2, 3, 4, 5]) == 9
+  }
+
+  test "break stops counting at the stop value" {
+    assert Main.count_until([1, 2, 3, 4], 3) == 2
+  }
+}

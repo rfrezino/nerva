@@ -1,11 +1,12 @@
+import std.bytes
 import std.http
 
 test for StdHttpReply {
   test "A binary reply carries its type and hex bytes" {
-    assert HttpReply.bytes(status: 200, content_type: "text/plain", disposition: "", hex: "6869") == HttpResponse(status: 200, body: "@bytes\ntext/plain\n\n6869")
+    assert HttpReply.bytes(status: 200, content_type: "text/plain", disposition: "", data: BytesOps.from_text("hi")) == HttpResponse(status: 200, body: "@bytes\ntext/plain\n\n6869")
   }
 
   test "The status passes through" {
-    assert HttpReply.bytes(status: 404, content_type: "text/plain", disposition: "", hex: "").status == 404
+    assert HttpReply.bytes(status: 404, content_type: "text/plain", disposition: "", data: BytesOps.from_text("")).status == 404
   }
 }

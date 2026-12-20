@@ -23,6 +23,8 @@ pub enum Value {
     /// `Map<K, V>` and `Set<T>` (RFC-043): immutable, ordered by key; a change shares the unchanged part (persistent trees), so it is O(log n).
     Map(im::OrdMap<Key, Value>),
     Set(im::OrdSet<Key>),
+    /// `bytes` (RFC-058): an immutable sequence of octets, shared like a list.
+    Bytes(Arc<Vec<u8>>),
 }
 
 /// A key of a `Map` or an item of a `Set`: integer, text, bool, a fieldless enum variant (by name), or a record whose
@@ -144,6 +146,8 @@ impl PartialEq for TaskRef {
 #[derive(Debug)]
 pub(crate) enum Ctl {
     Ret(Value), // early return from `?`
+    Continue,   // `continue` and `break`: only a `for` consumes them (the parser keeps them inside one)
+    Break,
     Fail(ErrorKind, String),
     Tail(String, Vec<Value>), // a call in tail position; only `call` consumes it
 }
@@ -221,6 +225,7 @@ fn show_at(v: &Value, depth: usize) -> String {
         Value::Lock(_) | Value::RwLock(_) => "<lock>".into(),
         Value::Task(_) => "<task>".into(),
         Value::Map(m) => format!("Map({})", m.iter().map(|(k, x)| format!("{}: {}", show(&k.value()), show(x))).collect::<Vec<_>>().join(", ")),
+        Value::Bytes(b) => format!("Bytes({})", hex::encode(b.as_slice())),
         Value::Set(s) => format!("Set({})", s.iter().map(|k| show(&k.value())).collect::<Vec<_>>().join(", ")),
     }
 }

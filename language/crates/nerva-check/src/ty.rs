@@ -9,6 +9,7 @@ pub enum Ty {
     Int,
     Dec,
     Text,
+    Bytes, // `bytes`: an immutable sequence of octets (RFC-058)
     Bool,
     Unit,
     Secret, // a config value that never prints; `reveal` turns it into text
@@ -16,6 +17,10 @@ pub enum Ty {
     List(Box<Ty>),
     Res(Box<Ty>, Box<Ty>),
     Named(String),
+    /// A type parameter of the function or record being checked (RFC-059): opaque, equal only to itself.
+    Param(String),
+    /// A generic record applied to arguments: `Pair<integer, text>` (RFC-059).
+    Generic(String, Vec<Ty>),
     Map(Box<Ty>, Box<Ty>), // `Map<K, V>`: immutable, ordered by key (RFC-043)
     Set(Box<Ty>),          // `Set<T>`
     Task(Box<Ty>), // handle of a spawned task (RFC-012)
@@ -30,6 +35,7 @@ impl fmt::Display for Ty {
             Ty::Int => write!(f, "integer"),
             Ty::Dec => write!(f, "decimal"),
             Ty::Text => write!(f, "text"),
+            Ty::Bytes => write!(f, "bytes"),
             Ty::Bool => write!(f, "bool"),
             Ty::Unit => write!(f, "unit"),
             Ty::Secret => write!(f, "Secret"),
@@ -38,7 +44,8 @@ impl fmt::Display for Ty {
             Ty::Set(t) => write!(f, "Set<{t}>"),
             Ty::List(t) => write!(f, "List<{t}>"),
             Ty::Res(t, e) => write!(f, "Result<{t}, {e}>"),
-            Ty::Named(n) => write!(f, "{n}"),
+            Ty::Named(n) | Ty::Param(n) => write!(f, "{n}"),
+            Ty::Generic(n, args) => write!(f, "{n}<{}>", args.iter().map(|a| a.to_string()).collect::<Vec<_>>().join(", ")),
             Ty::Task(t) => write!(f, "Handle<{t}>"),
             Ty::Mutex => write!(f, "Mutex"),
             Ty::RwLock => write!(f, "RwLock"),
@@ -80,6 +87,7 @@ pub(crate) fn compat(a: &Ty, b: &Ty) -> bool {
         (Ty::Opt(x), Ty::Opt(y)) | (Ty::List(x), Ty::List(y)) | (Ty::Task(x), Ty::Task(y)) => compat(x, y),
         (Ty::Res(a1, b1), Ty::Res(a2, b2)) | (Ty::Map(a1, b1), Ty::Map(a2, b2)) => compat(a1, a2) && compat(b1, b2),
         (Ty::Set(x), Ty::Set(y)) => compat(x, y),
+        (Ty::Generic(n, xs), Ty::Generic(m, ys)) => n == m && xs.len() == ys.len() && xs.iter().zip(ys).all(|(x, y)| compat(x, y)),
         _ => a == b,
     }
 }
@@ -91,9 +99,60 @@ pub(crate) fn join(a: Ty, b: Ty) -> Ty {
         (Ty::List(x), Ty::List(y)) => Ty::List(Box::new(join(*x, *y))),
         (Ty::Map(k1, v1), Ty::Map(k2, v2)) => Ty::Map(Box::new(join(*k1, *k2)), Box::new(join(*v1, *v2))),
         (Ty::Set(x), Ty::Set(y)) => Ty::Set(Box::new(join(*x, *y))),
+        (Ty::Generic(n, xs), Ty::Generic(m, ys)) if n == m && xs.len() == ys.len() => Ty::Generic(n, xs.into_iter().zip(ys).map(|(x, y)| join(x, y)).collect()),
         (Ty::Res(a1, b1), Ty::Res(a2, b2)) => Ty::Res(Box::new(join(*a1, *a2)), Box::new(join(*b1, *b2))),
         (Ty::Named(x), Ty::Named(y)) if is_subclass(&x, &y) => Ty::Named(y),
         (a, _) => a,
+    }
+}
+
+/// Does `t` mention a type parameter?
+pub(crate) fn has_param(t: &Ty) -> bool {
+    match t {
+        Ty::Param(_) => true,
+        Ty::Opt(x) | Ty::List(x) | Ty::Task(x) | Ty::Set(x) => has_param(x),
+        Ty::Res(a, b) | Ty::Map(a, b) => has_param(a) || has_param(b),
+        Ty::Generic(_, xs) => xs.iter().any(has_param),
+        _ => false,
+    }
+}
+
+/// Bind the type parameters in `p` from the type `a` that was passed for it. The first binding of a parameter wins;
+/// a later argument of another type is then reported against it by the ordinary check. `Any` binds nothing.
+pub(crate) fn unify(p: &Ty, a: &Ty, s: &mut std::collections::HashMap<String, Ty>) {
+    match (p, a) {
+        (_, Ty::Any) => {}
+        (Ty::Param(n), _) => {
+            s.entry(n.clone()).or_insert_with(|| a.clone());
+        }
+        (Ty::Opt(x), Ty::Opt(y)) | (Ty::List(x), Ty::List(y)) | (Ty::Task(x), Ty::Task(y)) | (Ty::Set(x), Ty::Set(y)) => unify(x, y, s),
+        (Ty::Res(a1, b1), Ty::Res(a2, b2)) | (Ty::Map(a1, b1), Ty::Map(a2, b2)) => {
+            unify(a1, a2, s);
+            unify(b1, b2, s);
+        }
+        (Ty::Generic(n, xs), Ty::Generic(m, ys)) if n == m => xs.iter().zip(ys).for_each(|(x, y)| unify(x, y, s)),
+        _ => {}
+    }
+}
+
+/// `subst` when `on`, else `t` unchanged (a call to an ordinary function).
+pub(crate) fn subst_if(on: bool, t: &Ty, s: &std::collections::HashMap<String, Ty>) -> Ty {
+    if on { subst(t, s) } else { t.clone() }
+}
+
+/// `t` with each bound type parameter replaced; one that nothing bound (an empty list, `None`) becomes `Any`.
+pub(crate) fn subst(t: &Ty, s: &std::collections::HashMap<String, Ty>) -> Ty {
+    let go = |x: &Ty| Box::new(subst(x, s));
+    match t {
+        Ty::Param(n) => s.get(n).cloned().unwrap_or(Ty::Any),
+        Ty::Opt(x) => Ty::Opt(go(x)),
+        Ty::List(x) => Ty::List(go(x)),
+        Ty::Task(x) => Ty::Task(go(x)),
+        Ty::Set(x) => Ty::Set(go(x)),
+        Ty::Res(a, b) => Ty::Res(go(a), go(b)),
+        Ty::Map(a, b) => Ty::Map(go(a), go(b)),
+        Ty::Generic(n, xs) => Ty::Generic(n.clone(), xs.iter().map(|x| subst(x, s)).collect()),
+        other => other.clone(),
     }
 }
 
@@ -114,6 +173,18 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "print" => (vec![Ty::Text], Ty::Unit, &["Console"]),
         "read_lines" => (vec![Ty::Text, Ty::Int, Ty::Int], Ty::Res(Box::new(Ty::List(Box::new(Ty::Text))), Box::new(Ty::Text)), &["Filesystem"]),
         "read_file" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["Filesystem"]),
+        "read_bytes" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Bytes), Box::new(Ty::Text)), &["Filesystem"]),
+        "write_bytes" | "append_bytes" => (vec![Ty::Text, Ty::Bytes], Ty::Res(Box::new(Ty::Unit), Box::new(Ty::Text)), &["Filesystem"]),
+        "std_bytes_from_text" => (vec![Ty::Text], Ty::Bytes, &[]),
+        "std_bytes_to_text" => (vec![Ty::Bytes], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),
+        "std_bytes_length" => (vec![Ty::Bytes], Ty::Int, &[]),
+        "std_bytes_get" => (vec![Ty::Bytes, Ty::Int], Ty::Opt(Box::new(Ty::Int)), &[]),
+        "std_bytes_slice" => (vec![Ty::Bytes, Ty::Int, Ty::Int], Ty::Bytes, &[]),
+        "std_bytes_concat" => (vec![Ty::Bytes, Ty::Bytes], Ty::Bytes, &[]),
+        "std_bytes_from_list" => (vec![Ty::List(Box::new(Ty::Int))], Ty::Res(Box::new(Ty::Bytes), Box::new(Ty::Text)), &[]),
+        "std_bytes_to_list" => (vec![Ty::Bytes], Ty::List(Box::new(Ty::Int)), &[]),
+        "std_bytes_hex" | "std_bytes_base64" => (vec![Ty::Bytes], Ty::Text, &[]),
+        "std_bytes_from_hex" | "std_bytes_from_base64" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Bytes), Box::new(Ty::Text)), &[]),
         "to_text" => (vec![Ty::Int], Ty::Text, &[]),
         "to_decimal" => (vec![Ty::Int], Ty::Dec, &[]),
         "decimal_to_text" => (vec![Ty::Dec], Ty::Text, &[]),
@@ -191,6 +262,8 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "std_hex_decode" | "std_base64_decode" | "std_base64url_decode" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),
         "std_http_get" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["HttpClient"]),
         "std_http_post" => (vec![Ty::Text, Ty::Text, Ty::Text], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["HttpClient"]),
+        "std_http_get_bytes" => (vec![Ty::Text], Ty::Res(Box::new(Ty::Bytes), Box::new(Ty::Text)), &["HttpClient"]),
+        "std_http_post_bytes" => (vec![Ty::Text, Ty::Text, Ty::Bytes], Ty::Res(Box::new(Ty::Bytes), Box::new(Ty::Text)), &["HttpClient"]),
         "std_process_run" => (vec![Ty::Text, Ty::List(Box::new(Ty::Text))], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["Process"]),
         "std_process_run_within" => (vec![Ty::Text, Ty::List(Box::new(Ty::Text)), Ty::Int], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &["Process"]),
         "std_log_write" => (vec![Ty::Text, Ty::Text], Ty::Unit, &["Logging"]),
@@ -230,6 +303,9 @@ pub(crate) fn builtin(name: &str) -> Option<Sig> {
         "std_crc32" => (vec![Ty::Text], Ty::Int, &[]),
         "std_sha256" => (vec![Ty::Text], Ty::Text, &[]),
         "std_hmac_sha256" => (vec![Ty::Text, Ty::Text], Ty::Text, &[]),
+        "std_sha256_bytes" | "std_sha512_bytes" => (vec![Ty::Bytes], Ty::Text, &[]),
+        "std_crc32_bytes" => (vec![Ty::Bytes], Ty::Int, &[]),
+        "std_hmac_sha256_bytes" => (vec![Ty::Bytes, Ty::Bytes], Ty::Text, &[]),
         "std_secure_equals" => (vec![Ty::Text, Ty::Text], Ty::Bool, &[]),
         "std_rsa_verify_sha256" => (vec![Ty::Text, Ty::Text, Ty::Text, Ty::Text], Ty::Res(Box::new(Ty::Bool), Box::new(Ty::Text)), &[]),
         "std_date_format_timestamp" => (vec![Ty::Int], Ty::Res(Box::new(Ty::Text), Box::new(Ty::Text)), &[]),

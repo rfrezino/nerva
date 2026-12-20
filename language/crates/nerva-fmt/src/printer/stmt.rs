@@ -11,10 +11,10 @@ impl Printer {
         }
         if let Some(fo) = &f.foreign {
             let lib = fo.lib.as_ref().map_or(String::new(), |l| format!(" \"{l}\""));
-            self.out.push_str(&format!("unsafe extern \"C\"{lib} {}", signature("fn", &f.name, &f.params, &f.ret, &f.needs)));
+            self.out.push_str(&format!("unsafe extern \"C\"{lib} {}", signature("fn", &generic_name(&f.name, &f.type_params), &f.params, &f.ret, &f.needs)));
             return;
         }
-        self.out.push_str(&signature("fn", &f.name, &f.params, &f.ret, &f.needs));
+        self.out.push_str(&signature("fn", &generic_name(&f.name, &f.type_params), &f.params, &f.ret, &f.needs));
         self.out.push(' ');
         self.static_fn = !f.params.first().is_some_and(|p| p.name == "self");
         self.block(&f.body, ind, true);
@@ -57,16 +57,17 @@ impl Printer {
 
     pub(super) fn stmt(&mut self, s: &Stmt, ind: usize) {
         let line = match s {
-            Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } | Stmt::Assign { pos, .. } | Stmt::Return { pos, .. } | Stmt::When { pos, .. } => pos.line,
+            Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Bind { pos, .. } | Stmt::Assign { pos, .. } | Stmt::Defer { pos, .. } | Stmt::Continue { pos } | Stmt::Break { pos } | Stmt::Return { pos, .. } | Stmt::When { pos, .. } => pos.line,
             Stmt::Expr { expr } => expr.pos.line,
         };
         self.flush(line, ind);
         self.pad(ind);
         match s {
-            Stmt::Let { name, ty, value, .. } => {
+            Stmt::Let { name, mutable, ty, value, .. } => {
+                let kw = if *mutable { "var" } else { "let" };
                 match ty {
-                    Some(t) => self.out.push_str(&format!("let {name}: {} = ", crate::helpers::ty(t))),
-                    None => self.out.push_str(&format!("let {name} = ")),
+                    Some(t) => self.out.push_str(&format!("{kw} {name}: {} = ", crate::helpers::ty(t))),
+                    None => self.out.push_str(&format!("{kw} {name} = ")),
                 }
                 self.expr(value, 0, ind);
             }
@@ -91,6 +92,9 @@ impl Printer {
                     self.out.push(')');
                 }
             }
+            Stmt::Defer { .. } => {}
+            Stmt::Continue { .. } => self.out.push_str("continue"),
+            Stmt::Break { .. } => self.out.push_str("break"),
             Stmt::Return { value, .. } => {
                 self.out.push_str("return");
                 if let Some(v) = value {

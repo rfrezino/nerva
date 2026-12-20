@@ -11,7 +11,7 @@ pub fn lower(p: &Program) -> Program {
             let mut items = vec![];
             for item in &f.items {
                 if let Item::TestFor(t) = item {
-                    items.extend(t.tests.iter().flat_map(|d| expand(d, t.setup.as_ref(), Some((&t.target, t.target_pos)))).map(Item::Test));
+                    items.extend(t.tests.iter().flat_map(|d| expand(d, t.setup.as_ref(), t.teardown.as_ref(), Some((&t.target, t.target_pos)))).map(Item::Test));
                     continue;
                 }
                 let Item::Class(c) = item else {
@@ -26,7 +26,7 @@ pub fn lower(p: &Program) -> Program {
                 let fields: Vec<FieldDecl> = c.members.iter().filter_map(|m| if let Member::Field(f) = m { Some(f.clone()) } else { None }).collect();
                 if !fields.is_empty() || c.extends.is_some() || extended.contains(c.name.as_str()) {
                     let params = fields.iter().map(|f| Param { name: f.name.clone(), pos: f.pos, ty: f.ty.clone() }).collect();
-                    items.push(Item::Record(RecordDecl { name: c.name.clone(), pos: c.pos, fields: params, class: Some(fields), extends: c.extends.clone(), extends_pos: c.extends_pos }));
+                    items.push(Item::Record(RecordDecl { name: c.name.clone(), pos: c.pos, type_params: vec![], fields: params, class: Some(fields), extends: c.extends.clone(), extends_pos: c.extends_pos }));
                 }
                 for m in &c.members {
                     let mut m = m.clone();
@@ -93,6 +93,8 @@ fn fix_block(b: &mut Block, tail: bool) {
                 fix_expr(iter, false);
                 fix_block(body, false);
             }
+            Stmt::Continue { .. } | Stmt::Break { .. } => {}
+            Stmt::Defer { body, .. } => fix_block(body, false),
             Stmt::Return { value, .. } => {
                 if let Some(v) = value {
                     fix_expr(v, false);
@@ -170,10 +172,13 @@ fn fix_expr(e: &mut Expr, tail: bool) {
 }
 
 /// A test with `each` rows becomes one test per row; `setup` statements and the row's `let`s go first.
-fn expand(t: &TestDecl, setup: Option<&Block>, target: Option<(&String, Pos)>) -> Vec<TestDecl> {
+fn expand(t: &TestDecl, setup: Option<&Block>, teardown: Option<&Block>, target: Option<(&String, Pos)>) -> Vec<TestDecl> {
     let with = |name: String, row: Option<RowInfo>, lets: Vec<Stmt>| {
         let mut stmts: Vec<Stmt> = setup.map(|b| b.stmts.clone()).unwrap_or_default();
         stmts.extend(lets);
+        if let Some(b) = teardown {
+            stmts.push(Stmt::Defer { pos: b.pos, body: b.clone() });
+        }
         stmts.extend(t.body.stmts.iter().cloned());
         TestDecl { name, func: t.func.clone(), each: None, row, target: target.map(|x| x.0.clone()).or_else(|| t.target.clone()), file: t.file.clone(), pos: t.pos, body: Block { stmts, ..t.body.clone() }, func_pos: t.func_pos, target_pos: target.map(|x| x.1).or(t.target_pos) }
     };
@@ -184,7 +189,7 @@ fn expand(t: &TestDecl, setup: Option<&Block>, target: Option<(&String, Pos)>) -
             .iter()
             .enumerate()
             .map(|(i, row)| {
-                let lets = e.names.iter().zip(row).map(|(n, v)| Stmt::Let { name: n.clone(), pos: t.pos, ty: None, value: v.clone() }).collect();
+                let lets = e.names.iter().zip(row).map(|(n, v)| Stmt::Let { name: n.clone(), pos: t.pos, mutable: false, ty: None, value: v.clone() }).collect();
                 with(format!("{} [row {}]", t.name, i + 1), Some(RowInfo { index: i + 1, names: e.names.clone() }), lets)
             })
             .collect(),
