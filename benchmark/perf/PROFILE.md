@@ -44,3 +44,17 @@ Remaining in the profile: malloc/free of argument vectors and cloned `Value`s, `
 Compile time of the transpiled build: 11 s cold (compiles the runtime's dependencies), 0.5 s warm.
 `text` and `records` gain little: every variable read clones its `Value` (a growing string is copied each step), record fields carry `String` names.
 Not measured: memory use, other machines, programs outside the subset.
+
+## Transpiled, round 2 (moves instead of clones)
+Two changes in the generated Rust, best of 5 ms, same machine, output checked:
+1. A parameter read exactly once, in a body with no loop or closure, is moved, not cloned (`acc + x` no longer copies the growing text on every call).
+2. A field read goes through a reference (`core::fieldr`), cloning the field and not the whole record.
+
+| program | transpiled before | transpiled after | python | rust (hand-written) |
+|---|---|---|---|---|
+| fib | 31 | 30 | 44 | 14 |
+| lists | 27 | 29 | 68 | 13 |
+| text | 98 | 18 | 106 | 9 |
+| records | 76 | 46 | 388 | 14 |
+
+Still open: `fib` pays for the dynamic `Value` on every integer operation, and `records` allocates a `String` per field name on each update. Fixing those means typed integers and shared field names, which touch the interpreter as well.

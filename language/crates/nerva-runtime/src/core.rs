@@ -80,6 +80,15 @@ pub fn field(v: Value, field: &str) -> R {
     }
 }
 
+/// `field` through a reference: clones the field, not the record.
+pub fn fieldr(v: &Value, field: &str) -> R {
+    match v {
+        Value::Rec(_, fs) => fs.iter().find(|(f, _)| f == field).map(|(_, x)| x.clone()).ok_or_else(|| RtError::new(ErrorKind::Internal, format!("no field `{field}`"))),
+        Value::Obj(o) => o.get(field).ok_or_else(|| RtError::new(ErrorKind::Internal, format!("no field `{field}`"))),
+        _ => Err(RtError::new(ErrorKind::Internal, format!("`{field}` on a non-record"))),
+    }
+}
+
 /// `Rec(..base, f: v)`: a copy of a record with fields replaced.
 pub fn update(base: Value, changes: Vec<(&str, Value)>) -> R {
     let Value::Rec(n, mut fs) = base else { return Err(RtError::new(ErrorKind::Internal, "a record update on a non-record".into())) };

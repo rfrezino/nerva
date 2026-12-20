@@ -317,7 +317,7 @@ impl Gen {
         let tail_body = self.block_tail(&d.body);
         self.tail_mode = false;
         if tail_body.is_ok() && self.emitted_tail {
-            let body = tail_body?;
+            let body = move_single_use(tail_body?, &d.params.iter().map(|p| p.name.clone()).collect::<Vec<_>>());
             self.tail_capable.insert(d.name.clone());
             let unpack: String = d.params.iter().enumerate().map(|(i, p)| format!("    let mut v_{}: Value = __a[{i}].clone();\n", p.name)).collect();
             let pass = d.params.iter().map(|p| format!("v_{}", p.name)).collect::<Vec<_>>().join(", ");
@@ -330,7 +330,7 @@ impl Gen {
             ));
         }
         self.locals = d.params.iter().map(|p| p.name.clone()).collect();
-        let body = self.block(&d.body)?;
+        let body = move_single_use(self.block(&d.body)?, &d.params.iter().map(|p| p.name.clone()).collect::<Vec<_>>());
         Ok(format!("{}fn {}({params}) -> R {{\n    Ok({body})\n}}\n\n", self.mark(d.pos), mangle(&d.name)))
     }
 
@@ -480,11 +480,13 @@ impl Gen {
                 if !self.locals.iter().any(|l| l == head) {
                     return Err(self.no(e.pos, &format!("`{name}` (not a local)")));
                 }
-                let mut s = format!("v_{head}.clone()");
-                for f in parts {
-                    s = format!("core::field({s}, {f:?})?");
+                let parts: Vec<&str> = parts.collect();
+                if parts.is_empty() {
+                    format!("v_{head}.clone()")
+                } else {
+                    // read through a reference: only the field is cloned, not the whole record
+                    parts.iter().fold(format!("v_{head}"), |s, f| format!("core::fieldr(&{s}, {f:?})?"))
                 }
-                s
             }
             ExprKind::List { items } => format!("Value::list(vec![{}])", self.args(items)?.join(", ")),
             ExprKind::Call { callee, args, .. } => self.call(e, callee, args)?,
@@ -515,7 +517,10 @@ impl Gen {
             }
             ExprKind::If { cond, then, els } => format!("(if core::is_true(&{}) {} else {})", self.expr(cond)?, self.block(then)?, self.block(els)?),
             ExprKind::Not { operand } => format!("Value::Bool(!core::is_true(&{}))", self.expr(operand)?),
-            ExprKind::Field { operand, name, .. } => format!("core::field({}, {name:?})?", self.expr(operand)?),
+            ExprKind::Field { operand, name, .. } => match &operand.kind {
+                ExprKind::Var { name: v } if !v.contains('.') && self.locals.contains(v) => format!("core::fieldr(&v_{v}, {name:?})?"),
+                _ => format!("core::fieldr(&{}, {name:?})?", self.expr(operand)?),
+            },
             ExprKind::Block { body } => self.block(body)?,
             ExprKind::Dec { value } => format!("core::dec({value:?})?"),
             ExprKind::Dict { items } => {
@@ -759,6 +764,30 @@ let {m}: Value = {};
             _ => Err(self.no(e.pos, &format!("a call to `{callee}`"))),
         }
     }
+}
+
+/// A parameter that is read exactly once, in a body with no loop or closure, is moved instead of cloned:
+/// `acc + x` on a growing text no longer copies the text on every call.
+fn move_single_use(body: String, params: &[String]) -> String {
+    if body.contains("for ") || body.contains("while ") || body.contains("loop ") || body.contains('|') {
+        return body;
+    }
+    let mut body = body;
+    for p in params {
+        let name = format!("v_{p}");
+        let at = |i: usize| {
+            let before = body[..i].chars().next_back();
+            let after = body[i + name.len()..].chars().next();
+            !before.is_some_and(|c| c.is_alphanumeric() || c == '_') && !after.is_some_and(|c| c.is_alphanumeric() || c == '_')
+        };
+        let hits: Vec<usize> = body.match_indices(&name).map(|(i, _)| i).filter(|&i| at(i)).collect();
+        if let [i] = hits[..] {
+            if body[i + name.len()..].starts_with(".clone()") {
+                body.replace_range(i + name.len()..i + name.len() + ".clone()".len(), "");
+            }
+        }
+    }
+    body
 }
 
 #[cfg(test)]
