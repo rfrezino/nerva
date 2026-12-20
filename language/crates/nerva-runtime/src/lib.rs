@@ -16,6 +16,7 @@ pub mod encoding;
 pub mod errorops;
 pub mod fmtops;
 pub mod hashops;
+pub mod host;
 pub mod jsonlines;
 pub mod jsonpath;
 pub mod jsonval;

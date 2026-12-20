@@ -4,6 +4,8 @@
 //!
 //! Shortcuts of the spike: no tail-call elimination (the program runs on a 1 GiB stack instead), no capabilities beyond
 //! `print`, no classes with fields, enums, `match`, `?`, tasks or generics.
+mod prims;
+
 use nerva_parser::*;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
@@ -26,61 +28,50 @@ impl std::fmt::Display for Unsupported {
 type G<T> = Result<T, Unsupported>;
 
 /// Built-ins of `nerva_runtime::core::builtin` the spike may call.
-const BUILTINS: &[&str] = &["to_text", "range", "length", "bit_and", "bit_or", "bit_xor", "shift_left", "shift_right", "div", "rem", "min", "max"];
+const BUILTINS: &[&str] = &["to_text", "range", "count"];
 
 /// `runtime_path` is the directory of the `nerva-runtime` crate the generated project depends on.
 pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
-    let mut g = Gen { file: String::new(), fns: HashMap::new(), records: HashMap::new(), variants: HashSet::new(), binds: HashMap::new(), locals: vec![], n: 0 };
-    let mut impls: Vec<(String, &FnDecl)> = vec![];
+    let mut g = Gen { file: String::new(), fns: HashMap::new(), decls: HashMap::new(), records: HashMap::new(), variants: HashSet::new(), aliases: HashSet::new(), binds: HashMap::new(), impls_of: HashMap::new(), pending: vec![], seen: HashSet::new(), locals: vec![], n: 0 };
     let mut start: Option<String> = None;
-    let mut out = String::new();
-    for f in p.files.iter().filter(|f| !f.external) {
+    for f in &p.files {
+        // the std library is external: its items are registered, and only what a program reaches is generated (and checked)
+        let own = !f.external;
         for i in &f.items {
             match i {
-                Item::Fn(d) => {
-                    g.fns.insert(d.name.clone(), d.params.len());
-                }
+                Item::Fn(d) => g.declare(&d.name, d, &f.name),
                 Item::Record(r) if r.class.is_none() && r.type_params.is_empty() => {
                     g.records.insert(r.name.clone(), r.fields.iter().map(|x| x.name.clone()).collect());
                 }
-                Item::Record(r) => return Err(g.at(&f.name, r.pos, "a class with fields or a generic record")),
-                Item::Import(_) | Item::Test(_) => {}
+                Item::Record(r) if own => return Err(g.at(&f.name, r.pos, "a class with fields or a generic record")),
                 Item::Type(t) => match &t.body {
                     TypeBody::Enum { variants } if variants.iter().all(|v| !v.payload) => g.variants.extend(variants.iter().map(|v| v.name.clone())),
-                    _ => return Err(g.at(&f.name, t.pos, "a newtype or an enum with payloads")),
+                    // a newtype is its inner value at run time
+                    TypeBody::Alias { .. } => {
+                        g.aliases.insert(t.name.clone());
+                    }
+                    _ if own => return Err(g.at(&f.name, t.pos, "an enum with payloads")),
+                    _ => {}
                 },
                 // a contract is only a name for the bound implementation, resolved at generation time
-                Item::Contract(_) => {}
-                Item::Implementation(i) => {
-                    for d in &i.fns {
-                        g.fns.insert(format!("{}.{}", i.name, d.name), d.params.len());
-                        impls.push((format!("{}.{}", i.name, d.name), d));
+                Item::Implementation(im) => {
+                    for c in &im.contracts {
+                        g.impls_of.entry(c.name.clone()).or_default().push(im.name.clone());
+                    }
+                    for d in &im.fns {
+                        g.declare(&format!("{}.{}", im.name, d.name), d, &f.name);
                     }
                 }
-                Item::Application(a) => {
+                Item::Application(a) if own => {
                     g.binds.extend(a.binds.iter().map(|b| (b.contract.clone(), b.implementation.clone())));
                     start = start.or_else(|| a.start_fn());
                 }
-                // a usecase, host or infra keeps its declaration for the checker; its functions are separate items
-                Item::Class(c) if c.kind != DeclKind::Class && !c.members.iter().any(|m| matches!(m, Member::Field(_))) => {}
-                Item::Class(c) => return Err(g.at(&f.name, c.pos, "a class")),
-                Item::TestFor(t) => return Err(g.at(&f.name, t.pos, "a test group")),
+                Item::Class(c) if own && (c.kind == DeclKind::Class || c.members.iter().any(|m| matches!(m, Member::Field(_)))) => return Err(g.at(&f.name, c.pos, "a class")),
+                Item::TestFor(t) if own => return Err(g.at(&f.name, t.pos, "a test group")),
+                // contracts, imports, tests, and usecase/host/infra declarations (their functions are separate items)
+                _ => {}
             }
         }
-    }
-    for f in p.files.iter().filter(|f| !f.external) {
-        g.file = f.name.clone();
-        for i in &f.items {
-            if let Item::Fn(d) = i {
-                out += &g.function(d)?;
-            }
-        }
-    }
-    // implementations' functions, named `Impl.fn`
-    for (name, d) in impls {
-        let file = p.files.iter().find(|f| !f.external && f.items.iter().any(|i| matches!(i, Item::Implementation(x) if name.starts_with(&format!("{}.", x.name)) && x.fns.iter().any(|y| std::ptr::eq(y, d))))).map_or(String::new(), |f| f.name.clone());
-        g.file = file;
-        out += &g.function(&FnDecl { name, ..d.clone() })?;
     }
     let entry_name = match start {
         Some(s) => s,
@@ -89,12 +80,19 @@ pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
             None => return Err(Unsupported("a program with no `main`".into())),
         },
     };
-    if !g.fns.contains_key(&entry_name) {
+    if !g.decls.contains_key(&entry_name) {
         return Err(Unsupported(format!("the start function `{entry_name}`")));
+    }
+    g.need(&entry_name);
+    let mut out = String::new();
+    while let Some(name) = g.pending.pop() {
+        let (d, file) = g.decls[&name].clone();
+        g.file = file;
+        out += &g.function(&FnDecl { name, ..d })?;
     }
     let main_rs = format!(
         "#![allow(unused, non_snake_case)]\nuse nerva_runtime::core;\nuse nerva_runtime::ops::{{binary, Op}};\nuse nerva_runtime::{{ErrorKind, RtError, Value, R}};\n\n{out}\n\
-         fn main() {{\n    let code = std::thread::Builder::new().stack_size(1 << 30).spawn(|| match {}() {{\n        Ok(Value::ErrV(e)) => {{ eprintln!(\"main returned an error: {{e:?}}\"); 1 }}\n        Ok(_) => 0,\n        Err(e) => {{ eprintln!(\"runtime error[{{}}]: {{}}\", e.kind.as_str(), e.message); 1 }}\n    }}).unwrap().join().unwrap();\n    std::process::exit(code);\n}}\n",
+         fn main() {{\n    nerva_runtime::host::set_args(std::env::args().skip(1).collect());\n    let code = std::thread::Builder::new().stack_size(1 << 30).spawn(|| match {}() {{\n        Ok(Value::ErrV(e)) => {{ eprintln!(\"main returned an error: {{e:?}}\"); 1 }}\n        Ok(_) => 0,\n        Err(e) => {{ eprintln!(\"runtime error[{{}}]: {{}}\", e.kind.as_str(), e.message); 1 }}\n    }}).unwrap().join().unwrap();\n    std::process::exit(code);\n}}\n",
         mangle(&entry_name)
     );
     let cargo_toml = format!(
@@ -122,15 +120,50 @@ fn mangle(name: &str) -> String {
 
 struct Gen {
     file: String,
+    /// Arity of every function (user, implementation and std).
     fns: HashMap<String, usize>,
+    /// The declaration and file of each function, for generating it when it is first called.
+    decls: HashMap<String, (FnDecl, String)>,
     records: HashMap<String, Vec<String>>,
     variants: HashSet<String>,
+    aliases: HashSet<String>,
     binds: HashMap<String, String>,
+    /// Contract name to the implementations that satisfy it.
+    impls_of: HashMap<String, Vec<String>>,
+    pending: Vec<String>,
+    seen: HashSet<String>,
     locals: Vec<String>,
     n: usize,
 }
 
 impl Gen {
+    fn declare(&mut self, name: &str, d: &FnDecl, file: &str) {
+        self.fns.insert(name.to_string(), d.params.len());
+        self.decls.insert(name.to_string(), (d.clone(), file.to_string()));
+    }
+
+    /// Queues a function to be generated (once).
+    fn need(&mut self, name: &str) {
+        if self.seen.insert(name.to_string()) {
+            self.pending.push(name.to_string());
+        }
+    }
+
+    /// `Contract.op` as the implementation that runs: the one the composition binds, else the std default `Std<Contract>`,
+    /// else the only implementation there is.
+    fn resolve(&self, callee: &str) -> Option<String> {
+        let (c, op) = callee.split_once('.')?;
+        let imp = match self.binds.get(c) {
+            Some(i) => i.clone(),
+            None => {
+                let all = self.impls_of.get(c)?;
+                let std = format!("Std{c}");
+                if all.contains(&std) { std } else if all.len() == 1 { all[0].clone() } else { return None }
+            }
+        };
+        Some(format!("{imp}.{op}"))
+    }
+
     fn at(&self, file: &str, pos: Pos, what: &str) -> Unsupported {
         Unsupported(format!("{what} at {file}:{}:{}", pos.line, pos.col))
     }
@@ -213,9 +246,12 @@ impl Gen {
     }
 
     /// A user function named by a `Var` (`Main.square`), for a list function's `f:`.
-    fn fn_ref(&self, e: &Expr) -> G<String> {
+    fn fn_ref(&mut self, e: &Expr) -> G<String> {
         match &e.kind {
-            ExprKind::Var { name } if self.fns.contains_key(name) => Ok(mangle(name)),
+            ExprKind::Var { name } if self.fns.contains_key(name) => {
+                self.need(name);
+                Ok(mangle(name))
+            }
             _ => Err(self.no(e.pos, "a function argument that is not a plain function name")),
         }
     }
@@ -341,14 +377,24 @@ let {m}: Value = {};
     }
 
     fn call(&mut self, e: &Expr, callee: &str, args: &[Expr]) -> G<String> {
-        // `Contract.op` runs the implementation the composition binds
-        let bound = callee.split_once('.').and_then(|(c, op)| self.binds.get(c).map(|i| format!("{i}.{op}")));
+        // `Contract.op` runs the implementation the composition binds (or the std default)
+        let bound = self.resolve(callee).filter(|r| self.fns.contains_key(r));
         let callee = bound.as_deref().unwrap_or(callee);
         if let Some(arity) = self.fns.get(callee) {
             if *arity != args.len() {
                 return Err(self.no(e.pos, &format!("a call of `{callee}` with {} arguments", args.len())));
             }
+            self.need(callee);
             return Ok(format!("{}({})?", mangle(callee), self.args(args)?.join(", ")));
+        }
+        if self.aliases.contains(callee) && args.len() == 1 || callee == "raw" && args.len() == 1 {
+            return self.expr(&args[0]);
+        }
+        if prims::HOST.contains(&callee) {
+            return Ok(format!("nerva_runtime::host::{callee}(&[{}])?", self.args(args)?.iter().map(|a| format!("{a}, ")).collect::<String>()));
+        }
+        if let Some(path) = prims::route(callee) {
+            return Ok(format!("{path}({callee:?}, &[{}])?", self.args(args)?.iter().map(|a| format!("{a}, ")).collect::<String>()));
         }
         if let Some(fields) = self.records.get(callee).cloned() {
             if fields.len() != args.len() {
@@ -371,7 +417,7 @@ let {m}: Value = {};
                 let (xs, init, f) = (self.expr(xs)?, self.expr(init)?, self.fn_ref(f)?);
                 Ok(format!("core::fold(&{xs}, {init}, |__a, __x| {f}(__a, __x))?"))
             }
-            (b, _) if BUILTINS.contains(&b) => {
+            (b, _) if BUILTINS.contains(&b) || prims::PURE.contains(&b) => {
                 let mut list = String::new();
                 for a in self.args(args)? {
                     let _ = write!(list, "{a}, ");

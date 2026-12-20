@@ -8,6 +8,8 @@ pub fn builtin(name: &str, a: &[Value]) -> Option<R> {
         ("to_text", [Value::Int(n)]) => Some(Ok(Value::Str(n.to_string()))),
         ("to_text", _) => Some(Err(RtError::new(ErrorKind::Internal, "to_text needs an integer".into()))),
         ("range", [Value::Int(n)]) => Some(Ok(Value::list((0..*n).map(Value::Int).collect()))),
+        ("count", [Value::List(l)]) => Some(Ok(Value::Int(l.len() as i64))),
+        ("count", _) => Some(Err(RtError::new(ErrorKind::Internal, "count needs a list".into()))),
         ("range", _) => Some(Err(RtError::new(ErrorKind::Internal, "range needs an integer".into()))),
         _ => crate::text::pure(name, a),
     }

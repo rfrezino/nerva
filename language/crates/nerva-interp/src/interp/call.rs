@@ -119,7 +119,7 @@ impl<'a> Interp<'a> {
                 let sign = if *m < 0 { "-" } else { "" };
                 return Ok(Value::Str(if *s == 0 { format!("{sign}{int}") } else { format!("{sign}{int}.{frac}") }));
             }
-            "to_text" | "range" => return rt(nerva_runtime::core::builtin(name, &args).unwrap_or(Ok(Value::Unit))),
+            "to_text" | "range" | "count" => return rt(nerva_runtime::core::builtin(name, &args).unwrap_or(Ok(Value::Unit))),
             "monotonic_ms" => {
                 // milliseconds on a clock that never goes back, for measuring elapsed time; the origin is unspecified. Under `FixedClock(n)` it is `n * 1000`.
                 return match (self.caps.clock, self.caps.host) {
@@ -225,7 +225,7 @@ impl<'a> Interp<'a> {
                 if let Some(e) = &self.caps.env {
                     return Ok(Value::Str(e.get(k).cloned().unwrap_or_else(|| d.clone())));
                 }
-                return Ok(Value::Str(if self.caps.host { std::env::var(k).unwrap_or_else(|_| d.clone()) } else { d.clone() }));
+                return if self.caps.host { rt(nerva_runtime::host::env_or(&args)) } else { Ok(Value::Str(d.clone())) };
             }
             "config_load" => {
                 let strs = |v: &Value| match v {
@@ -404,10 +404,6 @@ impl<'a> Interp<'a> {
             "join" => {
                 let Value::Task(t) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "join needs a task".into())) };
                 return join_task(t);
-            }
-            "count" => {
-                let Value::List(l) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "count needs a list".into())) };
-                return Ok(Value::Int(l.len() as i64));
             }
             "temp_path" => {
                 let Value::Str(name) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "bad name".into())) };
