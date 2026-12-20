@@ -1,0 +1,17 @@
+import std.log
+import std.process
+
+class Main {
+  fn main() needs Console, LogOps, ProcessOps {
+    LogOps.info("start")
+    print(match ProcessOps.run(program: "echo", args: ["hello", "world"]) {
+      Ok(out) => out,
+      Err(e) => "failed: " + e,
+    })
+    print(match ProcessOps.run(program: "no-such-program-xyz", args: []) {
+      Ok(out) => out,
+      Err(_) => "missing",
+    })
+    print(to_text(count(LogOps.lines())))
+  }
+}

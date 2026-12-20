@@ -1,7 +1,7 @@
 use crate::value::*;
 use nerva_parser::*;
 
-pub(crate) use nerva_runtime::{dec_cmp, dec_norm};
+pub(crate) use nerva_runtime::dec_norm;
 
 pub(crate) fn binary(op: BinOp, l: Value, r: Value) -> R {
     use nerva_runtime::ops::Op;

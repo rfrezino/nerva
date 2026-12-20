@@ -1,0 +1,58 @@
+import std.http
+import std.list
+import std.route
+
+type Card { id: integer, name: text }
+
+class Cards {
+  fn add(card: Card) -> Result<Card, text> { Ok(card) }
+
+  fn get(id: integer) -> Result<Card, text> {
+    if id == 1 { Ok(Card(id: 1, name: "one")) } else { Err("404:no such card") }
+  }
+
+  fn id_of(c: Card) -> integer { c.id }
+}
+
+class Main {
+  fn main() needs Console {
+    let routes = [
+      RouteOps.get(
+        path: "/cards/:id",
+        handler: Cards.get,
+        description: "One card",
+        status: 200,
+        raw: false,
+      ),
+      RouteOps.post(
+        path: "/cards",
+        handler: Cards.add,
+        description: "Add a card",
+        status: 201,
+        raw: false,
+      ),
+    ]
+    self.show(RouterOps.handle(routes: routes, method: "GET", path: "/cards/1", body: "", auth: ""))
+    self.show(RouterOps.handle(routes: routes, method: "GET", path: "/cards/2", body: "", auth: ""))
+    self.show(RouterOps.handle(routes: routes, method: "GET", path: "/cards/x", body: "", auth: ""))
+    self.show(
+      RouterOps.handle(
+        routes: routes,
+        method: "POST",
+        path: "/cards",
+        body: "{\"id\": 5, \"name\": \"five\"}",
+        auth: "",
+      ),
+    )
+    self.show(
+      RouterOps.handle(routes: routes, method: "DELETE", path: "/cards", body: "", auth: ""),
+    )
+    self.show(RouterOps.handle(routes: routes, method: "GET", path: "/nope", body: "", auth: ""))
+    let cards = [Card(id: 3, name: "c"), Card(id: 1, name: "a"), Card(id: 2, name: "b")]
+    for c in ListOps.sort_by(items: cards, key: Cards.id_of) {
+      print(c.name)
+    }
+  }
+
+  fn show(r: HttpResponse) needs Console { print(to_text(r.status) + " " + r.body) }
+}

@@ -9,7 +9,7 @@ type Out = Result<Value, String>;
 
 const NOENT: &str = "No such file or directory";
 
-pub(super) use nerva_runtime::host::{oserr, write_atomic};
+pub(super) use nerva_runtime::host::{fs_real as real, oserr, write_atomic};
 
 fn norm(p: &str) -> &str {
     if p.len() > 1 { p.trim_end_matches('/') } else { p }
@@ -141,44 +141,6 @@ fn mem(m: &mut Store, name: &str, p: &str, q: &str) -> Out {
             }
             unit()
         }
-        _ => Err(format!("unknown fs built-in {name}")),
-    }
-}
-
-fn real(name: &str, p: &str, q: &str) -> Out {
-    use std::fs;
-    let io = |r: std::io::Result<()>| r.map(|_| Value::Unit).map_err(oserr);
-    match name {
-        "append_file" => {
-            use std::io::Write;
-            io(fs::OpenOptions::new().append(true).create(true).open(p).and_then(|mut f| f.write_all(q.as_bytes())))
-        }
-        "remove_file" => io(fs::remove_file(p)),
-        "remove_dir" => io(fs::remove_dir(p)),
-        "create_dir" => io(fs::create_dir(p)),
-        "create_dir_all" => io(fs::create_dir_all(p)),
-        "rename" => io(fs::rename(p, q)),
-        "copy_file" => io(fs::copy(p, q).map(|_| ())),
-        "list_dir" => fs::read_dir(p).map_err(oserr).and_then(|rd| {
-            let mut v = rd.map(|e| e.map(|e| e.file_name().to_string_lossy().into_owned())).collect::<Result<Vec<_>, _>>().map_err(oserr)?;
-            v.sort();
-            Ok(Value::list(v.into_iter().map(Value::Str).collect()))
-        }),
-        "path_kind" => text(match fs::symlink_metadata(p) {
-            Ok(m) if m.file_type().is_symlink() => "symlink",
-            Ok(m) if m.is_dir() => "dir",
-            Ok(_) => "file",
-            Err(_) => "none",
-        }),
-        "file_size" => fs::metadata(p).map(|m| Value::Int(m.len() as i64)).map_err(oserr),
-        "read_link" => fs::read_link(p).map(|t| Value::Str(t.to_string_lossy().into_owned())).map_err(oserr),
-        "canonicalize" => fs::canonicalize(p).map(|t| Value::Str(t.to_string_lossy().into_owned())).map_err(oserr),
-        "current_dir" => std::env::current_dir().map(|t| Value::Str(t.to_string_lossy().into_owned())).map_err(oserr),
-        "make_link" => io(fs::hard_link(p, q)),
-        "touch" => io(match fs::File::open(p) {
-            Ok(f) => f.set_modified(std::time::SystemTime::now()),
-            Err(_) => fs::File::create(p).map(|_| ()),
-        }),
         _ => Err(format!("unknown fs built-in {name}")),
     }
 }

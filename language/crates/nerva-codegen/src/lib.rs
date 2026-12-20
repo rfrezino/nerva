@@ -28,11 +28,11 @@ impl std::fmt::Display for Unsupported {
 type G<T> = Result<T, Unsupported>;
 
 /// Built-ins of `nerva_runtime::core::builtin` the spike may call.
-const BUILTINS: &[&str] = &["to_text", "range", "count", "mutex", "rwlock", "join", "to_decimal", "decimal_to_text", "to_integer", "contains", "std_starts_with", "std_remove_prefix", "std_split_text", "std_join_text", "std_list_get_or"];
+const BUILTINS: &[&str] = &["to_text", "range", "count", "mutex", "rwlock", "join", "to_decimal", "decimal_to_text", "to_integer", "contains", "std_starts_with", "std_remove_prefix", "std_split_text", "std_join_text", "std_list_get_or", "sql_text", "column"];
 
 /// `runtime_path` is the directory of the `nerva-runtime` crate the generated project depends on.
 pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
-    let mut g = Gen { file: String::new(), fns: HashMap::new(), decls: HashMap::new(), records: HashMap::new(), classes: HashMap::new(), variants: HashSet::new(), aliases: HashSet::new(), binds: HashMap::new(), impls_of: HashMap::new(), pending: vec![], seen: HashSet::new(), locals: vec![], n: 0 };
+    let mut g = Gen { file: String::new(), fns: HashMap::new(), decls: HashMap::new(), records: HashMap::new(), classes: HashMap::new(), webclient: false, json_decode: false, dyn_fns: std::collections::BTreeSet::new(), rec_types: vec![], alias_types: vec![], enum_types: vec![], variants: HashSet::new(), aliases: HashSet::new(), binds: HashMap::new(), impls_of: HashMap::new(), pending: vec![], seen: HashSet::new(), locals: vec![], n: 0 };
     let mut start: Option<String> = None;
     for f in &p.files {
         // the std library is external: its items are registered, and only what a program reaches is generated (and checked)
@@ -42,15 +42,20 @@ pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
                 Item::Fn(d) => g.declare(&d.name, d, &f.name),
                 Item::Record(r) if r.class.is_none() => {
                     g.records.insert(r.name.clone(), r.fields.iter().map(|x| x.name.clone()).collect());
+                    g.rec_types.push((r.name.clone(), r.fields.iter().map(|x| (x.name.clone(), x.ty.clone())).collect()));
                 }
                 Item::Record(r) => {
                     g.classes.insert(r.name.clone(), (r.extends.clone(), r.class.clone().unwrap_or_default()));
                 }
                 Item::Type(t) => match &t.body {
-                    TypeBody::Enum { variants } if variants.iter().all(|v| !v.payload) => g.variants.extend(variants.iter().map(|v| v.name.clone())),
+                    TypeBody::Enum { variants } if variants.iter().all(|v| !v.payload) => {
+                        g.variants.extend(variants.iter().map(|v| v.name.clone()));
+                        g.enum_types.push((t.name.clone(), variants.iter().map(|v| v.name.clone()).collect()));
+                    }
                     // a newtype is its inner value at run time
-                    TypeBody::Alias { .. } => {
+                    TypeBody::Alias { inner } => {
                         g.aliases.insert(t.name.clone());
+                        g.alias_types.push((t.name.clone(), inner.clone()));
                     }
                     _ if own => return Err(g.at(&f.name, t.pos, "an enum with payloads")),
                     _ => {}
@@ -92,13 +97,16 @@ pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
         g.file = file;
         out += &g.function(&FnDecl { name, ..d })?;
     }
+    let out = if g.json_decode { out + &g.types_table() } else { out };
+    let out = out + &g.dyn_table();
     let main_rs = format!(
         "#![allow(unused, non_snake_case)]\nuse nerva_runtime::core;\nuse nerva_runtime::task;\nuse nerva_runtime::ops::{{binary, Op}};\nuse nerva_runtime::{{ErrorKind, RtError, Value, R}};\n\n{out}\n\
          fn main() {{\n    nerva_runtime::host::set_args(std::env::args().skip(1).collect());\n    let code = std::thread::Builder::new().stack_size(1 << 30).spawn(|| match {}() {{\n        Ok(Value::ErrV(e)) => {{ eprintln!(\"main returned an error: {{e:?}}\"); 1 }}\n        Ok(_) => 0,\n        Err(e) => {{ eprintln!(\"runtime error[{{}}]: {{}}\", e.kind.as_str(), e.message); 1 }}\n    }}).unwrap().join().unwrap();\n    std::process::exit(code);\n}}\n",
         mangle(&entry_name)
     );
+    let features = if g.webclient { ", features = [\"webclient\"]" } else { "" };
     let cargo_toml = format!(
-        "[package]\nname = \"nerva-app\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\n[dependencies]\nnerva-runtime = {{ path = {runtime_path:?} }}\n\n[profile.release]\nopt-level = 3\ncodegen-units = 1\npanic = \"abort\"\n\n[workspace]\n"
+        "[package]\nname = \"nerva-app\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\n[dependencies]\nnerva-runtime = {{ path = {runtime_path:?}{features} }}\n\n[profile.release]\nopt-level = 3\ncodegen-units = 1\npanic = \"abort\"\n\n[workspace]\n"
     );
     Ok(Project { cargo_toml, main_rs })
 }
@@ -134,6 +142,15 @@ struct Gen {
     impls_of: HashMap<String, Vec<String>>,
     /// Classes with fields: the parent and the class's own field declarations.
     classes: HashMap<String, (Option<String>, Vec<FieldDecl>)>,
+    /// The program decodes typed JSON, so `main.rs` carries its types table.
+    json_decode: bool,
+    /// Functions called by name at run time (a sort key, a route handler): `__dyn_call` and `__sig` cover them.
+    dyn_fns: std::collections::BTreeSet<String>,
+    rec_types: Vec<(String, Vec<(String, TypeRef)>)>,
+    alias_types: Vec<(String, TypeRef)>,
+    enum_types: Vec<(String, Vec<String>)>,
+    /// The program calls the HTTP client, so the runtime is built with its `webclient` feature.
+    webclient: bool,
     pending: Vec<String>,
     seen: HashSet<String>,
     locals: Vec<String>,
@@ -196,6 +213,39 @@ impl Gen {
             return Err(self.no(e.pos, &format!("a call of `.{f}` that no class defines")));
         }
         Ok(format!("{{\nlet __o = {recv};\n{lets}match core::class_of(&__o)?.as_str() {{\n{arms}_ => return Err(RtError::new(ErrorKind::Internal, \"no method `{f}`\".into())),\n}}\n}}"))
+    }
+
+    /// `__types()`: the program's newtypes, enums and plain records for the runtime's typed JSON decoder.
+    fn types_table(&self) -> String {
+        fn ty(t: &TypeRef) -> String {
+            format!("Ty::new({:?}, vec![{}])", t.name, t.args.iter().map(ty).collect::<Vec<_>>().join(", "))
+        }
+        let mut s = String::from("fn __types() -> &'static nerva_runtime::jsontypes::Types {\n    use nerva_runtime::jsontypes::{Ty, Types};\n    static T: std::sync::OnceLock<Types> = std::sync::OnceLock::new();\n    T.get_or_init(|| {\n        let mut t = Types::default();\n");
+        for (n, inner) in &self.alias_types {
+            s += &format!("        t.aliases.insert({n:?}.to_string(), {});\n", ty(inner));
+        }
+        for (n, vs) in &self.enum_types {
+            s += &format!("        t.enums.insert({n:?}.to_string(), vec![{}]);\n", vs.iter().map(|v| format!("{v:?}.to_string()")).collect::<Vec<_>>().join(", "));
+        }
+        for (n, fs) in &self.rec_types {
+            s += &format!("        t.records.insert({n:?}.to_string(), vec![{}]);\n", fs.iter().map(|(f, t)| format!("({f:?}.to_string(), {})", ty(t))).collect::<Vec<_>>().join(", "));
+        }
+        s + "        t\n    })\n}\n\n"
+    }
+
+    /// `__dyn_call(name, args)` and `__sig(name)`: the functions that are called by name, with their parameter types.
+    fn dyn_table(&self) -> String {
+        fn ty(t: &TypeRef) -> String {
+            format!("Ty::new({:?}, vec![{}])", t.name, t.args.iter().map(ty).collect::<Vec<_>>().join(", "))
+        }
+        let (mut call, mut sig) = (String::new(), String::new());
+        for n in &self.dyn_fns {
+            let d = &self.decls[n].0;
+            let args: Vec<String> = (0..d.params.len()).map(|i| format!("__a[{i}].clone()")).collect();
+            call += &format!("        {n:?} => {}({}),\n", mangle(n), args.join(", "));
+            sig += &format!("        {n:?} => Some(vec![{}]),\n", d.params.iter().map(|p| format!("({:?}.to_string(), {})", p.name, ty(&p.ty))).collect::<Vec<_>>().join(", "));
+        }
+        format!("fn __dyn_call(__n: &str, __a: Vec<Value>) -> R {{\n    match __n {{\n{call}        _ => Err(RtError::new(ErrorKind::Internal, format!(\"no function `{{__n}}` to call by name\"))),\n    }}\n}}\n\nfn __sig(__n: &str) -> Option<Vec<(String, nerva_runtime::jsontypes::Ty)>> {{\n    use nerva_runtime::jsontypes::Ty;\n    match __n {{\n{sig}        _ => None,\n    }}\n}}\n\n")
     }
 
     /// Queues a function to be generated (once).
@@ -505,6 +555,7 @@ let {m}: Value = {};
             self.locals = saved;
             return Ok(format!("core::object({callee:?}, vec![{}])", fields.join(", ")));
         }
+        let written = callee;
         let bound = self.resolve(callee).filter(|r| self.fns.contains_key(r));
         let callee = bound.as_deref().unwrap_or(callee);
         if let Some(arity) = self.fns.get(callee) {
@@ -512,10 +563,32 @@ let {m}: Value = {};
                 return Err(self.no(e.pos, &format!("a call of `{callee}` with {} arguments", args.len())));
             }
             self.need(callee);
-            return Ok(format!("{}({})?", mangle(callee), self.args(args)?.join(", ")));
+            // `Json.decode(raw, Card)`: the type name is passed as text
+            let mut vals = vec![];
+            for (i, a) in args.iter().enumerate() {
+                vals.push(match (&a.kind, nerva_parser::type_arg_index(written) == Some(i)) {
+                    (ExprKind::Var { name }, true) if !self.locals.iter().any(|l| l == name) => format!("Value::Str({name:?}.to_string())"),
+                    // a function name argument (`ListOps.sort_by(xs, Task.id_of)`, `RouteOps.get(.., handler: Items.get, ..)`) is called by name
+                    (ExprKind::Var { name }, _) if nerva_parser::fn_arg_index(written) == Some(i) && self.fns.contains_key(name) && !self.locals.iter().any(|l| l == name) => {
+                        self.need(name);
+                        self.dyn_fns.insert(name.clone());
+                        format!("Value::Str({name:?}.to_string())")
+                    }
+                    _ => self.expr(a)?,
+                });
+            }
+            return Ok(format!("{}({})?", mangle(callee), vals.join(", ")));
         }
         if self.aliases.contains(callee) && args.len() == 1 || callee == "raw" && args.len() == 1 {
             return self.expr(&args[0]);
+        }
+        if prims::FS.contains(&callee) || prims::BYTES_IO.contains(&callee) {
+            let f = if prims::FS.contains(&callee) { "fs" } else { "bytes_io" };
+            return Ok(format!("nerva_runtime::host::{f}({callee:?}, &[{}])?", self.args(args)?.iter().map(|a| format!("{a}, ")).collect::<String>()));
+        }
+        if prims::WEBCLIENT.contains(&callee) {
+            self.webclient = true;
+            return Ok(format!("nerva_runtime::host::webclient({callee:?}, &[{}])?", self.args(args)?.iter().map(|a| format!("{a}, ")).collect::<String>()));
         }
         if prims::HOST.contains(&callee) {
             return Ok(format!("nerva_runtime::host::{callee}(&[{}])?", self.args(args)?.iter().map(|a| format!("{a}, ")).collect::<String>()));
@@ -559,6 +632,30 @@ let {m}: Value = {};
                 } else {
                     format!("nerva_runtime::net::tcp_serve(core::int(&{port})?, core::int(&{limit})?, {call})?")
                 })
+            }
+            ("std_to_json", [v]) if !self.fns.contains_key(callee) => {
+                let mut vs: Vec<&String> = self.variants.iter().collect();
+                vs.sort();
+                let pat = if vs.is_empty() { "\"\"".to_string() } else { vs.iter().map(|v| format!("{v:?}")).collect::<Vec<_>>().join(" | ") };
+                Ok(format!("Value::Str(nerva_runtime::jsonops::encode(&{}, &|__n| matches!(__n, {pat}))?)", self.expr(v)?))
+            }
+            (b, _) if prims::JSON.contains(&b) => {
+                let vals = self.args(args)?.iter().map(|a| format!("{a}, ")).collect::<String>();
+                Ok(format!("nerva_runtime::jsonops::call({b:?}, &[{vals}]).expect(\"json built-in\")?"))
+            }
+            (b, _) if prims::HOF.contains(&b) && !self.fns.contains_key(callee) => {
+                let vals = self.args(args)?.iter().map(|a| format!("{a}, ")).collect::<String>();
+                Ok(format!("nerva_runtime::hof::call({b:?}, &[{vals}], &mut |__f, __a| __dyn_call(__f, __a))?"))
+            }
+            ("std_index_of", [_, _]) if !self.fns.contains_key(callee) => Ok(format!("nerva_runtime::hof::index_of(&[{}])?", self.args(args)?.iter().map(|a| format!("{a}, ")).collect::<String>())),
+            ("std_router_handle", _) if !self.fns.contains_key(callee) => {
+                self.json_decode = true;
+                let vals = self.args(args)?.iter().map(|a| format!("{a}, ")).collect::<String>();
+                Ok(format!("nerva_runtime::router::handle(__types(), &[{vals}], &__sig, &mut |__f, __a| __dyn_call(__f, __a))?"))
+            }
+            ("std_from_json" | "std_from_json_list", [raw, ty]) if !self.fns.contains_key(callee) => {
+                self.json_decode = true;
+                Ok(format!("{{ let (__r, __t) = ({}, {}); match (&__r, &__t) {{ (Value::Str(__r), Value::Str(__t)) => __types().from_json({callee:?}, __r, __t), _ => return Err(RtError::new(ErrorKind::Internal, \"{callee} needs text\".into())) }} }}", self.expr(raw)?, self.expr(ty)?))
             }
             ("fold", [xs, init, f]) => {
                 let (xs, init, f) = (self.expr(xs)?, self.expr(init)?, self.fn_ref(f)?);
@@ -619,8 +716,8 @@ mod tests {
 
     #[test]
     fn something_outside_the_subset_is_unsupported_with_a_position() {
-        let src = "class Main {\n  fn main() needs Console { print(to_text(random_int(low: 1, high: 5))) }\n}\n";
-        let e = generate(&program(src), "/rt").err().expect("random_int is not supported");
-        assert!(e.0.contains("a call to `random_int` at main.nrv:2:"), "{e}");
+        let src = "class Main {\n  unsafe extern \"C\" fn puts(s: text) -> integer needs Native\n\n  fn main() needs Console { let _n = Main.puts(s: \"x\") }\n}\n";
+        let e = generate(&program(src), "/rt").err().expect("a foreign function is not supported");
+        assert!(e.0.contains("a foreign function at main.nrv:2:"), "{e}");
     }
 }

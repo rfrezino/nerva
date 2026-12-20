@@ -9,4 +9,5 @@ edition = "2021"
 nerva-parser = { path = "../nerva-parser" }
 
 [dev-dependencies]
+nerva-runtime = { path = "../nerva-runtime" }
 nerva-lexer = { path = "../nerva-lexer" }

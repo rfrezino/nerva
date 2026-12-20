@@ -2,7 +2,6 @@
 //! a test sees what it binds (`FixedArgs`, `FixedStdin`) and `out`/`err` do nothing, as `print` does.
 use super::*;
 use std::io::{Read, Write};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
 
 static ARGS: OnceLock<Vec<String>> = OnceLock::new();
@@ -12,21 +11,7 @@ pub fn set_args(args: Vec<String>) {
     let _ = ARGS.set(args);
 }
 
-static RANDOM: AtomicU64 = AtomicU64::new(0);
-
-/// Not cryptographic (`Crypto` is for that): xorshift seeded from the clock, with a counter so two calls in the
-/// same instant differ.
-fn host_random() -> u64 {
-    let n = RANDOM.fetch_add(1, Ordering::Relaxed);
-    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64);
-    let mut x = t ^ n.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
-    for _ in 0..3 {
-        x ^= x << 13;
-        x ^= x >> 7;
-        x ^= x << 17;
-    }
-    x
-}
+use nerva_runtime::host::host_random;
 
 impl Interp<'_> {
     /// `random_int(lo, hi)`, both ends included. A test double hands out its values in order, then repeats the

@@ -1,0 +1,24 @@
+import std.bytes
+
+class Main {
+  fn main() -> Result<unit, text> needs Console, Filesystem, Random {
+    let dir = temp_path("nerva_host_io")
+    create_dir_all(dir)?
+    append_file(path: dir + "/a.txt", text: "one")?
+    append_file(path: dir + "/a.txt", text: "two")?
+    print(read_file(dir + "/a.txt")?)
+    print(path_kind(dir))
+    print(to_text(count(list_dir(dir)?)))
+    write_bytes(path: dir + "/b.bin", data: BytesOps.from_text("hi"))?
+    print(to_text(file_size(dir + "/b.bin")?))
+    remove_file(dir + "/a.txt")?
+    remove_file(dir + "/b.bin")?
+    remove_dir(dir)?
+    print(path_kind(dir))
+    print(to_text(random_int(low: 3, high: 3)))
+    print(sql_text("it's"))
+    out("no newline")
+    print("")
+    Ok(())
+  }
+}

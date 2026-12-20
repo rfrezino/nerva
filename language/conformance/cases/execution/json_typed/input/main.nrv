@@ -1,0 +1,28 @@
+import std.json
+
+type Color = Red | Green
+
+type Card { id: integer, color: Color, note: Option<text> }
+
+class Main {
+  fn main() needs Console {
+    self.show(Json.decode(raw: "{\"id\": 7, \"color\": \"Green\"}", ty: Card))
+    self.show(Json.decode(raw: "{\"id\": \"7\", \"color\": \"Green\"}", ty: Card))
+    self.show(Json.decode(raw: "{\"id\": 7, \"color\": \"Blue\"}", ty: Card))
+    self.show(Json.decode(raw: "{\"id\": 7, \"color\": \"Red\", \"extra\": 1}", ty: Card))
+    match Json.decode_list(
+      raw: "[{\"id\": 1, \"color\": \"Red\", \"note\": \"n\"}, {\"id\": 2, \"color\": \"Green\"}]",
+      ty: Card,
+    ) {
+      Ok(cards) => print(to_text(count(cards))),
+      Err(e) => print(e),
+    }
+  }
+
+  fn show(r: Result<Card, text>) needs Console {
+    match r {
+      Ok(c) => print(Json.encode(c)),
+      Err(e) => print(e),
+    }
+  }
+}

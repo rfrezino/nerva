@@ -77,8 +77,7 @@ pub(crate) struct Interp<'a> {
     pub(crate) fns: HashMap<&'a str, &'a FnDecl>,
     newtypes: HashSet<&'a str>,
     variants: HashSet<&'a str>, // fieldless enum variants (RFC-036)
-    aliases: HashMap<&'a str, &'a TypeRef>, // newtype -> inner type (typed JSON)
-    enums: HashMap<&'a str, Vec<&'a str>>,  // fieldless enum -> variants in declaration order (typed JSON)
+    types: Arc<nerva_runtime::jsontypes::Types>,   // the same, owned, for the runtime's typed JSON decoder
     impls: HashMap<&'a str, &'a ImplDecl>,
     records: HashMap<&'a str, &'a RecordDecl>,
     pub(crate) bindings: HashMap<String, String>, // contract -> implementation, from `bind` in a test or application
@@ -175,10 +174,9 @@ impl<'a> Interp<'a> {
         let mut fns = HashMap::new();
         let mut newtypes = HashSet::new();
         let mut variants = HashSet::new();
-        let mut aliases = HashMap::new();
-        let mut enums = HashMap::new();
         let mut impls = HashMap::new();
         let mut records = HashMap::new();
+        let mut types = nerva_runtime::jsontypes::Types::default();
         for i in items(p) {
             match i {
                 Item::Implementation(m) => {
@@ -190,21 +188,24 @@ impl<'a> Interp<'a> {
                 Item::Type(t) => {
                     if let Some(inner) = t.alias() {
                         newtypes.insert(t.name.as_str());
-                        aliases.insert(t.name.as_str(), inner);
+                        types.aliases.insert(t.name.clone(), crate::interp::json::ty_of(inner));
                     } else {
-                        enums.insert(t.name.as_str(), t.variants().iter().map(|v| v.name.as_str()).collect());
+                        types.enums.insert(t.name.clone(), t.variants().iter().map(|v| v.name.clone()).collect());
                     }
                     variants.extend(t.variants().iter().map(|v| v.name.as_str()));
                 }
                 Item::Record(r) => {
                     records.insert(r.name.as_str(), r);
+                    if r.class.is_none() {
+                        types.records.insert(r.name.clone(), r.fields.iter().map(|f| (f.name.clone(), crate::interp::json::ty_of(&f.ty))).collect());
+                    }
                 }
                 Item::Test(_) | Item::Import(_) | Item::Contract(_) | Item::Application(_) | Item::Class(_) | Item::TestFor(_) => {}
             }
         }
         // the prelude's default implementations; a `bind` in the composition or a test replaces them
         let bindings = p.files.iter().filter(|f| f.name.starts_with("std/")).flat_map(|f| &f.items).filter_map(|i| if let Item::Implementation(m) = i { Some(m) } else { None }).flat_map(|m| m.contracts.iter().map(|c| (c.name.clone(), m.name.clone()))).collect();
-        Interp { fns, newtypes, variants, aliases, enums, impls, records, bindings, env: vec![Scope::default()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![], row_names: vec![], failure: None, stmt_pos: None, trace: vec![], trail: None, frames: vec![], files: &p.files }
+        Interp { fns, newtypes, variants, types: Arc::new(types), impls, records, bindings, env: vec![Scope::default()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![], row_names: vec![], failure: None, stmt_pos: None, trace: vec![], trail: None, frames: vec![], files: &p.files }
     }
 
     pub(crate) fn set_cov(&mut self, c: Option<Arc<Mutex<HashSet<usize>>>>) {

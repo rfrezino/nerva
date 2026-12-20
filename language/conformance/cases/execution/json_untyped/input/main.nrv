@@ -1,0 +1,20 @@
+import std.json
+
+type Color = Red | Green
+
+type Card { id: integer, color: Color, note: Option<text> }
+
+class Main {
+  fn main() needs Console {
+    print(Json.encode(Card(id: 7, color: Green, note: Some("hi"))))
+    print(Json.encode(Card(id: 8, color: Red, note: None)))
+    let doc = "{\"a\": \"x\", \"n\": 5, \"l\": [1, \"two\"]}"
+    print(Json.get(doc: doc, key: "a") ?? "-")
+    print(Json.get(doc: doc, key: "n") ?? "-")
+    print(Json.kind(doc: doc, key: "l") ?? "-")
+    print(to_text(count(Json.items("[1, 2, 3]"))))
+    print(Json.array(["p", "q\"r"]))
+    print(Json.set(doc: doc, key: "z", value: "9"))
+    print(if Json.valid("{") { "valid" } else { "invalid" })
+  }
+}

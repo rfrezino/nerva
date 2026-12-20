@@ -1,0 +1,5 @@
+{"id":7,"color":"Green","note":null}
+$.id: expected integer, found text
+$.color: `Blue` is not one of Red, Green
+$: unknown field `extra` for Card
+2

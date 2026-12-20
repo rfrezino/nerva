@@ -50,6 +50,14 @@ pub fn builtin(name: &str, a: &[Value]) -> Option<R> {
         ("std_join_text", _) => Some(Err(RtError::new(ErrorKind::Internal, "join_text needs a list and text".into()))),
         ("std_list_get_or", [Value::List(xs), Value::Int(i), d]) => Some(Ok(usize::try_from(*i).ok().and_then(|i| xs.get(i)).cloned().unwrap_or_else(|| d.clone()))),
         ("std_list_get_or", _) => Some(Err(RtError::new(ErrorKind::Internal, "get_or needs a list and an index".into()))),
+        ("sql_text", [Value::Str(t)]) => Some(Ok(Value::Str(sql_quote(t)))),
+        ("sql_text", _) => Some(Err(RtError::new(ErrorKind::Internal, "sql_text needs text".into()))),
+        ("column", [Value::List(l), Value::Int(i)]) => Some(Ok(Value::Str(match l.get(*i as usize) {
+            Some(Value::Str(s)) => s.clone(),
+            Some(Value::SomeV(x)) => if let Value::Str(s) = &**x { s.clone() } else { String::new() },
+            _ => String::new(),
+        }))),
+        ("column", _) => Some(Err(RtError::new(ErrorKind::Internal, "column needs a list and an integer".into()))),
         ("range", _) => Some(Err(RtError::new(ErrorKind::Internal, "range needs an integer".into()))),
         _ => crate::text::pure(name, a),
     }
@@ -213,4 +221,24 @@ pub fn int(v: &Value) -> Result<i64, RtError> {
         Value::Int(n) => Ok(*n),
         _ => Err(RtError::new(ErrorKind::Internal, "an integer was expected".into())),
     }
+}
+
+/// A MySQL string literal: quotes the text and escapes what ends or alters a literal.
+/// Shortcut: correct for utf8/utf8mb4 connections, not for multibyte charsets that reuse the backslash byte (GBK, SJIS).
+pub fn sql_quote(t: &str) -> String {
+    let mut out = String::from("'");
+    for c in t.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\'' => out.push_str("\\'"),
+            '"' => out.push_str("\\\""),
+            '\0' => out.push_str("\\0"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\x1a' => out.push_str("\\Z"),
+            c => out.push(c),
+        }
+    }
+    out.push('\'');
+    out
 }

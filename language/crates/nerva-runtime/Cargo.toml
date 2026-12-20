@@ -16,3 +16,8 @@ serde_json = { version = "1", features = ["arbitrary_precision"] }
 chrono-tz = { version = "0.10", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 im = "15"
+ureq = { version = "2", optional = true }
+
+[features]
+# The HTTP client (`HttpClientOps`); generated programs turn it on only when they call it.
+webclient = ["dep:ureq"]

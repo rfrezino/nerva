@@ -1,0 +1,9 @@
+200 {"id":1,"name":"one"}
+404 {"error":"no such card"}
+422 {"error":"path parameter `id`: expected value at line 1 column 1"}
+201 {"id":5,"name":"five"}
+405 {"error":"method not allowed"}
+404 {"error":"not found"}
+a
+b
+c

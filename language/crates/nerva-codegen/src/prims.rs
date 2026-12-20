@@ -38,4 +38,34 @@ pub(crate) fn route(name: &str) -> Option<String> {
 }
 
 /// Host primitives that run on the real machine: `nerva_runtime::host::<name>`.
-pub(crate) const HOST: &[&str] = &["env_or", "env_get", "args", "state_get", "state_set", "state_delete", "state_keys", "config_load", "config_text", "config_integer", "config_bool", "config_secret", "reveal", "now", "monotonic_ms", "pause", "temp_path", "read_file", "write_file"];
+pub(crate) const HOST: &[&str] = &["env_or", "env_get", "args", "state_get", "state_set", "state_delete", "state_keys", "config_load", "config_text", "config_integer", "config_bool", "config_secret", "reveal", "now", "monotonic_ms", "pause", "temp_path", "read_file", "write_file", "random_int", "env_list", "read_stdin", "out", "err", "std_log_write", "std_log_lines", "std_process_run", "std_process_run_within"];
+
+/// Filesystem built-ins on the real disk (`host::fs`).
+pub(crate) const FS: &[&str] = &["append_file", "remove_file", "remove_dir", "create_dir", "create_dir_all", "rename", "copy_file", "list_dir", "path_kind", "file_size", "read_link", "canonicalize", "current_dir", "make_link", "touch"];
+
+/// Byte-file built-ins on the real disk (`host::bytes_io`).
+pub(crate) const BYTES_IO: &[&str] = &["read_bytes", "write_bytes", "append_bytes"];
+
+/// The untyped JSON built-ins (`nerva_runtime::jsonops::NAMES`; a unit test keeps the two lists equal).
+pub(crate) const JSON: &[&str] = &["std_json_get", "std_json_kind", "std_json_valid", "std_json_items", "std_json_kinds", "std_json_array", "std_json_set", "std_json_pretty"];
+
+/// The higher-order built-ins (`nerva_runtime::hof::NAMES`) that call a function by name.
+pub(crate) const HOF: &[&str] = &["std_group_by", "std_count_by", "std_sort_by", "std_sort_by_desc", "std_find_by", "std_filter_by", "std_remove_by", "std_replace_by", "std_result_map_err", "std_try_fold", "std_map_with"];
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_hof_list_matches_the_runtime() {
+        for n in super::HOF {
+            assert!(nerva_runtime::hof::NAMES.contains(n), "{n}");
+        }
+    }
+
+    #[test]
+    fn the_json_list_matches_the_runtime() {
+        assert_eq!(super::JSON, nerva_runtime::jsonops::NAMES);
+    }
+}
+
+/// The HTTP client built-ins; they need the runtime's `webclient` feature (an HTTP library), so only programs that call one pay for it.
+pub(crate) const WEBCLIENT: &[&str] = &["std_http_get", "std_http_post", "std_http_get_bytes", "std_http_post_bytes"];

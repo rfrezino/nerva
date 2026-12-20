@@ -5,11 +5,10 @@ edition = "2021"
 
 [dependencies]
 nerva-parser = { path = "../nerva-parser" }
-nerva-runtime = { path = "../nerva-runtime" }
+nerva-runtime = { path = "../nerva-runtime", features = ["webclient"] }
 nerva-diagnostics = { path = "../nerva-diagnostics" }
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
-ureq = "2"
 hex = "0.4"
 serde_json = { version = "1", features = ["arbitrary_precision"] }
 im = "15"
