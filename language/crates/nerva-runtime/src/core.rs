@@ -14,6 +14,42 @@ pub fn builtin(name: &str, a: &[Value]) -> Option<R> {
         ("rwlock", []) => Some(Ok(crate::task::rwlock())),
         ("join", [Value::Task(t)]) => Some(crate::task::join(t)),
         ("join", _) => Some(Err(RtError::new(ErrorKind::Internal, "join needs a task".into()))),
+        ("to_decimal", [Value::Int(n)]) => Some(Ok(Value::Dec(*n as i128, 0))),
+        ("to_decimal", _) => Some(Err(RtError::new(ErrorKind::Internal, "to_decimal needs an integer".into()))),
+        ("decimal_to_text", [Value::Dec(m, s)]) => {
+            let digits = format!("{:0>width$}", m.unsigned_abs(), width = *s as usize + 1);
+            let (int, frac) = digits.split_at(digits.len() - *s as usize);
+            let sign = if *m < 0 { "-" } else { "" };
+            Some(Ok(Value::Str(if *s == 0 { format!("{sign}{int}") } else { format!("{sign}{int}.{frac}") })))
+        }
+        ("decimal_to_text", _) => Some(Err(RtError::new(ErrorKind::Internal, "decimal_to_text needs a decimal".into()))),
+        ("to_integer", [Value::Str(t)]) => Some(Ok(t.parse::<i64>().map_or(Value::NoneV, |n| Value::SomeV(Box::new(Value::Int(n)))))),
+        ("to_integer", _) => Some(Err(RtError::new(ErrorKind::Internal, "to_integer needs text".into()))),
+        ("contains", [Value::List(l), x]) => Some(Ok(Value::Bool(l.contains(x)))),
+        ("contains", _) => Some(Err(RtError::new(ErrorKind::Internal, "contains needs a list".into()))),
+        ("std_starts_with", [Value::Str(t), Value::Str(p)]) => Some(Ok(Value::Bool(t.starts_with(p.as_str())))),
+        ("std_starts_with", _) => Some(Err(RtError::new(ErrorKind::Internal, "starts_with needs text".into()))),
+        ("std_remove_prefix", [Value::Str(t), Value::Str(p)]) => Some(Ok(Value::Str(t.strip_prefix(p.as_str()).unwrap_or(t).to_string()))),
+        ("std_remove_prefix", _) => Some(Err(RtError::new(ErrorKind::Internal, "strip_prefix needs text".into()))),
+        ("std_split_text", [Value::Str(_), Value::Str(sep)]) if sep.is_empty() => Some(Err(RtError::new(ErrorKind::Internal, "split_text needs a non-empty separator".into()))),
+        ("std_split_text", [Value::Str(t), Value::Str(sep)]) => Some(Ok(Value::list(t.split(sep.as_str()).map(|w| Value::Str(w.into())).collect()))),
+        ("std_split_text", _) => Some(Err(RtError::new(ErrorKind::Internal, "split_text needs text and a separator".into()))),
+        ("std_join_text", [Value::List(l), Value::Str(sep)]) => {
+            // an absent value (SQL NULL) is shown as `NULL`
+            let parts: Vec<String> = l
+                .iter()
+                .map(|v| match v {
+                    Value::Str(s) => s.clone(),
+                    Value::SomeV(x) => if let Value::Str(s) = &**x { s.clone() } else { String::new() },
+                    Value::NoneV => "NULL".into(),
+                    _ => String::new(),
+                })
+                .collect();
+            Some(Ok(Value::Str(parts.join(sep))))
+        }
+        ("std_join_text", _) => Some(Err(RtError::new(ErrorKind::Internal, "join_text needs a list and text".into()))),
+        ("std_list_get_or", [Value::List(xs), Value::Int(i), d]) => Some(Ok(usize::try_from(*i).ok().and_then(|i| xs.get(i)).cloned().unwrap_or_else(|| d.clone()))),
+        ("std_list_get_or", _) => Some(Err(RtError::new(ErrorKind::Internal, "get_or needs a list and an index".into()))),
         ("range", _) => Some(Err(RtError::new(ErrorKind::Internal, "range needs an integer".into()))),
         _ => crate::text::pure(name, a),
     }
@@ -168,5 +204,13 @@ pub fn assign(recv: Value, field: &str, value: Value) -> Result<(), RtError> {
     match recv {
         Value::Obj(o) if o.set(field, value) => Ok(()),
         _ => Err(RtError::new(ErrorKind::Internal, format!("cannot assign `{field}`"))),
+    }
+}
+
+/// An integer argument.
+pub fn int(v: &Value) -> Result<i64, RtError> {
+    match v {
+        Value::Int(n) => Ok(*n),
+        _ => Err(RtError::new(ErrorKind::Internal, "an integer was expected".into())),
     }
 }

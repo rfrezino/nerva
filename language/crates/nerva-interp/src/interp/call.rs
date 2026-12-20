@@ -79,10 +79,7 @@ impl<'a> Interp<'a> {
             // `Class.method` and `Record.field` are never built-ins: skip the long list of name comparisons below
             _ if name.contains('.') => {}
             "map" | "filter" | "all" | "any" | "fold" | "std_group_by" | "std_count_by" | "std_sort_by" | "std_sort_by_desc" | "std_find_by" | "std_filter_by" | "std_remove_by" | "std_replace_by" | "std_result_map_err" | "std_try_fold" | "std_map_with" if !self.fns.contains_key(name) => return self.hof(name, &args),
-            "std_list_get_or" if !self.fns.contains_key(name) => {
-                let (Value::List(xs), Value::Int(i)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "get_or needs a list and an index".into())) };
-                return Ok(usize::try_from(*i).ok().and_then(|i| xs.get(i)).cloned().unwrap_or_else(|| args[2].clone()));
-            }
+            "std_list_get_or" if !self.fns.contains_key(name) => return rt(nerva_runtime::core::builtin(name, &args).unwrap_or(Ok(Value::Unit))),
             "std_index_of" if !self.fns.contains_key(name) => return self.index_of(&args),
             "Some" => return Ok(Value::SomeV(Box::new(args.remove(0)))),
             "Ok" => return Ok(Value::OkV(Box::new(args.remove(0)))),
@@ -106,20 +103,7 @@ impl<'a> Interp<'a> {
             "std_json_pretty" if !self.fns.contains_key(name) => return self.json_pretty(&args),
             "std_router_handle" if !self.fns.contains_key(name) => return self.router(&args),
             "std_to_json" | "std_from_json" | "std_from_json_list" if !self.fns.contains_key(name) => return self.json(name, &args),
-            "to_decimal" => {
-                return match &args[0] {
-                    Value::Int(n) => Ok(Value::Dec(*n as i128, 0)),
-                    _ => Err(Ctl::Fail(ErrorKind::Internal, "to_decimal needs an integer".into())),
-                };
-            }
-            "decimal_to_text" => {
-                let Value::Dec(m, s) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "decimal_to_text needs a decimal".into())) };
-                let digits = format!("{:0>width$}", m.unsigned_abs(), width = *s as usize + 1);
-                let (int, frac) = digits.split_at(digits.len() - *s as usize);
-                let sign = if *m < 0 { "-" } else { "" };
-                return Ok(Value::Str(if *s == 0 { format!("{sign}{int}") } else { format!("{sign}{int}.{frac}") }));
-            }
-            "to_text" | "range" | "count" | "mutex" | "rwlock" | "join" => return rt(nerva_runtime::core::builtin(name, &args).unwrap_or(Ok(Value::Unit))),
+            "to_text" | "range" | "count" | "mutex" | "rwlock" | "join" | "to_decimal" | "decimal_to_text" | "std_split_text" | "contains" | "to_integer" | "std_starts_with" | "std_remove_prefix" | "std_join_text" => return rt(nerva_runtime::core::builtin(name, &args).unwrap_or(Ok(Value::Unit))),
             "monotonic_ms" => {
                 // milliseconds on a clock that never goes back, for measuring elapsed time; the origin is unspecified. Under `FixedClock(n)` it is `n * 1000`.
                 return match (self.caps.clock, self.caps.host) {
@@ -165,29 +149,6 @@ impl<'a> Interp<'a> {
             "args" | "env_get" | "env_list" | "read_stdin" | "out" | "err" | "random_int" => return self.io(name, &args),
             "append_file" | "remove_file" | "remove_dir" | "create_dir" | "create_dir_all" | "rename" | "copy_file" | "list_dir" | "path_kind" | "file_size" | "read_link" | "canonicalize" | "current_dir" | "make_link" | "touch" => return self.fs(name, &args),
             "read_bytes" | "write_bytes" | "append_bytes" => return self.bytes_io(name, &args),
-            "std_split_text" => {
-                let (Value::Str(t), Value::Str(sep)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "split_text needs text and a separator".into())) };
-                if sep.is_empty() {
-                    return Err(Ctl::Fail(ErrorKind::Internal, "split_text needs a non-empty separator".into()));
-                }
-                return Ok(Value::list(t.split(sep.as_str()).map(|w| Value::Str(w.into())).collect()));
-            }
-            "contains" => {
-                let (Value::List(l), x) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "contains needs a list".into())) };
-                return Ok(Value::Bool(l.contains(x)));
-            }
-            "to_integer" => {
-                let Value::Str(t) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "to_integer needs text".into())) };
-                return Ok(t.parse::<i64>().map_or(Value::NoneV, |n| Value::SomeV(Box::new(Value::Int(n)))));
-            }
-            "std_starts_with" => {
-                let (Value::Str(t), Value::Str(p)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "starts_with needs text".into())) };
-                return Ok(Value::Bool(t.starts_with(p.as_str())));
-            }
-            "std_remove_prefix" => {
-                let (Value::Str(t), Value::Str(p)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "strip_prefix needs text".into())) };
-                return Ok(Value::Str(t.strip_prefix(p.as_str()).unwrap_or(t).to_string()));
-            }
             "sql_text" => {
                 let Value::Str(t) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "sql_text needs text".into())) };
                 return Ok(Value::Str(sql_quote(t)));
@@ -371,17 +332,6 @@ impl<'a> Interp<'a> {
                 let creds = s3::Creds { access: &access, secret: &secret, region: &region };
                 let path = format!("/{bucket}/{key}");
                 return Ok(Value::Str(s3::presign(method, scheme, host.trim_end_matches('/'), &path, &creds, (*expires).clamp(1, 604800) as u64, &s3::amz_date(now))));
-            }
-            "std_join_text" => {
-                let (Value::List(l), Value::Str(sep)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "join_text needs a list and text".into())) };
-                // an absent value (SQL NULL) is shown as `NULL`
-                let parts: Vec<String> = l.iter().map(|v| match v {
-                    Value::Str(s) => s.clone(),
-                    Value::SomeV(x) => if let Value::Str(s) = &**x { s.clone() } else { String::new() },
-                    Value::NoneV => "NULL".into(),
-                    _ => String::new(),
-                }).collect();
-                return Ok(Value::Str(parts.join(sep)));
             }
             "row_fields" => {
                 let (Value::Int(row), Value::Int(n)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "row_fields needs two integers".into())) };

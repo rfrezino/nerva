@@ -21,6 +21,7 @@ pub mod host;
 pub mod jsonlines;
 pub mod jsonpath;
 pub mod jsonval;
+pub mod net;
 pub mod numops;
 pub mod ops;
 pub mod regexops;

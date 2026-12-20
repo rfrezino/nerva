@@ -28,7 +28,7 @@ impl std::fmt::Display for Unsupported {
 type G<T> = Result<T, Unsupported>;
 
 /// Built-ins of `nerva_runtime::core::builtin` the spike may call.
-const BUILTINS: &[&str] = &["to_text", "range", "count", "mutex", "rwlock", "join"];
+const BUILTINS: &[&str] = &["to_text", "range", "count", "mutex", "rwlock", "join", "to_decimal", "decimal_to_text", "to_integer", "contains", "std_starts_with", "std_remove_prefix", "std_split_text", "std_join_text", "std_list_get_or"];
 
 /// `runtime_path` is the directory of the `nerva-runtime` crate the generated project depends on.
 pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
@@ -540,6 +540,26 @@ let {m}: Value = {};
                 let (xs, f) = (self.expr(xs)?, self.fn_ref(f)?);
                 Ok(format!("core::{callee}(&{xs}, |__x| {f}(__x))?"))
             }
+            ("http_serve" | "tcp_serve", [port, h, limit]) => {
+                let (port, limit) = (self.expr(port)?, self.expr(limit)?);
+                let name = match &h.kind {
+                    ExprKind::Var { name } if self.fns.contains_key(name) => name.clone(),
+                    _ => return Err(self.no(h.pos, "a server handler that is not a plain function name")),
+                };
+                let arity = self.fns[&name];
+                let ok = if callee == "http_serve" { (3..=5).contains(&arity) } else { arity == 1 };
+                if !ok {
+                    return Err(self.no(h.pos, &format!("a `{callee}` handler with {arity} parameters")));
+                }
+                let f = self.fn_ref(h)?;
+                let pass: Vec<String> = (0..arity).map(|i| format!("__a[{i}].clone()")).collect();
+                let call = format!("&mut |__a: Vec<Value>| {f}({})", pass.join(", "));
+                Ok(if callee == "http_serve" {
+                    format!("nerva_runtime::net::http_serve(core::int(&{port})?, {arity}, core::int(&{limit})?, {call})?")
+                } else {
+                    format!("nerva_runtime::net::tcp_serve(core::int(&{port})?, core::int(&{limit})?, {call})?")
+                })
+            }
             ("fold", [xs, init, f]) => {
                 let (xs, init, f) = (self.expr(xs)?, self.expr(init)?, self.fn_ref(f)?);
                 Ok(format!("core::fold(&{xs}, {init}, |__a, __x| {f}(__a, __x))?"))
@@ -599,8 +619,8 @@ mod tests {
 
     #[test]
     fn something_outside_the_subset_is_unsupported_with_a_position() {
-        let src = "class Main {\n  fn main() needs Console { tcp_serve(port: 1, handler: \"Main.h\", limit: 1) }\n}\n";
-        let e = generate(&program(src), "/rt").err().expect("tcp_serve is not supported");
-        assert!(e.0.contains("a call to `tcp_serve` at main.nrv:2:"), "{e}");
+        let src = "class Main {\n  fn main() needs Console { print(to_text(random_int(low: 1, high: 5))) }\n}\n";
+        let e = generate(&program(src), "/rt").err().expect("random_int is not supported");
+        assert!(e.0.contains("a call to `random_int` at main.nrv:2:"), "{e}");
     }
 }
