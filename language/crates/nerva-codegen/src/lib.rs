@@ -32,7 +32,7 @@ const BUILTINS: &[&str] = &["to_text", "range", "count", "mutex", "rwlock", "joi
 
 /// `runtime_path` is the directory of the `nerva-runtime` crate the generated project depends on.
 pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
-    let mut g = Gen { file: String::new(), fns: HashMap::new(), decls: HashMap::new(), records: HashMap::new(), classes: HashMap::new(), webclient: false, json_decode: false, dyn_fns: std::collections::BTreeSet::new(), rec_types: vec![], alias_types: vec![], enum_types: vec![], variants: HashSet::new(), aliases: HashSet::new(), binds: HashMap::new(), impls_of: HashMap::new(), pending: vec![], seen: HashSet::new(), locals: vec![], n: 0 };
+    let mut g = Gen { file: String::new(), fns: HashMap::new(), decls: HashMap::new(), records: HashMap::new(), classes: HashMap::new(), webclient: false, json_decode: false, tail_mode: false, emitted_tail: false, tail_targets: std::collections::BTreeSet::new(), tail_capable: HashSet::new(), dyn_fns: std::collections::BTreeSet::new(), rec_types: vec![], alias_types: vec![], enum_types: vec![], variants: HashSet::new(), aliases: HashSet::new(), binds: HashMap::new(), impls_of: HashMap::new(), pending: vec![], seen: HashSet::new(), locals: vec![], n: 0 };
     let mut start: Option<String> = None;
     for f in &p.files {
         // the std library is external: its items are registered, and only what a program reaches is generated (and checked)
@@ -97,6 +97,14 @@ pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
         g.file = file;
         out += &g.function(&FnDecl { name, ..d })?;
     }
+    let mut out = out;
+    for n in &g.tail_targets {
+        if !g.tail_capable.contains(n) {
+            let arity = g.fns[n];
+            let pass: Vec<String> = (0..arity).map(|i| format!("__a[{i}].clone()")).collect();
+            out += &format!("fn {}(__a: Vec<Value>) -> Result<core::Step, RtError> {{\n    Ok(core::Step::Done({}({})?))\n}}\n\n", tmangle(n), mangle(n), pass.join(", "));
+        }
+    }
     let out = if g.json_decode { out + &g.types_table() } else { out };
     let out = out + &g.dyn_table();
     let main_rs = format!(
@@ -124,6 +132,10 @@ pub fn locate(main_rs: &str, line: usize) -> Option<String> {
     main_rs.lines().take(line).collect::<Vec<_>>().iter().rev().find_map(|l| l.strip_prefix("// nerva: ")).map(str::to_string)
 }
 
+fn tmangle(name: &str) -> String {
+    format!("t_{}", name.replace('.', "_"))
+}
+
 fn mangle(name: &str) -> String {
     format!("f_{}", name.replace('.', "_"))
 }
@@ -144,6 +156,12 @@ struct Gen {
     classes: HashMap<String, (Option<String>, Vec<FieldDecl>)>,
     /// The program decodes typed JSON, so `main.rs` carries its types table.
     json_decode: bool,
+    /// Generating a function body in tail form: it returns `core::Step`, so a tail call to a user function does not grow the stack.
+    tail_mode: bool,
+    emitted_tail: bool,
+    /// Functions that are tail-called (they need a `t_` entry), and those whose own body is in tail form.
+    tail_targets: std::collections::BTreeSet<String>,
+    tail_capable: HashSet<String>,
     /// Functions called by name at run time (a sort key, a route handler): `__dyn_call` and `__sig` cover them.
     dyn_fns: std::collections::BTreeSet<String>,
     rec_types: Vec<(String, Vec<(String, TypeRef)>)>,
@@ -284,11 +302,34 @@ impl Gen {
     }
 
     fn function(&mut self, d: &FnDecl) -> G<String> {
-        if d.foreign.is_some() {
-            return Err(self.no(d.pos, "a foreign function"));
+        let params_sig = d.params.iter().map(|p| format!("v_{}: Value", p.name)).collect::<Vec<_>>().join(", ");
+        if let Some(fo) = &d.foreign {
+            // a C function: the runtime looks the symbol up and calls it (RFC-003)
+            let lib = fo.lib.as_ref().map_or("None".to_string(), |l| format!("Some({l:?})"));
+            let ret = d.ret.as_ref().map_or("None".to_string(), |t| format!("Some({:?})", t.name));
+            let pass = d.params.iter().map(|p| format!("v_{}", p.name)).collect::<Vec<_>>().join(", ");
+            return Ok(format!("{}fn {}({params_sig}) -> R {{\n    nerva_runtime::ffi::call_foreign({:?}, {lib}, {ret}, vec![{pass}])\n}}\n\n", self.mark(d.pos), mangle(&d.name), d.name.rsplit('.').next().unwrap_or(&d.name)));
         }
         self.locals = d.params.iter().map(|p| p.name.clone()).collect();
         let params = d.params.iter().map(|p| format!("v_{}: Value", p.name)).collect::<Vec<_>>().join(", ");
+        // first in tail form; when no tail call to a user function came out of it, the plain form is smaller and faster
+        (self.tail_mode, self.emitted_tail) = (true, false);
+        let tail_body = self.block_tail(&d.body);
+        self.tail_mode = false;
+        if tail_body.is_ok() && self.emitted_tail {
+            let body = tail_body?;
+            self.tail_capable.insert(d.name.clone());
+            let unpack: String = d.params.iter().enumerate().map(|(i, p)| format!("    let mut v_{}: Value = __a[{i}].clone();\n", p.name)).collect();
+            let pass = d.params.iter().map(|p| format!("v_{}", p.name)).collect::<Vec<_>>().join(", ");
+            return Ok(format!(
+                "{}fn {}(__a: Vec<Value>) -> Result<core::Step, RtError> {{\n{unpack}    Ok({body})\n}}\n\nfn {}({params}) -> R {{\n    core::trampoline({}, vec![{pass}])\n}}\n\n",
+                self.mark(d.pos),
+                tmangle(&d.name),
+                mangle(&d.name),
+                tmangle(&d.name)
+            ));
+        }
+        self.locals = d.params.iter().map(|p| p.name.clone()).collect();
         let body = self.block(&d.body)?;
         Ok(format!("{}fn {}({params}) -> R {{\n    Ok({body})\n}}\n\n", self.mark(d.pos), mangle(&d.name)))
     }
@@ -311,6 +352,47 @@ impl Gen {
         s += "\n}";
         self.locals.truncate(depth);
         Ok(s)
+    }
+
+    /// A block in tail form: a Rust block expression whose value is a `core::Step`.
+    fn block_tail(&mut self, b: &Block) -> G<String> {
+        let depth = self.locals.len();
+        let mut s = String::from("{\n");
+        for st in &b.stmts {
+            s += &self.mark(stmt_pos(st));
+            s += &self.stmt(st)?;
+        }
+        match &b.tail {
+            Some(t) => {
+                s += &self.mark(t.pos);
+                s += &self.expr_tail(t)?
+            }
+            None => s += "core::Step::Done(Value::Unit)",
+        }
+        s += "\n}";
+        self.locals.truncate(depth);
+        Ok(s)
+    }
+
+    /// An expression in tail position, as a `core::Step`: a call to a user function becomes `Step::Tail`.
+    fn expr_tail(&mut self, e: &Expr) -> G<String> {
+        match &e.kind {
+            ExprKind::If { cond, then, els } => Ok(format!("(if core::is_true(&{}) {} else {})", self.expr(cond)?, self.block_tail(then)?, self.block_tail(els)?)),
+            ExprKind::Block { body } => self.block_tail(body),
+            ExprKind::Match { scrutinee, arms } => self.matching(scrutinee, arms, true),
+            ExprKind::Call { callee, args, .. } => {
+                let target = self.resolve(callee).filter(|r| self.fns.contains_key(r)).unwrap_or_else(|| callee.clone());
+                let plain = nerva_parser::type_arg_index(callee).is_none() && nerva_parser::fn_arg_index(callee).is_none();
+                if plain && self.fns.get(&target) == Some(&args.len()) && !self.fns.contains_key("") {
+                    self.need(&target);
+                    self.tail_targets.insert(target.clone());
+                    self.emitted_tail = true;
+                    return Ok(format!("core::Step::Tail({}, vec![{}])", tmangle(&target), self.args(args)?.join(", ")));
+                }
+                Ok(format!("core::Step::Done({})", self.expr(e)?))
+            }
+            _ => Ok(format!("core::Step::Done({})", self.expr(e)?)),
+        }
     }
 
     fn stmt(&mut self, s: &Stmt) -> G<String> {
@@ -350,10 +432,13 @@ impl Gen {
             Stmt::Continue { .. } => "continue;\n".into(),
             Stmt::Break { .. } => "break;\n".into(),
             Stmt::Return { value, .. } => match value {
+                Some(v) if self.tail_mode => format!("return Ok(core::Step::Done({}));\n", self.expr(v)?),
                 Some(v) => format!("return Ok({});\n", self.expr(v)?),
+                None if self.tail_mode => "return Ok(core::Step::Done(Value::Unit));\n".into(),
                 None => "return Ok(Value::Unit);\n".into(),
             },
-            Stmt::Assert { pos, .. } => return Err(self.no(*pos, "`assert`")),
+            Stmt::Assert { expr, .. } => format!("if !core::is_true(&{}) {{\n    return Err(RtError::new(ErrorKind::Internal, \"assertion failed\".into()));\n}}\n", self.expr(expr)?),
+            // only a test has these (the checker refuses `bind` and `teardown` elsewhere, and `lower` rewrites `when`), and a built program has no tests
             Stmt::Defer { pos, .. } => return Err(self.no(*pos, "`teardown`")),
             Stmt::Bind { pos, .. } => return Err(self.no(*pos, "`bind`")),
             Stmt::When { pos, .. } => return Err(self.no(*pos, "`when`")),
@@ -437,11 +522,14 @@ impl Gen {
                 let vals = self.args(items)?;
                 format!("core::dict(vec![{}])?", vals.chunks(2).map(|kv| format!("({}, {})", kv[0], kv[1])).collect::<Vec<_>>().join(", "))
             }
-            ExprKind::Match { scrutinee, arms } => self.matching(scrutinee, arms)?,
-            ExprKind::Try { operand } => format!(
-                "match {} {{ Value::OkV(__v) => *__v, Value::ErrV(__p) => return Ok(Value::ErrV(__p)), _ => return Err(RtError::new(ErrorKind::Internal, \"`?` on a non-Result\".into())) }}",
-                self.expr(operand)?
-            ),
+            ExprKind::Match { scrutinee, arms } => self.matching(scrutinee, arms, false)?,
+            ExprKind::Try { operand } => {
+                let early = if self.tail_mode { "core::Step::Done(Value::ErrV(__p))" } else { "Value::ErrV(__p)" };
+                format!(
+                    "match {} {{ Value::OkV(__v) => *__v, Value::ErrV(__p) => return Ok({early}), _ => return Err(RtError::new(ErrorKind::Internal, \"`?` on a non-Result\".into())) }}",
+                    self.expr(operand)?
+                )
+            }
             ExprKind::Neg { operand } => format!("core::neg({})?", self.expr(operand)?),
             ExprKind::MethodCall { recv, name, args, .. } => {
                 let r = self.expr(recv)?;
@@ -495,7 +583,7 @@ impl Gen {
         Ok(())
     }
 
-    fn matching(&mut self, scrutinee: &Expr, arms: &[Arm]) -> G<String> {
+    fn matching(&mut self, scrutinee: &Expr, arms: &[Arm], tail: bool) -> G<String> {
         self.n += 1;
         let (m, label) = (format!("__m{}", self.n), format!("'arm{}", self.n));
         let mut s = format!("{{
@@ -511,7 +599,7 @@ let {m}: Value = {};
                 lets += &format!("let mut v_{name}: Value = ({place}).clone();\n");
                 self.locals.push(name.clone());
             }
-            let body = self.expr(&arm.body)?;
+            let body = if tail { self.expr_tail(&arm.body)? } else { self.expr(&arm.body)? };
             self.locals.truncate(depth);
             let cond = if conds.is_empty() { "true".to_string() } else { conds.join(" && ") };
             s += &format!("if {cond} {{\n{lets}break {label} {body};\n}}\n");
@@ -715,9 +803,8 @@ mod tests {
     }
 
     #[test]
-    fn something_outside_the_subset_is_unsupported_with_a_position() {
-        let src = "class Main {\n  unsafe extern \"C\" fn puts(s: text) -> integer needs Native\n\n  fn main() needs Console { let _n = Main.puts(s: \"x\") }\n}\n";
-        let e = generate(&program(src), "/rt").err().expect("a foreign function is not supported");
-        assert!(e.0.contains("a foreign function at main.nrv:2:"), "{e}");
+    fn a_program_without_an_entry_is_unsupported() {
+        let e = generate(&program("class Main {\n  fn helper() -> integer { return 1 }\n}\n"), "/rt").err().expect("no main");
+        assert!(e.0.contains("no `main`"), "{e}");
     }
 }

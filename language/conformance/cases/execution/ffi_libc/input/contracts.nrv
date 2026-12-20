@@ -1,0 +1,4 @@
+contract Libc {
+  fn strlen(s: text) -> integer needs Native
+  fn abs(n: integer) -> integer needs Native
+}

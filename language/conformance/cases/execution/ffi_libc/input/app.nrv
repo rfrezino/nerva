@@ -1,0 +1,7 @@
+import contracts
+import syslibc
+
+composition App {
+  bind Libc to SystemLibc
+  start Main.main
+}

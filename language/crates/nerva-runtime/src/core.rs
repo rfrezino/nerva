@@ -242,3 +242,22 @@ pub fn sql_quote(t: &str) -> String {
     out.push('\'');
     out
 }
+
+/// What a function body in tail form gives back: its value, or the next call (a tail call runs without growing the stack).
+pub enum Step {
+    Done(Value),
+    Tail(fn(Vec<Value>) -> Result<Step, RtError>, Vec<Value>),
+}
+
+/// Runs `f(args)`, then each tail call it asks for, until a body is done.
+pub fn trampoline(mut f: fn(Vec<Value>) -> Result<Step, RtError>, mut args: Vec<Value>) -> R {
+    loop {
+        match f(args)? {
+            Step::Done(v) => return Ok(v),
+            Step::Tail(g, a) => {
+                f = g;
+                args = a;
+            }
+        }
+    }
+}

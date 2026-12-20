@@ -454,3 +454,28 @@ pub fn webclient(name: &str, a: &[Value]) -> R {
         Err(e) => Value::ErrV(Box::new(Value::Str(e))),
     })
 }
+
+/// `s3_presign(method, key, expires)`: a presigned URL for the bucket named in `S3_*` in the environment.
+pub fn s3_presign(a: &[Value]) -> R {
+    let (Value::Str(method), Value::Str(key), Value::Int(expires)) = (&a[0], &a[1], &a[2]) else { return Err(RtError::new(ErrorKind::Internal, "s3_presign needs a method, a key and a lifetime".into())) };
+    let env = |k: &str| std::env::var(k).map_err(|_| RtError::new(ErrorKind::Config, format!("{k} is not set")));
+    let (endpoint, bucket) = (env("S3_ENDPOINT")?, env("S3_BUCKET")?);
+    let (scheme, host) = endpoint.split_once("://").ok_or_else(|| RtError::new(ErrorKind::Config, "S3_ENDPOINT must look like https://host".into()))?;
+    let region = std::env::var("S3_REGION").unwrap_or_else(|_| "auto".into());
+    let (access, secret) = (env("S3_ACCESS_KEY")?, env("S3_SECRET_KEY")?);
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+    let creds = crate::s3::Creds { access: &access, secret: &secret, region: &region };
+    let path = format!("/{bucket}/{key}");
+    Ok(Value::Str(crate::s3::presign(method, scheme, host.trim_end_matches('/'), &path, &creds, (*expires).clamp(1, 604800) as u64, &crate::s3::amz_date(now))))
+}
+
+/// `row_fields(row, n)`: the `n` fields of a C `char**` row (a MYSQL_ROW), NULL as none.
+pub fn row_fields(a: &[Value]) -> R {
+    let (Value::Int(row), Value::Int(n)) = (&a[0], &a[1]) else { return Err(RtError::new(ErrorKind::Internal, "row_fields needs two integers".into())) };
+    // shortcut: trusts the caller that `row` is a C `char**` with `n` entries (e.g. a MYSQL_ROW); a wrong address crashes the process
+    let fields = (0..*n as usize).map(|i| unsafe {
+        let p = if *row == 0 { std::ptr::null() } else { *(*row as *const *const std::os::raw::c_char).add(i) };
+        if p.is_null() { Value::NoneV } else { Value::SomeV(Box::new(Value::Str(std::ffi::CStr::from_ptr(p).to_string_lossy().into_owned()))) }
+    });
+    Ok(Value::list(fields.collect()))
+}

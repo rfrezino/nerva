@@ -9,7 +9,6 @@ mod interp;
 mod ops;
 mod pattern;
 mod run;
-mod s3;
 mod value;
 
 pub use interp::io::set_args;

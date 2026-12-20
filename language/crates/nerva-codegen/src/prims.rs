@@ -38,7 +38,7 @@ pub(crate) fn route(name: &str) -> Option<String> {
 }
 
 /// Host primitives that run on the real machine: `nerva_runtime::host::<name>`.
-pub(crate) const HOST: &[&str] = &["env_or", "env_get", "args", "state_get", "state_set", "state_delete", "state_keys", "config_load", "config_text", "config_integer", "config_bool", "config_secret", "reveal", "now", "monotonic_ms", "pause", "temp_path", "read_file", "write_file", "random_int", "env_list", "read_stdin", "out", "err", "std_log_write", "std_log_lines", "std_process_run", "std_process_run_within"];
+pub(crate) const HOST: &[&str] = &["env_or", "env_get", "args", "state_get", "state_set", "state_delete", "state_keys", "config_load", "config_text", "config_integer", "config_bool", "config_secret", "reveal", "now", "monotonic_ms", "pause", "temp_path", "read_file", "write_file", "random_int", "env_list", "read_stdin", "out", "err", "row_fields", "s3_presign", "std_log_write", "std_log_lines", "std_process_run", "std_process_run_within"];
 
 /// Filesystem built-ins on the real disk (`host::fs`).
 pub(crate) const FS: &[&str] = &["append_file", "remove_file", "remove_dir", "create_dir", "create_dir_all", "rename", "copy_file", "list_dir", "path_kind", "file_size", "read_link", "canonicalize", "current_dir", "make_link", "touch"];

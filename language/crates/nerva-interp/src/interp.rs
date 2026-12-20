@@ -3,7 +3,6 @@ use crate::ffi::call_foreign;
 use crate::ops::{binary, dec_norm};
 use crate::pattern::pat_match;
 use crate::run::join_task_if_running;
-use crate::s3;
 use crate::value::*;
 use nerva_parser::*;
 use std::collections::{HashMap, HashSet};

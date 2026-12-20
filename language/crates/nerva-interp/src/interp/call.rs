@@ -149,6 +149,9 @@ impl<'a> Interp<'a> {
             "args" | "env_get" | "env_list" | "read_stdin" | "out" | "err" | "random_int" => return self.io(name, &args),
             "append_file" | "remove_file" | "remove_dir" | "create_dir" | "create_dir_all" | "rename" | "copy_file" | "list_dir" | "path_kind" | "file_size" | "read_link" | "canonicalize" | "current_dir" | "make_link" | "touch" => return self.fs(name, &args),
             "read_bytes" | "write_bytes" | "append_bytes" => return self.bytes_io(name, &args),
+            "row_fields" => return rt(nerva_runtime::host::row_fields(&args)),
+            "s3_presign" if self.caps.host => return rt(nerva_runtime::host::s3_presign(&args)),
+            "s3_presign" => return Err(Ctl::Fail(ErrorKind::Capability, "s3_presign needs the real machine".into())),
             "state_get" | "state_set" => {
                 let (Value::Str(k), Value::Str(v)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs text").into())) };
                 let mut m = self.caps.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -237,30 +240,6 @@ impl<'a> Interp<'a> {
                     return Err(Ctl::Fail(ErrorKind::Capability, "tcp_serve needs the real machine; tests cannot open a port".into()));
                 }
                 return self.tcp_serve(*port, handler, *limit);
-            }
-            "s3_presign" => {
-                let (Value::Str(method), Value::Str(key), Value::Int(expires)) = (&args[0], &args[1], &args[2]) else { return Err(Ctl::Fail(ErrorKind::Internal, "s3_presign needs a method, a key and a lifetime".into())) };
-                if !self.caps.host {
-                    return Err(Ctl::Fail(ErrorKind::Capability, "s3_presign needs the real machine".into()));
-                }
-                let env = |k: &str| std::env::var(k).map_err(|_| Ctl::Fail(ErrorKind::Config, format!("{k} is not set")));
-                let (endpoint, bucket) = (env("S3_ENDPOINT")?, env("S3_BUCKET")?);
-                let (scheme, host) = endpoint.split_once("://").ok_or_else(|| Ctl::Fail(ErrorKind::Config, "S3_ENDPOINT must look like https://host".into()))?;
-                let region = std::env::var("S3_REGION").unwrap_or_else(|_| "auto".into());
-                let (access, secret) = (env("S3_ACCESS_KEY")?, env("S3_SECRET_KEY")?);
-                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
-                let creds = s3::Creds { access: &access, secret: &secret, region: &region };
-                let path = format!("/{bucket}/{key}");
-                return Ok(Value::Str(s3::presign(method, scheme, host.trim_end_matches('/'), &path, &creds, (*expires).clamp(1, 604800) as u64, &s3::amz_date(now))));
-            }
-            "row_fields" => {
-                let (Value::Int(row), Value::Int(n)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "row_fields needs two integers".into())) };
-                // shortcut: trusts the caller that `row` is a C `char**` with `n` entries (e.g. a MYSQL_ROW); a wrong address crashes the process
-                let fields = (0..*n as usize).map(|i| unsafe {
-                    let p = if *row == 0 { std::ptr::null() } else { *(*row as *const *const std::os::raw::c_char).add(i) };
-                    if p.is_null() { Value::NoneV } else { Value::SomeV(Box::new(Value::Str(std::ffi::CStr::from_ptr(p).to_string_lossy().into_owned()))) }
-                });
-                return Ok(Value::list(fields.collect()));
             }
             "pause" => {
                 // only the real machine waits; a test is deterministic and fast
