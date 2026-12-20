@@ -1,0 +1,18 @@
+[package]
+name = "nerva-runtime"
+version = "0.1.0"
+edition = "2021"
+
+# The values and pure primitives a Nerva program runs on. The interpreter and (later) generated Rust both call this.
+# No dependency on nerva-interp, nerva-check or nerva-cli.
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+ring = "0.17"
+hex = "0.4"
+crc32fast = "1"
+regex = { version = "1", default-features = false, features = ["std", "perf", "unicode"] }
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+chrono-tz = { version = "0.10", default-features = false }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+im = "15"

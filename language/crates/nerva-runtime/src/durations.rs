@@ -1,5 +1,5 @@
 //! Nanosecond spans (the precision of Rust's `Duration`) as `1d2h3m4s500ms` text (RFC-043 `DurationOps`).
-use super::*;
+use crate::prelude::*;
 
 const UNITS: [(&str, i64); 7] = [("d", 86_400_000_000_000), ("h", 3_600_000_000_000), ("m", 60_000_000_000), ("s", 1_000_000_000), ("ms", 1_000_000), ("us", 1_000), ("ns", 1)];
 
@@ -38,18 +38,17 @@ fn parse(t: &str) -> Result<i64, String> {
     Ok(if neg { -total } else { total })
 }
 
-impl<'a> Interp<'a> {
-    pub(super) fn durations(&self, name: &str, a: &[Value]) -> R {
-        match (name, a) {
-            ("std_duration_format", [Value::Int(n)]) => Ok(Value::Str(format(*n))),
-            ("std_duration_parse", [Value::Str(t)]) => Ok(match parse(t) {
-                Ok(n) => Value::OkV(Box::new(Value::Int(n))),
-                Err(m) => Value::ErrV(Box::new(Value::Str(m))),
-            }),
-            _ => Err(Ctl::Fail(ErrorKind::Internal, format!("{name}: wrong arguments"))),
-        }
+pub fn call(name: &str, a: &[Value]) -> R {
+    match (name, a) {
+        ("std_duration_format", [Value::Int(n)]) => Ok(Value::Str(format(*n))),
+        ("std_duration_parse", [Value::Str(t)]) => Ok(match parse(t) {
+            Ok(n) => Value::OkV(Box::new(Value::Int(n))),
+            Err(m) => Value::ErrV(Box::new(Value::Str(m))),
+        }),
+        _ => Err(RtError::new(ErrorKind::Internal, format!("{name}: wrong arguments"))),
     }
 }
+
 
 #[cfg(test)]
 mod tests {

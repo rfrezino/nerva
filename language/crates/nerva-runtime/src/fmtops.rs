@@ -1,5 +1,5 @@
 //! Number formatting (RFC-043): fixed decimal places and digit grouping. Rounding is half away from zero.
-use super::*;
+use crate::prelude::*;
 
 /// `m` with `s` decimal places, shown with exactly `places` places.
 fn fixed(m: i128, s: u32, places: u32) -> Option<String> {
@@ -70,27 +70,26 @@ fn percent(part: i64, whole: i64, places: u32) -> Option<String> {
     Some(if places == 0 { format!("{sign}{int}%") } else { format!("{sign}{int}.{frac}%") })
 }
 
-impl<'a> Interp<'a> {
-    pub(super) fn fmtops(&self, name: &str, args: &[Value]) -> R {
-        let bad = |what: &str| Ctl::Fail(ErrorKind::Internal, format!("{name} needs {what}"));
-        Ok(match (name, args) {
-            ("std_fixed", [Value::Dec(m, s), Value::Int(p)]) => match u32::try_from(*p).ok().filter(|p| *p <= 18).and_then(|p| fixed(*m, *s, p)) {
-                Some(t) => Value::OkV(Box::new(Value::Str(t))),
-                None => Value::ErrV(Box::new(Value::Str(format!("cannot show {} places (0 to 18) or the value is too large", p)))),
-            },
-            ("std_thousands", [Value::Int(n), Value::Str(sep)]) => Value::Str(group(*n, sep)),
-            ("std_bytes", [Value::Int(n)]) => Value::Str(bytes(*n)),
-            ("std_ordinal", [Value::Int(n)]) => Value::Str(ordinal(*n)),
-            ("std_percent", [Value::Int(p), Value::Int(w), Value::Int(pl)]) => match (*w != 0, u32::try_from(*pl).ok().filter(|p| *p <= 6)) {
-                (true, Some(pl)) => Value::OkV(Box::new(Value::Str(percent(*p, *w, pl).unwrap_or_default()))),
-                (false, _) => Value::ErrV(Box::new(Value::Str("the whole is zero".into()))),
-                _ => Value::ErrV(Box::new(Value::Str(format!("cannot show {pl} places (0 to 6)")))),
-            },
-            ("std_fixed", _) => return Err(bad("a decimal and an integer")),
-            _ => return Err(bad("an integer and text")),
-        })
-    }
+pub fn call(name: &str, args: &[Value]) -> R {
+    let bad = |what: &str| RtError::new(ErrorKind::Internal, format!("{name} needs {what}"));
+    Ok(match (name, args) {
+        ("std_fixed", [Value::Dec(m, s), Value::Int(p)]) => match u32::try_from(*p).ok().filter(|p| *p <= 18).and_then(|p| fixed(*m, *s, p)) {
+            Some(t) => Value::OkV(Box::new(Value::Str(t))),
+            None => Value::ErrV(Box::new(Value::Str(format!("cannot show {} places (0 to 18) or the value is too large", p)))),
+        },
+        ("std_thousands", [Value::Int(n), Value::Str(sep)]) => Value::Str(group(*n, sep)),
+        ("std_bytes", [Value::Int(n)]) => Value::Str(bytes(*n)),
+        ("std_ordinal", [Value::Int(n)]) => Value::Str(ordinal(*n)),
+        ("std_percent", [Value::Int(p), Value::Int(w), Value::Int(pl)]) => match (*w != 0, u32::try_from(*pl).ok().filter(|p| *p <= 6)) {
+            (true, Some(pl)) => Value::OkV(Box::new(Value::Str(percent(*p, *w, pl).unwrap_or_default()))),
+            (false, _) => Value::ErrV(Box::new(Value::Str("the whole is zero".into()))),
+            _ => Value::ErrV(Box::new(Value::Str(format!("cannot show {pl} places (0 to 6)")))),
+        },
+        ("std_fixed", _) => return Err(bad("a decimal and an integer")),
+        _ => return Err(bad("an integer and text")),
+    })
 }
+
 
 #[cfg(test)]
 mod tests {

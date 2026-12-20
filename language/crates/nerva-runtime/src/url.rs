@@ -1,6 +1,6 @@
 //! URL text (RFC-043): percent-encoding and query strings. Strict: a malformed `%` escape or bytes that are not
 //! UTF-8 are an `Err`, never silently kept. A query value reads `+` as a space; `percent_decode` does not.
-use super::*;
+use crate::prelude::*;
 
 fn percent_decode(s: &str, plus: bool) -> Result<String, String> {
     let b = s.as_bytes();
@@ -91,38 +91,37 @@ fn split_url(u: &str) -> Result<Parts, String> {
     Ok(Parts { scheme: scheme.to_lowercase(), host: host.to_lowercase(), port, path: path.into(), query: query.into(), fragment: fragment.into() })
 }
 
-impl<'a> Interp<'a> {
-    pub(super) fn url(&self, name: &str, args: &[Value]) -> R {
-        let text = |i: usize| if let Some(Value::Str(s)) = args.get(i) { Ok(s.as_str()) } else { Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs text"))) };
-        let wrap = |r: Result<Value, String>| match r {
-            Ok(v) => Value::OkV(Box::new(v)),
-            Err(e) => Value::ErrV(Box::new(Value::Str(e))),
-        };
-        Ok(match name {
-            "std_percent_encode" => Value::Str(percent_encode(text(0)?)),
-            "std_query_encode" => match (args.first(), args.get(1)) {
-                (Some(Value::List(k)), Some(Value::List(v))) if k.len() == v.len() => {
-                    let s = |x: &Value| if let Value::Str(s) = x { percent_encode(s) } else { String::new() };
-                    Value::OkV(Box::new(Value::Str(k.iter().zip(v.iter()).map(|(k, v)| format!("{}={}", s(k), s(v))).collect::<Vec<_>>().join("&"))))
-                }
-                (Some(Value::List(_)), Some(Value::List(_))) => Value::ErrV(Box::new(Value::Str("keys and values differ in length".into()))),
-                _ => return Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs two lists"))),
-            },
-            "std_percent_decode" => wrap(percent_decode(text(0)?, false).map(Value::Str)),
-            "std_query_get" => wrap(pairs(text(0)?).map(|p| p.into_iter().find(|(k, _)| k == text(1).unwrap_or("")).map_or(Value::NoneV, |(_, v)| Value::SomeV(Box::new(Value::Str(v)))))),
-            "std_query_keys" => wrap(pairs(text(0)?).map(|p| Value::list(p.into_iter().map(|(k, _)| Value::Str(k)).collect()))),
-            "std_url_scheme" | "std_url_host" | "std_url_port" | "std_url_path" | "std_url_query" | "std_url_fragment" => wrap(split_url(text(0)?).map(|p| match name {
-                "std_url_scheme" => Value::Str(p.scheme),
-                "std_url_host" => Value::Str(p.host),
-                "std_url_port" => p.port.map_or(Value::NoneV, |n| Value::SomeV(Box::new(Value::Int(n)))),
-                "std_url_path" => Value::Str(p.path),
-                "std_url_query" => Value::Str(p.query),
-                _ => Value::Str(p.fragment),
-            })),
-            _ => return Err(Ctl::Fail(ErrorKind::Internal, format!("unknown url function {name}"))),
-        })
-    }
+pub fn call(name: &str, args: &[Value]) -> R {
+    let text = |i: usize| if let Some(Value::Str(s)) = args.get(i) { Ok(s.as_str()) } else { Err(RtError::new(ErrorKind::Internal, format!("{name} needs text"))) };
+    let wrap = |r: Result<Value, String>| match r {
+        Ok(v) => Value::OkV(Box::new(v)),
+        Err(e) => Value::ErrV(Box::new(Value::Str(e))),
+    };
+    Ok(match name {
+        "std_percent_encode" => Value::Str(percent_encode(text(0)?)),
+        "std_query_encode" => match (args.first(), args.get(1)) {
+            (Some(Value::List(k)), Some(Value::List(v))) if k.len() == v.len() => {
+                let s = |x: &Value| if let Value::Str(s) = x { percent_encode(s) } else { String::new() };
+                Value::OkV(Box::new(Value::Str(k.iter().zip(v.iter()).map(|(k, v)| format!("{}={}", s(k), s(v))).collect::<Vec<_>>().join("&"))))
+            }
+            (Some(Value::List(_)), Some(Value::List(_))) => Value::ErrV(Box::new(Value::Str("keys and values differ in length".into()))),
+            _ => return Err(RtError::new(ErrorKind::Internal, format!("{name} needs two lists"))),
+        },
+        "std_percent_decode" => wrap(percent_decode(text(0)?, false).map(Value::Str)),
+        "std_query_get" => wrap(pairs(text(0)?).map(|p| p.into_iter().find(|(k, _)| k == text(1).unwrap_or("")).map_or(Value::NoneV, |(_, v)| Value::SomeV(Box::new(Value::Str(v)))))),
+        "std_query_keys" => wrap(pairs(text(0)?).map(|p| Value::list(p.into_iter().map(|(k, _)| Value::Str(k)).collect()))),
+        "std_url_scheme" | "std_url_host" | "std_url_port" | "std_url_path" | "std_url_query" | "std_url_fragment" => wrap(split_url(text(0)?).map(|p| match name {
+            "std_url_scheme" => Value::Str(p.scheme),
+            "std_url_host" => Value::Str(p.host),
+            "std_url_port" => p.port.map_or(Value::NoneV, |n| Value::SomeV(Box::new(Value::Int(n)))),
+            "std_url_path" => Value::Str(p.path),
+            "std_url_query" => Value::Str(p.query),
+            _ => Value::Str(p.fragment),
+        })),
+        _ => return Err(RtError::new(ErrorKind::Internal, format!("unknown url function {name}"))),
+    })
 }
+
 
 #[cfg(test)]
 mod tests {

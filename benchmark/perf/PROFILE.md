@@ -1,0 +1,32 @@
+# Interpreter profile (phase 1 of transpile-to-rust)
+
+Machine: the dev laptop, release build, best of 5 ms (`make perf`). Output is checked against Python-computed answers.
+
+## How it was profiled
+`fib(33)` (a larger copy of `benchmark/perf/fib`, so the run lasts seconds) under `nerva run`, sampled with macOS `sample <pid> 2`.
+Only `fib` was sampled; `lists`, `text` and `records` were not profiled separately, they only share the fixes.
+
+## Top self time before (fib, samples, idle main-thread wait excluded)
+| samples | function |
+|---|---|
+| 148 | `Interp::dispatch` (a ~100-arm string `match` on every call, even for user methods) |
+| 172 | SipHash (`Hasher::write`, `hash_one`): the per-call `HashMap` frame and name lookups |
+| 101 | `Interp::eval` |
+| 132 | malloc/free (frames, argument vectors, values) |
+
+## Changes
+1. Locals: `Vec<HashMap<String, Value>>` became `Vec<Scope>`, a small `Vec<(String, Value)>` scanned linearly (no hashing, no allocation for an empty frame).
+2. `dispatch`: a name with a `.` (`Class.method`, `Record.field`) is never a built-in, so it skips the long list of name comparisons.
+
+## Result (`nerva run` ms; the built binary is the same within noise, it still embeds the interpreter)
+| program | before | after |
+|---|---|---|
+| fib | 331 | 230 |
+| lists | 222 | 167 |
+| text | 102 | 102 |
+| records | 194 | 150 |
+
+Python for reference: fib 49, lists 80, text 127, records 421. fib is still about 4.7x Python, so the interpreter alone does not close that gap.
+
+## Not done
+Remaining in the profile: malloc/free of argument vectors and cloned `Value`s, `Interp::eval`, and `fns` lookups by `String` (SipHash). A second round was not attempted; the transpiler (RFC-014) is the route to native speed.

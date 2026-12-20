@@ -6,6 +6,7 @@ mod load;
 mod output;
 mod project;
 mod registry;
+mod rust_toolchain;
 mod toolchain;
 mod watch;
 

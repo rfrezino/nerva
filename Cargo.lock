@@ -370,15 +370,11 @@ dependencies = [
 name = "nerva-interp"
 version = "0.1.0"
 dependencies = [
- "chrono",
- "chrono-tz",
- "crc32fast",
  "hex",
  "im",
  "nerva-diagnostics",
  "nerva-parser",
- "regex",
- "ring",
+ "nerva-runtime",
  "serde",
  "serde_json",
  "sha2",
@@ -399,6 +395,22 @@ dependencies = [
  "nerva-diagnostics",
  "nerva-lexer",
  "serde",
+]
+
+[[package]]
+name = "nerva-runtime"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "crc32fast",
+ "hex",
+ "im",
+ "regex",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]

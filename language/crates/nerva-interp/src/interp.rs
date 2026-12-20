@@ -9,23 +9,9 @@ use nerva_parser::*;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, RwLock};
 
-mod bytes;
 mod call;
-mod chars;
-mod durations;
-mod errorops;
-mod hashops;
-mod jsonlines;
-mod regexops;
-mod jsonpath;
-mod numops;
-mod collections;
 mod process;
 mod webclient;
-mod zones;
-mod csv;
-mod fmtops;
-mod datetime;
 mod encoding;
 mod eval;
 mod fs;
@@ -34,8 +20,6 @@ mod json;
 pub(crate) mod io;
 mod router;
 mod serve;
-mod url;
-mod text;
 
 #[derive(Default, Clone)]
 struct Caps {
@@ -57,6 +41,38 @@ struct Caps {
     host: bool, // `run` uses the real machine; tests only see what they bind
 }
 
+/// One block's locals. A frame holds a handful of names, so a linear scan beats hashing every lookup.
+#[derive(Default)]
+pub(crate) struct Scope(Vec<(String, Value)>);
+
+impl Scope {
+    pub(crate) fn get(&self, k: &str) -> Option<&Value> {
+        self.0.iter().rev().find(|(n, _)| n == k).map(|(_, v)| v)
+    }
+    pub(crate) fn get_mut(&mut self, k: &str) -> Option<&mut Value> {
+        self.0.iter_mut().rev().find(|(n, _)| n == k).map(|(_, v)| v)
+    }
+    pub(crate) fn contains_key(&self, k: &str) -> bool {
+        self.get(k).is_some()
+    }
+    pub(crate) fn insert(&mut self, k: String, v: Value) {
+        match self.get_mut(&k) {
+            Some(slot) => *slot = v,
+            None => self.0.push((k, v)),
+        }
+    }
+}
+
+impl FromIterator<(String, Value)> for Scope {
+    fn from_iter<I: IntoIterator<Item = (String, Value)>>(it: I) -> Self {
+        let mut s = Scope::default();
+        for (k, v) in it {
+            s.insert(k, v);
+        }
+        s
+    }
+}
+
 pub(crate) struct Interp<'a> {
     pub(crate) fns: HashMap<&'a str, &'a FnDecl>,
     newtypes: HashSet<&'a str>,
@@ -66,7 +82,7 @@ pub(crate) struct Interp<'a> {
     impls: HashMap<&'a str, &'a ImplDecl>,
     records: HashMap<&'a str, &'a RecordDecl>,
     pub(crate) bindings: HashMap<String, String>, // contract -> implementation, from `bind` in a test or application
-    env: Vec<HashMap<String, Value>>,
+    env: Vec<Scope>,
     caps: Caps,
     depth: usize,
     pub(crate) max_depth: usize, // call-depth cap; the real stack behind it is sized by `run::on_big_stack`
@@ -188,7 +204,7 @@ impl<'a> Interp<'a> {
         }
         // the prelude's default implementations; a `bind` in the composition or a test replaces them
         let bindings = p.files.iter().filter(|f| f.name.starts_with("std/")).flat_map(|f| &f.items).filter_map(|i| if let Item::Implementation(m) = i { Some(m) } else { None }).flat_map(|m| m.contracts.iter().map(|c| (c.name.clone(), m.name.clone()))).collect();
-        Interp { fns, newtypes, variants, aliases, enums, impls, records, bindings, env: vec![HashMap::new()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![], row_names: vec![], failure: None, stmt_pos: None, trace: vec![], trail: None, frames: vec![], files: &p.files }
+        Interp { fns, newtypes, variants, aliases, enums, impls, records, bindings, env: vec![Scope::default()], caps: Caps { host, ..Caps::default() }, depth: 0, max_depth: 1000, prog: None, scopes: vec![], row_names: vec![], failure: None, stmt_pos: None, trace: vec![], trail: None, frames: vec![], files: &p.files }
     }
 
     pub(crate) fn set_cov(&mut self, c: Option<Arc<Mutex<HashSet<usize>>>>) {
@@ -203,7 +219,7 @@ impl<'a> Interp<'a> {
     }
 
     pub(super) fn block(&mut self, b: &Block) -> R {
-        self.env.push(HashMap::new());
+        self.env.push(Scope::default());
         let r = self.block_inner(b);
         self.env.pop();
         r
@@ -222,7 +238,7 @@ impl<'a> Interp<'a> {
     /// A test body: its statements run in order and a `teardown` (a `Stmt::Defer` that `lower` put first) runs when the
     /// body ends, in the same scope, also after a failure. The body's outcome wins; a failing teardown shows only when the body passed.
     pub(super) fn test_body(&mut self, b: &Block) -> R {
-        self.env.push(HashMap::new());
+        self.env.push(Scope::default());
         let mut deferred = vec![];
         let mut r = Ok(Value::Unit);
         for s in &b.stmts {
@@ -248,7 +264,7 @@ impl<'a> Interp<'a> {
 
     /// `block`, but the tail expression may come back as `Ctl::Tail` (see `eval_tail`).
     pub(super) fn block_tail(&mut self, b: &Block) -> R {
-        self.env.push(HashMap::new());
+        self.env.push(Scope::default());
         let r = (|| {
             for s in &b.stmts {
                 self.stmt(s)?;
@@ -314,7 +330,7 @@ impl<'a> Interp<'a> {
             Stmt::For { var, iter, body, .. } => {
                 let Value::List(items) = self.eval(iter)? else { return Err(Ctl::Fail(ErrorKind::Internal, "`for` needs a list".into())) };
                 for item in items.iter().cloned() {
-                    self.env.push(HashMap::from([(var.clone(), item)]));
+                    self.env.push(Scope(vec![(var.clone(), item)]));
                     let r = self.block(body);
                     self.env.pop();
                     match r {
@@ -371,12 +387,12 @@ impl<'a> Interp<'a> {
     pub(super) fn spawn(&mut self, name: &str, args: Vec<Value>) -> R {
         let prog = self.prog.clone().ok_or_else(|| Ctl::Fail(ErrorKind::Internal, "`spawn` needs a running program".into()))?;
         let (bindings, caps, name) = (self.bindings.clone(), self.caps.clone(), name.to_string());
-        let handle = std::thread::spawn(move || {
+        let handle = std::thread::spawn(move || -> Result<Value, RtError> {
             let mut it = Interp::new(&prog, caps.host);
             it.prog = Some(prog.clone());
             it.bindings = bindings;
             it.caps = caps;
-            it.call(&name, args)
+            it.call(&name, args).map_err(RtError::from)
         });
         let task = TaskRef(Arc::new(Mutex::new(Some(handle))));
         self.scopes.last_mut().ok_or_else(|| Ctl::Fail(ErrorKind::Internal, "`spawn` outside a `scope`".into()))?.push(task.clone());

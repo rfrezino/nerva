@@ -1,6 +1,6 @@
 //! CSV text (RFC-043, RFC 4180): comma separated, `"` quoting with `""`, fields may hold newlines, LF or CRLF rows.
 //! Strict: an unterminated quote or text after a closing quote is an `Err`. Empty lines are skipped.
-use super::*;
+use crate::prelude::*;
 
 fn parse(t: &str) -> Result<Vec<Vec<String>>, String> {
     let mut rows = vec![];
@@ -62,28 +62,27 @@ fn write(rows: &[Vec<String>]) -> String {
         .collect()
 }
 
-impl<'a> Interp<'a> {
-    pub(super) fn csv(&self, name: &str, args: &[Value]) -> R {
-        let bad = || Ctl::Fail(ErrorKind::Internal, format!("{name} needs text or a list of rows"));
-        match (name, args.first()) {
-            ("std_csv_parse", Some(Value::Str(t))) => Ok(match parse(t) {
-                Ok(rows) => Value::OkV(Box::new(Value::list(rows.into_iter().map(|r| Value::list(r.into_iter().map(Value::Str).collect())).collect()))),
-                Err(e) => Value::ErrV(Box::new(Value::Str(e))),
-            }),
-            ("std_csv_write", Some(Value::List(rows))) => {
-                let rows = rows
-                    .iter()
-                    .map(|r| match r {
-                        Value::List(fs) => fs.iter().map(|f| if let Value::Str(s) = f { Ok(s.clone()) } else { Err(bad()) }).collect::<Result<Vec<_>, _>>(),
-                        _ => Err(bad()),
-                    })
-                    .collect::<Result<Vec<_>, _>>()?;
-                Ok(Value::Str(write(&rows)))
-            }
-            _ => Err(bad()),
+pub fn call(name: &str, args: &[Value]) -> R {
+    let bad = || RtError::new(ErrorKind::Internal, format!("{name} needs text or a list of rows"));
+    match (name, args.first()) {
+        ("std_csv_parse", Some(Value::Str(t))) => Ok(match parse(t) {
+            Ok(rows) => Value::OkV(Box::new(Value::list(rows.into_iter().map(|r| Value::list(r.into_iter().map(Value::Str).collect())).collect()))),
+            Err(e) => Value::ErrV(Box::new(Value::Str(e))),
+        }),
+        ("std_csv_write", Some(Value::List(rows))) => {
+            let rows = rows
+                .iter()
+                .map(|r| match r {
+                    Value::List(fs) => fs.iter().map(|f| if let Value::Str(s) = f { Ok(s.clone()) } else { Err(bad()) }).collect::<Result<Vec<_>, _>>(),
+                    _ => Err(bad()),
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(Value::Str(write(&rows)))
         }
+        _ => Err(bad()),
     }
 }
+
 
 #[cfg(test)]
 mod tests {

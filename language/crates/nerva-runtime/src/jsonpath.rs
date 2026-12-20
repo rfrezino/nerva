@@ -1,8 +1,8 @@
 //! Reading and editing a JSON document held as text by path (RFC-043 `Json.at` and friends): `a.b[0].c`, a leading
 //! `$` is allowed, `["a.b"]` quotes a key, an empty path or `$` is the whole document. Documents are parsed strictly
 //! (a duplicate key is an `Err`); results are compact JSON with keys sorted.
-use super::json::{kind, parse, parse_decimal};
-use super::*;
+use crate::jsonval::{kind, parse, parse_decimal};
+use crate::prelude::*;
 use serde_json::Value as J;
 
 #[derive(Debug, PartialEq)]
@@ -163,59 +163,58 @@ fn typed(j: &J, at: &str, name: &str) -> Result<Value, String> {
     }
 }
 
-impl<'a> Interp<'a> {
-    pub(super) fn jsonpath(&self, name: &str, a: &[Value]) -> R {
-        // the checker types every argument as text, so a miss here is an internal error shown as an `Err`
-        let text = |i: usize| if let Some(Value::Str(s)) = a.get(i) { Ok(s.as_str()) } else { Err(format!("{name} needs text")) };
-        let doc = || parse(text(0)?).map_err(|e| format!("not JSON: {e}"));
-        let r: Result<Value, String> = (|| {
-            Ok(match name {
-                "std_json_compact" => Value::Str(text_of(&doc()?)),
-                "std_json_merge" => {
-                    let (mut base, patch) = (doc()?, parse(text(1)?).map_err(|e| format!("patch is not JSON: {e}"))?);
-                    merge(&mut base, &patch);
-                    Value::Str(text_of(&base))
-                }
-                _ => {
-                    let (j, p) = (doc()?, text(1)?);
-                    let segs = parse_path(p)?;
-                    let at = if p.starts_with('$') { p.to_string() } else { format!("${}{p}", if p.starts_with('[') || p.is_empty() { "" } else { "." }) };
-                    match name {
-                        "std_json_at" => get(&j, &segs).map_or(Value::NoneV, |n| some(Value::Str(text_of(n)))),
-                        "std_json_text_at" | "std_json_integer_at" | "std_json_decimal_at" | "std_json_bool_at" => match get(&j, &segs) {
-                            None | Some(J::Null) => Value::NoneV,
-                            Some(n) => typed(n, &at, name)?,
-                        },
-                        "std_json_length_at" => match get(&j, &segs) {
-                            None => Value::NoneV,
-                            Some(J::Array(x)) => some(Value::Int(x.len() as i64)),
-                            Some(J::Object(m)) => some(Value::Int(m.len() as i64)),
-                            Some(J::String(s)) => some(Value::Int(s.chars().count() as i64)),
-                            Some(n) => return Err(format!("{at}: expected list, object or text, found {}", kind(n))),
-                        },
-                        "std_json_keys_at" => match get(&j, &segs) {
-                            None => Value::NoneV,
-                            Some(J::Object(m)) => some(Value::list(m.keys().map(|k| Value::Str(k.clone())).collect())),
-                            Some(n) => return Err(format!("{at}: expected object, found {}", kind(n))),
-                        },
-                        "std_json_set_at" => {
-                            let mut j = j;
-                            set(&mut j, &segs, parse(text(2)?).map_err(|e| format!("value is not JSON: {e}"))?)?;
-                            Value::Str(text_of(&j))
-                        }
-                        "std_json_remove_at" => {
-                            let mut j = j;
-                            remove(&mut j, &segs)?;
-                            Value::Str(text_of(&j))
-                        }
-                        _ => return Err(format!("unknown json function {name}")),
+pub fn call(name: &str, a: &[Value]) -> R {
+    // the checker types every argument as text, so a miss here is an internal error shown as an `Err`
+    let text = |i: usize| if let Some(Value::Str(s)) = a.get(i) { Ok(s.as_str()) } else { Err(format!("{name} needs text")) };
+    let doc = || parse(text(0)?).map_err(|e| format!("not JSON: {e}"));
+    let r: Result<Value, String> = (|| {
+        Ok(match name {
+            "std_json_compact" => Value::Str(text_of(&doc()?)),
+            "std_json_merge" => {
+                let (mut base, patch) = (doc()?, parse(text(1)?).map_err(|e| format!("patch is not JSON: {e}"))?);
+                merge(&mut base, &patch);
+                Value::Str(text_of(&base))
+            }
+            _ => {
+                let (j, p) = (doc()?, text(1)?);
+                let segs = parse_path(p)?;
+                let at = if p.starts_with('$') { p.to_string() } else { format!("${}{p}", if p.starts_with('[') || p.is_empty() { "" } else { "." }) };
+                match name {
+                    "std_json_at" => get(&j, &segs).map_or(Value::NoneV, |n| some(Value::Str(text_of(n)))),
+                    "std_json_text_at" | "std_json_integer_at" | "std_json_decimal_at" | "std_json_bool_at" => match get(&j, &segs) {
+                        None | Some(J::Null) => Value::NoneV,
+                        Some(n) => typed(n, &at, name)?,
+                    },
+                    "std_json_length_at" => match get(&j, &segs) {
+                        None => Value::NoneV,
+                        Some(J::Array(x)) => some(Value::Int(x.len() as i64)),
+                        Some(J::Object(m)) => some(Value::Int(m.len() as i64)),
+                        Some(J::String(s)) => some(Value::Int(s.chars().count() as i64)),
+                        Some(n) => return Err(format!("{at}: expected list, object or text, found {}", kind(n))),
+                    },
+                    "std_json_keys_at" => match get(&j, &segs) {
+                        None => Value::NoneV,
+                        Some(J::Object(m)) => some(Value::list(m.keys().map(|k| Value::Str(k.clone())).collect())),
+                        Some(n) => return Err(format!("{at}: expected object, found {}", kind(n))),
+                    },
+                    "std_json_set_at" => {
+                        let mut j = j;
+                        set(&mut j, &segs, parse(text(2)?).map_err(|e| format!("value is not JSON: {e}"))?)?;
+                        Value::Str(text_of(&j))
                     }
+                    "std_json_remove_at" => {
+                        let mut j = j;
+                        remove(&mut j, &segs)?;
+                        Value::Str(text_of(&j))
+                    }
+                    _ => return Err(format!("unknown json function {name}")),
                 }
-            })
-        })();
-        Ok(wrap(r))
-    }
+            }
+        })
+    })();
+    Ok(wrap(r))
 }
+
 
 #[cfg(test)]
 mod tests {

@@ -1,15 +1,15 @@
 //! Pure text, integer and list built-ins (no capability). A character is a Unicode scalar value;
 //! `text_bytes` gives the UTF-8 length. Out-of-range positions are clamped, never an error.
-use crate::value::*;
+use crate::prelude::*;
 
-fn s<'a>(v: &'a Value, f: &str) -> Result<&'a str, Ctl> {
-    if let Value::Str(t) = v { Ok(t) } else { Err(Ctl::Fail(ErrorKind::Internal, format!("{f} needs text"))) }
+fn s<'a>(v: &'a Value, f: &str) -> Result<&'a str, RtError> {
+    if let Value::Str(t) = v { Ok(t) } else { Err(RtError::new(ErrorKind::Internal, format!("{f} needs text"))) }
 }
-fn n(v: &Value, f: &str) -> Result<i64, Ctl> {
-    if let Value::Int(i) = v { Ok(*i) } else { Err(Ctl::Fail(ErrorKind::Internal, format!("{f} needs an integer"))) }
+fn n(v: &Value, f: &str) -> Result<i64, RtError> {
+    if let Value::Int(i) = v { Ok(*i) } else { Err(RtError::new(ErrorKind::Internal, format!("{f} needs an integer"))) }
 }
-fn l<'a>(v: &'a Value, f: &str) -> Result<&'a Vec<Value>, Ctl> {
-    if let Value::List(x) = v { Ok(x) } else { Err(Ctl::Fail(ErrorKind::Internal, format!("{f} needs a list"))) }
+fn l<'a>(v: &'a Value, f: &str) -> Result<&'a Vec<Value>, RtError> {
+    if let Value::List(x) = v { Ok(x) } else { Err(RtError::new(ErrorKind::Internal, format!("{f} needs a list"))) }
 }
 fn st(x: impl Into<String>) -> R {
     Ok(Value::Str(x.into()))
@@ -37,7 +37,7 @@ fn leading_number(line: &str) -> f64 {
 }
 
 /// `None` when `name` is not one of these built-ins.
-pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
+pub fn pure(name: &str, a: &[Value]) -> Option<R> {
     Some(match name {
         "length" => s(&a[0], name).and_then(|t| int(t.chars().count())),
         "std_text_bytes" => s(&a[0], name).and_then(|t| int(t.len())),
@@ -173,14 +173,14 @@ pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
         "shift_left" | "shift_right" => (|| {
             let (x, c) = (n(&a[0], name)?, n(&a[1], name)?);
             if !(0..=62).contains(&c) {
-                return Err(Ctl::Fail(ErrorKind::Overflow, "shift count out of range".into()));
+                return Err(RtError::new(ErrorKind::Overflow, "shift count out of range".into()));
             }
             if name == "shift_right" {
                 return Ok(Value::Int(x >> c));
             }
             let y = x << c;
             if y >> c != x {
-                return Err(Ctl::Fail(ErrorKind::Overflow, "integer overflow".into()));
+                return Err(RtError::new(ErrorKind::Overflow, "integer overflow".into()));
             }
             Ok(Value::Int(y))
         })(),
@@ -242,7 +242,7 @@ pub(super) fn pure(name: &str, a: &[Value]) -> Option<R> {
         "std_compare" => (|| Ok(Value::Int(s(&a[0], name)?.cmp(s(&a[1], name)?) as i64)))(),
         "div" => (|| checked(n(&a[0], name)?.checked_div(n(&a[1], name)?), "division by zero or overflow"))(),
         "rem" => (|| checked(n(&a[0], name)?.checked_rem(n(&a[1], name)?), "division by zero or overflow"))(),
-        "abs" => n(&a[0], name).and_then(|x| x.checked_abs().map(Value::Int).ok_or_else(|| Ctl::Fail(ErrorKind::Overflow, "integer overflow".into()))),
+        "abs" => n(&a[0], name).and_then(|x| x.checked_abs().map(Value::Int).ok_or_else(|| RtError::new(ErrorKind::Overflow, "integer overflow".into()))),
         "min" => (|| Ok(Value::Int(n(&a[0], name)?.min(n(&a[1], name)?))))(),
         "max" => (|| Ok(Value::Int(n(&a[0], name)?.max(n(&a[1], name)?))))(),
         "append" => l(&a[0], name).map(|x| Value::list(x.iter().cloned().chain([a[1].clone()]).collect())),

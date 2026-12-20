@@ -1,6 +1,6 @@
 //! Regular expressions (RFC-043 `RegexOps`) over the Rust `regex` crate: RE2 syntax, linear-time matching, a size limit on
 //! compiled patterns, and a small cache so a pattern used in a loop is compiled once.
-use super::*;
+use crate::prelude::*;
 use regex::{Regex, RegexBuilder};
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
@@ -26,33 +26,32 @@ fn strs(it: impl Iterator<Item = String>) -> Value {
     Value::list(it.map(Value::Str).collect())
 }
 
-impl<'a> Interp<'a> {
-    pub(super) fn regexops(&self, name: &str, a: &[Value]) -> R {
-        let text = |i: usize| if let Some(Value::Str(s)) = a.get(i) { Ok(s.as_str()) } else { Err(Ctl::Fail(ErrorKind::Internal, format!("{name} needs text"))) };
-        let pat = text(0)?;
-        match name {
-            "std_regex_valid" => return Ok(Value::Bool(compile(pat).is_ok())),
-            "std_regex_escape" => return Ok(Value::Str(regex::escape(pat))),
-            _ => {}
-        }
-        let (t, v): (&str, Result<Value, String>) = {
-            let t = text(1)?;
-            (t, compile(pat).map(|re| match name {
-                "std_regex_matches" => Value::Bool(re.is_match(t)),
-                "std_regex_find" => re.find(t).map_or(Value::NoneV, |m| Value::SomeV(Box::new(Value::Str(m.as_str().into())))),
-                "std_regex_find_all" => strs(re.find_iter(t).map(|m| m.as_str().to_string())),
-                "std_regex_split" => strs(re.split(t).map(String::from)),
-                "std_regex_captures" => re.captures(t).map_or(Value::NoneV, |c| Value::SomeV(Box::new(strs(c.iter().map(|g| g.map_or(String::new(), |g| g.as_str().to_string())))))),
-                _ => Value::Str(String::new()),
-            }))
-        };
-        if name == "std_regex_replace" {
-            let rep = text(2)?;
-            return Ok(wrap(compile(pat).map(|re| Value::Str(re.replace_all(t, rep).into_owned()))));
-        }
-        Ok(wrap(v))
+pub fn call(name: &str, a: &[Value]) -> R {
+    let text = |i: usize| if let Some(Value::Str(s)) = a.get(i) { Ok(s.as_str()) } else { Err(RtError::new(ErrorKind::Internal, format!("{name} needs text"))) };
+    let pat = text(0)?;
+    match name {
+        "std_regex_valid" => return Ok(Value::Bool(compile(pat).is_ok())),
+        "std_regex_escape" => return Ok(Value::Str(regex::escape(pat))),
+        _ => {}
     }
+    let (t, v): (&str, Result<Value, String>) = {
+        let t = text(1)?;
+        (t, compile(pat).map(|re| match name {
+            "std_regex_matches" => Value::Bool(re.is_match(t)),
+            "std_regex_find" => re.find(t).map_or(Value::NoneV, |m| Value::SomeV(Box::new(Value::Str(m.as_str().into())))),
+            "std_regex_find_all" => strs(re.find_iter(t).map(|m| m.as_str().to_string())),
+            "std_regex_split" => strs(re.split(t).map(String::from)),
+            "std_regex_captures" => re.captures(t).map_or(Value::NoneV, |c| Value::SomeV(Box::new(strs(c.iter().map(|g| g.map_or(String::new(), |g| g.as_str().to_string())))))),
+            _ => Value::Str(String::new()),
+        }))
+    };
+    if name == "std_regex_replace" {
+        let rep = text(2)?;
+        return Ok(wrap(compile(pat).map(|re| Value::Str(re.replace_all(t, rep).into_owned()))));
+    }
+    Ok(wrap(v))
 }
+
 
 fn wrap(r: Result<Value, String>) -> Value {
     match r {

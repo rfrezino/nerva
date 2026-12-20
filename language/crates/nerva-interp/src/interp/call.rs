@@ -1,6 +1,11 @@
 use super::*;
 use crate::config::Kind;
 
+/// A runtime primitive's failure becomes the interpreter's one failure kind.
+fn rt(r: Result<Value, RtError>) -> R {
+    r.map_err(Ctl::from)
+}
+
 impl<'a> Interp<'a> {
     /// `Class(a, b)`: the arguments fill the fields without an initialiser in order; the others run their initialiser
     /// (no `self`, no other field, so an empty scope), all in declaration order.
@@ -10,7 +15,7 @@ impl<'a> Interp<'a> {
         for d in decls {
             let v = match &d.init {
                 Some(init) => {
-                    let saved = std::mem::replace(&mut self.env, vec![HashMap::new()]);
+                    let saved = std::mem::replace(&mut self.env, vec![Scope::default()]);
                     let r = self.eval(init);
                     self.env = saved;
                     r?
@@ -71,6 +76,8 @@ impl<'a> Interp<'a> {
 
     fn dispatch(&mut self, name: &str, mut args: Vec<Value>, tail: bool) -> R {
         match name {
+            // `Class.method` and `Record.field` are never built-ins: skip the long list of name comparisons below
+            _ if name.contains('.') => {}
             "map" | "filter" | "all" | "any" | "fold" | "std_group_by" | "std_count_by" | "std_sort_by" | "std_sort_by_desc" | "std_find_by" | "std_filter_by" | "std_remove_by" | "std_replace_by" | "std_result_map_err" | "std_try_fold" | "std_map_with" if !self.fns.contains_key(name) => return self.hof(name, &args),
             "std_list_get_or" if !self.fns.contains_key(name) => {
                 let (Value::List(xs), Value::Int(i)) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "get_or needs a list and an index".into())) };
@@ -81,21 +88,21 @@ impl<'a> Interp<'a> {
             "Ok" => return Ok(Value::OkV(Box::new(args.remove(0)))),
             "Err" => return Ok(Value::ErrV(Box::new(args.remove(0)))),
             "raw" => return Ok(args.remove(0)),
-            "std_date_valid" | "std_date_make" | "std_date_year" | "std_date_month" | "std_date_day" | "std_date_weekday" | "std_date_add_days" | "std_date_diff_days" | "std_date_from_unix" | "std_date_is_leap" | "std_offset_parse" | "std_offset_format" | "std_rfc3339_parse" | "std_rfc3339_format" | "std_local_date" | "std_local_time" | "std_date_is_weekend" | "std_date_iso_week" | "std_date_add_business_days" | "std_date_day_of_year" | "std_date_quarter" | "std_date_start_of_month" | "std_date_months_between" | "std_date_days_in_month" | "std_date_end_of_month" | "std_date_add_months" | "std_timestamp_add" | "std_timestamp_diff" | "std_date_to_unix" | "std_date_format_timestamp" | "std_date_parse_timestamp" if !self.fns.contains_key(name) => return self.datetime(name, &args),
-            "std_percent_encode" | "std_percent_decode" | "std_query_get" | "std_query_keys" | "std_query_encode" | "std_url_scheme" | "std_url_host" | "std_url_port" | "std_url_path" | "std_url_query" | "std_url_fragment" if !self.fns.contains_key(name) => return self.url(name, &args),
+            "std_date_valid" | "std_date_make" | "std_date_year" | "std_date_month" | "std_date_day" | "std_date_weekday" | "std_date_add_days" | "std_date_diff_days" | "std_date_from_unix" | "std_date_is_leap" | "std_offset_parse" | "std_offset_format" | "std_rfc3339_parse" | "std_rfc3339_format" | "std_local_date" | "std_local_time" | "std_date_is_weekend" | "std_date_iso_week" | "std_date_add_business_days" | "std_date_day_of_year" | "std_date_quarter" | "std_date_start_of_month" | "std_date_months_between" | "std_date_days_in_month" | "std_date_end_of_month" | "std_date_add_months" | "std_timestamp_add" | "std_timestamp_diff" | "std_date_to_unix" | "std_date_format_timestamp" | "std_date_parse_timestamp" if !self.fns.contains_key(name) => return rt(nerva_runtime::datetime::call(name, &args)),
+            "std_percent_encode" | "std_percent_decode" | "std_query_get" | "std_query_keys" | "std_query_encode" | "std_url_scheme" | "std_url_host" | "std_url_port" | "std_url_path" | "std_url_query" | "std_url_fragment" if !self.fns.contains_key(name) => return rt(nerva_runtime::url::call(name, &args)),
             "std_hex_encode" | "std_hex_decode" | "std_base64_encode" | "std_base64_decode" | "std_base64url_encode" | "std_base64url_decode" | "std_random_token" | "std_random_uuid" if !self.fns.contains_key(name) => return self.encoding(name, &args),
-            "std_regex_valid" | "std_regex_matches" | "std_regex_find" | "std_regex_find_all" | "std_regex_captures" | "std_regex_replace" | "std_regex_split" | "std_regex_escape" if !self.fns.contains_key(name) => return self.regexops(name, &args),
-            "std_error_wrap" | "std_error_outer" | "std_error_root" | "std_error_chain" | "std_error_unwrap" if !self.fns.contains_key(name) => return self.errorops(name, &args),
-            "std_jsonl_parse" | "std_jsonl_write" | "std_jsonl_to_array" | "std_jsonl_from_array" if !self.fns.contains_key(name) => return self.jsonlines(name, &args),
-            "std_duration_format" | "std_duration_parse" if !self.fns.contains_key(name) => return self.durations(name, &args),
-            "std_clamp" | "std_checked_add" | "std_checked_sub" | "std_checked_mul" | "std_sign" | "std_isqrt" | "std_lcm" | "std_sum" | "std_sum_decimal" | "std_min_decimal" | "std_max_decimal" | "std_min_of" | "std_max_of" | "std_div_euclid" | "std_rem_euclid" | "std_gcd" | "std_checked_div" | "std_checked_rem" | "std_pow" | "std_saturating_add" | "std_saturating_sub" | "std_parse_decimal" if !self.fns.contains_key(name) => return self.numops(name, &args),
-            "std_is_digit" | "std_is_alpha" | "std_is_alphanumeric" | "std_is_upper" | "std_is_lower" | "std_is_space" | "std_is_punctuation" | "std_digit_value" if !self.fns.contains_key(name) => return self.chars_op(name, &args),
-            "std_sha256" | "std_sha512" | "std_crc32" | "std_hmac_sha256" | "std_sha256_bytes" | "std_sha512_bytes" | "std_crc32_bytes" | "std_hmac_sha256_bytes" | "std_secure_equals" | "std_rsa_verify_sha256" if !self.fns.contains_key(name) => return self.hashops(name, &args),
-            n if n.starts_with("std_bytes_") && !self.fns.contains_key(n) => return self.bytes(name, &args),
-            n if n.starts_with("std_map_") || n.starts_with("std_set_") || n.starts_with("std_option_") || n.starts_with("std_result_") => return self.collections(name, &args),
-            "std_fixed" | "std_thousands" | "std_bytes" | "std_ordinal" | "std_percent" if !self.fns.contains_key(name) => return self.fmtops(name, &args),
-            "std_csv_parse" | "std_csv_write" if !self.fns.contains_key(name) => return self.csv(name, &args),
-            "std_json_at" | "std_json_text_at" | "std_json_integer_at" | "std_json_decimal_at" | "std_json_bool_at" | "std_json_length_at" | "std_json_keys_at" | "std_json_set_at" | "std_json_remove_at" | "std_json_merge" | "std_json_compact" if !self.fns.contains_key(name) => return self.jsonpath(name, &args),
+            "std_regex_valid" | "std_regex_matches" | "std_regex_find" | "std_regex_find_all" | "std_regex_captures" | "std_regex_replace" | "std_regex_split" | "std_regex_escape" if !self.fns.contains_key(name) => return rt(nerva_runtime::regexops::call(name, &args)),
+            "std_error_wrap" | "std_error_outer" | "std_error_root" | "std_error_chain" | "std_error_unwrap" if !self.fns.contains_key(name) => return rt(nerva_runtime::errorops::call(name, &args)),
+            "std_jsonl_parse" | "std_jsonl_write" | "std_jsonl_to_array" | "std_jsonl_from_array" if !self.fns.contains_key(name) => return rt(nerva_runtime::jsonlines::call(name, &args)),
+            "std_duration_format" | "std_duration_parse" if !self.fns.contains_key(name) => return rt(nerva_runtime::durations::call(name, &args)),
+            "std_clamp" | "std_checked_add" | "std_checked_sub" | "std_checked_mul" | "std_sign" | "std_isqrt" | "std_lcm" | "std_sum" | "std_sum_decimal" | "std_min_decimal" | "std_max_decimal" | "std_min_of" | "std_max_of" | "std_div_euclid" | "std_rem_euclid" | "std_gcd" | "std_checked_div" | "std_checked_rem" | "std_pow" | "std_saturating_add" | "std_saturating_sub" | "std_parse_decimal" if !self.fns.contains_key(name) => return rt(nerva_runtime::numops::call(name, &args)),
+            "std_is_digit" | "std_is_alpha" | "std_is_alphanumeric" | "std_is_upper" | "std_is_lower" | "std_is_space" | "std_is_punctuation" | "std_digit_value" if !self.fns.contains_key(name) => return rt(nerva_runtime::chars::call(name, &args)),
+            "std_sha256" | "std_sha512" | "std_crc32" | "std_hmac_sha256" | "std_sha256_bytes" | "std_sha512_bytes" | "std_crc32_bytes" | "std_hmac_sha256_bytes" | "std_secure_equals" | "std_rsa_verify_sha256" if !self.fns.contains_key(name) => return rt(nerva_runtime::hashops::call(name, &args)),
+            n if n.starts_with("std_bytes_") && !self.fns.contains_key(n) => return rt(nerva_runtime::bytes::call(name, &args)),
+            n if n.starts_with("std_map_") || n.starts_with("std_set_") || n.starts_with("std_option_") || n.starts_with("std_result_") => return rt(nerva_runtime::collections::call(name, &args)),
+            "std_fixed" | "std_thousands" | "std_bytes" | "std_ordinal" | "std_percent" if !self.fns.contains_key(name) => return rt(nerva_runtime::fmtops::call(name, &args)),
+            "std_csv_parse" | "std_csv_write" if !self.fns.contains_key(name) => return rt(nerva_runtime::csv::call(name, &args)),
+            "std_json_at" | "std_json_text_at" | "std_json_integer_at" | "std_json_decimal_at" | "std_json_bool_at" | "std_json_length_at" | "std_json_keys_at" | "std_json_set_at" | "std_json_remove_at" | "std_json_merge" | "std_json_compact" if !self.fns.contains_key(name) => return rt(nerva_runtime::jsonpath::call(name, &args)),
             "std_json_pretty" if !self.fns.contains_key(name) => return self.json_pretty(&args),
             "std_router_handle" if !self.fns.contains_key(name) => return self.router(&args),
             "std_to_json" | "std_from_json" | "std_from_json_list" if !self.fns.contains_key(name) => return self.json(name, &args),
@@ -138,7 +145,7 @@ impl<'a> Interp<'a> {
                     _ => Err(Ctl::Fail(ErrorKind::Capability, "Clock is not available".into())),
                 };
             }
-            "std_zone_valid" | "std_zone_offset" | "std_zone_to_unix" if !self.fns.contains_key(name) => return self.zones(name, &args),
+            "std_zone_valid" | "std_zone_offset" | "std_zone_to_unix" if !self.fns.contains_key(name) => return rt(nerva_runtime::zones::call(name, &args)),
             "std_http_get" | "std_http_post" | "std_http_get_bytes" | "std_http_post_bytes" if !self.fns.contains_key(name) => return self.webclient(name, &args),
             "std_process_run" | "std_process_run_within" if !self.fns.contains_key(name) => return self.process(name, &args),
             "std_log_write" if !self.fns.contains_key(name) => {
@@ -451,7 +458,7 @@ impl<'a> Interp<'a> {
                 };
             }
             _ => {
-                if let Some(r) = text::pure(name, &args) {
+                if let Some(r) = nerva_runtime::text::pure(name, &args).map(rt) {
                     return r;
                 }
             }
@@ -490,7 +497,7 @@ impl<'a> Interp<'a> {
         // a call in tail position replaces this one: same depth, same Rust frame
         let r = loop {
             self.hit(f);
-            let mut scope = HashMap::new();
+            let mut scope = Scope::default();
             for (p, v) in f.params.iter().zip(args) {
                 scope.insert(p.name.clone(), v);
             }

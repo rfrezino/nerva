@@ -196,7 +196,7 @@ fn run_main_here(p: &Program) -> Result<i32, (Option<ErrorKind>, String)> {
 /// `join`: waits for the task and yields what its function returned.
 pub(crate) fn join_task(t: &TaskRef) -> R {
     let handle = t.0.lock().unwrap_or_else(|e| e.into_inner()).take().ok_or_else(|| Ctl::Fail(ErrorKind::Task, "task was already joined".into()))?;
-    handle.join().unwrap_or_else(|_| Err(Ctl::Fail(ErrorKind::Task, "task panicked".into())))
+    handle.join().unwrap_or_else(|_| Err(RtError::new(ErrorKind::Task, "task panicked".into()))).map_err(Ctl::from)
 }
 
 /// Used by `scope` for tasks nobody joined; a task already joined is fine.
@@ -204,7 +204,7 @@ pub(crate) fn join_task_if_running(t: &TaskRef) -> Result<(), Ctl> {
     let taken = t.0.lock().unwrap_or_else(|e| e.into_inner()).take();
     match taken {
         None => Ok(()),
-        Some(h) => match h.join().unwrap_or_else(|_| Err(Ctl::Fail(ErrorKind::Task, "task panicked".into()))) {
+        Some(h) => match h.join().unwrap_or_else(|_| Err(RtError::new(ErrorKind::Task, "task panicked".into()))).map_err(Ctl::from) {
             // nobody looked at this task's result, so the scope reports an error it returned
             Ok(Value::ErrV(e)) => Err(Ctl::Fail(ErrorKind::Task, format!("task returned an error: {e:?}"))),
             Ok(_) => Ok(()),
