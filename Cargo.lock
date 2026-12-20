@@ -346,6 +346,7 @@ version = "0.1.0"
 dependencies = [
  "nerva-lexer",
  "nerva-parser",
+ "nerva-runtime",
 ]
 
 [[package]]
@@ -387,7 +388,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "ureq",
 ]
 
 [[package]]
@@ -420,6 +420,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "ureq",
 ]
 
 [[package]]
