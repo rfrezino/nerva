@@ -74,7 +74,7 @@ pub fn print(v: &Value) -> Value {
 /// `a.b`: a field of a record or an instance.
 pub fn field(v: Value, field: &str) -> R {
     match v {
-        Value::Rec(_, fs) => fs.into_iter().find(|(f, _)| f == field).map(|(_, x)| x).ok_or_else(|| RtError::new(ErrorKind::Internal, format!("no field `{field}`"))),
+        Value::Rec(_, fs) => fs.iter().find(|(f, _)| &**f == field).map(|(_, x)| x.clone()).ok_or_else(|| RtError::new(ErrorKind::Internal, format!("no field `{field}`"))),
         Value::Obj(o) => o.get(field).ok_or_else(|| RtError::new(ErrorKind::Internal, format!("no field `{field}`"))),
         _ => Err(RtError::new(ErrorKind::Internal, format!("`{field}` on a non-record"))),
     }
@@ -83,7 +83,7 @@ pub fn field(v: Value, field: &str) -> R {
 /// `field` through a reference: clones the field, not the record.
 pub fn fieldr(v: &Value, field: &str) -> R {
     match v {
-        Value::Rec(_, fs) => fs.iter().find(|(f, _)| f == field).map(|(_, x)| x.clone()).ok_or_else(|| RtError::new(ErrorKind::Internal, format!("no field `{field}`"))),
+        Value::Rec(_, fs) => fs.iter().find(|(f, _)| &**f == field).map(|(_, x)| x.clone()).ok_or_else(|| RtError::new(ErrorKind::Internal, format!("no field `{field}`"))),
         Value::Obj(o) => o.get(field).ok_or_else(|| RtError::new(ErrorKind::Internal, format!("no field `{field}`"))),
         _ => Err(RtError::new(ErrorKind::Internal, format!("`{field}` on a non-record"))),
     }
@@ -92,8 +92,10 @@ pub fn fieldr(v: &Value, field: &str) -> R {
 /// `Rec(..base, f: v)`: a copy of a record with fields replaced.
 pub fn update(base: Value, changes: Vec<(&str, Value)>) -> R {
     let Value::Rec(n, mut fs) = base else { return Err(RtError::new(ErrorKind::Internal, "a record update on a non-record".into())) };
+    // a copy only when the record is shared: an update of the last reference changes it in place
+    let fields = Arc::make_mut(&mut fs);
     for (name, v) in changes {
-        match fs.iter_mut().find(|(k, _)| k == name) {
+        match fields.iter_mut().find(|(k, _)| &**k == name) {
             Some(slot) => slot.1 = v,
             None => return Err(RtError::new(ErrorKind::Internal, format!("no field `{name}`"))),
         }
@@ -103,7 +105,31 @@ pub fn update(base: Value, changes: Vec<(&str, Value)>) -> R {
 
 /// `Rec(a: x, b: y)` with the fields in declaration order.
 pub fn record(name: &str, fields: Vec<(&str, Value)>) -> Value {
-    Value::Rec(name.to_string(), fields.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
+    Value::Rec(name.into(), Arc::new(fields.into_iter().map(|(k, v)| (k.into(), v)).collect()))
+}
+
+/// The `i64` inside an `integer` value (typed integer functions, see `nerva-codegen`).
+#[inline]
+pub fn int_of(v: &Value) -> Result<i64, RtError> {
+    match v {
+        Value::Int(n) => Ok(*n),
+        _ => Err(RtError::new(ErrorKind::Internal, "an integer was expected".into())),
+    }
+}
+
+#[inline]
+pub fn iadd(a: i64, b: i64) -> Result<i64, RtError> {
+    a.checked_add(b).ok_or_else(|| RtError::new(ErrorKind::Overflow, "integer overflow".into()))
+}
+
+#[inline]
+pub fn isub(a: i64, b: i64) -> Result<i64, RtError> {
+    a.checked_sub(b).ok_or_else(|| RtError::new(ErrorKind::Overflow, "integer overflow".into()))
+}
+
+#[inline]
+pub fn imul(a: i64, b: i64) -> Result<i64, RtError> {
+    a.checked_mul(b).ok_or_else(|| RtError::new(ErrorKind::Overflow, "integer overflow".into()))
 }
 
 pub fn is_true(v: &Value) -> bool {
@@ -166,15 +192,15 @@ pub fn inner(v: &Value) -> &Value {
 
 /// True when `v` is the enum variant `name` (bare or carrying a value).
 pub fn is_variant(v: &Value, name: &str) -> bool {
-    matches!(v, Value::Rec(n, _) if n == name)
+    matches!(v, Value::Rec(n, _) if &**n == name)
 }
 
 /// A variant that carries values: `Truncated(7)`, `Range(1, 5)`. One value is a field named "", several are named "0", "1", ....
 pub fn variant_with(name: &str, mut values: Vec<Value>) -> Value {
     if values.len() == 1 {
-        return Value::Rec(name.to_string(), vec![(String::new(), values.remove(0))]);
+        return Value::rec(name, vec![(String::new(), values.remove(0))]);
     }
-    Value::Rec(name.to_string(), values.into_iter().enumerate().map(|(i, v)| (i.to_string(), v)).collect())
+    Value::rec(name, values.into_iter().enumerate().map(|(i, v)| (i.to_string(), v)).collect())
 }
 
 /// The `i`th value of a variant that carries several.
@@ -187,7 +213,7 @@ pub fn nth(v: &Value, i: usize) -> &Value {
 
 /// A fieldless enum variant as a value.
 pub fn variant(name: &str) -> Value {
-    Value::Rec(name.to_string(), vec![])
+    Value::rec(name, vec![])
 }
 
 pub fn no_match() -> RtError {

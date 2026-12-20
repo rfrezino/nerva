@@ -102,7 +102,7 @@ impl Types {
                 }
                 if let Some(vs) = self.enums.get(n) {
                     let s = j.as_str().ok_or_else(|| want(&format!("one of {}", vs.join(", "))))?;
-                    return if vs.iter().any(|v| v == s) { Ok(Value::Rec(s.into(), vec![])) } else { Err(format!("{path}: `{s}` is not one of {}", vs.join(", "))) };
+                    return if vs.iter().any(|v| v == s) { Ok(Value::rec(s, vec![])) } else { Err(format!("{path}: `{s}` is not one of {}", vs.join(", "))) };
                 }
                 let Some(fields) = self.records.get(n) else { return Err(format!("{path}: `{n}` has no JSON form")) };
                 let J::Object(m) = j else { return Err(want(&format!("object ({n})"))) };
@@ -119,7 +119,7 @@ impl Types {
                     };
                     out.push((name.clone(), v));
                 }
-                Ok(Value::Rec(n.into(), out))
+                Ok(Value::rec(n, out))
             }
             _ => Err(format!("{path}: `{}` has no JSON form", t.name)),
         }

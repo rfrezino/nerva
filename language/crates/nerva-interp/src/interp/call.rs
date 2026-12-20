@@ -295,8 +295,8 @@ impl<'a> Interp<'a> {
         }
         // `Record.field` as a function name reads that field (a key function for `sort_by`, `group_by`, ...)
         if let (Some((rec, field)), [Value::Rec(n, fs)]) = (name.split_once('.'), args.as_slice()) {
-            if n == rec && self.records.contains_key(rec) && !self.fns.contains_key(name) {
-                if let Some((_, v)) = fs.iter().find(|(k, _)| k == field) {
+            if **n == *rec && self.records.contains_key(rec) && !self.fns.contains_key(name) {
+                if let Some((_, v)) = fs.iter().find(|(k, _)| **k == *field) {
                     return Ok(v.clone());
                 }
             }
@@ -310,7 +310,7 @@ impl<'a> Interp<'a> {
                 return self.construct(name, &decls, args);
             }
             let fields = r.fields.iter().map(|f| f.name.clone()).zip(args).collect();
-            return Ok(Value::Rec(name.to_string(), fields));
+            return Ok(Value::rec(name, fields));
         }
         if self.newtypes.contains(name) {
             return Ok(args.remove(0));

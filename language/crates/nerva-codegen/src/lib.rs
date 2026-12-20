@@ -32,7 +32,7 @@ const BUILTINS: &[&str] = &["to_text", "range", "count", "mutex", "rwlock", "joi
 
 /// `runtime_path` is the directory of the `nerva-runtime` crate the generated project depends on.
 pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
-    let mut g = Gen { file: String::new(), fns: HashMap::new(), decls: HashMap::new(), records: HashMap::new(), classes: HashMap::new(), webclient: false, json_decode: false, tail_mode: false, emitted_tail: false, tail_targets: std::collections::BTreeSet::new(), tail_capable: HashSet::new(), dyn_fns: std::collections::BTreeSet::new(), rec_types: vec![], alias_types: vec![], enum_types: vec![], variants: HashSet::new(), aliases: HashSet::new(), binds: HashMap::new(), impls_of: HashMap::new(), pending: vec![], seen: HashSet::new(), locals: vec![], n: 0 };
+    let mut g = Gen { file: String::new(), fns: HashMap::new(), decls: HashMap::new(), records: HashMap::new(), classes: HashMap::new(), webclient: false, json_decode: false, tail_mode: false, emitted_tail: false, tail_targets: std::collections::BTreeSet::new(), tail_capable: HashSet::new(), int_fns: HashSet::new(), dyn_fns: std::collections::BTreeSet::new(), rec_types: vec![], alias_types: vec![], enum_types: vec![], variants: HashSet::new(), aliases: HashSet::new(), binds: HashMap::new(), impls_of: HashMap::new(), pending: vec![], seen: HashSet::new(), locals: vec![], n: 0 };
     let mut start: Option<String> = None;
     for f in &p.files {
         // the std library is external: its items are registered, and only what a program reaches is generated (and checked)
@@ -88,6 +88,7 @@ pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
     if !g.decls.contains_key(&entry_name) {
         return Err(Unsupported(format!("the start function `{entry_name}`")));
     }
+    g.int_fns = int_candidates(&g.decls);
     g.need(&entry_name);
     let mut out = String::new();
     while let Some(name) = g.pending.pop() {
@@ -130,6 +131,63 @@ pub fn locate(main_rs: &str, line: usize) -> Option<String> {
     main_rs.lines().take(line).collect::<Vec<_>>().iter().rev().find_map(|l| l.strip_prefix("// nerva: ")).map(str::to_string)
 }
 
+fn imangle(name: &str) -> String {
+    format!("i_{}", name.replace('.', "_"))
+}
+
+/// Typed integers: the functions whose parameters and result are `integer` and whose body is only `let`s, `+ - *`,
+/// comparisons, `and`/`or`, `if` and calls of other such functions. They compile to plain `i64` Rust (`i_*`), with the
+/// usual `f_*` wrapper for callers that hold a `Value`. A function that tail-calls stays on the trampoline (its
+/// recursion must not grow the stack), so it and its callers are not candidates.
+fn int_candidates(decls: &HashMap<String, (FnDecl, String)>) -> HashSet<String> {
+    let int = |t: &TypeRef| t.name == "integer" && t.args.is_empty();
+    let mut cands: HashSet<String> = decls
+        .iter()
+        .filter(|(_, (d, _))| d.foreign.is_none() && d.type_params.is_empty() && d.needs.is_empty() && d.params.iter().all(|p| int(&p.ty)) && d.ret.as_ref().is_some_and(int))
+        .map(|(n, _)| n.clone())
+        .collect();
+    loop {
+        let keep: HashSet<String> = cands.iter().filter(|n| int_block_ok(&decls[*n].0.body, &mut decls[*n].0.params.iter().map(|p| p.name.clone()).collect(), &cands, decls, true)).cloned().collect();
+        if keep.len() == cands.len() {
+            return keep;
+        }
+        cands = keep;
+    }
+}
+
+fn int_block_ok(b: &Block, locals: &mut Vec<String>, cands: &HashSet<String>, decls: &HashMap<String, (FnDecl, String)>, tail: bool) -> bool {
+    let depth = locals.len();
+    let mut ok = true;
+    for s in &b.stmts {
+        match s {
+            Stmt::Let { name, value, mutable: false, .. } => {
+                // a `bool` is not an `i64`
+                ok &= !matches!(&value.kind, ExprKind::Bool { .. } | ExprKind::Binary { op: BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge | BinOp::And | BinOp::Or, .. });
+                ok &= int_expr_ok(value, locals, cands, decls, false);
+                locals.push(name.clone());
+            }
+            _ => ok = false,
+        }
+    }
+    ok &= b.tail.as_ref().is_some_and(|t| int_expr_ok(t, locals, cands, decls, tail));
+    locals.truncate(depth);
+    ok
+}
+
+fn int_expr_ok(e: &Expr, locals: &mut Vec<String>, cands: &HashSet<String>, decls: &HashMap<String, (FnDecl, String)>, tail: bool) -> bool {
+    match &e.kind {
+        ExprKind::Int { .. } | ExprKind::Bool { .. } => true,
+        ExprKind::Var { name } => locals.contains(name),
+        ExprKind::Binary { op: BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge | BinOp::And | BinOp::Or, left, right } => {
+            int_expr_ok(left, locals, cands, decls, false) && int_expr_ok(right, locals, cands, decls, false)
+        }
+        ExprKind::If { cond, then, els } => int_expr_ok(cond, locals, cands, decls, false) && int_block_ok(then, locals, cands, decls, tail) && int_block_ok(els, locals, cands, decls, tail),
+        // a call in tail position is a tail call: the trampoline form keeps it from growing the stack
+        ExprKind::Call { callee, args, .. } => !tail && cands.contains(callee) && args.len() == decls[callee].0.params.len() && args.iter().all(|a| int_expr_ok(a, locals, cands, decls, false)),
+        _ => false,
+    }
+}
+
 fn tmangle(name: &str) -> String {
     format!("t_{}", name.replace('.', "_"))
 }
@@ -139,6 +197,8 @@ fn mangle(name: &str) -> String {
 }
 
 struct Gen {
+    /// Functions over `integer` only that compile to plain `i64` Rust (see `int_candidates`).
+    int_fns: HashSet<String>,
     file: String,
     /// Arity of every function (user, implementation and std).
     fns: HashMap<String, usize>,
@@ -310,6 +370,18 @@ impl Gen {
         }
         self.locals = d.params.iter().map(|p| p.name.clone()).collect();
         let params = d.params.iter().map(|p| format!("v_{}: Value", p.name)).collect::<Vec<_>>().join(", ");
+        if self.int_fns.contains(&d.name) {
+            let iparams = d.params.iter().map(|p| format!("v_{}: i64", p.name)).collect::<Vec<_>>().join(", ");
+            let body = self.int_block(&d.body);
+            let pass = d.params.iter().map(|p| format!("core::int_of(&v_{})?", p.name)).collect::<Vec<_>>().join(", ");
+            return Ok(format!(
+                "{}fn {}({iparams}) -> Result<i64, RtError> {{\n    Ok({body})\n}}\n\nfn {}({params}) -> R {{\n    Ok(Value::Int({}({pass})?))\n}}\n\n",
+                self.mark(d.pos),
+                imangle(&d.name),
+                mangle(&d.name),
+                imangle(&d.name)
+            ));
+        }
         // first in tail form; when no tail call to a user function came out of it, the plain form is smaller and faster
         (self.tail_mode, self.emitted_tail) = (true, false);
         let tail_body = self.block_tail(&d.body);
@@ -330,6 +402,48 @@ impl Gen {
         self.locals = d.params.iter().map(|p| p.name.clone()).collect();
         let body = move_single_use(self.block(&d.body)?, &d.params.iter().map(|p| p.name.clone()).collect::<Vec<_>>());
         Ok(format!("{}fn {}({params}) -> R {{\n    Ok({body})\n}}\n\n", self.mark(d.pos), mangle(&d.name)))
+    }
+
+    /// A block of an integer function as a Rust expression of type `i64` (validated by `int_candidates`).
+    fn int_block(&mut self, b: &Block) -> String {
+        let mut s = String::from("{\n");
+        for st in &b.stmts {
+            if let Stmt::Let { name, value, .. } = st {
+                s += &format!("let v_{name}: i64 = {};\n", self.int_expr(value));
+            }
+        }
+        s += &self.int_expr(b.tail.as_ref().expect("validated"));
+        s + "\n}"
+    }
+
+    fn int_expr(&mut self, e: &Expr) -> String {
+        match &e.kind {
+            ExprKind::Int { value } => format!("{value}i64"),
+            ExprKind::Bool { value } => value.to_string(),
+            ExprKind::Var { name } => format!("v_{name}"),
+            ExprKind::Binary { op, left, right } => {
+                let (l, r) = (self.int_expr(left), self.int_expr(right));
+                match op {
+                    BinOp::Add => format!("core::iadd({l}, {r})?"),
+                    BinOp::Sub => format!("core::isub({l}, {r})?"),
+                    BinOp::Mul => format!("core::imul({l}, {r})?"),
+                    BinOp::Eq => format!("({l} == {r})"),
+                    BinOp::Ne => format!("({l} != {r})"),
+                    BinOp::Lt => format!("({l} < {r})"),
+                    BinOp::Gt => format!("({l} > {r})"),
+                    BinOp::Le => format!("({l} <= {r})"),
+                    BinOp::Ge => format!("({l} >= {r})"),
+                    BinOp::And => format!("({l} && {r})"),
+                    _ => format!("({l} || {r})"),
+                }
+            }
+            ExprKind::If { cond, then, els } => format!("(if {} {} else {})", self.int_expr(cond), self.int_block(then), self.int_block(els)),
+            ExprKind::Call { callee, args, .. } => {
+                self.need(callee);
+                format!("{}({})?", imangle(callee), args.iter().map(|a| self.int_expr(a)).collect::<Vec<_>>().join(", "))
+            }
+            _ => unreachable!("validated by int_candidates"),
+        }
     }
 
     /// A block as a Rust block expression whose value is the tail (or `Unit`).
@@ -817,7 +931,11 @@ mod tests {
     #[test]
     fn a_tiny_program_generates_known_rust() {
         let p = generate(&program("class Main {\n  fn twice(n: integer) -> integer { n + n }\n\n  fn main() needs Console { print(to_text(self.twice(21))) }\n}\n"), "/rt").unwrap();
-        assert!(p.main_rs.contains("fn f_Main_twice(v_n: Value) -> R {\n    Ok({\n// nerva: main.nrv:2:37\nbinary(Op::Add, v_n.clone(), v_n.clone())?\n})\n}"), "{}", p.main_rs);
+        // a function over integers only is typed: plain `i64` code plus a `Value` wrapper
+        assert!(p.main_rs.contains("fn i_Main_twice(v_n: i64) -> Result<i64, RtError> {\n    Ok({\ncore::iadd(v_n, v_n)?\n})\n}"), "{}", p.main_rs);
+        assert!(p.main_rs.contains("fn f_Main_twice(v_n: Value) -> R {\n    Ok(Value::Int(i_Main_twice(core::int_of(&v_n)?)?))\n}"), "{}", p.main_rs);
+        let q = generate(&program("class Main {\n  fn twice(s: text) -> text { s + s }\n\n  fn main() needs Console { print(self.twice(\"a\")) }\n}\n"), "/rt").unwrap();
+        assert!(q.main_rs.contains("fn f_Main_twice(v_s: Value) -> R {") && !q.main_rs.contains("fn i_"), "{}", q.main_rs);
         assert!(p.main_rs.contains("core::print(&core::builtin(\"to_text\", &[f_Main_twice(Value::Int(21i64))?, ]).expect(\"builtin\")?)"), "{}", p.main_rs);
         assert!(p.main_rs.contains("match f_Main_main()"));
         assert!(p.cargo_toml.contains("nerva-runtime = { path = \"/rt\" }"));

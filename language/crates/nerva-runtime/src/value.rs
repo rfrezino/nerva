@@ -8,7 +8,8 @@ pub enum Value {
     Secret(Secret), // a config secret: never shown, only `reveal` yields the text
     Bool(bool),
     Dec(i128, u32), // mantissa and decimal places, trailing zeros stripped
-    Rec(String, Vec<(String, Value)>),
+    /// A record or an enum variant: the type name and the fields are shared, so a clone is two reference-count bumps.
+    Rec(Arc<str>, Arc<Vec<(Arc<str>, Value)>>),
     /// An instance of a class with fields: a shared reference, so every alias sees an assignment (RFC-035 D2.3).
     Obj(ObjRef),
     List(Arc<Vec<Value>>), // shared, so passing or reading a list is cheap; build with `Value::list`
@@ -25,6 +26,13 @@ pub enum Value {
     Set(im::OrdSet<Key>),
     /// `bytes` (RFC-058): an immutable sequence of octets, shared like a list.
     Bytes(Arc<Vec<u8>>),
+}
+
+impl Value {
+    /// A record or variant from plain strings.
+    pub fn rec(name: &str, fields: Vec<(String, Value)>) -> Value {
+        Value::Rec(name.into(), Arc::new(fields.into_iter().map(|(k, v)| (k.into(), v)).collect()))
+    }
 }
 
 /// A key of a `Map` or an item of a `Set`: integer, text, bool, a fieldless enum variant (by name), or a record whose
@@ -45,8 +53,8 @@ impl Key {
             Value::Int(n) => Key::Int(*n),
             Value::Str(s) => Key::Str(s.clone()),
             Value::Bool(b) => Key::Bool(*b),
-            Value::Rec(n, f) if f.is_empty() => Key::Variant(n.clone()),
-            Value::Rec(n, f) => Key::Rec(n.clone(), f.iter().map(|(k, x)| Key::of(x).map(|x| (k.clone(), x))).collect::<Option<Vec<_>>>()?),
+            Value::Rec(n, f) if f.is_empty() => Key::Variant(n.to_string()),
+            Value::Rec(n, f) => Key::Rec(n.to_string(), f.iter().map(|(k, x)| Key::of(x).map(|x| (k.to_string(), x))).collect::<Option<Vec<_>>>()?),
             _ => return None,
         })
     }
@@ -55,8 +63,8 @@ impl Key {
             Key::Int(n) => Value::Int(*n),
             Key::Str(s) => Value::Str(s.clone()),
             Key::Bool(b) => Value::Bool(*b),
-            Key::Variant(n) => Value::Rec(n.clone(), vec![]),
-            Key::Rec(n, f) => Value::Rec(n.clone(), f.iter().map(|(k, x)| (k.clone(), x.value())).collect()),
+            Key::Variant(n) => Value::rec(n, vec![]),
+            Key::Rec(n, f) => Value::rec(n, f.iter().map(|(k, x)| (k.clone(), x.value())).collect()),
         }
     }
 }
@@ -230,7 +238,7 @@ fn show_at(v: &Value, depth: usize) -> String {
             if *s == 0 { format!("{sign}{int}") } else { format!("{sign}{int}.{frac}") }
         }
         Value::Rec(n, fs) if fs.len() == 1 && fs[0].0.is_empty() => format!("{n}({})", show(&fs[0].1)),
-        Value::Rec(n, fs) if fs.len() > 1 && fs[0].0 == "0" => format!("{n}({})", fs.iter().map(|(_, x)| show(x)).collect::<Vec<_>>().join(", ")),
+        Value::Rec(n, fs) if fs.len() > 1 && &*fs[0].0 == "0" => format!("{n}({})", fs.iter().map(|(_, x)| show(x)).collect::<Vec<_>>().join(", ")),
         Value::Rec(n, fs) => format!("{n}({})", fs.iter().map(|(k, x)| format!("{k}: {}", show(x))).collect::<Vec<_>>().join(", ")),
         Value::Obj(o) if depth >= SHOW_DEPTH => format!("{}(..)", o.0.class),
         Value::Obj(o) => {

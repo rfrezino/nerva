@@ -47,7 +47,7 @@ use std::io::{Read, Write};
             args.push(Value::Str(query));
         }
         let (status, ctype, disp, out) = match call(args) {
-            Ok(Value::Rec(_, f)) => match (f.iter().find(|(k, _)| k == "status"), f.iter().find(|(k, _)| k == "body")) {
+            Ok(Value::Rec(_, f)) => match (f.iter().find(|(k, _)| &**k == "status"), f.iter().find(|(k, _)| &**k == "body")) {
                 (Some((_, Value::Int(s))), Some((_, Value::Str(b)))) => match b.strip_prefix("@bytes\n") {
                     None => (*s, "application/json".to_string(), String::new(), b.clone().into_bytes()),
                     Some(rest) => match parse_bytes(rest) {

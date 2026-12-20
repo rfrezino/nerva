@@ -11,9 +11,23 @@ fn stub() -> (u16, std::thread::JoinHandle<()>) {
     let h = std::thread::spawn(move || {
         for _ in 0..6 {
             let (mut s, _) = l.accept().unwrap();
+            // read the whole request: the headers, then as many body bytes as Content-Length says (they may arrive apart)
+            let mut data = vec![];
             let mut buf = [0u8; 4096];
-            let n = s.read(&mut buf).unwrap();
-            let req = String::from_utf8_lossy(&buf[..n]).to_string();
+            loop {
+                let n = s.read(&mut buf).unwrap();
+                data.extend_from_slice(&buf[..n]);
+                let text = String::from_utf8_lossy(&data).to_string();
+                if let Some((head, body)) = text.split_once("\r\n\r\n") {
+                    let want = head.to_ascii_lowercase().lines().find_map(|l| l.strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap())).unwrap_or(0);
+                    if body.len() >= want || n == 0 {
+                        break;
+                    }
+                } else if n == 0 {
+                    break;
+                }
+            }
+            let req = String::from_utf8_lossy(&data).to_string();
             let (status, body) = if req.starts_with("GET /missing") {
                 ("404 Not Found", "nope".to_string())
             } else if req.starts_with("POST") {

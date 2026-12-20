@@ -16,14 +16,14 @@ pub(crate) fn pat_match(p: &Pat, v: &Value, out: &mut Vec<(String, Value)>) -> b
             // a variant that carries several values: the bindings are a tuple matched field by field
             if let (Some(b), Value::Rec(r, f)) = (binding, v) {
                 if let Pat::Tuple { items } = &**b {
-                    return r == name && f.len() == items.len() && items.iter().zip(f).all(|(p, (_, x))| pat_match(p, x, out));
+                    return &**r == name.as_str() && f.len() == items.len() && items.iter().zip(f.iter()).all(|(p, (_, x))| pat_match(p, x, out));
                 }
             }
             let inner = match (name.as_str(), v) {
                 ("Some", Value::SomeV(x)) | ("Ok", Value::OkV(x)) | ("Err", Value::ErrV(x)) => Some(&**x),
                 ("None", Value::NoneV) => None,
                 // an enum variant is a `Rec`: no fields when bare, one field named "" when it carries a value
-                (n, Value::Rec(r, f)) if n == r => f.first().map(|(_, x)| x),
+                (n, Value::Rec(r, f)) if n == &**r => f.first().map(|(_, x)| x),
                 _ => return false,
             };
             match (binding, inner) {

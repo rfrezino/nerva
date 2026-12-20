@@ -58,3 +58,16 @@ Two changes in the generated Rust, best of 5 ms, same machine, output checked:
 | records | 76 | 46 | 388 | 14 |
 
 Still open: `fib` pays for the dynamic `Value` on every integer operation, and `records` allocates a `String` per field name on each update. Fixing those means typed integers and shared field names, which touch the interpreter as well.
+
+## Transpiled, round 3 (shared records, typed integers)
+1. `Value::Rec` holds `Arc<str>` names and an `Arc` field list, so cloning a record is two reference-count bumps and an update of an unshared record is in place. This also speeds up the interpreter.
+2. A function whose parameters and result are `integer`, with a body of `let`s, `+ - *`, comparisons, `&&`/`||`, `if` and calls of other such functions, compiles to plain `i64` Rust (`i_*`) with checked arithmetic (same overflow error as the interpreter) and a `Value` wrapper for the other callers. A function that tail-calls stays on the trampoline.
+
+| program | run | transpiled before round 3 | transpiled after | python | rust (hand-written) |
+|---|---|---|---|---|---|
+| fib | 215 | 30 | 9 | 44 | 12 |
+| lists | 160 | 29 | 21 | 69 | 12 |
+| text | 89 | 18 | 10 | 114 | 7 |
+| records | 95 | 46 | 35 | 379 | 12 |
+
+Not typed: integers inside functions that also take text, lists or records, and `/` and `%` (the language has neither on integers). Interpreter `records` went from 142 to about 100 ms.

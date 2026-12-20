@@ -126,7 +126,7 @@ impl<'a> Interp<'a> {
             ExprKind::Var { name } if name == "None" => Ok(Value::NoneV),
             ExprKind::Var { name } => match self.env.iter().rev().find_map(|s| s.get(name).cloned()) {
                 Some(v) => Ok(v),
-                None if self.variants.contains(name.as_str()) => Ok(Value::Rec(name.clone(), vec![])),
+                None if self.variants.contains(name.as_str()) => Ok(Value::rec(name, vec![])),
                 None => Err(Ctl::Fail(ErrorKind::Internal, format!("unbound `{name}`"))),
             },
             ExprKind::Call { callee, args, .. } => {
@@ -159,7 +159,7 @@ impl<'a> Interp<'a> {
                 let Value::Rec(n, mut fs) = self.eval(base)? else { return Err(Ctl::Fail(ErrorKind::Internal, "a record update on a non-record".into())) };
                 for f in fields {
                     let v = self.eval(&f.value)?;
-                    match fs.iter_mut().find(|(k, _)| *k == f.name) {
+                    match std::sync::Arc::make_mut(&mut fs).iter_mut().find(|(k, _)| **k == *f.name) {
                         Some(slot) => slot.1 = v,
                         None => return Err(Ctl::Fail(ErrorKind::Internal, format!("no field `{}`", f.name))),
                     }

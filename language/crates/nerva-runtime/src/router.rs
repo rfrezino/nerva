@@ -7,7 +7,7 @@ use crate::jsontypes::{Ty, Types};
 use crate::prelude::*;
 
 fn response(status: i64, body: String) -> Value {
-    Value::Rec("HttpResponse".into(), vec![("status".into(), Value::Int(status)), ("body".into(), Value::Str(body))])
+    Value::rec("HttpResponse", vec![("status".into(), Value::Int(status)), ("body".into(), Value::Str(body))])
 }
 
 fn failure_body(msg: &str) -> String {
@@ -45,7 +45,7 @@ fn matches(pattern: &str, path: &str) -> Option<Vec<(String, String)>> {
 
 fn field<'v>(rec: &'v Value, name: &str) -> Option<&'v Value> {
     let Value::Rec(_, fs) = rec else { return None };
-    fs.iter().find(|(k, _)| k == name).map(|(_, v)| v)
+    fs.iter().find(|(k, _)| &**k == name).map(|(_, v)| v)
 }
 
 fn text(rec: &Value, name: &str) -> String {
