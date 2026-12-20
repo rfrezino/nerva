@@ -8,7 +8,7 @@ const COMMANDS: [(&str, &[(&str, &str)]); 6] = [
             ("check <path>", "type, effect, layer and format checks; rewrites files into canonical form"),
             ("test <path>", "run the tests; --coverage[=N] lists what no test reached"),
             ("run <path>", "interpret the program (arguments after -- reach args())"),
-            ("build <path> --out=<file>", "one self-contained executable, same behaviour as run"),
+            ("build <path> --out=<file>", "one self-contained executable (--transpile: native, not built yet)"),
         ],
     ),
     (
