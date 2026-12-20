@@ -5,7 +5,7 @@
 //! Shortcuts of the spike: no tail-call elimination (the program runs on a 1 GiB stack instead), no capabilities beyond
 //! `print`, no classes with fields, enums, `match`, `?`, tasks or generics.
 use nerva_parser::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
 /// The Cargo project to build: `Cargo.toml` and `src/main.rs`.
@@ -30,7 +30,7 @@ const BUILTINS: &[&str] = &["to_text", "range", "length", "bit_and", "bit_or", "
 
 /// `runtime_path` is the directory of the `nerva-runtime` crate the generated project depends on.
 pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
-    let mut g = Gen { file: String::new(), fns: HashMap::new(), records: HashMap::new(), locals: vec![], n: 0 };
+    let mut g = Gen { file: String::new(), fns: HashMap::new(), records: HashMap::new(), variants: HashSet::new(), locals: vec![], n: 0 };
     let mut out = String::new();
     for f in p.files.iter().filter(|f| !f.external) {
         for i in &f.items {
@@ -43,7 +43,10 @@ pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
                 }
                 Item::Record(r) => return Err(g.at(&f.name, r.pos, "a class with fields or a generic record")),
                 Item::Import(_) | Item::Test(_) => {}
-                Item::Type(t) => return Err(g.at(&f.name, t.pos, "an enum or newtype")),
+                Item::Type(t) => match &t.body {
+                    TypeBody::Enum { variants } if variants.iter().all(|v| !v.payload) => g.variants.extend(variants.iter().map(|v| v.name.clone())),
+                    _ => return Err(g.at(&f.name, t.pos, "a newtype or an enum with payloads")),
+                },
                 Item::Contract(c) => return Err(g.at(&f.name, c.pos, "a contract")),
                 Item::Implementation(i) => return Err(g.at(&f.name, i.pos, "an implementation")),
                 Item::Application(a) => return Err(g.at(&f.name, a.pos, "an application")),
@@ -62,7 +65,7 @@ pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
     }
     let Some((_, entry)) = entry_candidates(p).into_iter().next() else { return Err(Unsupported("a program with no `main`".into())) };
     let main_rs = format!(
-        "#![allow(unused, non_snake_case)]\nuse nerva_runtime::core;\nuse nerva_runtime::ops::{{binary, Op}};\nuse nerva_runtime::{{RtError, Value, R}};\n\n{out}\n\
+        "#![allow(unused, non_snake_case)]\nuse nerva_runtime::core;\nuse nerva_runtime::ops::{{binary, Op}};\nuse nerva_runtime::{{ErrorKind, RtError, Value, R}};\n\n{out}\n\
          fn main() {{\n    let code = std::thread::Builder::new().stack_size(1 << 30).spawn(|| match {}() {{\n        Ok(Value::ErrV(e)) => {{ eprintln!(\"main returned an error: {{e:?}}\"); 1 }}\n        Ok(_) => 0,\n        Err(e) => {{ eprintln!(\"runtime error[{{}}]: {{}}\", e.kind.as_str(), e.message); 1 }}\n    }}).unwrap().join().unwrap();\n    std::process::exit(code);\n}}\n",
         mangle(&entry.name)
     );
@@ -70,6 +73,19 @@ pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
         "[package]\nname = \"nerva-app\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\n[dependencies]\nnerva-runtime = {{ path = {runtime_path:?} }}\n\n[profile.release]\nopt-level = 3\ncodegen-units = 1\npanic = \"abort\"\n\n[workspace]\n"
     );
     Ok(Project { cargo_toml, main_rs })
+}
+
+fn stmt_pos(s: &Stmt) -> Pos {
+    match s {
+        Stmt::Let { pos, .. } | Stmt::Assert { pos, .. } | Stmt::For { pos, .. } | Stmt::Defer { pos, .. } | Stmt::Continue { pos } | Stmt::Break { pos } | Stmt::Assign { pos, .. } | Stmt::Bind { pos, .. } | Stmt::Return { pos, .. } | Stmt::When { pos, .. } => *pos,
+        Stmt::Expr { expr } => expr.pos,
+    }
+}
+
+/// The Nerva position (`file:line:col`) a line of the generated `main.rs` came from: the nearest `// nerva:` marker above it.
+/// `line` counts from 1, as rustc does.
+pub fn locate(main_rs: &str, line: usize) -> Option<String> {
+    main_rs.lines().take(line).collect::<Vec<_>>().iter().rev().find_map(|l| l.strip_prefix("// nerva: ")).map(str::to_string)
 }
 
 fn mangle(name: &str) -> String {
@@ -80,6 +96,7 @@ struct Gen {
     file: String,
     fns: HashMap<String, usize>,
     records: HashMap<String, Vec<String>>,
+    variants: HashSet<String>,
     locals: Vec<String>,
     n: usize,
 }
@@ -93,6 +110,11 @@ impl Gen {
         self.at(&self.file, pos, what)
     }
 
+    /// A comment naming the Nerva position the next Rust lines come from (`locate` reads it back from a rustc error).
+    fn mark(&self, pos: Pos) -> String {
+        format!("// nerva: {}:{}:{}\n", self.file, pos.line, pos.col)
+    }
+
     fn function(&mut self, d: &FnDecl) -> G<String> {
         if d.foreign.is_some() || !d.type_params.is_empty() || d.params.iter().any(|p| p.name == "self") {
             return Err(self.no(d.pos, "a foreign, generic or `self` function"));
@@ -100,7 +122,7 @@ impl Gen {
         self.locals = d.params.iter().map(|p| p.name.clone()).collect();
         let params = d.params.iter().map(|p| format!("v_{}: Value", p.name)).collect::<Vec<_>>().join(", ");
         let body = self.block(&d.body)?;
-        Ok(format!("fn {}({params}) -> R {{\n    Ok({body})\n}}\n\n", mangle(&d.name)))
+        Ok(format!("{}fn {}({params}) -> R {{\n    Ok({body})\n}}\n\n", self.mark(d.pos), mangle(&d.name)))
     }
 
     /// A block as a Rust block expression whose value is the tail (or `Unit`).
@@ -108,10 +130,14 @@ impl Gen {
         let depth = self.locals.len();
         let mut s = String::from("{\n");
         for st in &b.stmts {
+            s += &self.mark(stmt_pos(st));
             s += &self.stmt(st)?;
         }
         match &b.tail {
-            Some(t) => s += &self.expr(t)?,
+            Some(t) => {
+                s += &self.mark(t.pos);
+                s += &self.expr(t)?
+            }
             None => s += "Value::Unit",
         }
         s += "\n}";
@@ -174,6 +200,14 @@ impl Gen {
             ExprKind::Var { name } => {
                 let mut parts = name.split('.');
                 let head = parts.next().unwrap_or("");
+                if !name.contains('.') && !self.locals.iter().any(|l| l == head) {
+                    if name == "None" {
+                        return Ok("Value::NoneV".into());
+                    }
+                    if self.variants.contains(name) {
+                        return Ok(format!("core::variant({name:?})"));
+                    }
+                }
                 if !self.locals.iter().any(|l| l == head) {
                     return Err(self.no(e.pos, &format!("`{name}` (not a local)")));
                 }
@@ -216,12 +250,65 @@ impl Gen {
             ExprKind::Block { body } => self.block(body)?,
             ExprKind::Dec { .. } => return Err(self.no(e.pos, "a decimal literal")),
             ExprKind::Dict { .. } => return Err(self.no(e.pos, "a dictionary literal")),
-            ExprKind::Match { .. } => return Err(self.no(e.pos, "`match`")),
-            ExprKind::Try { .. } => return Err(self.no(e.pos, "`?`")),
+            ExprKind::Match { scrutinee, arms } => self.matching(scrutinee, arms)?,
+            ExprKind::Try { operand } => format!(
+                "match {} {{ Value::OkV(__v) => *__v, Value::ErrV(__p) => return Ok(Value::ErrV(__p)), _ => return Err(RtError::new(ErrorKind::Internal, \"`?` on a non-Result\".into())) }}",
+                self.expr(operand)?
+            ),
             ExprKind::Neg { .. } => return Err(self.no(e.pos, "unary minus")),
             ExprKind::MethodCall { .. } => return Err(self.no(e.pos, "a method call on a value")),
             ExprKind::Spawn { .. } | ExprKind::Scope { .. } | ExprKind::With { .. } => return Err(self.no(e.pos, "a task, scope or lock")),
         })
+    }
+
+    /// A Rust condition (over `place: &Value`) and the bindings a pattern makes: `(name, place)`.
+    fn pattern(&self, p: &Pat, place: &str, conds: &mut Vec<String>, binds: &mut Vec<(String, String)>) -> G<()> {
+        match p {
+            Pat::Wild => {}
+            Pat::Var { name, .. } => binds.push((name.clone(), place.to_string())),
+            Pat::Bool { value } => conds.push(format!("*{place} == Value::Bool({value})")),
+            Pat::Int { value } => conds.push(format!("*{place} == Value::Int({value}i64)")),
+            Pat::Str { value } => conds.push(format!("*{place} == Value::Str({value:?}.to_string())")),
+            Pat::Ctor { name, binding, .. } => {
+                match name.as_str() {
+                    "Some" => conds.push(format!("matches!({place}, Value::SomeV(_))")),
+                    "Ok" => conds.push(format!("matches!({place}, Value::OkV(_))")),
+                    "Err" => conds.push(format!("matches!({place}, Value::ErrV(_))")),
+                    "None" => conds.push(format!("matches!({place}, Value::NoneV)")),
+                    n if self.variants.contains(n) => conds.push(format!("core::is_variant({place}, {n:?})")),
+                    n => return Err(Unsupported(format!("the pattern `{n}`"))),
+                }
+                if let Some(b) = binding {
+                    self.pattern(b, &format!("core::inner({place})"), conds, binds)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn matching(&mut self, scrutinee: &Expr, arms: &[Arm]) -> G<String> {
+        self.n += 1;
+        let (m, label) = (format!("__m{}", self.n), format!("'arm{}", self.n));
+        let mut s = format!("{{
+let {m}: Value = {};
+{label}: {{
+", self.expr(scrutinee)?);
+        for arm in arms {
+            let (mut conds, mut binds) = (vec![], vec![]);
+            self.pattern(&arm.pat, &format!("&{m}"), &mut conds, &mut binds).map_err(|u| self.no(arm.pos, &u.0))?;
+            let depth = self.locals.len();
+            let mut lets = String::new();
+            for (name, place) in &binds {
+                lets += &format!("let mut v_{name}: Value = ({place}).clone();\n");
+                self.locals.push(name.clone());
+            }
+            let body = self.expr(&arm.body)?;
+            self.locals.truncate(depth);
+            let cond = if conds.is_empty() { "true".to_string() } else { conds.join(" && ") };
+            s += &format!("if {cond} {{\n{lets}break {label} {body};\n}}\n");
+        }
+        s += "return Err(core::no_match());\n}\n}";
+        Ok(s)
     }
 
     fn call(&mut self, e: &Expr, callee: &str, args: &[Expr]) -> G<String> {
@@ -240,6 +327,9 @@ impl Gen {
             return Ok(format!("core::record({callee:?}, vec![{}])", pairs.join(", ")));
         }
         match (callee, args) {
+            ("Some", [a]) => Ok(format!("Value::SomeV(Box::new({}))", self.expr(a)?)),
+            ("Ok", [a]) => Ok(format!("Value::OkV(Box::new({}))", self.expr(a)?)),
+            ("Err", [a]) => Ok(format!("Value::ErrV(Box::new({}))", self.expr(a)?)),
             ("print", [a]) => Ok(format!("core::print(&{})", self.expr(a)?)),
             ("map" | "filter" | "all" | "any", [xs, f]) => {
                 let (xs, f) = (self.expr(xs)?, self.fn_ref(f)?);
@@ -280,10 +370,19 @@ mod tests {
     #[test]
     fn a_tiny_program_generates_known_rust() {
         let p = generate(&program("class Main {\n  fn twice(n: integer) -> integer { n + n }\n\n  fn main() needs Console { print(to_text(self.twice(21))) }\n}\n"), "/rt").unwrap();
-        assert!(p.main_rs.contains("fn f_Main_twice(v_n: Value) -> R {\n    Ok({\nbinary(Op::Add, v_n.clone(), v_n.clone())?\n})\n}"), "{}", p.main_rs);
+        assert!(p.main_rs.contains("fn f_Main_twice(v_n: Value) -> R {\n    Ok({\n// nerva: main.nrv:2:37\nbinary(Op::Add, v_n.clone(), v_n.clone())?\n})\n}"), "{}", p.main_rs);
         assert!(p.main_rs.contains("core::print(&core::builtin(\"to_text\", &[f_Main_twice(Value::Int(21i64))?, ]).expect(\"builtin\")?)"), "{}", p.main_rs);
         assert!(p.main_rs.contains("match f_Main_main()"));
         assert!(p.cargo_toml.contains("nerva-runtime = { path = \"/rt\" }"));
+    }
+
+    #[test]
+    fn a_rust_line_maps_back_to_the_nerva_statement_above_it() {
+        let p = generate(&program("class Main {\n  fn main() needs Console {\n    let a = 1\n    print(to_text(a))\n  }\n}\n"), "/rt").unwrap();
+        let at = |needle: &str| p.main_rs.lines().position(|l| l.contains(needle)).unwrap() + 1;
+        assert_eq!(locate(&p.main_rs, at("let mut v_a")).as_deref(), Some("main.nrv:3:9"));
+        assert_eq!(locate(&p.main_rs, at("core::print")).as_deref(), Some("main.nrv:4:5"));
+        assert_eq!(locate("no markers\n", 1), None);
     }
 
     #[test]
@@ -295,8 +394,8 @@ mod tests {
 
     #[test]
     fn something_outside_the_subset_is_unsupported_with_a_position() {
-        let src = "class Main {\n  fn main() needs Console { print(match 1 { 1 => \"a\", _ => \"b\" }) }\n}\n";
-        let e = generate(&program(src), "/rt").err().expect("match is not supported");
-        assert!(e.0.contains("`match` at main.nrv:2:"), "{e}");
+        let src = "class Main {\n  fn main() needs Console { print(to_text(-1)) }\n}\n";
+        let e = generate(&program(src), "/rt").err().expect("unary minus is not supported");
+        assert!(e.0.contains("unary minus at main.nrv:2:"), "{e}");
     }
 }

@@ -2,6 +2,10 @@
 //! `<compiler> <command> --format=json [args] <input-dir>` can be tested.
 //! Diagnostics are compared by code + location only; messages are never compared.
 //!
+//! A `run` case runs the program in `input/` (`<compiler> run <input>`) and compares its standard output with
+//! `expected/stdout` and its exit code with `expected/exit` (default 0). `run_parity` builds the same cases with
+//! `build --transpile` and compares the native program with the same expectations.
+//!
 //! A case may hold `expected/files/`: a command that rewrites the project (`check` placing files, RFC-038 D8).
 //! The runner then copies `input/` to a temp dir, runs the command there and compares the resulting file tree
 //! (relative paths and contents, ignoring `.tmp-*` leftovers) with `expected/files/`. Cases without it run on
@@ -73,8 +77,28 @@ fn file_tree(dir: &Path) -> std::collections::BTreeMap<String, String> {
     out
 }
 
+fn spec(case: &Path) -> Result<Case, String> {
+    toml::from_str(&std::fs::read_to_string(case.join("case.toml")).map_err(|e| e.to_string())?).map_err(|e| format!("case.toml: {e}"))
+}
+
+/// What a `run` case expects: standard output and exit code.
+fn expected_run(case: &Path) -> (String, i32) {
+    let out = std::fs::read_to_string(case.join("expected/stdout")).unwrap_or_default();
+    let code = std::fs::read_to_string(case.join("expected/exit")).ok().and_then(|t| t.trim().parse().ok()).unwrap_or(0);
+    (out, code)
+}
+
+fn same_run(what: &str, out: &std::process::Output, want: &(String, i32)) -> Result<(), String> {
+    let got = (String::from_utf8_lossy(&out.stdout).into_owned(), out.status.code().unwrap_or(-1));
+    if &got == want { Ok(()) } else { Err(format!("{what} differs\n  expected: {want:?}\n  actual:   {got:?}")) }
+}
+
 fn run_case(compiler: &Path, case: &Path) -> Result<(), String> {
-    let spec: Case = toml::from_str(&std::fs::read_to_string(case.join("case.toml")).map_err(|e| e.to_string())?).map_err(|e| format!("case.toml: {e}"))?;
+    let spec = spec(case)?;
+    if spec.command == "run" {
+        let out = Command::new(compiler).arg("run").arg(case.join("input")).args(&spec.args).output().map_err(|e| format!("cannot run compiler: {e}"))?;
+        return same_run("output", &out, &expected_run(case));
+    }
     let want_files = case.join("expected/files");
     let work = want_files.is_dir().then(|| std::env::temp_dir().join(format!("nerva-conf-run-{}-{}", std::process::id(), case.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned()))));
     let dir = match &work {
@@ -112,6 +136,52 @@ fn run_case(compiler: &Path, case: &Path) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// The `run` cases through `build --transpile`: how many the Rust backend takes, which it does not support yet (with the
+/// reason it gave), and which it builds but gets wrong (these must be none).
+pub struct Parity {
+    pub supported: usize,
+    pub unsupported: Vec<String>,
+    pub mismatched: Vec<String>,
+}
+
+pub fn run_parity(compiler: &Path, cases: &Path) -> Parity {
+    let mut found = vec![];
+    find_cases(cases, &mut found);
+    let mut p = Parity { supported: 0, unsupported: vec![], mismatched: vec![] };
+    let exe = std::env::temp_dir().join(format!("nerva-parity-{}", std::process::id()));
+    for case in found.iter().filter(|c| spec(c).is_ok_and(|s| s.command == "run")) {
+        let name = case.strip_prefix(cases).unwrap_or(case).display().to_string();
+        let b = match Command::new(compiler).arg("build").arg(case.join("input")).arg("--transpile").arg(format!("--out={}", exe.display())).output() {
+            Ok(b) => b,
+            Err(e) => {
+                p.mismatched.push(format!("{name}: cannot run compiler: {e}"));
+                continue;
+            }
+        };
+        match b.status.code() {
+            Some(0) => {}
+            Some(2) => {
+                let err = String::from_utf8_lossy(&b.stderr);
+                p.unsupported.push(format!("{name}: {}", err.lines().find(|l| l.contains("not supported")).unwrap_or("exit 2")));
+                continue;
+            }
+            _ => {
+                p.mismatched.push(format!("{name}: the build failed: {}", String::from_utf8_lossy(&b.stderr).lines().last().unwrap_or("")));
+                continue;
+            }
+        }
+        match Command::new(&exe).output() {
+            Ok(out) => match same_run("native output", &out, &expected_run(case)) {
+                Ok(()) => p.supported += 1,
+                Err(e) => p.mismatched.push(format!("{name}: {e}")),
+            },
+            Err(e) => p.mismatched.push(format!("{name}: cannot run the native program: {e}")),
+        }
+    }
+    let _ = std::fs::remove_file(&exe);
+    p
 }
 
 pub fn run_suite(compiler: &Path, cases: &Path) -> Summary {

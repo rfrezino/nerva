@@ -1,0 +1,12 @@
+class Main {
+  fn find(n: integer) -> Option<integer> { if n > 2 { Some(n * 2) } else { None } }
+
+  fn main() needs Console { print(self.show(self.find(1)) + " " + self.show(self.find(5))) }
+
+  fn show(o: Option<integer>) -> text {
+    match o {
+      Some(v) => to_text(v),
+      None => "none",
+    }
+  }
+}

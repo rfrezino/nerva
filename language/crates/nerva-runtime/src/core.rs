@@ -93,3 +93,27 @@ pub fn any(xs: &Value, mut f: impl FnMut(Value) -> R) -> R {
 pub fn fold(xs: &Value, init: Value, mut f: impl FnMut(Value, Value) -> R) -> R {
     items(xs, "fold")?.iter().try_fold(init, |acc, x| f(acc, x.clone()))
 }
+
+static UNIT: Value = Value::Unit;
+
+/// The value inside `Some`, `Ok` or `Err` (callers test the variant first).
+pub fn inner(v: &Value) -> &Value {
+    match v {
+        Value::SomeV(x) | Value::OkV(x) | Value::ErrV(x) => x,
+        _ => &UNIT,
+    }
+}
+
+/// True when `v` is the fieldless enum variant `name`.
+pub fn is_variant(v: &Value, name: &str) -> bool {
+    matches!(v, Value::Rec(n, f) if n == name && f.is_empty())
+}
+
+/// A fieldless enum variant as a value.
+pub fn variant(name: &str) -> Value {
+    Value::Rec(name.to_string(), vec![])
+}
+
+pub fn no_match() -> RtError {
+    RtError::new(ErrorKind::NoMatch, "no match arm matched".into())
+}

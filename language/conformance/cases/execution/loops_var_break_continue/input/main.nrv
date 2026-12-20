@@ -1,0 +1,15 @@
+class Main {
+  fn main() needs Console {
+    var total = 0
+    for n in range(10) {
+      if n == 3 {
+        continue
+      }
+      if n == 8 {
+        break
+      }
+      total = total + n
+    }
+    print(to_text(total))
+  }
+}

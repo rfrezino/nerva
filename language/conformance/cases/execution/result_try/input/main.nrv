@@ -1,0 +1,17 @@
+class Main {
+  fn main() needs Console { print(self.show(self.twice(21)) + " " + self.show(self.twice(0 - 1))) }
+
+  fn parse(n: integer) -> Result<integer, text> { if n < 0 { Err("negative") } else { Ok(n) } }
+
+  fn show(r: Result<integer, text>) -> text {
+    match r {
+      Ok(v) => to_text(v),
+      Err(e) => e,
+    }
+  }
+
+  fn twice(n: integer) -> Result<integer, text> {
+    let v = self.parse(n)?
+    Ok(v * 2)
+  }
+}
