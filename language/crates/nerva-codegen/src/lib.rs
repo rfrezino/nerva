@@ -30,7 +30,9 @@ const BUILTINS: &[&str] = &["to_text", "range", "length", "bit_and", "bit_or", "
 
 /// `runtime_path` is the directory of the `nerva-runtime` crate the generated project depends on.
 pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
-    let mut g = Gen { file: String::new(), fns: HashMap::new(), records: HashMap::new(), variants: HashSet::new(), locals: vec![], n: 0 };
+    let mut g = Gen { file: String::new(), fns: HashMap::new(), records: HashMap::new(), variants: HashSet::new(), binds: HashMap::new(), locals: vec![], n: 0 };
+    let mut impls: Vec<(String, &FnDecl)> = vec![];
+    let mut start: Option<String> = None;
     let mut out = String::new();
     for f in p.files.iter().filter(|f| !f.external) {
         for i in &f.items {
@@ -47,9 +49,20 @@ pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
                     TypeBody::Enum { variants } if variants.iter().all(|v| !v.payload) => g.variants.extend(variants.iter().map(|v| v.name.clone())),
                     _ => return Err(g.at(&f.name, t.pos, "a newtype or an enum with payloads")),
                 },
-                Item::Contract(c) => return Err(g.at(&f.name, c.pos, "a contract")),
-                Item::Implementation(i) => return Err(g.at(&f.name, i.pos, "an implementation")),
-                Item::Application(a) => return Err(g.at(&f.name, a.pos, "an application")),
+                // a contract is only a name for the bound implementation, resolved at generation time
+                Item::Contract(_) => {}
+                Item::Implementation(i) => {
+                    for d in &i.fns {
+                        g.fns.insert(format!("{}.{}", i.name, d.name), d.params.len());
+                        impls.push((format!("{}.{}", i.name, d.name), d));
+                    }
+                }
+                Item::Application(a) => {
+                    g.binds.extend(a.binds.iter().map(|b| (b.contract.clone(), b.implementation.clone())));
+                    start = start.or_else(|| a.start_fn());
+                }
+                // a usecase, host or infra keeps its declaration for the checker; its functions are separate items
+                Item::Class(c) if c.kind != DeclKind::Class && !c.members.iter().any(|m| matches!(m, Member::Field(_))) => {}
                 Item::Class(c) => return Err(g.at(&f.name, c.pos, "a class")),
                 Item::TestFor(t) => return Err(g.at(&f.name, t.pos, "a test group")),
             }
@@ -63,11 +76,26 @@ pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
             }
         }
     }
-    let Some((_, entry)) = entry_candidates(p).into_iter().next() else { return Err(Unsupported("a program with no `main`".into())) };
+    // implementations' functions, named `Impl.fn`
+    for (name, d) in impls {
+        let file = p.files.iter().find(|f| !f.external && f.items.iter().any(|i| matches!(i, Item::Implementation(x) if name.starts_with(&format!("{}.", x.name)) && x.fns.iter().any(|y| std::ptr::eq(y, d))))).map_or(String::new(), |f| f.name.clone());
+        g.file = file;
+        out += &g.function(&FnDecl { name, ..d.clone() })?;
+    }
+    let entry_name = match start {
+        Some(s) => s,
+        None => match entry_candidates(p).into_iter().next() {
+            Some((_, d)) => d.name.clone(),
+            None => return Err(Unsupported("a program with no `main`".into())),
+        },
+    };
+    if !g.fns.contains_key(&entry_name) {
+        return Err(Unsupported(format!("the start function `{entry_name}`")));
+    }
     let main_rs = format!(
         "#![allow(unused, non_snake_case)]\nuse nerva_runtime::core;\nuse nerva_runtime::ops::{{binary, Op}};\nuse nerva_runtime::{{ErrorKind, RtError, Value, R}};\n\n{out}\n\
          fn main() {{\n    let code = std::thread::Builder::new().stack_size(1 << 30).spawn(|| match {}() {{\n        Ok(Value::ErrV(e)) => {{ eprintln!(\"main returned an error: {{e:?}}\"); 1 }}\n        Ok(_) => 0,\n        Err(e) => {{ eprintln!(\"runtime error[{{}}]: {{}}\", e.kind.as_str(), e.message); 1 }}\n    }}).unwrap().join().unwrap();\n    std::process::exit(code);\n}}\n",
-        mangle(&entry.name)
+        mangle(&entry_name)
     );
     let cargo_toml = format!(
         "[package]\nname = \"nerva-app\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\n[dependencies]\nnerva-runtime = {{ path = {runtime_path:?} }}\n\n[profile.release]\nopt-level = 3\ncodegen-units = 1\npanic = \"abort\"\n\n[workspace]\n"
@@ -97,6 +125,7 @@ struct Gen {
     fns: HashMap<String, usize>,
     records: HashMap<String, Vec<String>>,
     variants: HashSet<String>,
+    binds: HashMap<String, String>,
     locals: Vec<String>,
     n: usize,
 }
@@ -312,6 +341,9 @@ let {m}: Value = {};
     }
 
     fn call(&mut self, e: &Expr, callee: &str, args: &[Expr]) -> G<String> {
+        // `Contract.op` runs the implementation the composition binds
+        let bound = callee.split_once('.').and_then(|(c, op)| self.binds.get(c).map(|i| format!("{i}.{op}")));
+        let callee = bound.as_deref().unwrap_or(callee);
         if let Some(arity) = self.fns.get(callee) {
             if *arity != args.len() {
                 return Err(self.no(e.pos, &format!("a call of `{callee}` with {} arguments", args.len())));

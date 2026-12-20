@@ -1,0 +1,7 @@
+class Main {
+  fn main() needs Console { print("ok") }
+}
+
+composition App {
+  start Main.main
+}

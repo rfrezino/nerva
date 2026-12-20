@@ -1,0 +1,8 @@
+import domain.greeter
+import infra.polite
+import host.cli
+
+composition App {
+  bind Greeter to Polite
+  start Cli
+}

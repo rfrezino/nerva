@@ -1,0 +1,5 @@
+import domain.greeter
+
+usecase Welcome "Welcomes someone" {
+  fn run(who: text) -> text needs Greeter { Greeter.greet(who) }
+}
