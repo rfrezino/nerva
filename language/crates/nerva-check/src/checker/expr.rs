@@ -15,6 +15,10 @@ impl Ck {
                     t
                 }
                 None if name == "None" => Ty::Opt(Box::new(Ty::Any)),
+                None if self.variant_payload.contains_key(name) => {
+                    self.push(self.d("E0201", e.pos, format!("variant `{name}` carries a value: write `{name}(value)`")));
+                    self.use_variant(name, e.pos)
+                }
                 None if self.variants.contains_key(name) => self.use_variant(name, e.pos),
                 None => {
                     self.push(self.d("E0101", e.pos, format!("unknown name `{name}`")).symbol(name));

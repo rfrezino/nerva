@@ -1,0 +1,29 @@
+type ParseError = Truncated(integer) | BadHeader(text) | Empty
+
+class Main {
+  fn at(e: ParseError) -> integer {
+    match e {
+      Truncated(n) => n,
+      BadHeader(_) => 0,
+      Empty => 0,
+    }
+  }
+
+  fn describe(e: ParseError) -> text {
+    match e {
+      Truncated(n) => "truncated at " + to_text(n),
+      BadHeader(h) => "bad header " + h,
+      Empty => "empty",
+    }
+  }
+
+  fn main() needs Console {
+    print(self.describe(Truncated(7)))
+    print(self.describe(BadHeader("xyz")))
+    print(self.describe(Empty))
+    print(self.describe(self.parse("")))
+    print(to_text(self.at(Truncated(41)) + 1))
+  }
+
+  fn parse(raw: text) -> ParseError { if raw == "" { Empty } else { BadHeader(raw) } }
+}

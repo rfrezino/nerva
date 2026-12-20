@@ -16,8 +16,8 @@ pub(crate) fn pat_match(p: &Pat, v: &Value, out: &mut Vec<(String, Value)>) -> b
             let inner = match (name.as_str(), v) {
                 ("Some", Value::SomeV(x)) | ("Ok", Value::OkV(x)) | ("Err", Value::ErrV(x)) => Some(&**x),
                 ("None", Value::NoneV) => None,
-                // a fieldless enum variant is a `Rec` with no fields
-                (n, Value::Rec(r, f)) if n == r && f.is_empty() => None,
+                // an enum variant is a `Rec`: no fields when bare, one field named "" when it carries a value
+                (n, Value::Rec(r, f)) if n == r => f.first().map(|(_, x)| x),
                 _ => return false,
             };
             match (binding, inner) {

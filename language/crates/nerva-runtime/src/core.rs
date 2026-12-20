@@ -159,13 +159,19 @@ static UNIT: Value = Value::Unit;
 pub fn inner(v: &Value) -> &Value {
     match v {
         Value::SomeV(x) | Value::OkV(x) | Value::ErrV(x) => x,
+        Value::Rec(_, f) if f.len() == 1 && f[0].0.is_empty() => &f[0].1,
         _ => &UNIT,
     }
 }
 
-/// True when `v` is the fieldless enum variant `name`.
+/// True when `v` is the enum variant `name` (bare or carrying a value).
 pub fn is_variant(v: &Value, name: &str) -> bool {
-    matches!(v, Value::Rec(n, f) if n == name && f.is_empty())
+    matches!(v, Value::Rec(n, _) if n == name)
+}
+
+/// A variant that carries a value: `Truncated(7)`.
+pub fn variant_with(name: &str, value: Value) -> Value {
+    Value::Rec(name.to_string(), vec![(String::new(), value)])
 }
 
 /// A fieldless enum variant as a value.

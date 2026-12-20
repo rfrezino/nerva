@@ -29,7 +29,7 @@ st("r021", "RFC-021", "Syntax", "lang", 0, "A small, canonical syntax",
 st("r004", "RFC-004", "Types", "lang", 2, "Static, nominal types",
    "Every public signature is fully annotated and there is no cross-module inference. A named type such as <code>type TodoId = integer</code> is a different type from a bare integer, so a todo id and a count cannot be swapped by accident.")
 st("r036", "RFC-036", "Error kinds", "lang", 4, "Errors with a kind the compiler can check",
-   "A fieldless enum names the ways something can fail, and a match over it is proven exhaustive. Add a kind and every match that forgot it is pointed out.",
+   "An enum names the ways something can fail, and a match over it is proven exhaustive. Add a kind and every match that forgot it is pointed out. A variant can carry one value (<code>Truncated(7)</code>, matched as <code>Truncated(n)</code>).",
    """type Kind = Truncated | BadHeader
 
 type CodecError { kind: Kind, at: integer }

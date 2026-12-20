@@ -156,7 +156,12 @@ fn enum_keeps_a_comment_above() {
 #[test]
 fn malformed_enums_stay_malformed() {
     assert_eq!(fmt("type K = A |"), "type K = A |\n");
-    assert_eq!(fmt("type K = A(integer) | B"), "type K = A(..) | B\n");
+    assert_eq!(fmt("type K = A(integer,text) | B"), "type K = A(integer, text) | B\n");
+}
+
+#[test]
+fn a_payload_variant_prints_canonically() {
+    assert_eq!(fmt("type K=A(integer)|B"), "type K = A(integer) | B\n");
 }
 
 #[test]

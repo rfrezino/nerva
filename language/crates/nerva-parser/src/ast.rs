@@ -263,12 +263,13 @@ pub enum TypeBody {
     Enum { variants: Vec<Variant> },
 }
 
-/// `payload` records a written `(`: the checker rejects it (E0206), as it does a lowercase name.
+/// `payload` holds the types written in `(...)`: none for a bare variant, one for a variant that carries a value
+/// (`Truncated(integer)`); more than one is E0206.
 #[derive(Serialize, Clone, Debug)]
 pub struct Variant {
     pub name: String,
     pub pos: Pos,
-    pub payload: bool,
+    pub payload: Vec<TypeRef>,
 }
 
 impl TypeDecl {

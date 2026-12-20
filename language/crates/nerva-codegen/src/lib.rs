@@ -48,7 +48,7 @@ pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
                     g.classes.insert(r.name.clone(), (r.extends.clone(), r.class.clone().unwrap_or_default()));
                 }
                 Item::Type(t) => match &t.body {
-                    TypeBody::Enum { variants } if variants.iter().all(|v| !v.payload) => {
+                    TypeBody::Enum { variants } => {
                         g.variants.extend(variants.iter().map(|v| v.name.clone()));
                         g.enum_types.push((t.name.clone(), variants.iter().map(|v| v.name.clone()).collect()));
                     }
@@ -57,8 +57,6 @@ pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
                         g.aliases.insert(t.name.clone());
                         g.alias_types.push((t.name.clone(), inner.clone()));
                     }
-                    _ if own => return Err(g.at(&f.name, t.pos, "an enum with payloads")),
-                    _ => {}
                 },
                 // a contract is only a name for the bound implementation, resolved at generation time
                 Item::Implementation(im) => {
@@ -671,6 +669,9 @@ let {m}: Value = {};
                 });
             }
             return Ok(format!("{}({})?", mangle(callee), vals.join(", ")));
+        }
+        if self.variants.contains(callee) && args.len() == 1 {
+            return Ok(format!("core::variant_with({callee:?}, {})", self.expr(&args[0])?));
         }
         if self.aliases.contains(callee) && args.len() == 1 || callee == "raw" && args.len() == 1 {
             return self.expr(&args[0]);

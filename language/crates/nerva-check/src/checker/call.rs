@@ -188,6 +188,14 @@ impl Ck {
                 None => Ty::Named(name.into()),
             };
         }
+        if let Some(p) = self.variant_payload.get(name).cloned() {
+            let inner = self.resolve(&p);
+            let en = self.use_variant(name, pos);
+            if self.arity(name, args, 1, pos) {
+                self.want(&ats[0], &inner, args[0].pos);
+            }
+            return en;
+        }
         if let Some(inner) = self.types.get(name).cloned() {
             let m = self.type_module[name].clone();
             self.visible(name, &m, pos);
@@ -391,6 +399,7 @@ impl Ck {
             Ty::List(e) | Ty::Opt(e) | Ty::Set(e) => self.json_blocker(e, seen),
             Ty::Map(k, _) if self.record_key(k) => Some("a Map keyed by a record (a JSON object key is text: use a Set of records, or key the Map by an id)".into()),
             Ty::Map(k, v) => self.json_blocker(k, seen).or_else(|| self.json_blocker(v, seen)),
+            Ty::Named(n) if self.enums.get(n).is_some_and(|vs| vs.iter().any(|v| self.variant_payload.contains_key(v))) => Some(format!("`{n}` (an enum whose variants carry values)")),
             Ty::Named(n) if seen.contains(n) || self.enums.contains_key(n) => None,
             Ty::Named(n) => {
                 seen.push(n.clone());

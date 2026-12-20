@@ -111,36 +111,31 @@ impl P {
         if !leading && !self.sym("|") && !self.sym("(") {
             return Ok(Item::Type(TypeDecl { name, pos, body: TypeBody::Alias { inner: first } }));
         }
-        let mut variants = vec![self.variant_of(first.name, first.pos, !first.args.is_empty())];
+        let payload = if self.eat("(") { self.payload_types()? } else { vec![] };
+        let mut variants = vec![Variant { name: first.name, pos: first.pos, payload }];
         while self.eat("|") {
             // a trailing `|` ends the list; the checker reports a list left with fewer than two variants (E0206)
             if !matches!(&self.cur().tok, Tok::Ident(s) if !KEYWORDS.contains(&s.as_str())) {
                 break;
             }
             let (vname, vpos) = self.name()?;
-            variants.push(self.variant_of(vname, vpos, false));
+            let payload = if self.eat("(") { self.payload_types()? } else { vec![] };
+            variants.push(Variant { name: vname, pos: vpos, payload });
         }
         Ok(Item::Type(TypeDecl { name, pos, body: TypeBody::Enum { variants } }))
     }
 
-    /// A written payload `(...)` is skipped here and kept as a flag for the checker's E0206.
-    fn variant_of(&mut self, name: String, pos: Pos, mut payload: bool) -> Variant {
-        if self.sym("(") {
-            payload = true;
-            let mut depth = 0;
-            loop {
-                if self.sym("(") {
-                    depth += 1;
-                } else if self.sym(")") {
-                    depth -= 1;
-                }
-                self.bump();
-                if depth == 0 || matches!(self.cur().tok, Tok::Eof) {
-                    break;
-                }
+    /// The types of a variant's payload, after its `(`.
+    fn payload_types(&mut self) -> R<Vec<TypeRef>> {
+        let mut out = vec![];
+        while !self.eat(")") {
+            out.push(self.type_ref()?);
+            if !self.eat(",") {
+                self.want(")")?;
+                break;
             }
         }
-        Variant { name, pos, payload }
+        Ok(out)
     }
 
     pub(super) fn fn_header(&mut self) -> R<FnHeader> {

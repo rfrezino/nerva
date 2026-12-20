@@ -43,8 +43,8 @@ impl Printer {
                     self.out.push('\n');
                 }
                 None => {
-                    // a payload stays visible as `(..)` and a short list keeps its `|`, so a malformed enum still fails the check (E0206)
-                    let names: Vec<String> = t.variants().iter().map(|v| if v.payload { format!("{}(..)", v.name) } else { v.name.clone() }).collect();
+                    // a short list keeps its `|`, so a malformed enum still fails the check (E0206)
+                    let names: Vec<String> = t.variants().iter().map(|v| if v.payload.is_empty() { v.name.clone() } else { format!("{}({})", v.name, v.payload.iter().map(crate::helpers::ty).collect::<Vec<_>>().join(", ")) }).collect();
                     let tail = if names.len() < 2 { " |" } else { "" };
                     let one = format!("type {} = {}{tail}", t.name, names.join(" | "));
                     if one.len() <= WIDTH {

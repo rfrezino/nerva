@@ -301,6 +301,9 @@ impl<'a> Interp<'a> {
                 }
             }
         }
+        if self.variants.contains(name) && args.len() == 1 {
+            return Ok(Value::Rec(name.to_string(), vec![(String::new(), args.remove(0))]));
+        }
         if let Some(r) = self.records.get(name) {
             if r.class.is_some() {
                 let decls = self.chain_decls(name);
