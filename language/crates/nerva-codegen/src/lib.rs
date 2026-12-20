@@ -569,6 +569,7 @@ impl Gen {
             Pat::Bool { value } => conds.push(format!("*{place} == Value::Bool({value})")),
             Pat::Int { value } => conds.push(format!("*{place} == Value::Int({value}i64)")),
             Pat::Str { value } => conds.push(format!("*{place} == Value::Str({value:?}.to_string())")),
+            Pat::Tuple { .. } => {}
             Pat::Ctor { name, binding, .. } => {
                 match name.as_str() {
                     "Some" => conds.push(format!("matches!({place}, Value::SomeV(_))")),
@@ -578,8 +579,14 @@ impl Gen {
                     n if self.variants.contains(n) => conds.push(format!("core::is_variant({place}, {n:?})")),
                     n => return Err(Unsupported(format!("the pattern `{n}`"))),
                 }
-                if let Some(b) = binding {
-                    self.pattern(b, &format!("core::inner({place})"), conds, binds)?;
+                match binding.as_deref() {
+                    Some(Pat::Tuple { items }) => {
+                        for (i, item) in items.iter().enumerate() {
+                            self.pattern(item, &format!("core::nth({place}, {i})"), conds, binds)?;
+                        }
+                    }
+                    Some(b) => self.pattern(b, &format!("core::inner({place})"), conds, binds)?,
+                    None => {}
                 }
             }
         }
@@ -670,8 +677,8 @@ let {m}: Value = {};
             }
             return Ok(format!("{}({})?", mangle(callee), vals.join(", ")));
         }
-        if self.variants.contains(callee) && args.len() == 1 {
-            return Ok(format!("core::variant_with({callee:?}, {})", self.expr(&args[0])?));
+        if self.variants.contains(callee) && !args.is_empty() {
+            return Ok(format!("core::variant_with({callee:?}, vec![{}])", self.args(args)?.join(", ")));
         }
         if self.aliases.contains(callee) && args.len() == 1 || callee == "raw" && args.len() == 1 {
             return self.expr(&args[0]);

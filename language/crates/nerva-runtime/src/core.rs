@@ -169,9 +169,20 @@ pub fn is_variant(v: &Value, name: &str) -> bool {
     matches!(v, Value::Rec(n, _) if n == name)
 }
 
-/// A variant that carries a value: `Truncated(7)`.
-pub fn variant_with(name: &str, value: Value) -> Value {
-    Value::Rec(name.to_string(), vec![(String::new(), value)])
+/// A variant that carries values: `Truncated(7)`, `Range(1, 5)`. One value is a field named "", several are named "0", "1", ....
+pub fn variant_with(name: &str, mut values: Vec<Value>) -> Value {
+    if values.len() == 1 {
+        return Value::Rec(name.to_string(), vec![(String::new(), values.remove(0))]);
+    }
+    Value::Rec(name.to_string(), values.into_iter().enumerate().map(|(i, v)| (i.to_string(), v)).collect())
+}
+
+/// The `i`th value of a variant that carries several.
+pub fn nth(v: &Value, i: usize) -> &Value {
+    match v {
+        Value::Rec(_, f) => f.get(i).map_or(&UNIT, |(_, x)| x),
+        _ => &UNIT,
+    }
 }
 
 /// A fieldless enum variant as a value.

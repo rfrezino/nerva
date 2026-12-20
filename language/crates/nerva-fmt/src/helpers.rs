@@ -73,6 +73,7 @@ pub(crate) fn pat(p: &Pat) -> String {
         Pat::Ctor { name, binding: None, .. } => name.clone(),
         Pat::Var { name, .. } => name.clone(),
         Pat::Ctor { name, binding: Some(b), .. } => format!("{name}({})", pat(b)),
+        Pat::Tuple { items } => items.iter().map(pat).collect::<Vec<_>>().join(", "),
     }
 }
 

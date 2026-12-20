@@ -4,6 +4,4 @@ type Lower = Aa | bb
 
 type Twice = Cc | Dd | Cc
 
-type Payload = Ee(integer, text) | Ff
-
 type Types = integer | text

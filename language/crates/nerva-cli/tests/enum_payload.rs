@@ -1,7 +1,7 @@
 //! Enum variants that carry one value (RFC-036 D3): the checker's refusals, and run / build parity.
 use std::process::Command;
 
-const TYPE: &str = "type Fail = Truncated(integer) | Named(text) | Empty\n\n";
+const TYPE: &str = "type Fail = Truncated(integer) | Named(text) | Empty\n\ntype Span = Range(integer, integer) | Point(integer)\n\n";
 
 fn check(tag: &str, body: &str) -> String {
     let dir = std::env::temp_dir().join(format!("nerva-enum-payload-{tag}-{}", std::process::id()));
@@ -14,13 +14,13 @@ fn check(tag: &str, body: &str) -> String {
 }
 
 #[test]
-fn a_variant_carries_at_most_one_value() {
-    let dir = std::env::temp_dir().join(format!("nerva-enum-payload-two-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("main.nrv"), "type Bad = One(integer, text) | Two\n\nclass Main {\n  fn f() -> integer { 1 }\n}\n").unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_nerva")).args(["check", dir.to_str().unwrap(), "--format=json"]).output().unwrap();
-    let _ = std::fs::remove_dir_all(&dir);
-    assert!(String::from_utf8_lossy(&out.stdout).contains("E0206"));
+fn a_variant_may_carry_several_values_and_the_pattern_must_match_the_count() {
+    let t = check("multi", "fn f(r: Span) -> integer { match r { Range(a, b) => b - a, Point(x) => x } }\n  fn g() -> Span { Range(1, 5) }");
+    assert!(!t.contains("\"E0"), "{t}");
+    assert!(check("count", "fn f(r: Span) -> integer { match r { Range(a) => a, Point(x) => x } }").contains("E0201"));
+    assert!(check("arity", "fn g() -> Span { Range(1) }").contains("E0"));
+    assert!(check("types", "fn g() -> Span { Range(1, \"x\") }").contains("E0201"));
+    assert!(check("hole", "fn f(r: Span) -> integer { match r { Point(x) => x } }").contains("Range"));
 }
 
 #[test]

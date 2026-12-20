@@ -13,6 +13,12 @@ pub(crate) fn pat_match(p: &Pat, v: &Value, out: &mut Vec<(String, Value)>) -> b
         (Pat::Int { value }, Value::Int(n)) => value == n,
         (Pat::Str { value }, Value::Str(s)) => value == s,
         (Pat::Ctor { name, binding, .. }, v) => {
+            // a variant that carries several values: the bindings are a tuple matched field by field
+            if let (Some(b), Value::Rec(r, f)) = (binding, v) {
+                if let Pat::Tuple { items } = &**b {
+                    return r == name && f.len() == items.len() && items.iter().zip(f).all(|(p, (_, x))| pat_match(p, x, out));
+                }
+            }
             let inner = match (name.as_str(), v) {
                 ("Some", Value::SomeV(x)) | ("Ok", Value::OkV(x)) | ("Err", Value::ErrV(x)) => Some(&**x),
                 ("None", Value::NoneV) => None,

@@ -529,4 +529,6 @@ pub enum Pat {
     Var { name: String, #[serde(skip)] pos: Pos },
     /// `Some(p)`, `Ok(p)`, `Err(p)`, `None`; the inner pattern may be nested: `Ok(Some(x))`, `Ok(true)`.
     Ctor { name: String, binding: Option<Box<Pat>>, #[serde(skip)] pos: Pos },
+    /// The bindings of a variant that carries several values: `Range(low, high)` is a `Ctor` whose binding is a `Tuple`.
+    Tuple { items: Vec<Pat> },
 }

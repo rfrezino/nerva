@@ -34,9 +34,12 @@ impl P {
             return Ok(Pat::Wild);
         }
         let binding = if self.eat("(") {
-            let b = self.pat_in(true)?;
+            let mut items = vec![self.pat_in(true)?];
+            while self.eat(",") {
+                items.push(self.pat_in(true)?);
+            }
             self.want(")")?;
-            Some(Box::new(b))
+            Some(Box::new(if items.len() == 1 { items.remove(0) } else { Pat::Tuple { items } }))
         } else {
             None
         };

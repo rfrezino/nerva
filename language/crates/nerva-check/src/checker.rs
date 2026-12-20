@@ -55,7 +55,7 @@ struct Ck {
     types: HashMap<String, Ty>, // newtype name -> inner
     enums: HashMap<String, Vec<String>>, // fieldless enum -> variants in declaration order (RFC-036)
     variants: HashMap<String, String>,   // variant -> its enum
-    variant_payload: HashMap<String, TypeRef>, // variant -> the type of the value it carries
+    variant_payload: HashMap<String, Vec<TypeRef>>, // variant -> the types of the values it carries
     type_module: HashMap<String, String>,
     records: HashMap<String, Vec<(String, Ty)>>,
     parents: HashMap<String, String>, // class -> its parent (`extends`)

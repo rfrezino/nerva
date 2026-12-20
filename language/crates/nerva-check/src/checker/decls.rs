@@ -315,9 +315,7 @@ impl Ck {
         let mut seen: Vec<&str> = vec![];
         let mut bad = false;
         for v in vs {
-            let why = if v.payload.len() > 1 {
-                Some(format!("variant `{}` carries {} values; a variant carries at most one (use a record for more)", v.name, v.payload.len()))
-            } else if !v.name.starts_with(|c: char| c.is_uppercase()) {
+            let why = if !v.name.starts_with(|c: char| c.is_uppercase()) {
                 Some(format!("variant `{}` must start with an uppercase letter", v.name))
             } else if seen.contains(&v.name.as_str()) {
                 Some(format!("variant `{}` is listed twice", v.name))
@@ -341,7 +339,7 @@ impl Ck {
         self.type_module.insert(t.name.clone(), self.module.clone());
         self.decl(format!("type:{}", t.name), "enum", t.pos, &t.name, false);
         for v in vs {
-            if !v.name.starts_with(|c: char| c.is_uppercase()) || v.payload.len() > 1 || self.enums[&t.name].contains(&v.name) {
+            if !v.name.starts_with(|c: char| c.is_uppercase()) || self.enums[&t.name].contains(&v.name) {
                 continue; // reported as E0206
             }
             if self.taken(&v.name, reserved) {
@@ -350,8 +348,8 @@ impl Ck {
             }
             self.enums.get_mut(&t.name).unwrap().push(v.name.clone());
             self.variants.insert(v.name.clone(), t.name.clone());
-            if let Some(p) = v.payload.first() {
-                self.variant_payload.insert(v.name.clone(), p.clone());
+            if !v.payload.is_empty() {
+                self.variant_payload.insert(v.name.clone(), v.payload.clone());
             }
             self.decl(format!("variant:{}", v.name), "variant", v.pos, &v.name, false);
         }

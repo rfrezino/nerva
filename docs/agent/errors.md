@@ -121,7 +121,7 @@ Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05x
 | E0203 | `match` not exhaustive; for an enum the message lists the missing variants | add the missing arms or `_` |
 | E0204 | a `Result` is ignored | `match` it or `?` it |
 | E0205 | `?` misused: applied to a non-`Result` (such as an `Option`), or the enclosing fn returns a different error type (`?` never converts) | `match` the `Option`; use `?` only on a `Result` with the same error type; otherwise `ResultOps.map_err(r, AppErrors.from_text)?` converts the error first, or match the `Err` and wrap it by hand |
-| E0206 | malformed enum: fewer than two variants, a lowercase or repeated variant, or one carrying more than one value | write `type K = A \| B` with two or more distinct uppercase names |
+| E0206 | malformed enum: fewer than two variants, a lowercase or repeated variant | write `type K = A \| B` with two or more distinct uppercase names |
 | E0301 | call needs a capability the fn does not declare | add `needs X` |
 | E0302 | ambient authority access | use the built-in, declare the capability |
 | E0303 | unknown capability | use a listed capability or a contract |

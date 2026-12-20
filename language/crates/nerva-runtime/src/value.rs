@@ -230,6 +230,7 @@ fn show_at(v: &Value, depth: usize) -> String {
             if *s == 0 { format!("{sign}{int}") } else { format!("{sign}{int}.{frac}") }
         }
         Value::Rec(n, fs) if fs.len() == 1 && fs[0].0.is_empty() => format!("{n}({})", show(&fs[0].1)),
+        Value::Rec(n, fs) if fs.len() > 1 && fs[0].0 == "0" => format!("{n}({})", fs.iter().map(|(_, x)| show(x)).collect::<Vec<_>>().join(", ")),
         Value::Rec(n, fs) => format!("{n}({})", fs.iter().map(|(k, x)| format!("{k}: {}", show(x))).collect::<Vec<_>>().join(", ")),
         Value::Obj(o) if depth >= SHOW_DEPTH => format!("{}(..)", o.0.class),
         Value::Obj(o) => {

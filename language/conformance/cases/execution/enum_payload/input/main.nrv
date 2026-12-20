@@ -1,3 +1,5 @@
+type Span = Range(integer, integer) | Point(integer)
+
 type ParseError = Truncated(integer) | BadHeader(text) | Empty
 
 class Main {
@@ -23,7 +25,16 @@ class Main {
     print(self.describe(Empty))
     print(self.describe(self.parse("")))
     print(to_text(self.at(Truncated(41)) + 1))
+    print(to_text(self.width(Range(3, 10))))
+    print(to_text(self.width(Point(4))))
   }
 
   fn parse(raw: text) -> ParseError { if raw == "" { Empty } else { BadHeader(raw) } }
+
+  fn width(s: Span) -> integer {
+    match s {
+      Range(low, high) => high - low,
+      Point(_) => 0,
+    }
+  }
 }

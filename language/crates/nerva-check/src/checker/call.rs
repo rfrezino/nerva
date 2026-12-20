@@ -189,10 +189,12 @@ impl Ck {
             };
         }
         if let Some(p) = self.variant_payload.get(name).cloned() {
-            let inner = self.resolve(&p);
+            let inner: Vec<Ty> = p.iter().map(|t| self.resolve(t)).collect();
             let en = self.use_variant(name, pos);
-            if self.arity(name, args, 1, pos) {
-                self.want(&ats[0], &inner, args[0].pos);
+            if self.arity(name, args, inner.len(), pos) {
+                for ((t, want), a) in ats.iter().zip(&inner).zip(args) {
+                    self.want(t, want, a.pos);
+                }
             }
             return en;
         }

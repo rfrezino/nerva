@@ -22,16 +22,22 @@ impl Ck {
             }
             Pat::Ctor { name, binding, pos: ppos } if self.variants.contains_key(name) => {
                 let vt = self.use_variant(name, *ppos);
-                let payload = self.variant_payload.get(name).cloned().map(|p| self.resolve(&p));
+                let payload: Option<Vec<Ty>> = self.variant_payload.get(name).cloned().map(|p| p.iter().map(|t| self.resolve(t)).collect());
                 if !compat(t, &vt) {
                     self.push(self.d("E0201", pos, format!("pattern `{name}` does not match {t}")));
                 }
                 match (payload, binding) {
                     (None, Some(_)) => self.push(self.d("E0201", pos, format!("variant `{name}` has no value to match"))),
-                    (Some(pt), Some(b)) => self.bind_pat(b, &pt, pos),
+                    (Some(pt), Some(b)) => match (&**b, pt.as_slice()) {
+                        (Pat::Tuple { items }, pts) if items.len() == pts.len() => items.iter().zip(pts).for_each(|(i, t)| self.bind_pat(i, t, pos)),
+                        (Pat::Tuple { items }, pts) => self.push(self.d("E0201", pos, format!("variant `{name}` carries {} values, the pattern has {}", pts.len(), items.len()))),
+                        (b, [one]) => self.bind_pat(b, one, pos),
+                        (_, pts) => self.push(self.d("E0201", pos, format!("variant `{name}` carries {} values: write `{name}(..., ...)`", pts.len()))),
+                    },
                     _ => {}
                 }
             }
+            Pat::Tuple { .. } => {}
             Pat::Ctor { name, binding, .. } => {
                 let payload = match (name.as_str(), t) {
                     ("Some", Ty::Opt(x)) | ("Ok", Ty::Res(x, _)) | ("Err", Ty::Res(_, x)) => Some(Some((**x).clone())),
@@ -68,7 +74,7 @@ impl Ck {
             }
         }
         let pats: Vec<&Pat> = arms.iter().map(|a| &a.pat).collect();
-        let payloads: HashMap<String, Ty> = self.variant_payload.clone().into_iter().map(|(v, t)| (v, self.resolve(&t))).collect();
+        let payloads: HashMap<String, Vec<Ty>> = self.variant_payload.clone().into_iter().map(|(v, ts)| (v, ts.iter().map(|t| self.resolve(t)).collect())).collect();
         let missing = missing_patterns(&pats, &st, &self.enums, &payloads);
         if !missing.is_empty() {
             self.push(self.d("E0203", pos, format!("match is not exhaustive, missing: {}", missing.join(", "))).fix("add the missing arms or a `_` arm"));
@@ -81,7 +87,7 @@ static WILD: Pat = Pat::Wild;
 
 /// What the patterns leave uncovered for a value of type `t`, written as the pattern that would cover it.
 /// A constructor's inner patterns are checked recursively, so `Ok(Some(x))` alone misses `Ok(None)` and `Err`.
-fn missing_patterns(pats: &[&Pat], t: &Ty, enums: &HashMap<String, Vec<String>>, payloads: &HashMap<String, Ty>) -> Vec<String> {
+fn missing_patterns(pats: &[&Pat], t: &Ty, enums: &HashMap<String, Vec<String>>, payloads: &HashMap<String, Vec<Ty>>) -> Vec<String> {
     if pats.iter().any(|p| matches!(p, Pat::Wild | Pat::Var { .. })) {
         return vec![];
     }
@@ -121,7 +127,12 @@ fn missing_patterns(pats: &[&Pat], t: &Ty, enums: &HashMap<String, Vec<String>>,
             enums[n]
                 .iter()
                 .flat_map(|v| match payloads.get(v) {
-                    Some(pt) => with_payload(v, pt),
+                    Some(pts) if pts.len() == 1 => with_payload(v, &pts[0]),
+                    // several values: a pattern covers the variant when none of its parts is refutable (a literal or a nested constructor is not compared)
+                    Some(_) => {
+                        let covered = pats.iter().any(|p| matches!(p, Pat::Ctor { name, binding, .. } if name == v && match binding.as_deref() { None => true, Some(Pat::Tuple { items }) => items.iter().all(|i| matches!(i, Pat::Wild | Pat::Var { .. })), _ => false }));
+                        if covered { vec![] } else { vec![format!("{v}(..)")] }
+                    }
                     None if pats.iter().any(|p| matches!(p, Pat::Ctor { name, .. } if name == v)) => vec![],
                     None => vec![v.clone()],
                 })
