@@ -8,6 +8,7 @@
 pub mod bytes;
 pub mod chars;
 pub mod collections;
+pub mod core;
 pub mod csv;
 pub mod datetime;
 pub mod durations;
@@ -19,6 +20,7 @@ pub mod jsonlines;
 pub mod jsonpath;
 pub mod jsonval;
 pub mod numops;
+pub mod ops;
 pub mod regexops;
 pub mod text;
 pub mod url;

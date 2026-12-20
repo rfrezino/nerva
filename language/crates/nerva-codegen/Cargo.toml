@@ -1,0 +1,12 @@
+[package]
+name = "nerva-codegen"
+version = "0.1.0"
+edition = "2021"
+
+# Generates a Cargo project (Rust source) from a checked program (RFC-014, transpile to Rust). Spike: a small subset.
+# No dependency on the interpreter: generated code calls nerva-runtime.
+[dependencies]
+nerva-parser = { path = "../nerva-parser" }
+
+[dev-dependencies]
+nerva-lexer = { path = "../nerva-lexer" }

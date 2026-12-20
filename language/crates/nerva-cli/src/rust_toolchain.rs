@@ -89,6 +89,21 @@ fn install(home: &Path, triple: &str) -> Result<PathBuf, String> {
     if status.success() && cargo.is_file() { Ok(cargo) } else { Err(format!("the Rust installer failed ({status}); {} may hold a partial install", root.display())) }
 }
 
+/// `cargo` ready to run: its own directory first on PATH (so it finds its `rustc`), and the local install's homes when it is one.
+pub(crate) fn command(cargo: &Path) -> Command {
+    let mut c = Command::new(cargo);
+    if let Some(dir) = cargo.parent() {
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        if let Ok(p) = std::env::join_paths(std::iter::once(dir.to_path_buf()).chain(std::env::split_paths(&path))) {
+            c.env("PATH", p);
+        }
+    }
+    if let Some(root) = crate::toolchain::home().map(|h| h.join("rust")).filter(|r| cargo.starts_with(r)) {
+        c.env("RUSTUP_HOME", root.join("rustup")).env("CARGO_HOME", root.join("cargo"));
+    }
+    c
+}
+
 /// What to tell a user who has no Rust and cannot be asked.
 const MANUAL: &str = "install Rust (https://rustup.rs) or point NERVA_CARGO at a cargo binary, then run the command again";
 

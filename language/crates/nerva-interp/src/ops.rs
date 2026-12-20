@@ -1,46 +1,21 @@
 use crate::value::*;
 use nerva_parser::*;
 
-pub(crate) use nerva_runtime::{dec_align, dec_cmp, dec_norm};
-
-fn dec_op(op: BinOp, a: (i128, u32), b: (i128, u32)) -> R {
-    let ovf = || Ctl::Fail(ErrorKind::Overflow, "decimal overflow".into());
-    Ok(match op {
-        BinOp::Mul => dec_norm(a.0.checked_mul(b.0).ok_or_else(ovf)?, a.1 + b.1),
-        _ => {
-            let (x, y, s) = dec_align(a, b).ok_or_else(ovf)?;
-            match op {
-                BinOp::Add => dec_norm(x.checked_add(y).ok_or_else(ovf)?, s),
-                BinOp::Sub => dec_norm(x.checked_sub(y).ok_or_else(ovf)?, s),
-                BinOp::Lt => Value::Bool(x < y),
-                BinOp::Gt => Value::Bool(x > y),
-                BinOp::Le => Value::Bool(x <= y),
-                BinOp::Ge => Value::Bool(x >= y),
-                _ => return Err(Ctl::Fail(ErrorKind::Internal, "bad operands".into())),
-            }
-        }
-    })
-}
+pub(crate) use nerva_runtime::{dec_cmp, dec_norm};
 
 pub(crate) fn binary(op: BinOp, l: Value, r: Value) -> R {
-    if let (Value::Dec(a, sa), Value::Dec(b, sb)) = (&l, &r) {
-        if !matches!(op, BinOp::Eq | BinOp::Ne) {
-            return dec_op(op, (*a, *sa), (*b, *sb));
-        }
-    }
-    use Value::*;
-    let ovf = || Ctl::Fail(ErrorKind::Overflow, "integer overflow".into());
-    Ok(match (op, l, r) {
-        (BinOp::Add, Int(a), Int(b)) => Int(a.checked_add(b).ok_or_else(ovf)?),
-        (BinOp::Add, Str(a), Str(b)) => Str(a + &b),
-        (BinOp::Sub, Int(a), Int(b)) => Int(a.checked_sub(b).ok_or_else(ovf)?),
-        (BinOp::Mul, Int(a), Int(b)) => Int(a.checked_mul(b).ok_or_else(ovf)?),
-        (BinOp::Eq, a, b) => Bool(a == b),
-        (BinOp::Ne, a, b) => Bool(a != b),
-        (BinOp::Lt, Int(a), Int(b)) => Bool(a < b),
-        (BinOp::Gt, Int(a), Int(b)) => Bool(a > b),
-        (BinOp::Le, Int(a), Int(b)) => Bool(a <= b),
-        (BinOp::Ge, Int(a), Int(b)) => Bool(a >= b),
+    use nerva_runtime::ops::Op;
+    let op = match op {
+        BinOp::Add => Op::Add,
+        BinOp::Sub => Op::Sub,
+        BinOp::Mul => Op::Mul,
+        BinOp::Eq => Op::Eq,
+        BinOp::Ne => Op::Ne,
+        BinOp::Lt => Op::Lt,
+        BinOp::Gt => Op::Gt,
+        BinOp::Le => Op::Le,
+        BinOp::Ge => Op::Ge,
         _ => return Err(Ctl::Fail(ErrorKind::Internal, "bad operands".into())),
-    })
+    };
+    nerva_runtime::ops::binary(op, l, r).map_err(Ctl::from)
 }

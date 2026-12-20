@@ -323,6 +323,7 @@ dependencies = [
  "flate2",
  "hex",
  "nerva-check",
+ "nerva-codegen",
  "nerva-conformance",
  "nerva-diagnostics",
  "nerva-fmt",
@@ -337,6 +338,14 @@ dependencies = [
  "toml",
  "ureq",
  "webpki-roots 0.26.11",
+]
+
+[[package]]
+name = "nerva-codegen"
+version = "0.1.0"
+dependencies = [
+ "nerva-lexer",
+ "nerva-parser",
 ]
 
 [[package]]

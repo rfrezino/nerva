@@ -119,12 +119,7 @@ impl<'a> Interp<'a> {
                 let sign = if *m < 0 { "-" } else { "" };
                 return Ok(Value::Str(if *s == 0 { format!("{sign}{int}") } else { format!("{sign}{int}.{frac}") }));
             }
-            "to_text" => {
-                return match &args[0] {
-                    Value::Int(n) => Ok(Value::Str(n.to_string())),
-                    _ => Err(Ctl::Fail(ErrorKind::Internal, "to_text needs an integer".into())),
-                };
-            }
+            "to_text" | "range" => return rt(nerva_runtime::core::builtin(name, &args).unwrap_or(Ok(Value::Unit))),
             "monotonic_ms" => {
                 // milliseconds on a clock that never goes back, for measuring elapsed time; the origin is unspecified. Under `FixedClock(n)` it is `n * 1000`.
                 return match (self.caps.clock, self.caps.host) {
@@ -176,10 +171,6 @@ impl<'a> Interp<'a> {
                     return Err(Ctl::Fail(ErrorKind::Internal, "split_text needs a non-empty separator".into()));
                 }
                 return Ok(Value::list(t.split(sep.as_str()).map(|w| Value::Str(w.into())).collect()));
-            }
-            "range" => {
-                let Value::Int(n) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "range needs an integer".into())) };
-                return Ok(Value::list((0..*n).map(Value::Int).collect()));
             }
             "contains" => {
                 let (Value::List(l), x) = (&args[0], &args[1]) else { return Err(Ctl::Fail(ErrorKind::Internal, "contains needs a list".into())) };

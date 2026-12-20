@@ -30,3 +30,17 @@ Python for reference: fib 49, lists 80, text 127, records 421. fib is still abou
 
 ## Not done
 Remaining in the profile: malloc/free of argument vectors and cloned `Value`s, `Interp::eval`, and `fns` lookups by `String` (SipHash). A second round was not attempted; the transpiler (RFC-014) is the route to native speed.
+
+## Transpiled (phase 4 spike)
+`nerva build --transpile` for the same four programs (generated Rust over the dynamic `Value`, release build), best of 5, ms; output checked against the same answers:
+
+| program | run | binary | transpiled | python | rust (hand-written) |
+|---|---|---|---|---|---|
+| fib | 234 | 237 | 31 | 46 | 14 |
+| lists | 169 | 174 | 27 | 71 | 10 |
+| text | 91 | 93 | 95 | 115 | 16 |
+| records | 147 | 153 | 76 | 402 | 15 |
+
+Compile time of the transpiled build: 11 s cold (compiles the runtime's dependencies), 0.5 s warm.
+`text` and `records` gain little: every variable read clones its `Value` (a growing string is copied each step), record fields carry `String` names.
+Not measured: memory use, other machines, programs outside the subset.

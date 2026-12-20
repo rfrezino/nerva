@@ -265,9 +265,5 @@ impl<'a> Interp<'a> {
 
 /// A field of a record (a copy) or of a class instance (the current slot).
 fn field_value(v: Value, field: &str) -> R {
-    match v {
-        Value::Rec(_, fs) => fs.into_iter().find(|(f, _)| f == field).map(|(_, x)| x).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("no field `{field}`"))),
-        Value::Obj(o) => o.get(field).ok_or_else(|| Ctl::Fail(ErrorKind::Internal, format!("no field `{field}`"))),
-        _ => Err(Ctl::Fail(ErrorKind::Internal, format!("`{field}` on a non-record"))),
-    }
+    nerva_runtime::core::field(v, field).map_err(Ctl::from)
 }

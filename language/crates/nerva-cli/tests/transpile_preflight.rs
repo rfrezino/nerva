@@ -32,14 +32,15 @@ fn no_cargo_and_no_terminal_exits_2_and_creates_nothing() {
 }
 
 #[test]
-fn a_cargo_from_nerva_cargo_is_used_and_generation_is_not_built_yet() {
+fn a_cargo_from_nerva_cargo_is_used() {
     let (dir, home) = (app("env"), std::env::temp_dir().join(format!("nerva-pre-home2-{}", std::process::id())));
     let fake = dir.join("cargo");
     std::fs::write(&fake, "").unwrap();
     let o = transpile(&dir, &home, Some(&fake), "");
     let err = String::from_utf8_lossy(&o.stderr);
-    assert_eq!(o.status.code(), Some(2), "{err}");
-    assert!(err.contains(&format!("cargo: {}", fake.display())) && err.contains("not built yet"), "{err}");
+    // the fake is an empty file, so running it fails: what matters is that it was the one chosen
+    assert_eq!(o.status.code(), Some(1), "{err}");
+    assert!(err.contains(&format!("cargo: {}", fake.display())) && err.contains("cannot run cargo"), "{err}");
     assert!(!home.exists());
     let _ = std::fs::remove_dir_all(&dir);
 }

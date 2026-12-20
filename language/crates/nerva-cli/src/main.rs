@@ -7,6 +7,7 @@ mod output;
 mod project;
 mod registry;
 mod rust_toolchain;
+mod transpile;
 mod toolchain;
 mod watch;
 

@@ -13,6 +13,7 @@ nerva-lexer = { path = "../nerva-lexer" }
 nerva-parser = { path = "../nerva-parser" }
 nerva-check = { path = "../nerva-check" }
 nerva-interp = { path = "../nerva-interp" }
+nerva-codegen = { path = "../nerva-codegen" }
 nerva-fmt = { path = "../nerva-fmt" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
