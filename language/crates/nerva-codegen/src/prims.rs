@@ -38,4 +38,4 @@ pub(crate) fn route(name: &str) -> Option<String> {
 }
 
 /// Host primitives that run on the real machine: `nerva_runtime::host::<name>`.
-pub(crate) const HOST: &[&str] = &["env_or", "env_get", "args", "temp_path", "read_file", "write_file"];
+pub(crate) const HOST: &[&str] = &["env_or", "env_get", "args", "state_get", "state_set", "state_delete", "state_keys", "config_load", "config_text", "config_integer", "config_bool", "config_secret", "reveal", "now", "monotonic_ms", "pause", "temp_path", "read_file", "write_file"];

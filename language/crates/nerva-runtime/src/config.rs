@@ -2,7 +2,7 @@
 use std::collections::HashMap;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub(crate) enum Kind {
+pub enum Kind {
     Text,
     Integer,
     Bool,
@@ -10,7 +10,7 @@ pub(crate) enum Kind {
 }
 
 impl Kind {
-    fn parse(s: &str) -> Option<Kind> {
+    pub fn parse(s: &str) -> Option<Kind> {
         Some(match s {
             "text" => Kind::Text,
             "integer" => Kind::Integer,
@@ -31,7 +31,7 @@ impl Kind {
 
 /// Raw values by key; the kind is `None` for a `FixedConfig` double, which types a value on read.
 #[derive(Default, Debug)]
-pub(crate) struct ConfigStore(HashMap<String, (Option<Kind>, String)>);
+pub struct ConfigStore(HashMap<String, (Option<Kind>, String)>);
 
 fn check(kind: Kind, v: &str) -> bool {
     match kind {
@@ -43,12 +43,12 @@ fn check(kind: Kind, v: &str) -> bool {
 
 impl ConfigStore {
     /// A store with every `KEY=value` line readable and no schema.
-    pub(crate) fn fixed(entries: &str) -> ConfigStore {
+    pub fn fixed(entries: &str) -> ConfigStore {
         ConfigStore(entries.lines().filter_map(|l| l.split_once('=')).map(|(k, v)| (k.trim().to_string(), (None, v.trim().to_string()))).collect())
     }
 
     /// Validates `entries` against `schema`; the one `Err` lists every problem, one per line, never a secret value.
-    pub(crate) fn load(entries: &[String], schema: &[String]) -> Result<ConfigStore, String> {
+    pub fn load(entries: &[String], schema: &[String]) -> Result<ConfigStore, String> {
         let given: HashMap<&str, &str> = entries.iter().filter_map(|e| e.split_once('=')).collect(); // later entries win
         let (mut store, mut problems) = (HashMap::new(), vec![]);
         for line in schema {
@@ -76,7 +76,7 @@ impl ConfigStore {
     }
 
     /// The raw value of `key` read as `want`; an error names the key.
-    pub(crate) fn get(&self, key: &str, want: Kind) -> Result<&str, String> {
+    pub fn get(&self, key: &str, want: Kind) -> Result<&str, String> {
         let (kind, v) = self.0.get(key).ok_or_else(|| format!("config key `{key}` is not declared"))?;
         match kind {
             Some(k) if *k != want => Err(format!("config key `{key}` is {}, read as {}", k.name(), want.name())),

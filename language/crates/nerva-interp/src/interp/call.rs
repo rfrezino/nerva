@@ -119,7 +119,7 @@ impl<'a> Interp<'a> {
                 let sign = if *m < 0 { "-" } else { "" };
                 return Ok(Value::Str(if *s == 0 { format!("{sign}{int}") } else { format!("{sign}{int}.{frac}") }));
             }
-            "to_text" | "range" | "count" => return rt(nerva_runtime::core::builtin(name, &args).unwrap_or(Ok(Value::Unit))),
+            "to_text" | "range" | "count" | "mutex" | "rwlock" | "join" => return rt(nerva_runtime::core::builtin(name, &args).unwrap_or(Ok(Value::Unit))),
             "monotonic_ms" => {
                 // milliseconds on a clock that never goes back, for measuring elapsed time; the origin is unspecified. Under `FixedClock(n)` it is `n * 1000`.
                 return match (self.caps.clock, self.caps.host) {
@@ -392,18 +392,12 @@ impl<'a> Interp<'a> {
                 });
                 return Ok(Value::list(fields.collect()));
             }
-            "rwlock" => return Ok(Value::RwLock(RwLockRef(Arc::new(RwLock::new(()))))),
             "pause" => {
                 // only the real machine waits; a test is deterministic and fast
                 if let (true, Value::Int(ms)) = (self.caps.host, &args[0]) {
                     std::thread::sleep(std::time::Duration::from_millis((*ms).max(0) as u64));
                 }
                 return Ok(Value::Unit);
-            }
-            "mutex" => return Ok(Value::Lock(LockRef(Arc::new(Mutex::new(()))))),
-            "join" => {
-                let Value::Task(t) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "join needs a task".into())) };
-                return join_task(t);
             }
             "temp_path" => {
                 let Value::Str(name) = &args[0] else { return Err(Ctl::Fail(ErrorKind::Internal, "bad name".into())) };

@@ -1,0 +1,9 @@
+class Main {
+  fn main() needs Console, State, Config {
+    state_set(key: "n", value: "5")
+    print(state_get(key: "n", default: "0") + state_get(key: "missing", default: "d"))
+    print(to_text(count(state_keys())))
+    let _loaded = config_load(sources: ["PORT=9"], schema: ["PORT:integer=1", "NAME:text=app"])
+    print(to_text(config_integer("PORT")) + config_text("NAME"))
+  }
+}

@@ -1,0 +1,20 @@
+class Main {
+  fn first(items: List<integer>) -> Option<integer> { None }
+
+  fn main() needs Console {
+    let lock = mutex()
+    var total = 0
+    scope {
+      let a = spawn self.square(n: 7)
+      let b = spawn self.square(n: 5)
+      with lock {
+        total = join(a) + join(b)
+      }
+    }
+    print(to_text(total))
+    print(to_text(-total))
+    print(to_text(self.first(items: []) ?? 9))
+  }
+
+  fn square(n: integer) -> integer { n * n }
+}

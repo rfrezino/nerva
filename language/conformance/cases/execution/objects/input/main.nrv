@@ -1,0 +1,17 @@
+import counter
+import doubler
+import pair
+
+class Main {
+  fn bump(c: Counter) -> integer { c.add(1) }
+
+  fn main() needs Console {
+    let plain = Counter(step: 3)
+    let twice = Doubler(step: 3)
+    print(to_text(plain.add(2)))
+    print(to_text(twice.add(2)))
+    print(to_text(self.bump(c: plain) + plain.value()))
+    let p = Pair(first: 4, second: "x")
+    print(to_text(p.first) + p.second)
+  }
+}

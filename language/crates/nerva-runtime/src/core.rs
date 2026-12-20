@@ -10,6 +10,10 @@ pub fn builtin(name: &str, a: &[Value]) -> Option<R> {
         ("range", [Value::Int(n)]) => Some(Ok(Value::list((0..*n).map(Value::Int).collect()))),
         ("count", [Value::List(l)]) => Some(Ok(Value::Int(l.len() as i64))),
         ("count", _) => Some(Err(RtError::new(ErrorKind::Internal, "count needs a list".into()))),
+        ("mutex", []) => Some(Ok(crate::task::mutex())),
+        ("rwlock", []) => Some(Ok(crate::task::rwlock())),
+        ("join", [Value::Task(t)]) => Some(crate::task::join(t)),
+        ("join", _) => Some(Err(RtError::new(ErrorKind::Internal, "join needs a task".into()))),
         ("range", _) => Some(Err(RtError::new(ErrorKind::Internal, "range needs an integer".into()))),
         _ => crate::text::pure(name, a),
     }
@@ -118,4 +122,51 @@ pub fn variant(name: &str) -> Value {
 
 pub fn no_match() -> RtError {
     RtError::new(ErrorKind::NoMatch, "no match arm matched".into())
+}
+
+/// Unary minus on an integer or a decimal.
+pub fn neg(v: Value) -> R {
+    match v {
+        Value::Int(n) => n.checked_neg().map(Value::Int).ok_or_else(|| RtError::new(ErrorKind::Overflow, "integer overflow".into())),
+        Value::Dec(m, s) => Ok(Value::Dec(-m, s)),
+        _ => Err(RtError::new(ErrorKind::Internal, "cannot negate".into())),
+    }
+}
+
+/// A decimal literal such as `12.50`.
+pub fn dec(lit: &str) -> R {
+    let (whole, frac) = lit.split_once('.').unwrap_or((lit, ""));
+    let m: i128 = format!("{whole}{frac}").parse().map_err(|_| RtError::new(ErrorKind::Internal, "decimal literal too large".into()))?;
+    Ok(dec_norm(m, frac.len() as u32))
+}
+
+/// A dictionary literal from its key and value pairs.
+pub fn dict(items: Vec<(Value, Value)>) -> R {
+    let mut m = im::OrdMap::new();
+    for (k, v) in items {
+        let key = Key::of(&k).ok_or_else(|| RtError::new(ErrorKind::Internal, "a dictionary key is an integer, text, bool, a record of those or an enum variant".into()))?;
+        m.insert(key, v);
+    }
+    Ok(Value::Map(m))
+}
+
+/// A new instance of a class with fields: a shared reference (RFC-035).
+pub fn object(class: &str, fields: Vec<(&str, Value)>) -> Value {
+    Value::Obj(ObjRef(Arc::new(ObjData { class: class.to_string(), fields: std::sync::Mutex::new(fields.into_iter().map(|(k, v)| (k.to_string(), v)).collect()) })))
+}
+
+/// The class of an instance, to pick the method a call runs.
+pub fn class_of(v: &Value) -> Result<String, RtError> {
+    match v {
+        Value::Obj(o) => Ok(o.0.class.clone()),
+        _ => Err(RtError::new(ErrorKind::Internal, "a method call on a non-instance".into())),
+    }
+}
+
+/// `obj.field = value`.
+pub fn assign(recv: Value, field: &str, value: Value) -> Result<(), RtError> {
+    match recv {
+        Value::Obj(o) if o.set(field, value) => Ok(()),
+        _ => Err(RtError::new(ErrorKind::Internal, format!("cannot assign `{field}`"))),
+    }
 }

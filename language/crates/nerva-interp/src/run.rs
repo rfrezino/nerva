@@ -193,11 +193,6 @@ fn run_main_here(p: &Program) -> Result<i32, (Option<ErrorKind>, String)> {
     }
 }
 
-/// `join`: waits for the task and yields what its function returned.
-pub(crate) fn join_task(t: &TaskRef) -> R {
-    let handle = t.0.lock().unwrap_or_else(|e| e.into_inner()).take().ok_or_else(|| Ctl::Fail(ErrorKind::Task, "task was already joined".into()))?;
-    handle.join().unwrap_or_else(|_| Err(RtError::new(ErrorKind::Task, "task panicked".into()))).map_err(Ctl::from)
-}
 
 /// Used by `scope` for tasks nobody joined; a task already joined is fine.
 pub(crate) fn join_task_if_running(t: &TaskRef) -> Result<(), Ctl> {

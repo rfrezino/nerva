@@ -28,11 +28,11 @@ impl std::fmt::Display for Unsupported {
 type G<T> = Result<T, Unsupported>;
 
 /// Built-ins of `nerva_runtime::core::builtin` the spike may call.
-const BUILTINS: &[&str] = &["to_text", "range", "count"];
+const BUILTINS: &[&str] = &["to_text", "range", "count", "mutex", "rwlock", "join"];
 
 /// `runtime_path` is the directory of the `nerva-runtime` crate the generated project depends on.
 pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
-    let mut g = Gen { file: String::new(), fns: HashMap::new(), decls: HashMap::new(), records: HashMap::new(), variants: HashSet::new(), aliases: HashSet::new(), binds: HashMap::new(), impls_of: HashMap::new(), pending: vec![], seen: HashSet::new(), locals: vec![], n: 0 };
+    let mut g = Gen { file: String::new(), fns: HashMap::new(), decls: HashMap::new(), records: HashMap::new(), classes: HashMap::new(), variants: HashSet::new(), aliases: HashSet::new(), binds: HashMap::new(), impls_of: HashMap::new(), pending: vec![], seen: HashSet::new(), locals: vec![], n: 0 };
     let mut start: Option<String> = None;
     for f in &p.files {
         // the std library is external: its items are registered, and only what a program reaches is generated (and checked)
@@ -40,10 +40,12 @@ pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
         for i in &f.items {
             match i {
                 Item::Fn(d) => g.declare(&d.name, d, &f.name),
-                Item::Record(r) if r.class.is_none() && r.type_params.is_empty() => {
+                Item::Record(r) if r.class.is_none() => {
                     g.records.insert(r.name.clone(), r.fields.iter().map(|x| x.name.clone()).collect());
                 }
-                Item::Record(r) if own => return Err(g.at(&f.name, r.pos, "a class with fields or a generic record")),
+                Item::Record(r) => {
+                    g.classes.insert(r.name.clone(), (r.extends.clone(), r.class.clone().unwrap_or_default()));
+                }
                 Item::Type(t) => match &t.body {
                     TypeBody::Enum { variants } if variants.iter().all(|v| !v.payload) => g.variants.extend(variants.iter().map(|v| v.name.clone())),
                     // a newtype is its inner value at run time
@@ -91,7 +93,7 @@ pub fn generate(p: &Program, runtime_path: &str) -> G<Project> {
         out += &g.function(&FnDecl { name, ..d })?;
     }
     let main_rs = format!(
-        "#![allow(unused, non_snake_case)]\nuse nerva_runtime::core;\nuse nerva_runtime::ops::{{binary, Op}};\nuse nerva_runtime::{{ErrorKind, RtError, Value, R}};\n\n{out}\n\
+        "#![allow(unused, non_snake_case)]\nuse nerva_runtime::core;\nuse nerva_runtime::task;\nuse nerva_runtime::ops::{{binary, Op}};\nuse nerva_runtime::{{ErrorKind, RtError, Value, R}};\n\n{out}\n\
          fn main() {{\n    nerva_runtime::host::set_args(std::env::args().skip(1).collect());\n    let code = std::thread::Builder::new().stack_size(1 << 30).spawn(|| match {}() {{\n        Ok(Value::ErrV(e)) => {{ eprintln!(\"main returned an error: {{e:?}}\"); 1 }}\n        Ok(_) => 0,\n        Err(e) => {{ eprintln!(\"runtime error[{{}}]: {{}}\", e.kind.as_str(), e.message); 1 }}\n    }}).unwrap().join().unwrap();\n    std::process::exit(code);\n}}\n",
         mangle(&entry_name)
     );
@@ -130,6 +132,8 @@ struct Gen {
     binds: HashMap<String, String>,
     /// Contract name to the implementations that satisfy it.
     impls_of: HashMap<String, Vec<String>>,
+    /// Classes with fields: the parent and the class's own field declarations.
+    classes: HashMap<String, (Option<String>, Vec<FieldDecl>)>,
     pending: Vec<String>,
     seen: HashSet<String>,
     locals: Vec<String>,
@@ -140,6 +144,58 @@ impl Gen {
     fn declare(&mut self, name: &str, d: &FnDecl, file: &str) {
         self.fns.insert(name.to_string(), d.params.len());
         self.decls.insert(name.to_string(), (d.clone(), file.to_string()));
+    }
+
+    /// `Class.f` as the function that runs: the class's own, else the nearest ancestor's (`extends`).
+    fn lookup(&self, class: &str, f: &str) -> Option<String> {
+        let mut cur = Some(class.to_string());
+        for _ in 0..64 {
+            let c = cur?;
+            let name = format!("{c}.{f}");
+            if self.fns.contains_key(&name) {
+                return Some(name);
+            }
+            cur = self.classes.get(&c)?.0.clone();
+        }
+        None
+    }
+
+    /// The field declarations of a class, ancestors first.
+    fn chain(&self, class: &str) -> Vec<FieldDecl> {
+        let mut parts = vec![];
+        let mut cur = Some(class.to_string());
+        for _ in 0..64 {
+            let Some((parent, own)) = cur.and_then(|c| self.classes.get(&c)) else { break };
+            parts.push(own.clone());
+            cur = parent.clone();
+        }
+        parts.into_iter().rev().flatten().collect()
+    }
+
+    /// `recv.f(args)` on an instance: the class is known only at run time, so every class that has `f` is a candidate.
+    fn method(&mut self, e: &Expr, recv: String, f: &str, args: &[Expr]) -> G<String> {
+        let mut vals = vec!["__o.clone()".to_string()];
+        let mut lets = String::new();
+        for (i, a) in args.iter().enumerate() {
+            lets += &format!("let __m{i} = {};\n", self.expr(a)?);
+            vals.push(format!("__m{i}"));
+        }
+        let mut classes: Vec<String> = self.classes.keys().cloned().collect();
+        classes.sort();
+        let mut arms = String::new();
+        for c in classes {
+            if let Some(target) = self.lookup(&c, f) {
+                if self.fns[&target] != vals.len() {
+                    return Err(self.no(e.pos, &format!("a call of `{target}` with {} arguments", vals.len() - 1)));
+                }
+                self.need(&target);
+                arms += &format!("{c:?} => {}({})?,\n", mangle(&target), vals.join(", "));
+            }
+        }
+        if arms.is_empty() {
+            return Err(self.no(e.pos, &format!("a call of `.{f}` that no class defines")));
+        }
+        Ok(format!("{{\nlet __o = {recv};\n{lets}match core::class_of(&__o)?.as_str() {{\n{arms}_ => return Err(RtError::new(ErrorKind::Internal, \"no method `{f}`\".into())),\n}}\n}}"))
     }
 
     /// Queues a function to be generated (once).
@@ -178,8 +234,8 @@ impl Gen {
     }
 
     fn function(&mut self, d: &FnDecl) -> G<String> {
-        if d.foreign.is_some() || !d.type_params.is_empty() || d.params.iter().any(|p| p.name == "self") {
-            return Err(self.no(d.pos, "a foreign, generic or `self` function"));
+        if d.foreign.is_some() {
+            return Err(self.no(d.pos, "a foreign function"));
         }
         self.locals = d.params.iter().map(|p| p.name.clone()).collect();
         let params = d.params.iter().map(|p| format!("v_{}: Value", p.name)).collect::<Vec<_>>().join(", ");
@@ -217,6 +273,19 @@ impl Gen {
             Stmt::Expr { expr } => format!("let _ = {};\n", self.expr(expr)?),
             Stmt::Assign { pos, target, value } => match &target.kind {
                 ExprKind::Var { name } if !name.contains('.') && self.locals.contains(name) => format!("v_{name} = {};\n", self.expr(value)?),
+                ExprKind::Var { name } if name.contains('.') => {
+                    let (recv, field) = name.rsplit_once('.').unwrap_or((name, ""));
+                    let head = recv.split('.').next().unwrap_or(recv);
+                    if !self.locals.iter().any(|l| l == head) {
+                        return Err(self.no(*pos, "an assignment to a field"));
+                    }
+                    let mut r = format!("v_{head}.clone()");
+                    for f in recv.split('.').skip(1) {
+                        r = format!("core::field({r}, {f:?})?");
+                    }
+                    format!("core::assign({r}, {field:?}, {})?;\n", self.expr(value)?)
+                }
+                ExprKind::Field { operand, name, .. } => format!("core::assign({}, {name:?}, {})?;\n", self.expr(operand)?, self.expr(value)?),
                 _ => return Err(self.no(*pos, "an assignment to a field")),
             },
             Stmt::For { var, iter, body, .. } => {
@@ -294,7 +363,7 @@ impl Gen {
             }
             ExprKind::Binary { op: BinOp::And, left, right } => format!("Value::Bool(core::is_true(&{}) && core::is_true(&{}))", self.expr(left)?, self.expr(right)?),
             ExprKind::Binary { op: BinOp::Or, left, right } => format!("Value::Bool(core::is_true(&{}) || core::is_true(&{}))", self.expr(left)?, self.expr(right)?),
-            ExprKind::Binary { op: BinOp::Coalesce, .. } => return Err(self.no(e.pos, "`??`")),
+            ExprKind::Binary { op: BinOp::Coalesce, left, right } => format!("match {} {{ Value::SomeV(__x) => *__x, _ => {} }}", self.expr(left)?, self.expr(right)?),
             ExprKind::Binary { op, left, right } => {
                 let op = match op {
                     BinOp::Add => "Add",
@@ -313,16 +382,41 @@ impl Gen {
             ExprKind::Not { operand } => format!("Value::Bool(!core::is_true(&{}))", self.expr(operand)?),
             ExprKind::Field { operand, name, .. } => format!("core::field({}, {name:?})?", self.expr(operand)?),
             ExprKind::Block { body } => self.block(body)?,
-            ExprKind::Dec { .. } => return Err(self.no(e.pos, "a decimal literal")),
-            ExprKind::Dict { .. } => return Err(self.no(e.pos, "a dictionary literal")),
+            ExprKind::Dec { value } => format!("core::dec({value:?})?"),
+            ExprKind::Dict { items } => {
+                let vals = self.args(items)?;
+                format!("core::dict(vec![{}])?", vals.chunks(2).map(|kv| format!("({}, {})", kv[0], kv[1])).collect::<Vec<_>>().join(", "))
+            }
             ExprKind::Match { scrutinee, arms } => self.matching(scrutinee, arms)?,
             ExprKind::Try { operand } => format!(
                 "match {} {{ Value::OkV(__v) => *__v, Value::ErrV(__p) => return Ok(Value::ErrV(__p)), _ => return Err(RtError::new(ErrorKind::Internal, \"`?` on a non-Result\".into())) }}",
                 self.expr(operand)?
             ),
-            ExprKind::Neg { .. } => return Err(self.no(e.pos, "unary minus")),
-            ExprKind::MethodCall { .. } => return Err(self.no(e.pos, "a method call on a value")),
-            ExprKind::Spawn { .. } | ExprKind::Scope { .. } | ExprKind::With { .. } => return Err(self.no(e.pos, "a task, scope or lock")),
+            ExprKind::Neg { operand } => format!("core::neg({})?", self.expr(operand)?),
+            ExprKind::MethodCall { recv, name, args, .. } => {
+                let r = self.expr(recv)?;
+                self.method(e, r, name, args)?
+            }
+            ExprKind::Spawn { callee, args, .. } => {
+                let callee = self.resolve(callee).filter(|r| self.fns.contains_key(r)).unwrap_or_else(|| callee.clone());
+                if self.fns.get(&callee) != Some(&args.len()) {
+                    return Err(self.no(e.pos, &format!("`spawn {callee}` with {} arguments", args.len())));
+                }
+                self.need(&callee);
+                let vals = self.args(args)?;
+                let lets: String = vals.iter().enumerate().map(|(i, v)| format!("let __a{i} = {v};\n")).collect();
+                let pass: Vec<String> = (0..vals.len()).map(|i| format!("__a{i}")).collect();
+                format!("{{\n{lets}task::spawn(move || {}({}))?\n}}", mangle(&callee), pass.join(", "))
+            }
+            ExprKind::Scope { body } => format!("{{\nlet __s = task::Scope::open();\nlet __b = {};\n__s.finish(__b)?\n}}", self.block(body)?),
+            ExprKind::With { mode, lock, body } => {
+                let m = match mode {
+                    LockMode::Exclusive => 0,
+                    LockMode::Read => 1,
+                    LockMode::Write => 2,
+                };
+                format!("{{\nlet __l = {};\nlet __g = task::hold(&__l, {m})?;\n{}\n}}", self.expr(lock)?, self.block(body)?)
+            }
         })
     }
 
@@ -378,6 +472,39 @@ let {m}: Value = {};
 
     fn call(&mut self, e: &Expr, callee: &str, args: &[Expr]) -> G<String> {
         // `Contract.op` runs the implementation the composition binds (or the std default)
+        if let Some((recv, f)) = callee.rsplit_once('.').filter(|_| !self.fns.contains_key(callee)) {
+            let head = recv.split('.').next().unwrap_or(recv);
+            if self.locals.iter().any(|l| l == head) {
+                let mut r = format!("v_{head}.clone()");
+                for p in recv.split('.').skip(1) {
+                    r = format!("core::field({r}, {p:?})?");
+                }
+                return self.method(e, r, f, args);
+            }
+            if let Some(target) = callee.split_once('.').and_then(|(c, f)| self.lookup(c, f)) {
+                return self.call(e, &target, args);
+            }
+        }
+        if self.classes.contains_key(callee) {
+            let mut vals = self.args(args)?.into_iter();
+            let saved = std::mem::take(&mut self.locals);
+            let mut fields = vec![];
+            for d in self.chain(callee) {
+                let v = match &d.init {
+                    Some(init) => self.expr(init),
+                    None => vals.next().ok_or_else(|| self.no(e.pos, &format!("a `{callee}` with too few arguments"))),
+                };
+                match v {
+                    Ok(v) => fields.push(format!("({:?}, {v})", d.name)),
+                    Err(err) => {
+                        self.locals = saved;
+                        return Err(err);
+                    }
+                }
+            }
+            self.locals = saved;
+            return Ok(format!("core::object({callee:?}, vec![{}])", fields.join(", ")));
+        }
         let bound = self.resolve(callee).filter(|r| self.fns.contains_key(r));
         let callee = bound.as_deref().unwrap_or(callee);
         if let Some(arity) = self.fns.get(callee) {
@@ -472,8 +599,8 @@ mod tests {
 
     #[test]
     fn something_outside_the_subset_is_unsupported_with_a_position() {
-        let src = "class Main {\n  fn main() needs Console { print(to_text(-1)) }\n}\n";
-        let e = generate(&program(src), "/rt").err().expect("unary minus is not supported");
-        assert!(e.0.contains("unary minus at main.nrv:2:"), "{e}");
+        let src = "class Main {\n  fn main() needs Console { tcp_serve(port: 1, handler: \"Main.h\", limit: 1) }\n}\n";
+        let e = generate(&program(src), "/rt").err().expect("tcp_serve is not supported");
+        assert!(e.0.contains("a call to `tcp_serve` at main.nrv:2:"), "{e}");
     }
 }

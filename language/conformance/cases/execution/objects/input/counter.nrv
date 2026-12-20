@@ -1,0 +1,11 @@
+class Counter {
+  field step: integer
+  field total: integer = 0
+
+  fn add(self, n: integer) -> integer {
+    self.total = self.total + n * self.step
+    self.total
+  }
+
+  fn value(self) -> integer { self.total }
+}
