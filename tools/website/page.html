@@ -328,6 +328,33 @@ confidence: complete  business: 2  plumbing: 1  needs a human: 0  tests changed:
     <p class="after">Notice the last line: the agent added a use case and changed no test. The reviewer sees it before reading a line of code.</p>
   </section>
 
+  <section class="bpband" id="distribution" aria-labelledby="dist-h">
+    <h2 id="dist-h">Do you have to pick between a fast edit loop and a binary you can ship?</h2>
+    <div class="bpcols">
+      <div>
+        <p class="cost"><b>The cost.</b> A compiled language makes every edit wait for a build; an interpreted one ships your sources and a runtime to every server. Teams and agents end up with two programs: the one they edit and the one they deploy.</p>
+        <p><b>With Nerva.</b> One program, three ways to run it, and all three print the same thing (the conformance suite checks it).</p>
+        <p><b><code>nerva run</code>: interpreter.</b> No build step, so an edit takes effect at once. It is the development mode, and it is not going away: live reload, <code>nerva test</code> and agents all use it.</p>
+        <p><b><code>nerva build</code>: one executable.</b> The runtime plus the checked sources, with the interpreter inside. One file to copy to a server, nothing to install there.</p>
+        <p><b><code>nerva build --transpile</code>: native.</b> For now Nerva is a transpiler: it generates Rust and compiles it with cargo. Nerva does not have a machine-code backend of its own, so it rides on Rust's. It is experimental and covers a subset: anything outside it stops with the construct and its position, and you can still use plain <code>build</code>. It needs <code>cargo</code> (it asks before downloading Rust), and <code>nerva test</code> still runs on the interpreter.</p>
+        <p class="more"><a class="btn solid" href="stations.html#r014">The decision behind it (RFC-014)</a></p>
+      </div>
+<pre><code><span class="cmd">$ nerva run app</span>
+lines written: 100
+
+<span class="cmd">$ nerva build app --out=app.bin</span>
+built app.bin (runtime + sources, interpreter inside; `--transpile` generates native code for a small subset)
+
+<span class="cmd">$ nerva build app --out=app.native --transpile</span>
+nerva: compiled in 11.5s
+built app.native (generated Rust, native code)
+
+<span class="cmd">$ ls -l app.bin app.native</span>
+12660052  app.bin
+  805472  app.native</code></pre>
+    </div>
+  </section>
+
   <section class="bpband" id="solutions" aria-labelledby="bp-h">
     <h2 id="bp-h">Do you start every service from a blank folder and last year's wiki page?</h2>
     <div class="bpcols">
@@ -553,7 +580,8 @@ nerva new my_service          <span class="dim"># a project with the layer folde
 nerva check my_service        <span class="dim"># types, effects, layers; fixes layout and format</span>
 nerva test my_service         <span class="dim"># run the tests</span>
 nerva run my_service          <span class="dim"># interpret it, no build step</span>
-nerva build my_service --out=app</code></pre>
+nerva build my_service --out=app             <span class="dim"># one executable, interpreter inside</span>
+nerva build my_service --out=app --transpile <span class="dim"># native, via generated Rust</span></code></pre>
     </div>
   </div>
 </section>

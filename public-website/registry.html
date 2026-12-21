@@ -453,7 +453,8 @@ nerva new my_service          <span class="dim"># a project with the layer folde
 nerva check my_service        <span class="dim"># types, effects, layers; fixes layout and format</span>
 nerva test my_service         <span class="dim"># run the tests</span>
 nerva run my_service          <span class="dim"># interpret it, no build step</span>
-nerva build my_service --out=app</code></pre>
+nerva build my_service --out=app             <span class="dim"># one executable, interpreter inside</span>
+nerva build my_service --out=app --transpile <span class="dim"># native, via generated Rust</span></code></pre>
     </div>
   </div>
 </section>
