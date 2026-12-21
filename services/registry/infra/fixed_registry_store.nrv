@@ -5,7 +5,6 @@ import domain.registry_store
 import std.json
 
 class FixedRegistryStore satisfies RegistryStore {
-
   // Canned store for pure tests. Tokens: "good" is signed in, "owner" may change members. Names: "dup" is a
   // duplicate version (409), "huge" over the size limit (413), "slow" a search over its rate (429), "bad" an invalid one (422), "missing" does not exist (404).
 

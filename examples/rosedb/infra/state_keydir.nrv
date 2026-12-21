@@ -3,7 +3,6 @@ import domain.entry
 import domain.keydir
 
 infra StateKeydir satisfies Keydir {
-
   // Entries live under "k:<key>"; the batch counter lives under "batch", outside the key space.
 
   fn get(key: text) -> Option<Entry> needs State {

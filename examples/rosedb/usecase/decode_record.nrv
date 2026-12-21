@@ -9,7 +9,6 @@ usecase DecodeRecord """
   Decodes the frame at an offset of a log; a bad header, a truncated frame, a wrong
   terminator or a checksum mismatch is refused with a typed CodecError
 """ {
-
   // Frame: "<crc> <kind> <batch> <expire> <klen> <vlen>\n<key><value>\n". Lengths are characters, so no escaping.
   // Ok(None) at the end of the log; Err(CodecError(kind, pos)) for anything malformed.
 

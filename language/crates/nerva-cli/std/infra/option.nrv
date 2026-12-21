@@ -1,7 +1,6 @@
 import std.option
 
 infra StdOptionOps satisfies OptionOps {
-
   // The default implementation of `OptionOps`: the toolchain binds it unless the composition or a test binds another.
 
   fn is_none(value: Any) -> bool { std_option_is_none(value) }

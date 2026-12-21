@@ -1,7 +1,6 @@
 import std.char
 
 infra StdCharOps satisfies CharOps {
-
   // The default implementation of `CharOps`: the toolchain binds it unless the composition or a test binds another.
 
   fn code(text: text) -> integer { std_char_code(text) }

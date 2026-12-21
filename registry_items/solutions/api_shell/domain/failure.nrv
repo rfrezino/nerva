@@ -17,7 +17,6 @@ type Failure {
 }
 
 class Failures {
-
   // Why a store call failed, as a kind and a message. The packages report "<code>:<message>" (the code follows HTTP numbering); this is the one place that reads it.
 
   fn from_text(reason: text) -> Failure {

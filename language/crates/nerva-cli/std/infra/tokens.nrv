@@ -1,7 +1,6 @@
 import std.tokens
 
 infra StdTokenOps satisfies TokenOps {
-
   // The default implementation of `Tokens`: the toolchain binds it unless the composition or a test binds another.
 
   fn random(bytes: integer) -> text needs Crypto { std_random_token(bytes) }

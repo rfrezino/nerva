@@ -1,7 +1,6 @@
 import std.num
 
 infra StdNumOps satisfies NumOps {
-
   // The default implementation of `Num`: the toolchain binds it unless the composition or a test binds another.
 
   fn checked_add(first: integer, second: integer) -> Result<integer, text> {

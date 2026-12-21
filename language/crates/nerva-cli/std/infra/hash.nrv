@@ -1,7 +1,6 @@
 import std.hash
 
 infra StdHashOps satisfies HashOps {
-
   // The default implementation of `HashOps`: the toolchain binds it unless the composition or a test binds another.
 
   fn crc32(text: text) -> integer { std_crc32(text) }

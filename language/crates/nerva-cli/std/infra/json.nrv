@@ -1,7 +1,6 @@
 import std.json
 
 infra StdJson satisfies Json {
-
   // The default implementation of `Json`: the toolchain binds it unless the composition or a test binds another.
 
   fn array(items: List<text>) -> text { std_json_array(items) }

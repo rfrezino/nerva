@@ -1,7 +1,6 @@
 import std.duration
 
 infra StdDurationOps satisfies DurationOps {
-
   // The default implementation of `DurationOps`: the toolchain binds it unless the composition or a test binds another.
 
   fn format(nanos: integer) -> text { std_duration_format(nanos) }

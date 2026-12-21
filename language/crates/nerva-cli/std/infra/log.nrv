@@ -1,7 +1,6 @@
 import std.log
 
 infra StdLogOps satisfies LogOps {
-
   // The default implementation of `LogOps`: the toolchain binds it unless the composition or a test binds another.
 
   fn debug(message: text) -> unit needs Logging { std_log_write("DEBUG", message) }

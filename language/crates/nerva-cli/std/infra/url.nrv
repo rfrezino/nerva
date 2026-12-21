@@ -1,7 +1,6 @@
 import std.url
 
 infra StdUrl satisfies Url {
-
   // The default implementation of `Url`: the toolchain binds it unless the composition or a test binds another.
 
   fn fragment(url: text) -> Result<text, text> { std_url_fragment(url) }

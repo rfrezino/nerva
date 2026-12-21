@@ -1,5 +1,4 @@
 class Calc {
-
   // helpers stay inside
 
   fn quad(a: integer) -> integer { self.double(self.double(a)) }

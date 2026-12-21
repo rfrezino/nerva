@@ -1,7 +1,6 @@
 import std.error
 
 infra StdErrorOps satisfies ErrorOps {
-
   // The default implementation of `ErrorOps`: the toolchain binds it unless the composition or a test binds another.
 
   fn chain(error: text) -> List<text> { std_error_chain(error) }

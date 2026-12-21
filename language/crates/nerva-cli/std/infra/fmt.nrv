@@ -1,7 +1,6 @@
 import std.fmt
 
 infra StdFmtOps satisfies FmtOps {
-
   // The default implementation of `FmtOps`: the toolchain binds it unless the composition or a test binds another.
 
   fn bytes(count: integer) -> text { std_bytes(count) }

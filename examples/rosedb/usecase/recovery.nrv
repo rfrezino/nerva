@@ -13,8 +13,6 @@ usecase Recovery """
   anywhere else fails and changes nothing
 """ {
 
-  // Rebuilds the keydir from the log. Only records below Tail.safe are applied, so an unfinished batch is not.
-
   fn run(path: text) -> Result<Tail, text> needs Keydir, Wal {
     let t = Wal.read(path)?
     let tail = FindLogTail.run(t)?

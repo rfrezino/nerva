@@ -1,7 +1,6 @@
 import std.bytes
 
 infra StdBytes satisfies BytesOps {
-
   // The default implementation of `BytesOps`: the toolchain binds it unless the composition or a test binds another.
 
   fn base64(data: bytes) -> text { std_bytes_base64(data) }

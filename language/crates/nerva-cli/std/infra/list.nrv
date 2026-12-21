@@ -1,7 +1,6 @@
 import std.list
 
 infra StdListOps satisfies ListOps {
-
   // The default implementation of `Lists`: the toolchain binds it unless the composition or a test binds another.
 
   fn count_by(items: Any, key: text) -> Any { std_count_by(items, key) }

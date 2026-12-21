@@ -1,7 +1,6 @@
 import domain.identity
 
 class FixedIdentityVerifier satisfies IdentityVerifier {
-
   // Canned verifier for pure tests: "good" is a valid token, "denied" is valid but its email belongs to someone else (the
   // store answers 409), "expired" has expired (401); any other text is not a signed token (401).
 

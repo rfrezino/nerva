@@ -1,7 +1,6 @@
 import std.regex
 
 infra StdRegexOps satisfies RegexOps {
-
   // The default implementation of `RegexOps`: the toolchain binds it unless the composition or a test binds another.
 
   fn captures(pattern: text, text: text) -> Result<Option<List<text>>, text> {

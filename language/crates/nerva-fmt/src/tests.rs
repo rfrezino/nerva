@@ -41,7 +41,7 @@ fn comments_are_kept() {
 fn classes_with_tests_and_comments() {
     let src = "class   Calc satisfies Math{\n// add\nfn add(a:integer)->integer{a}\ntest \"t\"{assert Calc.add(1)==1}\n}";
     let out = fmt(src);
-    assert_eq!(out, "class Calc satisfies Math {\n\n  // add\n\n  fn add(a: integer) -> integer { a }\n\n  test \"t\" {\n    assert Calc.add(1) == 1\n  }\n\n}\n");
+    assert_eq!(out, "class Calc satisfies Math {\n  // add\n\n  fn add(a: integer) -> integer { a }\n\n  test \"t\" {\n    assert Calc.add(1) == 1\n  }\n\n}\n");
     assert_eq!(fmt(&out), out);
     assert_eq!(shape(&items(src)), shape(&items(&out)));
 }
@@ -131,7 +131,7 @@ fn ordering_leaves_other_text_alone() {
 fn fields_come_first_in_declaration_order() {
     let src = "class C {\n  fn b(self) -> integer { self.y }\n\n  // the label\n  readonly field label: text\n\n  private field y: integer = 0\n  protected readonly field z: integer\n\n  fn a(self, k: integer) -> integer {\n    self.y = k\n    k\n  }\n}\n";
     let out = fmt(src);
-    let want = "class C {\n\n  // the label\n\n  readonly field label: text\n  private field y: integer = 0\n  protected readonly field z: integer\n\n  fn a(self, k: integer) -> integer {\n    self.y = k\n    k\n  }\n\n  fn b(self) -> integer { self.y }\n\n}\n";
+    let want = "class C {\n  // the label\n\n  readonly field label: text\n  private field y: integer = 0\n  protected readonly field z: integer\n\n  fn a(self, k: integer) -> integer {\n    self.y = k\n    k\n  }\n\n  fn b(self) -> integer { self.y }\n\n}\n";
     assert_eq!(out, want);
     assert_eq!(fmt(&out), out);
     assert_eq!(shape(&items(src)), shape(&items(&out)));
@@ -271,5 +271,12 @@ fn a_record_prints_one_field_per_line() {
 fn an_if_else_prints_on_several_lines() {
     let out = fmt("fn f(t: integer) -> text { if t > 0 { \"a\" } else { \"b\" } }");
     assert_eq!(out, "fn f(t: integer) -> text {\n  if t > 0 {\n    \"a\"\n  } else {\n    \"b\"\n  }\n}\n");
+    assert_eq!(fmt(&out), out);
+}
+
+#[test]
+fn a_comment_that_opens_a_class_sits_under_the_brace() {
+    let out = fmt("usecase U \"d\" {\n  // why\n  fn run() -> unit {}\n}\n");
+    assert_eq!(out, "usecase U \"d\" {\n  // why\n\n  fn run() -> unit {}\n\n}\n");
     assert_eq!(fmt(&out), out);
 }

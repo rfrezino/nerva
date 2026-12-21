@@ -1,7 +1,6 @@
 import std.datetime
 
 infra StdDateTime satisfies DateTime {
-
   // The default implementation of `DateTime`: the toolchain binds it unless the composition or a test binds another.
 
   fn add_business_days(date: text, days: integer) -> Result<text, text> {

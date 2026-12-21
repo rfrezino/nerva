@@ -1,5 +1,4 @@
 class Calc {
-
   // public first, then protected, then private
 
   fn a() -> integer { self.m() + self.z() }

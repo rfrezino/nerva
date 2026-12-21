@@ -4,8 +4,6 @@ import std.text
 
 usecase VerifyHint "Checks a hint against its log and counts its entries; the first entry that does not match the log is refused with its index" {
 
-  // The number of entries, or Err("hint mismatch at <n>: <reason>") for the first entry that does not match the log.
-
   fn run(hint: text, log: text) -> Result<integer, text> {
     self.check(hint: hint, log: log, pos: 0, n: 0)
   }

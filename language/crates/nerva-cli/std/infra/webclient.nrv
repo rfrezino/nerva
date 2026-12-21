@@ -1,7 +1,6 @@
 import std.webclient
 
 infra StdHttpClientOps satisfies HttpClientOps {
-
   // The default implementation of `HttpClientOps`: the toolchain binds it unless the composition or a test binds another.
 
   fn get(url: text) -> Result<text, text> needs HttpClient { std_http_get(url) }

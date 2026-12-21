@@ -1,7 +1,6 @@
 import std.map
 
 infra StdMapOps satisfies MapOps {
-
   // The default implementation of `MapOps`: the toolchain binds it unless the composition or a test binds another.
 
   fn count(map: Any) -> integer { std_map_count(map) }

@@ -1,7 +1,6 @@
 import std.result
 
 infra StdResultOps satisfies ResultOps {
-
   // The default implementation of `ResultOps`: the toolchain binds it unless the composition or a test binds another.
 
   fn error(value: Any) -> Any { std_result_error(value) }

@@ -3,7 +3,6 @@ import std.list
 import std.http
 
 infra StdRouteOps satisfies RouteOps {
-
   // The default implementation of `RouteOps`: the toolchain binds it unless the composition or a test binds another.
 
   fn delete(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry {

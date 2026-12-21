@@ -1,5 +1,4 @@
 class Main {
-
   // the class lead comment goes right after the brace
 
   fn run() -> integer {

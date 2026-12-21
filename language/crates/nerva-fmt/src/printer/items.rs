@@ -122,10 +122,6 @@ impl Printer {
                     self.out.push_str(&format!("{kw} {}{desc}{ext} satisfies {}{fills}{needs}{from} {{\n", c.name, names(&c.satisfies)));
                 }
                 self.cur_class = c.name.clone();
-                // a blank line after the opening brace and before the closing one, like between members
-                if !c.members.is_empty() {
-                    self.out.push('\n');
-                }
                 self.class_members(c);
                 self.cur_class.clear();
                 if !c.members.is_empty() {
@@ -192,6 +188,8 @@ impl Printer {
     /// Members in canonical order. A member owns the comments after the previous member (in source order) up to
     /// its last line, including a trailing comment on that line; comments after the last member stay last.
     fn class_members(&mut self, c: &nerva_parser::ClassDecl) {
+        // right after the opening brace: a blank line goes here unless a comment opens the class
+        let start = self.out.len();
         let span = |m: &Member| match m {
             Member::Fn(f) => (f.pos.line, if f.foreign.is_some() { f.pos.line } else { f.body.end.line }),
             Member::Test(t) => (t.pos.line, t.body.end.line),
@@ -242,6 +240,9 @@ impl Printer {
             self.flush(span(m).0, 1);
             // comments leading the first member are the class's: a blank line closes them, so a second pass agrees
             if n == 0 && self.out.len() > before {
+                self.out.push('\n');
+            }
+            if n == 0 && self.out.len() == start {
                 self.out.push('\n');
             }
             self.pad(1);

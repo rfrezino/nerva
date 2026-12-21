@@ -1,7 +1,6 @@
 import std.jsonlines
 
 infra StdJsonLines satisfies JsonLines {
-
   // The default implementation of `JsonLines`: the toolchain binds it unless the composition or a test binds another.
 
   fn from_array(array: text) -> Result<text, text> { std_jsonl_from_array(array) }

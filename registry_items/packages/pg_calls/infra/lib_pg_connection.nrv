@@ -5,7 +5,6 @@ import domain.pg_connection
 import std.text
 
 infra LibPgConnection satisfies PgConnection {
-
   // `select <schema>.<function>(<args>)::text`, every argument already a SQL literal.
 
   fn call(function: SqlFunction, args: List<SqlLiteral>) -> Result<Payload, text> needs PostgresClient, PgConfig, PostgresRows {
