@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-21
+* **Update**: native build by transpiling to Rust (`--transpile`) and enum variants carrying values (RFC-036 D3) - see [execution modes](architecture/execution-modes.md) and [enums](decisions/fieldless-enums.md).
+
 ## 2026-12-11
 * **Update**: test files use the `.nrvt` suffix, `.nrv` under `tests/` is E0713 - see [decision](decisions/tests-use-the-nrvt-suffix.md).
 * **Update**: end state, transitional forms removed: a text server handler is E0613 (W0714 removed), `application Name {` is a parse error (W0712 removed), old layer folders are E0614 (W0713 removed, every project migrated), host purity is transitive through E0301, descriptions print by value, RFC-036 to RFC-039 Accepted (RFC-036 phase 3 dropped) - see [decision](decisions/domain-merged-into-usecase.md).
