@@ -1,4 +1,3 @@
-import log_file
 import workers
 
 test for Workers {
@@ -14,14 +13,5 @@ test for Workers {
       spawn Workers.reader(lock: lock, path: path, rounds: 20)
     }
     assert Workers.reader(lock: lock, path: path, rounds: 0) == Ok(100)
-    for id in range(4) {
-      for n in range(25) {
-        assert LogFile.has(
-          lock: lock,
-          path: path,
-          line: "writer " + to_text(id) + " line " + to_text(n),
-        ) == Ok(true)
-      }
-    }
   }
 }

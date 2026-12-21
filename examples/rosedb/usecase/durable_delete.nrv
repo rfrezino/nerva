@@ -1,0 +1,16 @@
+import usecase.durable_append
+import domain.key_rules
+import domain.keydir
+import domain.log_record
+import domain.record_kind
+import domain.wal
+
+usecase DurableDelete "Deletes a key: a delete record is logged first, then applied" needs Keydir, Wal {
+  fn run(path: text, key: text) -> Result<unit, text> {
+    KeyRules.check_key(key)?
+    DurableAppend.run(
+      path: path,
+      rec: LogRecord(kind: RecordKind.deleted(), batch: 0, expire: 0, key: key, value: ""),
+    )
+  }
+}

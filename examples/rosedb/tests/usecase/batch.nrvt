@@ -1,44 +1,51 @@
+import domain.entry
+import domain.pending_ops
 import usecase.batch
 import usecase.read_key
-import usecase.record_kind
-import usecase.write_key
+import domain.record_kind
 import infra.state_keydir
-import usecase.keydir
-import usecase.log_record
+import domain.keydir
+import domain.log_record
 
 test for Batch {
   test "Reads see pending writes and deletes" {
-    let p = Batch.put(p: Batch.put(p: Batch.begin(), key: "a", value: "1"), key: "a", value: "2")
-    assert Batch.lookup(p: p, key: "a") == Some(Some("2"))
-    assert Batch.lookup(p: p, key: "b") == None
-    assert Batch.lookup(p: Batch.delete(p: p, key: "a"), key: "a") == Some(None)
-    assert Batch.count(p) == 2
-  }
-
-  test "Rollback empties the batch" {
-    let p = Batch.put(p: Batch.begin(), key: "a", value: "1")
-    assert Batch.count(Batch.rollback(p)) == 0
+    let p = PendingOps.put(
+      p: PendingOps.put(p: PendingOps.begin(), key: "a", value: "1"),
+      key: "a",
+      value: "2",
+    )
+    assert PendingOps.lookup(p: p, key: "a") == Some(Some("2"))
+    assert PendingOps.lookup(p: p, key: "b") == None
+    assert PendingOps.lookup(p: PendingOps.delete(p: p, key: "a"), key: "a") == Some(None)
+    assert count(p.keys) == 2
   }
 
   test "Records come out in order with the batch id" {
-    let p = Batch.delete(p: Batch.put(p: Batch.begin(), key: "a", value: "1"), key: "b")
-    assert Batch.record_at(p: p, i: 0, batch: 7) == Some(
+    let p = PendingOps.delete(
+      p: PendingOps.put(p: PendingOps.begin(), key: "a", value: "1"),
+      key: "b",
+    )
+    assert PendingOps.record_at(p: p, i: 0, batch: 7) == Some(
       LogRecord(kind: RecordKind.normal(), batch: 7, expire: 0, key: "a", value: "1"),
     )
-    assert Batch.record_at(p: p, i: 1, batch: 7) == Some(
+    assert PendingOps.record_at(p: p, i: 1, batch: 7) == Some(
       LogRecord(kind: RecordKind.deleted(), batch: 7, expire: 0, key: "b", value: ""),
     )
-    assert Batch.record_at(p: p, i: 2, batch: 7) == None
+    assert PendingOps.record_at(p: p, i: 2, batch: 7) == None
   }
 
   test "Commit applies in order" {
     bind State to MemState
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
-    assert WriteKey.run(key: "gone", value: "x") == Ok(())
-    let p = Batch.delete(
-      p: Batch.put(
-        p: Batch.put(p: Batch.put(p: Batch.begin(), key: "a", value: "1"), key: "b", value: "2"),
+    assert Keydir.put(key: "gone", entry: Entry(value: "x", expire: 0)) == Ok(())
+    let p = PendingOps.delete(
+      p: PendingOps.put(
+        p: PendingOps.put(
+          p: PendingOps.put(p: PendingOps.begin(), key: "a", value: "1"),
+          key: "b",
+          value: "2",
+        ),
         key: "a",
         value: "3",
       ),
@@ -54,7 +61,11 @@ test for Batch {
     bind State to MemState
     bind Keydir to StateKeydir
     bind Clock to FixedClock(100)
-    let p = Batch.put(p: Batch.put(p: Batch.begin(), key: "a", value: "1"), key: "", value: "2")
+    let p = PendingOps.put(
+      p: PendingOps.put(p: PendingOps.begin(), key: "a", value: "1"),
+      key: "",
+      value: "2",
+    )
     assert Batch.run(p) == Err("invalid key")
     assert ReadKey.run("a") == None
   }

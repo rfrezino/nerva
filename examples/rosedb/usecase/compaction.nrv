@@ -1,11 +1,11 @@
+import usecase.list_keys
 import usecase.build_hint
 import usecase.encode_record
-import usecase.read_key
-import usecase.record_kind
+import domain.record_kind
 import usecase.recovery
-import usecase.keydir
-import usecase.log_record
-import usecase.wal
+import domain.keydir
+import domain.log_record
+import domain.wal
 
 usecase Compaction """
   Rewrites the log with only the live, unexpired keys and writes the hint file; it
@@ -15,7 +15,7 @@ usecase Compaction """
 
   fn run(path: text) -> Result<integer, text> needs Wal, Clock {
     Recovery.run(path)?
-    let keys = ReadKey.keys()
+    let keys = ListKeys.run()
     let log = self.frames(keys: keys, i: 0)?
     Wal.replace(path: path, frames: log)?
     Wal.replace(path: path + ".hint", frames: BuildHint.run(log)?)?

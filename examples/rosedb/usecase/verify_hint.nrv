@@ -1,5 +1,5 @@
-import usecase.decode_record
-import usecase.decoded
+import usecase.decode_text
+import domain.decoded
 import std.text
 
 usecase VerifyHint "Checks a hint against its log and counts its entries; the first entry that does not match the log is refused with its index" {
@@ -10,7 +10,7 @@ usecase VerifyHint "Checks a hint against its log and counts its entries; the fi
   }
 
   private fn check(hint: text, log: text, pos: integer, n: integer) -> Result<integer, text> {
-    match DecodeRecord.decode_text(t: hint, pos: pos) {
+    match DecodeText.run(t: hint, pos: pos) {
       Ok(Some(d)) => self.check_entry(hint: hint, log: log, n: n, d: d),
       Ok(None) => Ok(n),
       Err(e) => Err("hint mismatch at " + to_text(n) + ": " + e),
@@ -45,7 +45,7 @@ usecase VerifyHint "Checks a hint against its log and counts its entries; the fi
 
   private fn target(log: text, parts: List<text>) -> Option<Decoded> {
     if count(parts) == 2 && self.offset(parts) >= 0 {
-      match DecodeRecord.decode_text(t: log, pos: self.offset(parts)) {
+      match DecodeText.run(t: log, pos: self.offset(parts)) {
         Ok(found) => found,
         Err(_) => None,
       }

@@ -1,3 +1,0 @@
-class Sums {
-  fn square(n: integer) -> integer { n * n }
-}

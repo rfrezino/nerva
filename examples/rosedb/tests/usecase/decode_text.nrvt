@@ -1,0 +1,8 @@
+import usecase.decode_text
+
+test for DecodeText {
+  test "A refused frame renders the same error as text" {
+    assert DecodeText.run(t: "no newline here", pos: 0) == Err("corrupt record at 0: bad header")
+    assert DecodeText.run(t: "", pos: 0) == Ok(None)
+  }
+}

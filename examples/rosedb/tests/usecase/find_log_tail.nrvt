@@ -1,5 +1,5 @@
 import usecase.find_log_tail
-import usecase.tail
+import domain.tail
 import std.text
 
 test for FindLogTail {

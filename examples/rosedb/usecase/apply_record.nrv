@@ -1,7 +1,7 @@
-import usecase.record_kind
-import usecase.entry
-import usecase.keydir
-import usecase.log_record
+import domain.record_kind
+import domain.entry
+import domain.keydir
+import domain.log_record
 
 usecase ApplyRecord """
   Applies one log record to the keydir: a normal record stores its entry, a delete record

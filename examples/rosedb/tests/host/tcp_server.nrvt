@@ -1,10 +1,10 @@
 import host.tcp_server
 import infra.app_log_path
-import usecase.log_path
+import domain.log_path
 import infra.file_wal
 import infra.state_keydir
-import usecase.keydir
-import usecase.wal
+import domain.keydir
+import domain.wal
 import std.text
 
 test for TcpServer {

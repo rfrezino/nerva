@@ -1,0 +1,23 @@
+import usecase.durable_append
+import domain.key_rules
+import domain.keydir
+import domain.log_record
+import domain.record_kind
+import domain.wal
+
+usecase DurablePutTtl "Writes a key that expires ttl seconds from now, logging the absolute expire time" needs Keydir, Wal {
+  fn run(path: text, key: text, value: text, ttl: integer) -> Result<unit, text> needs Clock {
+    KeyRules.check_key(key)?
+    KeyRules.check_ttl(ttl)?
+    DurableAppend.run(
+      path: path,
+      rec: LogRecord(
+        kind: RecordKind.normal(),
+        batch: 0,
+        expire: now() + ttl,
+        key: key,
+        value: value,
+      ),
+    )
+  }
+}

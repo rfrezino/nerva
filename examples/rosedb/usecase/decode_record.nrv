@@ -1,12 +1,9 @@
+import domain.frames
 import usecase.checksum
-import usecase.encode_record
-import usecase.decoded
-import usecase.log_record
+import domain.codec_error
+import domain.decoded
+import domain.log_record
 import std.text
-
-type CorruptKind = Truncated | BadHeader | BadTerminator | ChecksumMismatch  // What is wrong with a frame. Callers branch on the kind, never on message text.
-
-type CodecError { kind: CorruptKind, at: integer }
 
 usecase DecodeRecord """
   Decodes the frame at an offset of a log; a bad header, a truncated frame, a wrong
@@ -17,25 +14,6 @@ usecase DecodeRecord """
 
   fn run(t: text, pos: integer) -> Result<Option<Decoded>, CodecError> {
     if pos >= length(t) { Ok(None) } else { self.header(t: t, pos: pos) }
-  }
-
-  fn decode_text(t: text, pos: integer) -> Result<Option<Decoded>, text> {
-    // decode_at with the error rendered, for callers that only report it.
-    match self.run(t: t, pos: pos) {
-      Ok(r) => Ok(r),
-      Err(e) => Err(self.message(e)),
-    }
-  }
-
-  fn message(e: CodecError) -> text {
-    // "corrupt record at <at>: <reason>"; the reason is chosen by an exhaustive match, so a new kind is E0203 here.
-    let reason = match e.kind {
-      Truncated => "truncated",
-      BadHeader => "bad header",
-      BadTerminator => "bad terminator",
-      ChecksumMismatch => "checksum mismatch",
-    }
-    "corrupt record at " + to_text(e.at) + ": " + reason
   }
 
   private fn at(f: List<text>, i: integer) -> integer {
@@ -115,7 +93,7 @@ usecase DecodeRecord """
   }
 
   private fn verify(pos: integer, crc: integer, rec: LogRecord, next: integer) -> Result<Option<Decoded>, CodecError> {
-    match Checksum.run(EncodeRecord.body(rec)) {
+    match Checksum.run(Frames.body(rec)) {
       Ok(actual) => if actual == crc {
         Ok(Some(Decoded(record: rec, next: next)))
       } else {

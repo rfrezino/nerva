@@ -1,13 +1,13 @@
-import usecase.decode_record
+import usecase.decode_text
 import usecase.encode_record
-import usecase.decoded
-import usecase.log_record
+import domain.decoded
+import domain.log_record
 
 usecase BuildHint "Builds the hint of a compacted log: one entry per record holding that record's offset and size" {
   fn run(t: text) -> Result<text, text> { self.build(t: t, pos: 0, acc: "") }
 
   private fn build(t: text, pos: integer, acc: text) -> Result<text, text> {
-    match DecodeRecord.decode_text(t: t, pos: pos)? {
+    match DecodeText.run(t: t, pos: pos)? {
       Some(d) => self.build_next(t: t, pos: pos, acc: acc, d: d),
       None => Ok(acc),
     }

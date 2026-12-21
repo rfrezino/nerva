@@ -1,6 +1,6 @@
 import usecase.encode_record
 import usecase.verify_hint
-import usecase.log_record
+import domain.log_record
 
 test for VerifyHint {
   test "A wrong key, size, offset or value is a mismatch" {

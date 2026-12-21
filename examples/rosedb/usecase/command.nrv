@@ -1,7 +1,8 @@
+import usecase.durable_delete
 import usecase.durable_write
 import usecase.read_key
-import usecase.keydir
-import usecase.wal
+import domain.keydir
+import domain.wal
 import std.text
 
 usecase Command "Answers one protocol line (GET, SET or DEL) with one reply line; a failure never escapes, it becomes ERR and the reason" {
@@ -20,7 +21,7 @@ usecase Command "Answers one protocol line (GET, SET or DEL) with one reply line
     if length(key) == 0 {
       "ERR missing key"
     } else {
-      self.reply(DurableWrite.delete(path: path, key: key))
+      self.reply(DurableDelete.run(path: path, key: key))
     }
   }
 

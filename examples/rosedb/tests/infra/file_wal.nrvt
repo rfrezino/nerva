@@ -1,5 +1,5 @@
 import infra.file_wal
-import usecase.wal
+import domain.wal
 
 test for FileWal {
   test "Appends concatenate and read returns them" {

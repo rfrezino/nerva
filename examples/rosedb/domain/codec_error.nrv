@@ -1,0 +1,3 @@
+type CorruptKind = Truncated | BadHeader | BadTerminator | ChecksumMismatch  // What is wrong with a frame. Callers branch on the kind, never on message text.
+
+type CodecError { kind: CorruptKind, at: integer }

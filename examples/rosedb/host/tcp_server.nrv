@@ -1,8 +1,8 @@
 import usecase.report_recovery
 import usecase.serve_line
-import usecase.keydir
-import usecase.log_path
-import usecase.wal
+import domain.keydir
+import domain.log_path
+import domain.wal
 import std.text
 
 host TcpServer "Recovers the log named by ROSEDB_LOG, then serves GET, SET and DEL over TCP on ROSEDB_PORT one connection at a time" needs Keydir, Wal, LogPath {

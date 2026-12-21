@@ -1,19 +1,21 @@
+import domain.codec_error
+import domain.codec_message
 import usecase.decode_record
-import usecase.record_kind
-import usecase.decoded
-import usecase.tail
+import domain.record_kind
+import domain.decoded
+import domain.tail
 import std.text
 
 usecase FindLogTail "Finds the safe end of a log: a truncated last frame is a torn tail to cut, any other corruption is damage and is refused" {
-  // Ok(Tail) for a clean or torn-tail log, Err(DecodeRecord.message(e)) for damage.
+  // Ok(Tail) for a clean or torn-tail log, Err(CodecMessage.message(e)) for damage.
 
   fn run(t: text) -> Result<Tail, text> { self.from(t: t, pos: 0, safe: 0, batch: 0) }
 
-  private fn failed(t: text, pos: integer, safe: integer, batch: integer, e: CodecError) -> Result<Tail, text> {
+  private fn failed(t: text, safe: integer, batch: integer, e: CodecError) -> Result<Tail, text> {
     if self.is_torn(t: t, e: e) {
       Ok(Tail(safe: safe, batch: batch, torn: true))
     } else {
-      Err(DecodeRecord.message(e))
+      Err(CodecMessage.message(e))
     }
   }
 
@@ -21,7 +23,7 @@ usecase FindLogTail "Finds the safe end of a log: a truncated last frame is a to
     match DecodeRecord.run(t: t, pos: pos) {
       Ok(Some(d)) => self.next(t: t, d: d, safe: safe, batch: batch),
       Ok(None) => Ok(Tail(safe: safe, batch: batch, torn: safe < length(t))),
-      Err(e) => self.failed(t: t, pos: pos, safe: safe, batch: batch, e: e),
+      Err(e) => self.failed(t: t, safe: safe, batch: batch, e: e),
     }
   }
 

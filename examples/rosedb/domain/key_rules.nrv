@@ -1,0 +1,15 @@
+import std.text
+
+class KeyRules {
+  fn check_key(key: text) -> Result<unit, text> {
+    if length(key) == 0 || TextOps.contains(text: key, part: "\n") {
+      Err("invalid key")
+    } else {
+      Ok(())
+    }
+  }
+
+  fn check_ttl(ttl: integer) -> Result<unit, text> {
+    if ttl > 0 { Ok(()) } else { Err("ttl must be positive") }
+  }
+}

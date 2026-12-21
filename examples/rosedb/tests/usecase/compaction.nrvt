@@ -1,15 +1,17 @@
+import usecase.durable_delete
+import usecase.durable_put_ttl
+import usecase.list_keys
 import usecase.compaction
 import usecase.durable_write
-import usecase.read_key
 import usecase.recovery
 import usecase.verify_hint
 import usecase.verify_log
 import infra.file_wal
 import infra.state_keydir
-import usecase.entry
-import usecase.keydir
-import usecase.tail
-import usecase.wal
+import domain.entry
+import domain.keydir
+import domain.tail
+import domain.wal
 import std.text
 
 test for Compaction {
@@ -22,9 +24,9 @@ test for Compaction {
     assert DurableWrite.run(path: "/mem/x.log", key: "a", value: "1") == Ok(())
     assert DurableWrite.run(path: "/mem/x.log", key: "a", value: "2") == Ok(())
     assert DurableWrite.run(path: "/mem/x.log", key: "gone", value: "x") == Ok(())
-    assert DurableWrite.delete(path: "/mem/x.log", key: "gone") == Ok(())
-    assert DurableWrite.put_ttl(path: "/mem/x.log", key: "dead", value: "v", ttl: 5) == Ok(())
-    assert DurableWrite.put_ttl(path: "/mem/x.log", key: "live", value: "v", ttl: 500) == Ok(())
+    assert DurableDelete.run(path: "/mem/x.log", key: "gone") == Ok(())
+    assert DurablePutTtl.run(path: "/mem/x.log", key: "dead", value: "v", ttl: 5) == Ok(())
+    assert DurablePutTtl.run(path: "/mem/x.log", key: "live", value: "v", ttl: 500) == Ok(())
     let before = match Wal.read("/mem/x.log") {
       Ok(t) => length(t),
       Err(_) => 0,
@@ -46,7 +48,7 @@ test for Compaction {
       Err(e) => e,
     }, log: compacted) == Ok(2)
     assert Recovery.run("/mem/x.log") == Ok(Tail(safe: length(compacted), batch: 0, torn: false))
-    assert ReadKey.keys() == TextOps.words("a live")
+    assert ListKeys.run() == TextOps.words("a live")
     assert Keydir.get("live") == Some(Entry(value: "v", expire: 600))
     assert Keydir.get("a") == Some(Entry(value: "2", expire: 0))
     assert path_kind("/mem/x.log.tmp") == "none"
@@ -95,7 +97,7 @@ test for Compaction {
       Err(_) => true,
     }
     assert torn == false
-    assert ReadKey.keys() == TextOps.words("a b")
+    assert ListKeys.run() == TextOps.words("a b")
   }
 
   test "A damaged log makes run fail and stays untouched" {

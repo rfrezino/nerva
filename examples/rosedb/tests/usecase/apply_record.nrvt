@@ -1,9 +1,9 @@
+import usecase.list_keys
 import usecase.apply_record
-import usecase.read_key
-import usecase.record_kind
+import domain.record_kind
 import infra.state_keydir
-import usecase.keydir
-import usecase.log_record
+import domain.keydir
+import domain.log_record
 
 test for ApplyRecord {
   test "Apply ignores a batch-finished record" {
@@ -13,6 +13,6 @@ test for ApplyRecord {
     assert ApplyRecord.run(
       LogRecord(kind: RecordKind.batch_finished(), batch: 1, expire: 0, key: "1", value: ""),
     ) == Ok(())
-    assert count(ReadKey.keys()) == 0
+    assert count(ListKeys.run()) == 0
   }
 }

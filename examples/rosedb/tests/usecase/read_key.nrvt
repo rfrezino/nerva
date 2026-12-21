@@ -1,7 +1,9 @@
+import usecase.list_keys
+import usecase.live_entry
 import usecase.read_key
 import infra.state_keydir
-import usecase.entry
-import usecase.keydir
+import domain.entry
+import domain.keydir
 import std.text
 
 test for ReadKey {
@@ -13,7 +15,7 @@ test for ReadKey {
     assert Keydir.put(key: "b", entry: Entry(value: "1", expire: 100)) == Ok(())
     assert ReadKey.run("a") == Some("1")
     assert ReadKey.run("b") == None
-    assert ReadKey.exists("b") == false
-    assert ReadKey.keys() == TextOps.words("a")
+    assert LiveEntry.run("b") == None
+    assert ListKeys.run() == TextOps.words("a")
   }
 }

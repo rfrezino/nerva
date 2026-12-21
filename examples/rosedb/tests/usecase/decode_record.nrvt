@@ -1,6 +1,7 @@
+import domain.codec_error
 import usecase.decode_record
-import usecase.decoded
-import usecase.log_record
+import domain.decoded
+import domain.log_record
 
 test for DecodeRecord {
   test "Nothing at the end of the log" {
@@ -37,19 +38,5 @@ test for DecodeRecord {
     assert DecodeRecord.run(t: "802008580 0 0 0 1 1\na2\n", pos: 0) == Err(
       CodecError(kind: ChecksumMismatch, at: 0),
     )
-  }
-
-  test "A message names the offset and the kind" {
-    assert DecodeRecord.message(CodecError(kind: Truncated, at: 7)) == "corrupt record at 7: truncated"
-    assert DecodeRecord.message(CodecError(kind: BadHeader, at: 0)) == "corrupt record at 0: bad header"
-    assert DecodeRecord.message(CodecError(kind: BadTerminator, at: 3)) == "corrupt record at 3: bad terminator"
-    assert DecodeRecord.message(CodecError(kind: ChecksumMismatch, at: 9)) == "corrupt record at 9: checksum mismatch"
-  }
-
-  test "decode_text renders the same error as text" {
-    assert DecodeRecord.decode_text(t: "no newline here", pos: 0) == Err(
-      "corrupt record at 0: bad header",
-    )
-    assert DecodeRecord.decode_text(t: "", pos: 0) == Ok(None)
   }
 }

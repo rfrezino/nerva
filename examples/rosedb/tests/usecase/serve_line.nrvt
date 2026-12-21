@@ -3,9 +3,9 @@ import usecase.serve_line
 import infra.app_log_path
 import infra.file_wal
 import infra.state_keydir
-import usecase.keydir
-import usecase.log_path
-import usecase.wal
+import domain.keydir
+import domain.log_path
+import domain.wal
 
 test for ServeLine {
   test "The handler reads the log path from the configuration" {

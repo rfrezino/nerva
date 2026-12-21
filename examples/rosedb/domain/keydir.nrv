@@ -1,4 +1,4 @@
-import usecase.entry
+import domain.entry
 
 contract Keydir {
   fn put(key: text, entry: Entry) -> Result<unit, text>

@@ -1,0 +1,10 @@
+import domain.log_record
+
+class Frames {
+  fn body(rec: LogRecord) -> text {
+    // The checksummed part of a frame.
+    to_text(rec.kind) + " " + to_text(rec.batch) + " " + to_text(rec.expire) + " " + to_text(
+      length(rec.key),
+    ) + " " + to_text(length(rec.value)) + "\n" + rec.key + rec.value
+  }
+}

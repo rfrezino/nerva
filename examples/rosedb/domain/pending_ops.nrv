@@ -1,0 +1,88 @@
+import domain.key_rules
+import domain.log_record
+import domain.pending
+import domain.record_kind
+import std.text
+
+class PendingOps {
+  fn begin() -> Pending {
+    Pending(keys: TextOps.words(""), values: TextOps.words(""), kinds: range(0))
+  }
+
+  fn delete(p: Pending, key: text) -> Pending {
+    Pending(
+      keys: append(items: p.keys, item: key),
+      values: append(items: p.values, item: ""),
+      kinds: append(items: p.kinds, item: RecordKind.deleted()),
+    )
+  }
+
+  fn lookup(p: Pending, key: text) -> Option<Option<text>> {
+    // The last pending op for the key: Some(None) is a pending delete, None means untouched.
+    self.lookup_from(p: p, key: key, i: count(p.keys) - 1)
+  }
+
+  fn put(p: Pending, key: text, value: text) -> Pending {
+    Pending(
+      keys: append(items: p.keys, item: key),
+      values: append(items: p.values, item: value),
+      kinds: append(items: p.kinds, item: RecordKind.normal()),
+    )
+  }
+
+  fn record_at(p: Pending, i: integer, batch: integer) -> Option<LogRecord> {
+    // The op at index i as a record in the given batch; None past the end.
+    match get(items: p.keys, index: i) {
+      Some(key) => self.build(p: p, i: i, batch: batch, key: key),
+      None => None,
+    }
+  }
+
+  fn validate(p: Pending) -> Result<unit, text> { self.validate_from(p: p, i: 0) }
+
+  private fn build(p: Pending, i: integer, batch: integer, key: text) -> Option<LogRecord> {
+    match get(items: p.kinds, index: i) {
+      Some(kind) => Some(
+        LogRecord(kind: kind, batch: batch, expire: 0, key: key, value: self.value_at(p: p, i: i)),
+      ),
+      None => None,
+    }
+  }
+
+  private fn lookup_from(p: Pending, key: text, i: integer) -> Option<Option<text>> {
+    if i < 0 {
+      None
+    } else if get(items: p.keys, index: i) == Some(key) {
+      self.state_at(p: p, i: i)
+    } else {
+      self.lookup_from(p: p, key: key, i: i - 1)
+    }
+  }
+
+  private fn state_at(p: Pending, i: integer) -> Option<Option<text>> {
+    if get(items: p.kinds, index: i) == Some(RecordKind.deleted()) {
+      Some(None)
+    } else {
+      Some(get(items: p.values, index: i))
+    }
+  }
+
+  private fn validate_from(p: Pending, i: integer) -> Result<unit, text> {
+    match get(items: p.keys, index: i) {
+      Some(key) => self.validate_next(p: p, i: i, key: key),
+      None => Ok(()),
+    }
+  }
+
+  private fn validate_next(p: Pending, i: integer, key: text) -> Result<unit, text> {
+    KeyRules.check_key(key)?
+    self.validate_from(p: p, i: i + 1)
+  }
+
+  private fn value_at(p: Pending, i: integer) -> text {
+    match get(items: p.values, index: i) {
+      Some(v) => v,
+      None => "",
+    }
+  }
+}

@@ -1,6 +1,6 @@
-import usecase.keydir_text
-import usecase.entry
-import usecase.keydir
+import domain.keydir_text
+import domain.entry
+import domain.keydir
 
 infra StateKeydir satisfies Keydir {
   // Entries live under "k:<key>"; the batch counter lives under "batch", outside the key space.

@@ -1,0 +1,13 @@
+import usecase.live_entry
+import domain.keydir
+
+usecase ListKeys "The keys that are present and not expired" needs Keydir {
+  fn run() -> List<text> needs Clock { filter(items: Keydir.keys(), f: self.exists) }
+
+  private fn exists(key: text) -> bool needs Clock {
+    match LiveEntry.run(key) {
+      Some(_) => true,
+      None => false,
+    }
+  }
+}

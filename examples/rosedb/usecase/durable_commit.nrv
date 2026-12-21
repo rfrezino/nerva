@@ -1,17 +1,18 @@
+import domain.pending_ops
 import usecase.batch
 import usecase.encode_record
-import usecase.record_kind
-import usecase.keydir
-import usecase.log_record
-import usecase.pending
-import usecase.wal
+import domain.record_kind
+import domain.keydir
+import domain.log_record
+import domain.pending
+import domain.wal
 
 usecase DurableCommit """
   Commits a pending batch with one append of its records and a batch-finished marker, so a
   crash cannot split it; a bad key logs and applies nothing
 """ {
   fn run(path: text, p: Pending) -> Result<unit, text> needs Keydir, Wal, Clock {
-    Batch.validate(p)?
+    PendingOps.validate(p)?
     let batch = Keydir.next_batch_id()?
     let ops = self.frames(p: p, i: 0, batch: batch)?
     let done = EncodeRecord.run(
@@ -28,7 +29,7 @@ usecase DurableCommit """
   }
 
   private fn frames(p: Pending, i: integer, batch: integer) -> Result<text, text> {
-    match Batch.record_at(p: p, i: i, batch: batch) {
+    match PendingOps.record_at(p: p, i: i, batch: batch) {
       Some(rec) => self.frames_next(p: p, i: i, batch: batch, rec: rec),
       None => Ok(""),
     }

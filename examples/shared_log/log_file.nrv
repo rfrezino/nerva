@@ -11,11 +11,6 @@ class LogFile {
     }
   }
 
-  fn has(lock: RwLock, path: text, line: text) -> Result<bool, text> needs Filesystem {
-    let lines = self.read_lines(lock: lock, path: path)?
-    Ok(contains(items: lines, item: line))
-  }
-
   fn read_lines(lock: RwLock, path: text) -> Result<List<text>, text> needs Filesystem {
     with read lock {
       let content = read_file(path)?

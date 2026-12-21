@@ -1,10 +1,10 @@
+import usecase.decode_text
 import usecase.apply_record
-import usecase.decode_record
 import usecase.find_log_tail
-import usecase.decoded
-import usecase.keydir
-import usecase.tail
-import usecase.wal
+import domain.decoded
+import domain.keydir
+import domain.tail
+import domain.wal
 import std.text
 
 usecase Recovery """
@@ -28,7 +28,7 @@ usecase Recovery """
     if pos >= safe {
       Ok(())
     } else {
-      match DecodeRecord.decode_text(t: t, pos: pos)? {
+      match DecodeText.run(t: t, pos: pos)? {
         Some(d) => self.apply_next(t: t, d: d, safe: safe),
         None => Ok(()),
       }

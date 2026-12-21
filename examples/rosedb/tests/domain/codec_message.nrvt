@@ -1,0 +1,11 @@
+import domain.codec_message
+import domain.codec_error
+
+test for CodecMessage {
+  test "A message names the offset and the kind" {
+    assert CodecMessage.message(CodecError(kind: Truncated, at: 7)) == "corrupt record at 7: truncated"
+    assert CodecMessage.message(CodecError(kind: BadHeader, at: 0)) == "corrupt record at 0: bad header"
+    assert CodecMessage.message(CodecError(kind: BadTerminator, at: 3)) == "corrupt record at 3: bad terminator"
+    assert CodecMessage.message(CodecError(kind: ChecksumMismatch, at: 9)) == "corrupt record at 9: checksum mismatch"
+  }
+}

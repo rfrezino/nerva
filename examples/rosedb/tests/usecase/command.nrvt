@@ -1,8 +1,8 @@
 import usecase.command
 import infra.file_wal
 import infra.state_keydir
-import usecase.keydir
-import usecase.wal
+import domain.keydir
+import domain.wal
 import std.text
 
 test for Command {

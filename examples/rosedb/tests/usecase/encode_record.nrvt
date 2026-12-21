@@ -1,7 +1,7 @@
 import usecase.decode_record
 import usecase.encode_record
-import usecase.decoded
-import usecase.log_record
+import domain.decoded
+import domain.log_record
 
 test for EncodeRecord {
   test "Encodes a fixed record exactly" {

@@ -1,4 +1,4 @@
-import usecase.record_kind
+import domain.record_kind
 
 test for RecordKind {
   test "Kinds mirror rosedb" {

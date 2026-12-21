@@ -1,3 +1,3 @@
-import usecase.log_record
+import domain.log_record
 
 type Decoded { record: LogRecord, next: integer }  // next is the character offset right after the record, where the following one starts.

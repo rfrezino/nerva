@@ -1,11 +1,11 @@
-import usecase.read_key
+import usecase.list_keys
 import usecase.recovery
 import infra.file_wal
 import infra.state_keydir
-import usecase.entry
-import usecase.keydir
-import usecase.tail
-import usecase.wal
+import domain.entry
+import domain.keydir
+import domain.tail
+import domain.wal
 import std.text
 
 test for Recovery {
@@ -19,7 +19,7 @@ test for Recovery {
     assert Wal.append(path: "/mem/log", frames: log) == Ok(())
     assert Recovery.run("/mem/log") == Ok(Tail(safe: length(log), batch: 0, torn: false))
     assert Keydir.get("a") == None
-    assert count(ReadKey.keys()) == 0
+    assert count(ListKeys.run()) == 0
   }
 
   test "Applies puts and keeps the expire" {

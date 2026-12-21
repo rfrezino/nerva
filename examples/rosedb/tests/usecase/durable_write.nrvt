@@ -1,12 +1,15 @@
+import usecase.durable_delete
+import usecase.durable_put_ttl
+import usecase.list_keys
 import usecase.durable_write
 import usecase.encode_record
 import usecase.read_key
 import usecase.verify_log
 import infra.file_wal
 import infra.state_keydir
-import usecase.keydir
-import usecase.log_record
-import usecase.wal
+import domain.keydir
+import domain.log_record
+import domain.wal
 
 test for DurableWrite {
   test "Put writes one frame and updates the keydir" {
@@ -29,11 +32,11 @@ test for DurableWrite {
     bind Filesystem to MemFs
     bind Wal to FileWal
     bind Clock to FixedClock(100)
-    assert DurableWrite.put_ttl(path: "/mem/log", key: "a", value: "1", ttl: 10) == Ok(())
+    assert DurablePutTtl.run(path: "/mem/log", key: "a", value: "1", ttl: 10) == Ok(())
     assert Wal.read("/mem/log") == EncodeRecord.run(
       LogRecord(kind: 0, batch: 0, expire: 110, key: "a", value: "1"),
     )
-    assert DurableWrite.put_ttl(path: "/mem/log", key: "b", value: "1", ttl: 0) == Err(
+    assert DurablePutTtl.run(path: "/mem/log", key: "b", value: "1", ttl: 0) == Err(
       "ttl must be positive",
     )
   }
@@ -45,7 +48,7 @@ test for DurableWrite {
     bind Wal to FileWal
     bind Clock to FixedClock(100)
     assert DurableWrite.run(path: "/mem/log", key: "a", value: "1") == Ok(())
-    assert DurableWrite.delete(path: "/mem/log", key: "a") == Ok(())
+    assert DurableDelete.run(path: "/mem/log", key: "a") == Ok(())
     assert ReadKey.run("a") == None
     assert Wal.read("/mem/log") == Ok("802008580 0 0 0 1 1\na1\n" + "1844725468 1 0 0 1 0\na\n")
   }
@@ -57,9 +60,9 @@ test for DurableWrite {
     bind Wal to FileWal
     bind Clock to FixedClock(100)
     assert DurableWrite.run(path: "/mem/log", key: "", value: "1") == Err("invalid key")
-    assert DurableWrite.delete(path: "/mem/log", key: "a\nb") == Err("invalid key")
+    assert DurableDelete.run(path: "/mem/log", key: "a\nb") == Err("invalid key")
     assert Wal.read("/mem/log") == Ok("")
-    assert count(ReadKey.keys()) == 0
+    assert count(ListKeys.run()) == 0
   }
 
   test "A failed append leaves the keydir untouched" {
@@ -72,9 +75,7 @@ test for DurableWrite {
       "No such file or directory",
     )
     assert ReadKey.run("a") == None
-    assert DurableWrite.delete(path: "/mem/missing/log", key: "a") == Err(
-      "No such file or directory",
-    )
-    assert count(ReadKey.keys()) == 0
+    assert DurableDelete.run(path: "/mem/missing/log", key: "a") == Err("No such file or directory")
+    assert count(ListKeys.run()) == 0
   }
 }

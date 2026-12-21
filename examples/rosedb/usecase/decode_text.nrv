@@ -1,0 +1,15 @@
+import usecase.decode_record
+import domain.codec_message
+import domain.decoded
+
+usecase DecodeText """
+  Decodes the frame at an offset of a log like DecodeRecord, with a refused frame
+  rendered as text, for callers that only report it
+""" {
+  fn run(t: text, pos: integer) -> Result<Option<Decoded>, text> {
+    match DecodeRecord.run(t: t, pos: pos) {
+      Ok(r) => Ok(r),
+      Err(e) => Err(CodecMessage.message(e)),
+    }
+  }
+}

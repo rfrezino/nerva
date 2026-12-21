@@ -1,49 +1,19 @@
-import usecase.apply_record
-import usecase.encode_record
-import usecase.record_kind
-import usecase.write_key
-import usecase.keydir
-import usecase.log_record
-import usecase.wal
+import usecase.durable_append
+import domain.key_rules
+import domain.keydir
+import domain.log_record
+import domain.record_kind
+import domain.wal
 
 usecase DurableWrite """
   Writes a key to the log first and to the keydir second, so an invalid key or a failed
-  append leaves the keydir untouched; covers put, put with a TTL and delete
+  append leaves the keydir untouched
 """ needs Keydir, Wal {
   fn run(path: text, key: text, value: text) -> Result<unit, text> {
-    WriteKey.check_key(key)?
-    self.write(
+    KeyRules.check_key(key)?
+    DurableAppend.run(
       path: path,
       rec: LogRecord(kind: RecordKind.normal(), batch: 0, expire: 0, key: key, value: value),
     )
-  }
-
-  fn delete(path: text, key: text) -> Result<unit, text> {
-    WriteKey.check_key(key)?
-    self.write(
-      path: path,
-      rec: LogRecord(kind: RecordKind.deleted(), batch: 0, expire: 0, key: key, value: ""),
-    )
-  }
-
-  fn put_ttl(path: text, key: text, value: text, ttl: integer) -> Result<unit, text> needs Clock {
-    WriteKey.check_key(key)?
-    WriteKey.check_ttl(ttl)?
-    self.write(
-      path: path,
-      rec: LogRecord(
-        kind: RecordKind.normal(),
-        batch: 0,
-        expire: now() + ttl,
-        key: key,
-        value: value,
-      ),
-    )
-  }
-
-  private fn write(path: text, rec: LogRecord) -> Result<unit, text> {
-    let frame = EncodeRecord.run(rec)?
-    Wal.append(path: path, frames: frame)?
-    ApplyRecord.run(rec)
   }
 }

@@ -1,4 +1,4 @@
-import usecase.entry
+import domain.entry
 import std.text
 
 class KeydirText {

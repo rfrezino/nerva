@@ -1,6 +1,6 @@
 import infra.state_keydir
-import usecase.entry
-import usecase.keydir
+import domain.entry
+import domain.keydir
 import std.text
 
 test for StateKeydir {

@@ -24,30 +24,29 @@ The demo deletes and rewrites the log named by `ROSEDB_LOG` (default: a temp fil
 
 ## Layout
 
-Keywords are the layer (RFC-038): `usecase` in `usecase/`, `infra` in `infra/`, `host` in `host/`.
+Keywords are the layer (RFC-038): `domain` holds types, contracts and pure classes, `usecase` holds one functionality per file (its only public function is `run`), `infra` and `host` hold the rest.
 
 | File | Role |
 |---|---|
-| `usecase/entry.nrv`, `log_record.nrv`, `pending.nrv`, `decoded.nrv` | the data types |
-| `usecase/keydir.nrv`, `wal.nrv` | the `Keydir` and `Wal` contracts (`Keydir.set_batch_id`, `Wal.replace` serve recovery and compaction) |
-| `usecase/tail.nrv` | `Tail`: what a log scan found at the end of the log |
+| `domain/entry.nrv`, `log_record.nrv`, `pending.nrv`, `decoded.nrv`, `tail.nrv`, `codec_error.nrv` | the data types (`CodecError` and `CorruptKind` say what is wrong with a frame) |
+| `domain/keydir.nrv`, `wal.nrv`, `log_path.nrv` | the `Keydir`, `Wal` and `LogPath` contracts (`Keydir.set_batch_id`, `Wal.replace` serve recovery and compaction) |
+| `domain/record_kind.nrv`, `keydir_text.nrv`, `key_rules.nrv`, `frames.nrv`, `codec_message.nrv`, `pending_ops.nrv` | pure plain classes: record kind codes, keydir text helpers, key and TTL validation, the checksummed frame body, error messages, the operations on a pending batch |
 | `usecase/apply_record.nrv` | `ApplyRecord`: the only code that changes the keydir |
-| `usecase/read_key.nrv`, `write_key.nrv` | `ReadKey` (get, keys, ttl, expiry) and `WriteKey` (validation, put, delete, TTL) over the keydir |
-| `usecase/batch.nrv` | `Batch`: pending writes, read-your-writes, commit (`Batch.run`) |
-| `usecase/durable_write.nrv`, `durable_commit.nrv` | `DurableWrite`: log first, then `ApplyRecord`; `DurableCommit`: one append for a whole batch |
-| `usecase/encode_record.nrv`, `decode_record.nrv`, `checksum.nrv` | the log format: `EncodeRecord`, `DecodeRecord` (with `CodecError`), CRC-32 |
+| `usecase/read_key.nrv`, `live_entry.nrv`, `list_keys.nrv`, `key_ttl.nrv` | `ReadKey` (get), `LiveEntry` (an entry unless expired), `ListKeys`, `KeyTtl` |
+| `usecase/batch.nrv` | `Batch.run`: commit a pending batch in order after validating every key |
+| `usecase/durable_write.nrv`, `durable_delete.nrv`, `durable_put_ttl.nrv`, `durable_append.nrv`, `durable_commit.nrv` | log first, then `ApplyRecord`: `DurableWrite` (put), `DurableDelete`, `DurablePutTtl`, `DurableAppend` (the shared step), `DurableCommit` (one append for a whole batch) |
+| `usecase/encode_record.nrv`, `decode_record.nrv`, `decode_text.nrv`, `checksum.nrv` | the log format: `EncodeRecord`, `DecodeRecord` (typed `CodecError`), `DecodeText` (the error as text), CRC-32 |
 | `usecase/verify_log.nrv`, `find_log_tail.nrv` | `VerifyLog`: a whole-log verifier; `FindLogTail`: find the safe end of the log |
 | `usecase/recovery.nrv`, `report_recovery.nrv` | `Recovery`: rebuild the keydir, reseed batch ids, repair a torn tail; `ReportRecovery`: recover and print |
 | `usecase/compaction.nrv`, `build_hint.nrv`, `verify_hint.nrv` | `Compaction`: rewrite live records and the `<log>.hint` file; `BuildHint` and `VerifyHint` |
 | `usecase/command.nrv` | `Command`: one protocol line in, one reply line out |
 | `usecase/run_demo.nrv` | `RunDemo`: the fixed demo script |
-| `usecase/record_kind.nrv`, `keydir_text.nrv` | pure plain classes: record kind codes, text helpers for the keydir (GAPS.md 29) |
 | `infra/state_keydir.nrv` | `Keydir` over the `State` capability (`state_delete`, `state_keys`) |
 | `infra/file_wal.nrv` | `Wal` over `Filesystem` |
 | `host/demo.nrv`, `host/tcp_server.nrv` | `Demo.run()` reads `ROSEDB_LOG` and `ROSEDB_KEEP` and calls `RunDemo`; `TcpServer.run()` reads `ROSEDB_PORT`, loads `ROSEDB_LOG` into the config, recovers and calls `tcp_serve(port, ServeLine.run, 0)` |
-| `usecase/serve_line.nrv`, `usecase/log_path.nrv`, `infra/app_log_path.nrv` | `ServeLine.run` is the `tcp_serve` handler; the log path comes from the `LogPath` contract (`AppLogPath` reads `ROSEDB_LOG` from `Config`) |
+| `usecase/serve_line.nrv`, `infra/app_log_path.nrv` | `ServeLine.run` is the `tcp_serve` handler; the log path comes from the `LogPath` contract (`AppLogPath` reads `ROSEDB_LOG` from `Config`) |
 | `composition/app.nrv` | `App.main` picks the host from `ROSEDB_PORT` (one composition, one `start`, GAPS.md 24), and the `composition` block |
-| `tests/` | one file per usecase, infra, host and class, same paths |
+| `tests/` | one file per usecase, infra, host and class, same paths (`tests/domain/` for the domain classes) |
 
 ## Server
 
