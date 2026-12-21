@@ -3,5 +3,7 @@ import domain.pg_calls.pg_connection
 import domain.registry_store
 
 usecase Me "Reads the signed-in account" needs RegistryStore {
+
   fn run(token: Token) -> Result<Payload, Failure> { RegistryStore.me(token) }
+
 }

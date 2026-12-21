@@ -1,3 +1,5 @@
 class Base {
+
   fn f() -> integer { 1 }
+
 }

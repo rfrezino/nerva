@@ -1,3 +1,5 @@
 class Cli {
+
   fn first() -> integer needs Env { count(args()) }
+
 }

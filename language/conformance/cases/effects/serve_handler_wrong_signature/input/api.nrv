@@ -1,7 +1,9 @@
 class Api {
+
   fn bad_ret(method: text, path: text, body: text) -> text { body }
 
   fn num(line: integer) -> text { "x" }
 
   fn two(a: text, b: text) -> text { a }
+
 }

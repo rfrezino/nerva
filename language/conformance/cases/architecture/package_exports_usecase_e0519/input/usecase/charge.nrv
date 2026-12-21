@@ -1,3 +1,5 @@
 usecase Charge "Charges a card" {
+
   fn run(n: integer) -> integer { n + 1 }
+
 }

@@ -84,7 +84,7 @@ fn run_test_and_build_agree() {
     assert_eq!(run(&mut Command::new(Path::new(&bin))), out);
     // the formatter keeps the parameter lists
     let src = std::fs::read_to_string(dir.join("main.nrv")).unwrap();
-    assert!(src.contains("type Pair<A, B> { left: A, right: B }") && src.contains("fn swap<A, B>(p: Pair<A, B>)"), "{src}");
+    assert!(src.contains("type Pair<A, B> {\n  left: A,\n  right: B,\n}") && src.contains("fn swap<A, B>(p: Pair<A, B>)"), "{src}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -100,11 +100,11 @@ fn check(tag: &str, source: &str) -> String {
 
 #[test]
 fn misuse_of_type_parameters_is_refused() {
-    let opaque = check("opaque", "class Main {\n  fn plus<T>(x: T) -> T { x + x }\n}\n");
+    let opaque = check("opaque", "class Main {\n\n  fn plus<T>(x: T) -> T { x + x }\n\n}\n");
     assert!(opaque.contains("E0201"), "{opaque}");
-    let wrong_field = check("field", "type Pair<A, B> { left: A, right: B }\n\nclass Main {\n  fn f() -> integer {\n    let p = Pair(left: \"a\", right: 2)\n    p.left + 1\n  }\n}\n");
+    let wrong_field = check("field", "type Pair<A, B> {\n  left: A,\n  right: B,\n}\n\nclass Main {\n\n  fn f() -> integer {\n    let p = Pair(left: \"a\", right: 2)\n    p.left + 1\n  }\n\n}\n");
     assert!(wrong_field.contains("E0201"), "{wrong_field}");
-    let unknown = check("unknown", "class Main {\n  fn f(x: U) -> integer { 1 }\n}\n");
+    let unknown = check("unknown", "class Main {\n\n  fn f(x: U) -> integer { 1 }\n\n}\n");
     assert!(unknown.contains("E0102") && unknown.contains("unknown type `U`"), "{unknown}");
     let on_enum = check("enum", "type Kind<T> = A | B\n");
     assert!(on_enum.contains("E0001"), "{on_enum}");
@@ -112,6 +112,6 @@ fn misuse_of_type_parameters_is_refused() {
     assert!(in_contract.contains("E0001") && in_contract.contains("type parameters"), "{in_contract}");
     let twice = check("twice", "class Main {\n  fn f<T, T>(x: T) -> T { x }\n}\n");
     assert!(twice.contains("E0103"), "{twice}");
-    let ok = check("ok", "class Main {\n  fn id<T>(x: T) -> T { x }\n}\n");
+    let ok = check("ok", "class Main {\n\n  fn id<T>(x: T) -> T { x }\n\n}\n");
     assert!(!ok.contains("\"E0"), "{ok}");
 }

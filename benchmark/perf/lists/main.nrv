@@ -1,4 +1,5 @@
 class Main {
+
   fn even(n: integer) -> bool { bit_and(a: n, b: 1) == 0 }
 
   fn main() needs Console {
@@ -9,4 +10,5 @@ class Main {
   fn plus(acc: integer, n: integer) -> integer { acc + n }
 
   fn square(n: integer) -> integer { n * n }
+
 }

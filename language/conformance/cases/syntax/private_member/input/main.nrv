@@ -1,5 +1,7 @@
 class Calc {
+
   fn quad(a: integer) -> integer { self.double(self.double(a)) }
 
   private fn double(a: integer) -> integer { a * 2 }
+
 }

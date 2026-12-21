@@ -1,11 +1,13 @@
 import std.http
 
 class Main {
+
   fn handle(method: text, path: text, body: text) -> HttpResponse {
     HttpResponse(status: 204, body: method + path + body)
   }
 
   fn main() needs Http { http_serve(port: 8080, handler: self.handle, limit: 0) }
+
 }
 
 composition App {

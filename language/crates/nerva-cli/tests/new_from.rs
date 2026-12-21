@@ -35,8 +35,8 @@ fn solution(name: &str, manifest: &str, lock: Option<&str>) -> PathBuf {
         ("ARCHITECTURE.md", arch),
         ("README.md", "A tiny site\n".into()),
         ("GUIDANCE.md", "Uses the built-in HTTP server. Write the SitePages usecase.\n".into()),
-        ("host/serve.nrv", "import std.http\nimport usecase.site_pages\n\nhost Serve \"Serves the pages on the port in PORT\" {\n  fn run() needs Http, Env { http_serve(port: self.port(), handler: self.handle, limit: 0) }\n\n  private fn handle(_method: text, path: text, _body: text) -> HttpResponse {\n    match SitePages.run(path) {\n      Ok(page) => HttpResponse(status: 200, body: page),\n      Err(e) => HttpResponse(status: 404, body: e),\n    }\n  }\n\n  private fn port() -> integer needs Env {\n    match to_integer(env_or(name: \"PORT\", default: \"8080\")) {\n      Some(n) => n,\n      None => 8080,\n    }\n  }\n}\n".into()),
-        ("usecase/site_pages.nrv", "usecase SitePages \"Renders the pages\" fills site.site_pages {\n  fn run(page: text) -> Result<text, text> { Ok(\"page \" + page) }\n}\n".into()),
+        ("host/serve.nrv", "import std.http\nimport usecase.site_pages\n\nhost Serve \"Serves the pages on the port in PORT\" {\n\n  fn run() needs Http, Env { http_serve(port: self.port(), handler: self.handle, limit: 0) }\n\n  private fn handle(_method: text, path: text, _body: text) -> HttpResponse {\n    match SitePages.run(path) {\n      Ok(page) => HttpResponse(status: 200, body: page),\n      Err(e) => HttpResponse(status: 404, body: e),\n    }\n  }\n\n  private fn port() -> integer needs Env {\n    match to_integer(env_or(name: \"PORT\", default: \"8080\")) {\n      Some(n) => n,\n      None => 8080,\n    }\n  }\n\n}\n".into()),
+        ("usecase/site_pages.nrv", "usecase SitePages \"Renders the pages\" fills site.site_pages {\n\n  fn run(page: text) -> Result<text, text> { Ok(\"page \" + page) }\n\n}\n".into()),
         ("tests/usecase/site_pages.nrvt", "import usecase.site_pages\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"/\") == Ok(\"page /\")\n  }\n}\n".into()),
         ("composition/app.nrv", "import host.serve\n\ncomposition Site {\n  start Serve\n}\n".into()),
     ];
@@ -151,7 +151,7 @@ fn scaffolds_an_app_that_must_fill_its_slots() {
     let o = nerva(&["check", "--read-only", a]);
     assert_eq!(o.status.code(), Some(1));
     assert!(err(&o).contains("E0622") && err(&o).contains("SitePages"), "{}", err(&o));
-    std::fs::write(app.join("usecase/site_pages.nrv"), "usecase SitePages \"Renders my pages\" fills site.site_pages {\n  fn run(page: text) -> Result<text, text> { Ok(\"mine \" + page) }\n}\n").unwrap();
+    std::fs::write(app.join("usecase/site_pages.nrv"), "usecase SitePages \"Renders my pages\" fills site.site_pages {\n\n  fn run(page: text) -> Result<text, text> { Ok(\"mine \" + page) }\n\n}\n").unwrap();
     std::fs::create_dir_all(app.join("tests/usecase")).unwrap();
     std::fs::write(app.join("tests/usecase/site_pages.nrvt"), "import usecase.site_pages\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(\"/x\") == Ok(\"mine /x\")\n  }\n}\n").unwrap();
     let o = nerva(&["check", "--read-only", a]);
@@ -280,7 +280,7 @@ fn a_bare_slot_id_is_e0626_and_a_key_that_is_not_the_package_name_is_e0628() {
     let app = scratch("app7");
     let a = app.to_str().unwrap();
     assert!(nerva(&["new", a, "--from", src.to_str().unwrap()]).status.success());
-    std::fs::write(app.join("usecase/site_pages.nrv"), "usecase SitePages \"Renders my pages\" fills site_pages {\n  fn run(page: text) -> Result<text, text> { Ok(\"mine \" + page) }\n}\n").unwrap();
+    std::fs::write(app.join("usecase/site_pages.nrv"), "usecase SitePages \"Renders my pages\" fills site_pages {\n\n  fn run(page: text) -> Result<text, text> { Ok(\"mine \" + page) }\n\n}\n").unwrap();
     let e = err(&nerva(&["check", "--read-only", a]));
     assert!(e.contains("E0626") && e.contains("site.site_pages"), "{e}");
     let m = std::fs::read_to_string(app.join("nerva.toml")).unwrap();

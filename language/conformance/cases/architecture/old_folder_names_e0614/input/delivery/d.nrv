@@ -1,3 +1,5 @@
 class D {
+
   fn f() -> integer { 3 }
+
 }

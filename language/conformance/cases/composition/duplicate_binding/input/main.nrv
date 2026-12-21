@@ -1,7 +1,9 @@
 import contracts
 
 class MemStore satisfies Store {
+
   fn count() -> integer { 3 }
+
 }
 
 composition App {

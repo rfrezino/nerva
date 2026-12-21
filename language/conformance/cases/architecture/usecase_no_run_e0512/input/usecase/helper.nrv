@@ -1,3 +1,5 @@
 usecase Helper "Has no run" {
+
   fn other() -> integer { 1 }
+
 }

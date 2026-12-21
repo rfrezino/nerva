@@ -2,11 +2,17 @@ import domain.entry
 import domain.keydir
 
 usecase LiveEntry "The entry of a key unless it has expired (expire above 0 and not after now)" needs Keydir {
+
   fn run(key: text) -> Option<Entry> needs Clock {
     // Expired means expire > 0 and expire <= now, like IsExpired in rosedb.
     match Keydir.get(key) {
-      Some(e) => if e.expire > 0 && e.expire <= now() { None } else { Some(e) },
+      Some(e) => if e.expire > 0 && e.expire <= now() {
+        None
+      } else {
+        Some(e)
+      },
       None => None,
     }
   }
+
 }

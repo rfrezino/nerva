@@ -1,5 +1,7 @@
 class Main {
+
   private fn run() -> integer { 1 }
+
 }
 
 composition App {

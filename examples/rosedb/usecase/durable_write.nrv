@@ -9,6 +9,7 @@ usecase DurableWrite """
   Writes a key to the log first and to the keydir second, so an invalid key or a failed
   append leaves the keydir untouched
 """ needs Keydir, Wal {
+
   fn run(path: text, key: text, value: text) -> Result<unit, text> {
     KeyRules.check_key(key)?
     DurableAppend.run(
@@ -16,4 +17,5 @@ usecase DurableWrite """
       rec: LogRecord(kind: RecordKind.normal(), batch: 0, expire: 0, key: key, value: value),
     )
   }
+
 }

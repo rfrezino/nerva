@@ -60,12 +60,14 @@ impl Printer {
                 }
             },
             Item::Record(r) => {
-                let one = format!("type {} {{ {} }}", generic_name(&r.name, &r.type_params), params(&r.fields));
-                if one.len() <= WIDTH {
-                    self.out.push_str(&one);
+                // always one field per line (a record with no fields stays on one line)
+                if r.fields.is_empty() {
+                    self.out.push_str(&format!("type {} {{}}", generic_name(&r.name, &r.type_params)));
                     self.trail(r.pos.line);
                 } else {
-                    self.out.push_str(&format!("type {} {{\n", generic_name(&r.name, &r.type_params)));
+                    self.out.push_str(&format!("type {} {{", generic_name(&r.name, &r.type_params)));
+                    self.trail(r.pos.line);
+                    self.out.push('\n');
                     for f in &r.fields {
                         self.out.push_str(&format!("  {}: {},\n", f.name, ty(&f.ty)));
                     }
@@ -120,8 +122,15 @@ impl Printer {
                     self.out.push_str(&format!("{kw} {}{desc}{ext} satisfies {}{fills}{needs}{from} {{\n", c.name, names(&c.satisfies)));
                 }
                 self.cur_class = c.name.clone();
+                // a blank line after the opening brace and before the closing one, like between members
+                if !c.members.is_empty() {
+                    self.out.push('\n');
+                }
                 self.class_members(c);
                 self.cur_class.clear();
+                if !c.members.is_empty() {
+                    self.out.push('\n');
+                }
                 self.out.push_str("}\n");
             }
             Item::TestFor(t) => {

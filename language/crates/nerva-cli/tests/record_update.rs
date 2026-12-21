@@ -81,7 +81,7 @@ fn run_test_and_build_agree() {
 }
 
 fn check(tag: &str, body: &str) -> String {
-    let dir = project(tag, &format!("type Order {{ id: integer, total: integer }}\n\ntype Other {{ id: integer }}\n\nclass Lab {{\n{body}\n}}\n"), None);
+    let dir = project(tag, &format!("type Order {{\n  id: integer,\n  total: integer,\n}}\n\ntype Other {{\n  id: integer,\n}}\n\nclass Lab {{\n\n{body}\n\n}}\n"), None);
     let o = Command::new(BIN).args(["check", dir.to_str().unwrap(), "--read-only", "--format=json"]).output().unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     String::from_utf8_lossy(&o.stdout).into_owned()

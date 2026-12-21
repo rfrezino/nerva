@@ -1,7 +1,9 @@
 import words
 
 class Main {
+
   fn other(xs: List<text>) -> List<text> { map(items: xs, f: Words.upper) }
 
   fn run(xs: List<text>) -> List<text> { map(items: xs, f: 1) }
+
 }

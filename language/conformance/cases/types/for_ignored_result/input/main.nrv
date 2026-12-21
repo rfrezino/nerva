@@ -1,4 +1,5 @@
 class Main {
+
   fn f(xs: List<integer>) {
     for x in xs {
       self.g()
@@ -6,4 +7,5 @@ class Main {
   }
 
   fn g() -> Result<integer, text> { Ok(1) }
+
 }

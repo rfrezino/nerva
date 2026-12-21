@@ -3,5 +3,7 @@ contract Store {
 }
 
 class Main {
+
   fn run() -> integer { Store.count() }
+
 }

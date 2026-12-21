@@ -8,6 +8,7 @@ import host.routes
 import host.replies
 
 host Server "Loads the configuration, guards local mode, then serves the API over HTTP on the configured port" needs HttpConfig, LocalUser, ConfigSources {
+
   // The HTTP entry of the API; the one place that knows about requests and statuses. `handle` gives the route table
   // (`Routes.table`, host/routes.nrv) and the request to the router: the path and the handler's parameters pick the route
   // (404 no such path, 405 another method, 422 a path value or body that does not fit), a handler's Ok gets the route's
@@ -67,4 +68,5 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
     // solutions you adopt (`PG_*` for postgres_storage, `GOOGLE_*` for google_identity) here, then to their config contracts.
     TextOps.lines("PORT:integer=8080\nLOCAL_MODE:bool=false")
   }
+
 }

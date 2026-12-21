@@ -3,20 +3,91 @@ import std.list
 import std.http
 
 infra StdRouteOps satisfies RouteOps {
+
   // The default implementation of `RouteOps`: the toolchain binds it unless the composition or a test binds another.
 
-  fn get(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry { RouteEntry("GET", path, handler, description, status, "", raw) }
-  fn post(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry { RouteEntry("POST", path, handler, description, status, "", raw) }
-  fn put(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry { RouteEntry("PUT", path, handler, description, status, "", raw) }
-  fn patch(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry { RouteEntry("PATCH", path, handler, description, status, "", raw) }
-  fn delete(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry { RouteEntry("DELETE", path, handler, description, status, "", raw) }
-  fn on_error(routes: List<RouteEntry>, failure: text) -> List<RouteEntry> { ListOps.map_with(routes, failure, StdRouteOps.with_failure) }
+  fn delete(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry {
+    RouteEntry(
+      method: "DELETE",
+      path: path,
+      handler: handler,
+      description: description,
+      status: status,
+      failure: "",
+      raw: raw,
+    )
+  }
+
+  fn get(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry {
+    RouteEntry(
+      method: "GET",
+      path: path,
+      handler: handler,
+      description: description,
+      status: status,
+      failure: "",
+      raw: raw,
+    )
+  }
+
+  fn on_error(routes: List<RouteEntry>, failure: text) -> List<RouteEntry> {
+    ListOps.map_with(items: routes, context: failure, f: self.with_failure)
+  }
+
+  fn patch(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry {
+    RouteEntry(
+      method: "PATCH",
+      path: path,
+      handler: handler,
+      description: description,
+      status: status,
+      failure: "",
+      raw: raw,
+    )
+  }
+
+  fn post(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry {
+    RouteEntry(
+      method: "POST",
+      path: path,
+      handler: handler,
+      description: description,
+      status: status,
+      failure: "",
+      raw: raw,
+    )
+  }
+
+  fn put(path: text, handler: text, description: text, status: integer, raw: bool) -> RouteEntry {
+    RouteEntry(
+      method: "PUT",
+      path: path,
+      handler: handler,
+      description: description,
+      status: status,
+      failure: "",
+      raw: raw,
+    )
+  }
 
   private fn with_failure(failure: text, route: RouteEntry) -> RouteEntry {
-    RouteEntry(route.method, route.path, route.handler, route.description, route.status, failure, route.raw)
+    RouteEntry(
+      method: route.method,
+      path: route.path,
+      handler: route.handler,
+      description: route.description,
+      status: route.status,
+      failure: failure,
+      raw: route.raw,
+    )
   }
+
 }
 
 infra StdRouterOps satisfies RouterOps {
-  fn handle(routes: List<RouteEntry>, method: text, path: text, body: text, auth: text) -> HttpResponse { std_router_handle(routes, method, path, body, auth) }
+
+  fn handle(routes: List<RouteEntry>, method: text, path: text, body: text, auth: text) -> HttpResponse {
+    std_router_handle(routes, method, path, body, auth)
+  }
+
 }

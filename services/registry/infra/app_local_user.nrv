@@ -3,6 +3,7 @@ import domain.local_user
 import domain.registry_store
 
 infra AppLocalUser satisfies LocalUser fills api_shell.app_local_user needs RegistryStore {
+
   // The user a request without a token acts as in local mode.
 
   fn ensure() -> Result<unit, text> {
@@ -15,4 +16,5 @@ infra AppLocalUser satisfies LocalUser fills api_shell.app_local_user needs Regi
       Err(e) => Err(e.message),
     }
   }
+
 }

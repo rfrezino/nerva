@@ -3,5 +3,7 @@ import domain.pg_calls.pg_connection
 import domain.registry_store
 
 usecase Limits "Asks the store: limits" needs RegistryStore {
+
   fn run() -> Result<Payload, Failure> { RegistryStore.limits() }
+
 }

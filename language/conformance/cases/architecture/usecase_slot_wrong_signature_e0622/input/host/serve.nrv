@@ -2,6 +2,7 @@ import std.http
 import usecase.site_pages
 
 host Serve "Serves the pages on 127.0.0.1, on the port in PORT (8080 when unset)" {
+
   fn run() needs Http { http_serve(port: 8080, handler: self.handle, limit: 0) }
 
   private fn handle(method: text, path: text, body: text) -> HttpResponse {
@@ -10,4 +11,5 @@ host Serve "Serves the pages on 127.0.0.1, on the port in PORT (8080 when unset)
       Err(e) => HttpResponse(status: 404, body: e),
     }
   }
+
 }

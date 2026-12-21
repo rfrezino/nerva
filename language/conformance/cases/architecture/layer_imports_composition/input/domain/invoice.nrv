@@ -1,5 +1,7 @@
 import composition.app
 
 class Invoice {
+
   fn total() -> integer { App.wire() }
+
 }

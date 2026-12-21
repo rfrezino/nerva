@@ -1,3 +1,5 @@
 infra Plain {
+
   fn now() -> integer { 100 }
+
 }

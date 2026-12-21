@@ -1,9 +1,13 @@
 import contracts
 
 class Mem satisfies Store {
+
   fn size() -> integer { 1 }
+
 }
 
 class Main {
+
   fn stamp() -> integer needs Clock { now() }
+
 }

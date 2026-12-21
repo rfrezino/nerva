@@ -294,11 +294,15 @@ contract AuditLog {
 }</code></pre><p class="fn">infra/console_audit_log.nrv: one class that satisfies it</p><pre><code>import domain.audit_log
 
 infra ConsoleAuditLog &quot;Prints each audit event to the console&quot; satisfies AuditLog {
+
   fn record(event: AuditEvent) needs Console { print(&quot;audit: &quot; + raw(event)) }
+
 }</code></pre><p class="fn">infra/null_audit_log.nrv: another one</p><pre><code>import domain.audit_log
 
 infra NullAuditLog &quot;Discards audit events&quot; satisfies AuditLog {
+
   fn record(event: AuditEvent) {}
+
 }</code></pre><p class="fn">composition/main.nrv: the one line that chooses</p><pre><code>bind AuditLog to ConsoleAuditLog</code></pre><p class="fn">tests/infra/null_audit_log.nrvt: a test binds the other one</p><pre><code>import infra.null_audit_log
 import domain.audit_log
 

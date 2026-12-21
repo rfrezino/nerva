@@ -3,7 +3,9 @@ contract Store {
 }
 
 class Main {
+
   fn run() -> integer needs Store { Store.count() }
+
 }
 
 composition App {

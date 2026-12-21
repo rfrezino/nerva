@@ -2,5 +2,7 @@ import domain.invoice
 import infra.postgres
 
 class App {
+
   fn main() -> integer { Invoice.total() + Postgres.connect() }
+
 }

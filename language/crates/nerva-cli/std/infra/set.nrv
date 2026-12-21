@@ -1,14 +1,23 @@
 import std.set
 
 infra StdSetOps satisfies SetOps {
+
   // The default implementation of `SetOps`: the toolchain binds it unless the composition or a test binds another.
 
-  fn new() -> Any { std_set_new() }
   fn add(set: Any, item: Any) -> Any { std_set_add(set, item) }
-  fn has(set: Any, item: Any) -> bool { std_set_has(set, item) }
-  fn remove(set: Any, item: Any) -> Any { std_set_remove(set, item) }
-  fn items(set: Any) -> Any { std_set_items(set) }
+
   fn count(set: Any) -> integer { std_set_count(set) }
-  fn union(first: Any, second: Any) -> Any { std_set_union(first, second) }
+
   fn difference(first: Any, second: Any) -> Any { std_set_difference(first, second) }
+
+  fn has(set: Any, item: Any) -> bool { std_set_has(set, item) }
+
+  fn items(set: Any) -> Any { std_set_items(set) }
+
+  fn new() -> Any { std_set_new() }
+
+  fn remove(set: Any, item: Any) -> Any { std_set_remove(set, item) }
+
+  fn union(first: Any, second: Any) -> Any { std_set_union(first, second) }
+
 }

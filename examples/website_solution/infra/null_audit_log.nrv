@@ -1,5 +1,7 @@
 import domain.audit_log
 
 infra NullAuditLog "Discards audit events" satisfies AuditLog {
+
   fn record(event: AuditEvent) {}
+
 }

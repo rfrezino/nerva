@@ -1,5 +1,7 @@
 import contracts
 
 class Http satisfies Greeter {
+
   fn greet() -> text { "hi" }
+
 }

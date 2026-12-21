@@ -7,19 +7,25 @@ test for ClientPostgresRows {
   test "Check returns the cell of a tuples result" {
     bind PostgresClient to FixedPostgresClient
     bind PostgresRows to ClientPostgresRows
-    assert PostgresRows.check(PostgresClient.PQexec(conn: 1, sql: "select 1")) == Ok("{\"ok\":true}")
+    assert PostgresRows.check(PostgresClient.PQexec(conn: 1, sql: "select 1")) == Ok(
+      "{\"ok\":true}",
+    )
   }
 
   test "Check maps an nr state to status and message" {
     bind PostgresClient to FixedPostgresClient
     bind PostgresRows to ClientPostgresRows
-    assert PostgresRows.check(PostgresClient.PQexec(conn: 1, sql: "deny")) == Err("403:no access to this account")
+    assert PostgresRows.check(PostgresClient.PQexec(conn: 1, sql: "deny")) == Err(
+      "403:no access to this account",
+    )
   }
 
   test "Check hides other failures" {
     bind PostgresClient to FixedPostgresClient
     bind PostgresRows to ClientPostgresRows
-    assert PostgresRows.check(PostgresClient.PQexec(conn: 1, sql: "boom")) == Err("500:internal error")
+    assert PostgresRows.check(PostgresClient.PQexec(conn: 1, sql: "boom")) == Err(
+      "500:internal error",
+    )
   }
 
   test "First value of an empty result is empty" {

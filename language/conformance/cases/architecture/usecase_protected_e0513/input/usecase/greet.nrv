@@ -1,5 +1,7 @@
 usecase Greet "Has a protected function" {
+
   fn run() -> integer { 1 }
 
   protected fn helper() -> integer { 2 }
+
 }

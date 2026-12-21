@@ -1,5 +1,10 @@
-type Pair<A, B> { left: A, right: B }
+type Pair<A, B> {
+  left: A,
+  right: B,
+}
 
 class Main {
+
   fn f(p: Pair<integer>) -> integer { 1 }
+
 }

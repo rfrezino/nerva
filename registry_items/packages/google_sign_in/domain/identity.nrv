@@ -4,7 +4,10 @@ type Subject = text
 
 type Email = text
 
-type Identity { subject: Subject, email: Email }
+type Identity {
+  subject: Subject,
+  email: Email,
+}
 
 contract IdentityVerifier {
   // `Identity` is who the provider says the caller is. Checks the signed token a provider handed the browser. Err carries "<status>:<message>".

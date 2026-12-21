@@ -3,7 +3,9 @@ type CustomerId = integer
 type OrderId = integer
 
 class Main {
+
   fn f(c: CustomerId) -> integer { 1 }
 
   fn g() -> integer { self.f(OrderId(1)) }
+
 }

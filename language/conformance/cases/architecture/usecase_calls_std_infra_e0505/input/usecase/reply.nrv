@@ -2,6 +2,7 @@ import std.bytes
 import std.http
 
 usecase Reply "Answers directly" {
+
   fn run(status: integer) -> HttpResponse {
     StdHttpReply.bytes(
       status: status,
@@ -10,4 +11,5 @@ usecase Reply "Answers directly" {
       data: BytesOps.from_text(text: "hi"),
     )
   }
+
 }

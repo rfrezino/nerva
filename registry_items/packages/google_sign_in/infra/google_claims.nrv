@@ -2,6 +2,7 @@ import std.json
 import domain.identity
 
 class GoogleClaims {
+
   // The rules for the claims of a Google ID token whose signature has already been checked.
 
   fn identity(claims: text, audience: text, allowed_domain: text, now: integer) -> Result<Identity, text> {
@@ -44,4 +45,5 @@ class GoogleClaims {
     let iss = self.claim(claims: claims, key: "iss")
     iss == "https://accounts.google.com" || iss == "accounts.google.com"
   }
+
 }

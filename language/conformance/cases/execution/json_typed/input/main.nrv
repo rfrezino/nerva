@@ -2,9 +2,14 @@ import std.json
 
 type Color = Red | Green
 
-type Card { id: integer, color: Color, note: Option<text> }
+type Card {
+  id: integer,
+  color: Color,
+  note: Option<text>,
+}
 
 class Main {
+
   fn main() needs Console {
     self.show(Json.decode(raw: "{\"id\": 7, \"color\": \"Green\"}", ty: Card))
     self.show(Json.decode(raw: "{\"id\": \"7\", \"color\": \"Green\"}", ty: Card))
@@ -25,4 +30,5 @@ class Main {
       Err(e) => print(e),
     }
   }
+
 }

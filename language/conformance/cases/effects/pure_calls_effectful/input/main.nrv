@@ -1,5 +1,7 @@
 class Main {
+
   fn stamp() -> integer needs Clock { now() }
 
   fn total() -> integer { self.stamp() }
+
 }

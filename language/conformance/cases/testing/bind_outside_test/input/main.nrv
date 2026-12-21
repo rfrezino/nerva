@@ -1,6 +1,8 @@
 class Main {
+
   fn stamp() -> integer needs Clock {
     bind Clock to FixedClock(1)
     now()
   }
+
 }

@@ -1,5 +1,7 @@
 import b
 
 class A {
+
   fn fa() -> integer { B.fb() }
+
 }

@@ -1,10 +1,12 @@
 type Kind = Truncated | BadHeader | BadTerminator
 
 class Main {
+
   fn label(k: Kind) -> text {
     match k {
       Truncated => "a",
       BadHeader => "b",
     }
   }
+
 }

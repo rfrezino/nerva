@@ -9,6 +9,7 @@ import std.text
 import std.webclient
 
 infra GoogleIdTokens satisfies IdentityVerifier needs GoogleConfig, HttpClientOps {
+
   // Verifies a Google ID token (RS256 JWT): the header, the signature against Google's published keys, then the claims.
   // Shortcut: Google's keys are fetched on every sign-in; cache them for an hour (Cache-Control) if sign-in becomes frequent.
 
@@ -60,7 +61,11 @@ infra GoogleIdTokens satisfies IdentityVerifier needs GoogleConfig, HttpClientOp
 
   private fn part(encoded: text) -> Result<text, text> {
     match Encoding.base64url_decode(encoded) {
-      Ok(doc) => if Json.valid(doc) { Ok(doc) } else { Err("401:not a signed token") },
+      Ok(doc) => if Json.valid(doc) {
+        Ok(doc)
+      } else {
+        Err("401:not a signed token")
+      },
       Err(_) => Err("401:not a signed token"),
     }
   }
@@ -101,4 +106,5 @@ infra GoogleIdTokens satisfies IdentityVerifier needs GoogleConfig, HttpClientOp
       }
     }
   }
+
 }

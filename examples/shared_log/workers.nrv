@@ -1,6 +1,7 @@
 import log_file
 
 class Workers {
+
   fn reader(lock: RwLock, path: text, rounds: integer) -> Result<integer, text> needs Filesystem {
     for _round in range(rounds) {
       LogFile.read_lines(lock: lock, path: path)?
@@ -19,4 +20,5 @@ class Workers {
     }
     Ok(())
   }
+
 }

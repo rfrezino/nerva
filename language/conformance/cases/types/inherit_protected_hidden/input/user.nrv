@@ -1,5 +1,7 @@
 import counter
 
 class User {
+
   fn go(c: Counter) -> integer { c.clamp(1) }
+
 }

@@ -1,4 +1,5 @@
 class Agg {
+
   fn add(acc: integer, x: integer) -> integer { acc + x }
 
   fn cat(acc: text, x: integer) -> text { acc + to_text(x) }
@@ -6,4 +7,5 @@ class Agg {
   fn noisy(acc: integer, x: integer) -> integer needs Console { acc + x }
 
   fn one(x: integer) -> integer { x }
+
 }

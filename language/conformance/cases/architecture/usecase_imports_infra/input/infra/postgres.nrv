@@ -1,3 +1,5 @@
 class Postgres {
+
   fn connect() -> integer { 1 }
+
 }

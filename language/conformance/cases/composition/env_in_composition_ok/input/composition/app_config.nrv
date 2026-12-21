@@ -2,6 +2,7 @@ import std.config
 import std.text
 
 class AppConfig {
+
   fn home() -> text needs Env { env_or(name: "HOME", default: "") }
 
   fn load() -> Result<unit, text> needs Env, Filesystem, Config, ConfigSources {
@@ -12,4 +13,5 @@ class AppConfig {
   }
 
   fn schema() -> List<text> { TextOps.lines("PORT:integer=8080") }
+
 }

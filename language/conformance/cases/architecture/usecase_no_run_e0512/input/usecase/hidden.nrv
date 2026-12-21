@@ -1,3 +1,5 @@
 usecase Hidden "Has a private run" {
+
   private fn run() -> integer { 1 }
+
 }

@@ -3,6 +3,7 @@ import usecase.echo
 import usecase.web
 
 host Srv "Serves lines and http" {
+
   fn run() needs Net, Http {
     tcp_serve(port: 7000, handler: EchoLine.run, limit: 0)
     http_serve(port: 8080, handler: self.handle, limit: 0)
@@ -11,4 +12,5 @@ host Srv "Serves lines and http" {
   private fn handle(method: text, path: text, body: text) -> HttpResponse {
     HttpResponse(status: 204, body: Web.run(method + path + body))
   }
+
 }

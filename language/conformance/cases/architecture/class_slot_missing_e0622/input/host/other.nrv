@@ -1,3 +1,5 @@
 class Other {
+
   fn find(method: text) -> text { method }
+
 }

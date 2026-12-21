@@ -1,5 +1,7 @@
 import contracts
 
 class MemStore satisfies Store {
+
   fn count() -> text { "x" }
+
 }

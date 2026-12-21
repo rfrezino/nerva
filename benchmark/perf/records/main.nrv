@@ -1,10 +1,15 @@
-type Point { x: integer, y: integer }
+type Point {
+  x: integer,
+  y: integer,
+}
 
 class Main {
+
   fn main() needs Console {
     let p = fold(items: range(200000), init: Point(x: 0, y: 0), f: self.step)
     print(to_text(p.x) + " " + to_text(p.y))
   }
 
   fn step(p: Point, n: integer) -> Point { Point(..p, x: p.x + n, y: p.y - n) }
+
 }

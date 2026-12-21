@@ -1,7 +1,9 @@
 import domain.store
 
 usecase Tally "Counts twice through the store" needs Store {
+
   fn run() -> integer { Store.count() + self.again() }
 
   private fn again() -> integer { Store.count() }
+
 }

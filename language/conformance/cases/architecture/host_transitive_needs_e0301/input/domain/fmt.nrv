@@ -1,5 +1,7 @@
 import domain.clocked
 
 class Fmt {
+
   fn line() -> text { "at " + Clocked.stamp() }
+
 }

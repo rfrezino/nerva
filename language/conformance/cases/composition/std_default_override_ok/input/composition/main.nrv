@@ -3,7 +3,9 @@ import std.http
 import reply
 
 class Main {
+
   fn main() needs Console, HttpReply { print(to_text(Reply.run(200).status)) }
+
 }
 
 composition App {

@@ -19,7 +19,7 @@ fn watch_streams_one_report_per_change() {
     let dir = std::env::temp_dir().join(format!("nerva-watch"));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("main.nrv");
-    std::fs::write(&file, "class Main {\n  fn inc(n: integer) -> integer { n + 1 }\n}\n").unwrap();
+    std::fs::write(&file, "class Main {\n\n  fn inc(n: integer) -> integer { n + 1 }\n\n}\n").unwrap();
     let mut child = Guard(Command::new(NERVA).args(["check", "--watch", "--format=json"]).arg(&dir).stdout(Stdio::piped()).spawn().unwrap());
     let (tx, rx) = mpsc::channel();
     let out = child.0.stdout.take().unwrap();
@@ -27,7 +27,7 @@ fn watch_streams_one_report_per_change() {
     let next = || -> serde_json::Value { serde_json::from_str(&rx.recv_timeout(Duration::from_secs(5)).expect("a report within 5 s")).unwrap() };
     let first = next();
     assert_eq!(first["diagnostics"], serde_json::json!([]));
-    std::fs::write(&file, "class Main {\n  fn inc(n: integer) -> integer { n + \"x\" }\n}\n").unwrap();
+    std::fs::write(&file, "class Main {\n\n  fn inc(n: integer) -> integer { n + \"x\" }\n\n}\n").unwrap();
     let second = next();
     assert!(second["diagnostics"].as_array().unwrap().iter().any(|d| d["severity"] == "error"), "{second}");
 }

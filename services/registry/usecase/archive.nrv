@@ -3,7 +3,9 @@ import domain.pg_calls.pg_connection
 import domain.registry_store
 
 usecase Archive "Asks the store: archive" needs RegistryStore {
+
   fn run(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, Failure> {
     RegistryStore.archive(token: token, kind: kind, handle: handle, name: name, version: version)
   }
+
 }

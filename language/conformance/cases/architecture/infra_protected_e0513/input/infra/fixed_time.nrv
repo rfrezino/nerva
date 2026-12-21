@@ -1,7 +1,9 @@
 import domain.time_source
 
 infra FixedTime satisfies TimeSource {
+
   fn now() -> integer { 100 }
 
   protected fn base() -> integer { 1 }
+
 }

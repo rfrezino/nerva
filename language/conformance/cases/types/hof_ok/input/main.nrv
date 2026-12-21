@@ -1,9 +1,11 @@
 import words
 
 class Main {
+
   fn run(xs: List<text>) -> bool {
     let a = map(items: xs, f: Words.upper)
     let b = filter(items: a, f: Words.long)
     all(items: b, f: Words.long) && any(items: xs, f: Words.long)
   }
+
 }

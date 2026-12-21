@@ -1,5 +1,7 @@
 import words
 
 class Main {
+
   fn run(xs: List<text>) -> List<integer> { map(items: xs, f: Words.num) }
+
 }

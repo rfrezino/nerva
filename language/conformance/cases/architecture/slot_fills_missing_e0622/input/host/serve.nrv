@@ -1,5 +1,7 @@
 import domain.pages
 
 host Serve "Serves the pages" needs Pages {
+
   fn run() needs Console { print(Pages.home()) }
+
 }

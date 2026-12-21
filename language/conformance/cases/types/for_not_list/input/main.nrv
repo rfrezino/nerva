@@ -1,7 +1,9 @@
 class Main {
+
   fn f() {
     for x in 5 {
       let _y = x
     }
   }
+
 }

@@ -3,6 +3,7 @@ import domain.auth_provider
 import domain.local_greeting.greeter
 
 usecase SitePages "Renders a page of the site: home, about, or a login with a provider" fills site.site_pages needs SiteInfo, Greeter, AuthProviders {
+
   // Domain values only: the host turns a request into a page name and the result into a status.
 
   fn run(page: text, provider: ProviderName, token: Token) -> Result<text, text> {
@@ -23,4 +24,5 @@ usecase SitePages "Renders a page of the site: home, about, or a login with a pr
       None => Err("not signed in"),
     }
   }
+
 }

@@ -1,3 +1,5 @@
 class Base {
+
   fn id() -> integer { 1 }
+
 }

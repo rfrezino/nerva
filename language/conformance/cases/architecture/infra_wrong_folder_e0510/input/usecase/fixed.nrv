@@ -1,5 +1,7 @@
 import domain.time_source
 
 infra Other satisfies TimeSource {
+
   fn now() -> integer { 100 }
+
 }

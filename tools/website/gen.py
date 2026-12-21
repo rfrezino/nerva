@@ -379,7 +379,7 @@ st("r008", "RFC-008", "Impact", "agent test", 13, "Which tests can this change b
 
 # ---- Toolchain
 st("r030", "RFC-030", "Auto-format", "tool", 1, "One format, written for you",
-   "<code>nerva check</code> rewrites every file into the canonical format and moves a usecase or infra into the right layer folder, fixing its importers. <code>--read-only</code> is the CI mode: it writes nothing and reports E0901.")
+   "<code>nerva check</code> rewrites every file into the canonical format and moves a usecase or infra into the right layer folder, fixing its importers. <code>--read-only</code> is the CI mode: it writes nothing and reports E0901. The layout is fixed, not a choice: a record has one field per line, a class has a blank line after <code>{</code>, between functions and before <code>}</code>, and an <code>if</code>/<code>else</code> always takes several lines.")
 st("r023", "RFC-023", "Three levels", "tool", 4, "Error, warning, recommendation",
    "Only objective, hard-to-game rules are errors. Complexity is advisory, and naming a bare integer in a usecase signature is a recommendation (W0712) that suggests the type.")
 st("r013", "RFC-013", "Compilation", "tool", 16, "Phases that exchange versioned forms",

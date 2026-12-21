@@ -1,7 +1,9 @@
 class Main {
+
   fn add(acc: text, n: integer) -> text { acc + to_text(n) + "," }
 
   fn main() needs Console {
     print(to_text(length(fold(items: range(20000), init: "", f: self.add))))
   }
+
 }

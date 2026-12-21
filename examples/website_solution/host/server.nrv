@@ -7,6 +7,7 @@ import domain.audit_log
 import domain.local_greeting.greeter
 
 host Server "Serves the site on 127.0.0.1, on the port in PORT (8080 when unset), with the title from SITE_TITLE" needs SiteInfo, Greeter, AuthProviders, AuditLog {
+
   fn run() needs Http, Env, State {
     state_set(key: "site_title", value: env_or(name: "SITE_TITLE", default: "My site"))
     http_serve(port: self.port(), handler: self.handle, limit: 0)
@@ -43,4 +44,5 @@ host Server "Serves the site on 127.0.0.1, on the port in PORT (8080 when unset)
       },
     }
   }
+
 }

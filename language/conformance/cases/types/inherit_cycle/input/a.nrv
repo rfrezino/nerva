@@ -1,3 +1,5 @@
 class A extends A {
+
   fn one() -> integer { 1 }
+
 }

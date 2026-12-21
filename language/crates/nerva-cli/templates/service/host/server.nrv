@@ -4,6 +4,7 @@ import usecase.count_hits
 import domain.hit_store
 
 host Server "Serves the hit counter on 127.0.0.1, on the port in PORT (8080 when unset)" needs HitStore {
+
   fn run() needs Http, Env { http_serve(port: self.port(), handler: self.handle, limit: 0) }
 
   private fn handle(method: text, path: text, _body: text) -> HttpResponse {
@@ -22,4 +23,5 @@ host Server "Serves the hit counter on 127.0.0.1, on the port in PORT (8080 when
       None => 8080,
     }
   }
+
 }

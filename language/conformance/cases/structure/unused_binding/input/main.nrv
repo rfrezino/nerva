@@ -1,6 +1,8 @@
 class Main {
+
   fn f() -> integer {
     let y = 1
     2
   }
+
 }

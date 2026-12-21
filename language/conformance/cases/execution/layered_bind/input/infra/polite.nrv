@@ -1,5 +1,7 @@
 import domain.greeter
 
 infra Polite satisfies Greeter {
+
   fn greet(who: text) -> text { "Dear " + who }
+
 }

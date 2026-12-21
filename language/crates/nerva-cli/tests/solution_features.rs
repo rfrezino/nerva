@@ -108,7 +108,7 @@ fn registry() -> String {
     server(vec![greeting(), served(&polite), served(&repo("examples/website_solution"))])
 }
 
-const USECASE: &str = "import domain.auth_provider\n\nusecase SitePages \"Renders my pages\" fills site.site_pages {\n  fn run(page: text, provider: ProviderName, token: Token) -> Result<text, text> {\n    Ok(\"mine \" + page)\n  }\n}\n";
+const USECASE: &str = "import domain.auth_provider\n\nusecase SitePages \"Renders my pages\" fills site.site_pages {\n\n  fn run(page: text, provider: ProviderName, token: Token) -> Result<text, text> {\n    Ok(\"mine \" + page)\n  }\n\n}\n";
 const USECASE_TEST: &str = "import usecase.site_pages\nimport domain.auth_provider\n\ntest for SitePages {\n  test \"serves a page\" {\n    assert SitePages.run(page: \"x\", provider: ProviderName(\"\"), token: Token(\"\")) == Ok(\"mine x\")\n  }\n}\n";
 
 fn fill_slot(app: &Path) {
@@ -223,8 +223,8 @@ fn plugin_add_routes_to_a_second_provider_and_refuses_a_class_that_does_not_fit(
     let a = app.to_str().unwrap();
     assert!(nerva(&["new", a, "--from", "local.site", &format!("--registry={url}")]).status.success());
     fill_slot(&app);
-    std::fs::write(app.join("infra/github_auth.nrv"), "import domain.auth_provider\n\nclass GithubAuth {\n  fn provider() -> ProviderName { ProviderName(\"github\") }\n\n  fn verify(token: Token) -> Option<Subject> {\n    if raw(token) == \"gh\" {\n      return Some(Subject(\"octo\"))\n    }\n    None\n  }\n}\n").unwrap();
-    std::fs::write(app.join("infra/bad_auth.nrv"), "class BadAuth {\n  fn provider() -> text { \"bad\" }\n}\n").unwrap();
+    std::fs::write(app.join("infra/github_auth.nrv"), "import domain.auth_provider\n\nclass GithubAuth {\n\n  fn provider() -> ProviderName { ProviderName(\"github\") }\n\n  fn verify(token: Token) -> Option<Subject> {\n    if raw(token) == \"gh\" {\n      return Some(Subject(\"octo\"))\n    }\n    None\n  }\n\n}\n").unwrap();
+    std::fs::write(app.join("infra/bad_auth.nrv"), "class BadAuth {\n\n  fn provider() -> text { \"bad\" }\n\n}\n").unwrap();
     let before = read(&app, "nerva.toml");
     let o = nerva(&["solution", "plugin", "add", "site.auth", "BadAuth", a]);
     assert_eq!(o.status.code(), Some(1));

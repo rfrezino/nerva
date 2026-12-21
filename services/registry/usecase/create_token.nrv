@@ -3,7 +3,9 @@ import domain.pg_calls.pg_connection
 import domain.registry_store
 
 usecase CreateToken "Asks the store: create token" needs RegistryStore {
+
   fn run(token: Token, body: Body) -> Result<Payload, Failure> {
     RegistryStore.create_token(token: token, body: body)
   }
+
 }

@@ -39,7 +39,7 @@ pub(super) fn run(path: &str, service: bool) -> i32 {
         println!("created {path}, a layered HTTP service with tests; try: nerva test {path} && PORT=8080 {path}/run.sh");
         return 0;
     }
-    std::fs::write(dir.join("composition/main.nrv"), "class Main {\n  fn main() -> unit needs Console { print(\"hello\") }\n}\n").unwrap();
+    std::fs::write(dir.join("composition/main.nrv"), "class Main {\n\n  fn main() -> unit needs Console { print(\"hello\") }\n\n}\n").unwrap();
     println!("created {path}; try: nerva run {path}");
     0
 }

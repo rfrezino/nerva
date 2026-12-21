@@ -1,5 +1,7 @@
 import domain.log_path
 
 infra AppLogPath satisfies LogPath {
+
   fn path() -> text needs Config { config_text("ROSEDB_LOG") }
+
 }

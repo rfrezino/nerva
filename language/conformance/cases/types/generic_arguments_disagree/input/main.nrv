@@ -1,5 +1,7 @@
 class Main {
+
   fn both<T>(a: T, b: T) -> List<T> { [a, b] }
 
   fn f() -> List<integer> { self.both(a: 1, b: "x") }
+
 }

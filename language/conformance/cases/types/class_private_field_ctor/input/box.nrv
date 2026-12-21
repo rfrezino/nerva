@@ -1,5 +1,7 @@
 class Box {
+
   private field n: integer
 
   fn make(n: integer) -> Box { Box(n) }
+
 }

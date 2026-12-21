@@ -1,6 +1,8 @@
 class Main {
+
   fn f(a: integer, b: integer) -> integer {
     let s = a + b
     s
   }
+
 }

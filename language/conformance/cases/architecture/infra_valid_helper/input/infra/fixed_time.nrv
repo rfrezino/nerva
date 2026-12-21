@@ -1,9 +1,11 @@
 import domain.time_source
 
 infra FixedTime satisfies TimeSource {
+
   fn now() -> integer { self.add(a: self.base(), b: 1) }
 
   private fn add(a: integer, b: integer) -> integer { a + b }
 
   private fn base() -> integer { 100 }
+
 }

@@ -4,6 +4,7 @@ import domain.decoded
 import domain.log_record
 
 usecase BuildHint "Builds the hint of a compacted log: one entry per record holding that record's offset and size" {
+
   fn run(t: text) -> Result<text, text> { self.build(t: t, pos: 0, acc: "") }
 
   private fn build(t: text, pos: integer, acc: text) -> Result<text, text> {
@@ -25,4 +26,5 @@ usecase BuildHint "Builds the hint of a compacted log: one entry per record hold
     )?
     self.build(t: t, pos: d.next, acc: acc + frame)
   }
+
 }

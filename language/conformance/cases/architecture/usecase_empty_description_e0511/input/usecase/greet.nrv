@@ -1,3 +1,5 @@
 usecase Greet "  " {
+
   fn run() -> integer { 1 }
+
 }

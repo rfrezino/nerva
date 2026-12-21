@@ -1,6 +1,7 @@
 import std.config
 
 infra StdConfigSources satisfies ConfigSources {
+
   // The default implementation of `ConfigSources`: the toolchain binds it unless the composition binds another.
 
   fn from_env() -> List<text> needs Env { env_list() }
@@ -12,4 +13,5 @@ infra StdConfigSources satisfies ConfigSources {
       Err(_) => std_text_lines(""),
     }
   }
+
 }

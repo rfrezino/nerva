@@ -46,8 +46,8 @@ fn a_host_runs_the_same_in_the_interpreter_and_a_binary() {
     std::fs::create_dir_all(d.join("usecase")).unwrap();
     std::fs::create_dir_all(d.join("host")).unwrap();
     std::fs::create_dir_all(d.join("composition")).unwrap();
-    std::fs::write(d.join("usecase/greet.nrv"), "usecase Greet \"Adds one\" {\n  fn run(n: integer) -> integer { n + 1 }\n}\n").unwrap();
-    std::fs::write(d.join("host/http.nrv"), "import usecase.greet\n\nhost Http \"Serves\" {\n  fn run() needs Console { print(to_text(Greet.run(41))) }\n}\n").unwrap();
+    std::fs::write(d.join("usecase/greet.nrv"), "usecase Greet \"Adds one\" {\n\n  fn run(n: integer) -> integer { n + 1 }\n\n}\n").unwrap();
+    std::fs::write(d.join("host/http.nrv"), "import usecase.greet\n\nhost Http \"Serves\" {\n\n  fn run() needs Console { print(to_text(Greet.run(41))) }\n\n}\n").unwrap();
     std::fs::write(d.join("composition/app.nrv"), "import host.http\n\ncomposition App {\n  start Http\n}\n").unwrap();
     assert_eq!(same_in_both_modes(&d), "42\n");
 }
@@ -55,7 +55,7 @@ fn a_host_runs_the_same_in_the_interpreter_and_a_binary() {
 #[test]
 fn start_class_fn_still_runs_in_both_modes() {
     let d = tmp("classfn");
-    std::fs::write(d.join("main.nrv"), "class Main {\n  fn main() needs Console { print(\"ok\") }\n}\n\ncomposition App {\n  start Main.main\n}\n").unwrap();
+    std::fs::write(d.join("main.nrv"), "class Main {\n\n  fn main() needs Console { print(\"ok\") }\n\n}\n\ncomposition App {\n  start Main.main\n}\n").unwrap();
     assert_eq!(same_in_both_modes(&d), "ok\n");
 }
 
@@ -80,7 +80,7 @@ fn every_valid_conformance_host_runs_the_same_in_both_modes() {
 #[test]
 fn host_is_still_an_identifier() {
     let d = tmp("ident");
-    std::fs::write(d.join("main.nrv"), "class Main {\n  fn host(host: text) -> text { host }\n\n  fn main() needs Console { print(self.host(\"ok\")) }\n}\n").unwrap();
+    std::fs::write(d.join("main.nrv"), "class Main {\n\n  fn host(host: text) -> text { host }\n\n  fn main() needs Console { print(self.host(\"ok\")) }\n\n}\n").unwrap();
     let out = nerva(&["check", "--read-only", d.to_str().unwrap()]);
     assert!(out.status.success(), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     assert_eq!(same_in_both_modes(&d), "ok\n");
@@ -90,7 +90,7 @@ fn host_is_still_an_identifier() {
 fn the_ast_dump_names_a_host_and_its_version() {
     let d = tmp("ast");
     std::fs::create_dir_all(d.join("host")).unwrap();
-    std::fs::write(d.join("host/a.nrv"), "host A \"d\" {\n  fn run() -> unit {}\n}\n").unwrap();
+    std::fs::write(d.join("host/a.nrv"), "host A \"d\" {\n\n  fn run() -> unit {}\n\n}\n").unwrap();
     let dump = String::from_utf8_lossy(&nerva(&["check", "--dump=ast", "--read-only", d.to_str().unwrap()]).stdout).into_owned();
     assert!(dump.contains("\"kind\": \"host\"") && dump.contains("\"description\": \"d\"") && dump.contains("\"ast_version\": 24"), "{dump}");
 }
@@ -100,7 +100,7 @@ fn renaming_a_host_edits_the_start_site() {
     let d = tmp("rename");
     std::fs::create_dir_all(d.join("host")).unwrap();
     std::fs::create_dir_all(d.join("composition")).unwrap();
-    std::fs::write(d.join("host/http.nrv"), "host Http \"Serves\" {\n  fn run() needs Console { print(\"up\") }\n}\n").unwrap();
+    std::fs::write(d.join("host/http.nrv"), "host Http \"Serves\" {\n\n  fn run() needs Console { print(\"up\") }\n\n}\n").unwrap();
     std::fs::write(d.join("composition/app.nrv"), "import host.http\n\ncomposition App {\n  start Http\n}\n").unwrap();
     let out = nerva(&["rename", d.to_str().unwrap(), "Http", "Web"]);
     assert!(out.status.success(), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
@@ -113,7 +113,7 @@ fn renaming_a_host_edits_the_start_site() {
 #[test]
 fn a_capability_name_on_an_implementation_is_explained() {
     let d = tmp("capname");
-    std::fs::write(d.join("main.nrv"), "contract Greeter {\n  fn greet() -> text\n}\n\nclass Http satisfies Greeter {\n  fn greet() -> text { \"hi\" }\n}\n").unwrap();
+    std::fs::write(d.join("main.nrv"), "contract Greeter {\n  fn greet() -> text\n}\n\nclass Http satisfies Greeter {\n\n  fn greet() -> text { \"hi\" }\n\n}\n").unwrap();
     let out = nerva(&["check", d.to_str().unwrap()]);
     let text = String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
     assert!(text.contains("E0103") && text.contains("capability name") && text.contains("rename it, for example `HttpItem`"), "{text}");

@@ -1,3 +1,5 @@
 class Price {
+
   fn cents() -> integer { 100 }
+
 }

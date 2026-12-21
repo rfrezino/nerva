@@ -1,1 +1,4 @@
-type Pair<A, B> { first: A, second: B }
+type Pair<A, B> {
+  first: A,
+  second: B,
+}

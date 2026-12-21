@@ -1,14 +1,23 @@
 import std.map
 
 infra StdMapOps satisfies MapOps {
+
   // The default implementation of `MapOps`: the toolchain binds it unless the composition or a test binds another.
 
-  fn new() -> Any { std_map_new() }
-  fn set(map: Any, key: Any, value: Any) -> Any { std_map_set(map, key, value) }
-  fn get(map: Any, key: Any) -> Any { std_map_get(map, key) }
-  fn has(map: Any, key: Any) -> bool { std_map_has(map, key) }
-  fn remove(map: Any, key: Any) -> Any { std_map_remove(map, key) }
-  fn keys(map: Any) -> Any { std_map_keys(map) }
-  fn values(map: Any) -> Any { std_map_values(map) }
   fn count(map: Any) -> integer { std_map_count(map) }
+
+  fn get(map: Any, key: Any) -> Any { std_map_get(map, key) }
+
+  fn has(map: Any, key: Any) -> bool { std_map_has(map, key) }
+
+  fn keys(map: Any) -> Any { std_map_keys(map) }
+
+  fn new() -> Any { std_map_new() }
+
+  fn remove(map: Any, key: Any) -> Any { std_map_remove(map, key) }
+
+  fn set(map: Any, key: Any, value: Any) -> Any { std_map_set(map, key, value) }
+
+  fn values(map: Any) -> Any { std_map_values(map) }
+
 }

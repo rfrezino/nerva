@@ -3,5 +3,7 @@ import domain.pg_calls.pg_connection
 import domain.registry_store
 
 usecase Search "Asks the store: search" needs RegistryStore {
+
   fn run(term: Term) -> Result<Payload, Failure> { RegistryStore.search(term) }
+
 }

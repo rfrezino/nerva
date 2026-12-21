@@ -1,5 +1,7 @@
 import contracts
 
 class SystemLibc satisfies Libc {
+
   unsafe extern "C" fn strlen(s: List<text>) -> text needs Native
+
 }

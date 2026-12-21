@@ -1,5 +1,13 @@
 usecase Countdown "Counts down to zero" {
+
   fn run(n: integer) -> integer { self.step(n) }
 
-  private fn step(n: integer) -> integer { if n <= 0 { 0 } else { self.run(n - 1) } }
+  private fn step(n: integer) -> integer {
+    if n <= 0 {
+      0
+    } else {
+      self.run(n - 1)
+    }
+  }
+
 }

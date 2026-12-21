@@ -1,5 +1,7 @@
 import contracts
 
 class Impl satisfies Source {
+
   protected fn one() -> integer { 1 }
+
 }

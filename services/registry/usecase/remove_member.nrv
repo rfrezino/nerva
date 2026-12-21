@@ -4,7 +4,9 @@ import domain.pg_calls.pg_connection
 import domain.registry_store
 
 usecase RemoveMember "Asks the store: remove member" needs RegistryStore {
+
   fn run(token: Token, handle: AccountHandle, email: Email) -> Result<Payload, Failure> {
     RegistryStore.remove_member(token: token, handle: handle, email: email)
   }
+
 }

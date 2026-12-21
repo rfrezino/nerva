@@ -1,5 +1,7 @@
 class Box {
+
   field n: integer
 
   fn get(self) -> integer { self.n }
+
 }

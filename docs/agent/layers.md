@@ -80,9 +80,11 @@ contract TimeSource {
 import domain.time_source
 
 infra FixedTime "A clock that never moves" satisfies TimeSource {
+
   fn now() -> integer { self.base() + 1 }
 
   private fn base() -> integer { 100 }
+
 }
 ```
 
@@ -103,7 +105,9 @@ A `host` is an entry point, in `host/`: `host Name ["what it does"] { fn run() .
 
 ```nrv usecase/total.nrv
 usecase Total "Adds two numbers" {
+
   fn run(a: integer, b: integer) -> integer { a + b }
+
 }
 ```
 
@@ -111,7 +115,9 @@ usecase Total "Adds two numbers" {
 import usecase.total
 
 host Cli "Prints a total" {
+
   fn run() needs Console { print(to_text(Total.run(a: 20, b: 22))) }
+
 }
 ```
 
@@ -159,9 +165,11 @@ contract InvoiceRepository {
 import domain.invoice
 
 usecase CreateInvoice "Saves an invoice through the repository" {
+
   fn run(customer: CustomerId, cents: integer) -> Result<integer, text> needs InvoiceRepository {
     InvoiceRepository.save(customer: customer, cents: cents)
   }
+
 }
 ```
 
@@ -169,7 +177,9 @@ usecase CreateInvoice "Saves an invoice through the repository" {
 import domain.invoice
 
 infra FixedRepository satisfies InvoiceRepository {
+
   fn save(customer: CustomerId, cents: integer) -> Result<integer, text> { Ok(cents) }
+
 }
 ```
 
@@ -179,11 +189,13 @@ import domain.invoice
 import infra.fixed_repository
 
 class App {
+
   fn main() -> Result<unit, text> needs InvoiceRepository, Console {
     let cents = CreateInvoice.run(customer: CustomerId(7), cents: 1500)?
     print("saved: " + to_text(cents))
     Ok(())
   }
+
 }
 
 composition Billing {
@@ -194,7 +206,9 @@ composition Billing {
 
 ```nrv usecase/greet_customer.nrv
 usecase GreetCustomer "Greets a customer by name" {
+
   fn run(name: text) -> text { "Hello, " + name }
+
 }
 ```
 
@@ -202,7 +216,9 @@ usecase GreetCustomer "Greets a customer by name" {
 import usecase.greet_customer
 
 class Main {
+
   fn main() needs Console { print(GreetCustomer.run("Ada")) }
+
 }
 ```
 
@@ -225,6 +241,7 @@ A class-level `needs` shares a contract between the functions of a class:
 import domain.invoice
 
 usecase CountInvoices "Counts stored invoices through the repository" needs InvoiceRepository {
+
   fn run(customer: CustomerId) -> Result<integer, text> {
     InvoiceRepository.save(customer: customer, cents: 0)
   }
@@ -232,5 +249,6 @@ usecase CountInvoices "Counts stored invoices through the repository" needs Invo
   private fn again(customer: CustomerId) -> Result<integer, text> {
     InvoiceRepository.save(customer: customer, cents: 1)
   }
+
 }
 ```

@@ -1,3 +1,5 @@
 class Echo {
+
   fn reply(line: text) -> text { line }
+
 }

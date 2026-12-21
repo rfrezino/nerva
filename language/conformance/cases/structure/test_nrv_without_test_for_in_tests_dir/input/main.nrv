@@ -1,3 +1,5 @@
 class Calc {
+
   fn one() -> integer { 1 }
+
 }

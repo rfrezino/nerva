@@ -1,5 +1,7 @@
 import box
 
 class Main {
+
   fn same(a: Box, b: Box) -> bool { a == b }
+
 }

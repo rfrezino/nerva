@@ -2,10 +2,16 @@ import usecase.live_entry
 import domain.keydir
 
 usecase KeyTtl "The seconds a key has left: an error when absent or expired, none when persistent" needs Keydir {
+
   fn run(key: text) -> Result<Option<integer>, text> needs Clock {
     match LiveEntry.run(key) {
-      Some(e) => Ok(if e.expire == 0 { None } else { Some(e.expire - now()) }),
+      Some(e) => Ok(if e.expire == 0 {
+        None
+      } else {
+        Some(e.expire - now())
+      }),
       None => Err("key not found"),
     }
   }
+
 }

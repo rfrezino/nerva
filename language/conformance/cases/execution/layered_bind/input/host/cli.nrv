@@ -2,5 +2,7 @@ import domain.greeter
 import usecase.welcome
 
 host Cli "Prints a welcome" {
+
   fn run() needs Console, Greeter { print(Welcome.run("Ada")) }
+
 }

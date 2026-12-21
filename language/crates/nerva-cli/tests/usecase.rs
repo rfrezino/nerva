@@ -44,8 +44,8 @@ fn same_in_both_modes(dir: &Path) -> String {
 fn a_usecase_runs_the_same_in_the_interpreter_and_a_binary() {
     let d = tmp("run");
     std::fs::create_dir_all(d.join("usecase")).unwrap();
-    std::fs::write(d.join("usecase/greet.nrv"), "usecase Greet \"Greets\" {\n  fn run(n: integer) -> integer { Greet.twice(n) + 1 }\n\n  private fn twice(n: integer) -> integer { n * 2 }\n}\n").unwrap();
-    std::fs::write(d.join("main.nrv"), "import usecase.greet\n\nclass Main {\n  fn main() needs Console { print(to_text(Greet.run(20))) }\n}\n").unwrap();
+    std::fs::write(d.join("usecase/greet.nrv"), "usecase Greet \"Greets\" {\n\n  fn run(n: integer) -> integer { self.twice(n) + 1 }\n\n  private fn twice(n: integer) -> integer { n * 2 }\n\n}\n").unwrap();
+    std::fs::write(d.join("main.nrv"), "import usecase.greet\n\nclass Main {\n\n  fn main() needs Console { print(to_text(Greet.run(20))) }\n\n}\n").unwrap();
     assert_eq!(same_in_both_modes(&d), "41\n");
 }
 
@@ -70,7 +70,7 @@ fn every_valid_conformance_usecase_runs_the_same_in_both_modes() {
 #[test]
 fn usecase_and_host_are_still_identifiers() {
     let d = tmp("ident");
-    std::fs::write(d.join("main.nrv"), "class Main {\n  fn host(usecase: text) -> text { usecase }\n\n  fn main() needs Console { print(self.host(\"ok\")) }\n}\n").unwrap();
+    std::fs::write(d.join("main.nrv"), "class Main {\n\n  fn host(usecase: text) -> text { usecase }\n\n  fn main() needs Console { print(self.host(\"ok\")) }\n\n}\n").unwrap();
     let out = nerva(&["check", "--read-only", d.to_str().unwrap()]);
     assert!(out.status.success(), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     assert_eq!(same_in_both_modes(&d), "ok\n");
@@ -80,12 +80,12 @@ fn usecase_and_host_are_still_identifiers() {
 fn the_ast_dump_names_a_usecase_and_leaves_a_class_alone() {
     let d = tmp("ast");
     std::fs::create_dir_all(d.join("usecase")).unwrap();
-    std::fs::write(d.join("usecase/a.nrv"), "usecase A \"d\" {\n  fn run() -> unit {}\n}\n").unwrap();
+    std::fs::write(d.join("usecase/a.nrv"), "usecase A \"d\" {\n\n  fn run() -> unit {}\n\n}\n").unwrap();
     let dump = String::from_utf8_lossy(&nerva(&["check", "--dump=ast", "--read-only", d.to_str().unwrap()]).stdout).into_owned();
     assert!(dump.contains("\"kind\": \"usecase\"") && dump.contains("\"description\": \"d\""), "{dump}");
     std::fs::remove_file(d.join("usecase/a.nrv")).unwrap();
     std::fs::create_dir_all(d.join("domain")).unwrap();
-    std::fs::write(d.join("domain/a.nrv"), "class A {\n  fn run() -> unit {}\n}\n").unwrap();
+    std::fs::write(d.join("domain/a.nrv"), "class A {\n\n  fn run() -> unit {}\n\n}\n").unwrap();
     let dump = String::from_utf8_lossy(&nerva(&["check", "--dump=ast", "--read-only", d.to_str().unwrap()]).stdout).into_owned();
     assert!(dump.contains("\"kind\": \"class\"") && !dump.contains("description") && !dump.contains("\"kind\": \"usecase\""), "{dump}");
 }

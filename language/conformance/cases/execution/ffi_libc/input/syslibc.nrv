@@ -1,7 +1,9 @@
 import contracts
 
 class SystemLibc satisfies Libc from "libc.dylib|libc.so.6" {
+
   unsafe extern "C" fn abs(n: integer) -> integer needs Native
 
   unsafe extern "C" fn strlen(s: text) -> integer needs Native
+
 }

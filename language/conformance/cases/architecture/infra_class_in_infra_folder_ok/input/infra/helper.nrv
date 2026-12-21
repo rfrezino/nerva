@@ -1,3 +1,5 @@
 class Helper {
+
   fn twice(n: integer) -> integer { n * 2 }
+
 }

@@ -1,3 +1,5 @@
 class App {
+
   fn main() needs Console { print("App.main") }
+
 }

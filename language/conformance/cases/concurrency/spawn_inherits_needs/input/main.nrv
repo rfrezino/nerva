@@ -1,4 +1,5 @@
 class Worker {
+
   fn run() -> integer {
     scope {
       let task = spawn self.stamp()
@@ -7,4 +8,5 @@ class Worker {
   }
 
   fn stamp() -> integer needs Clock { now() }
+
 }

@@ -8,6 +8,7 @@ usecase Batch """
   Collects writes and deletes in a pending batch and commits them in order; every key is
   validated first, so one bad key applies nothing
 """ {
+
   fn run(p: Pending) -> Result<unit, text> needs Keydir, Clock {
     PendingOps.validate(p)?
     self.apply_from(p: p, i: 0)
@@ -24,4 +25,5 @@ usecase Batch """
     ApplyRecord.run(rec)?
     self.apply_from(p: p, i: i + 1)
   }
+
 }

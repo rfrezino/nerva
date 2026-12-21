@@ -19,8 +19,13 @@ usecase RunDemo """
   Runs the fixed demo script of rosedb on a fresh log, or on the existing one when it is
   kept: put, get, delete, batch, TTL, restart and compaction, one printed line per step
 """ {
+
   fn run(path: text, keep: bool) -> Result<unit, text> needs Keydir, Wal, Clock, Console, Filesystem {
-    let fresh = if keep { Ok(()) } else { self.reset(path) }
+    let fresh = if keep {
+      Ok(())
+    } else {
+      self.reset(path)
+    }
     fresh?
     ReportRecovery.run(path)?
     self.script(path)?
@@ -41,7 +46,11 @@ usecase RunDemo """
   }
 
   private fn reset(path: text) -> Result<unit, text> needs Filesystem {
-    if path_kind(path) == "none" { Ok(()) } else { remove_file(path) }
+    if path_kind(path) == "none" {
+      Ok(())
+    } else {
+      remove_file(path)
+    }
   }
 
   private fn restart(path: text) -> Result<unit, text> needs Keydir, Wal, Clock, Console {
@@ -101,5 +110,12 @@ usecase RunDemo """
     }
   }
 
-  private fn yes_no(b: bool) -> text { if b { "yes" } else { "no" } }
+  private fn yes_no(b: bool) -> text {
+    if b {
+      "yes"
+    } else {
+      "no"
+    }
+  }
+
 }

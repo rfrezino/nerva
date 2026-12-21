@@ -1,22 +1,48 @@
 class Main {
-  fn is_even(n: integer) -> bool { if n == 0 { true } else { self.is_odd(n: n - 1) } }
 
-  fn is_odd(n: integer) -> bool { if n == 0 { false } else { self.is_even(n: n - 1) } }
+  fn is_even(n: integer) -> bool {
+    if n == 0 {
+      true
+    } else {
+      self.is_odd(n: n - 1)
+    }
+  }
+
+  fn is_odd(n: integer) -> bool {
+    if n == 0 {
+      false
+    } else {
+      self.is_even(n: n - 1)
+    }
+  }
 
   fn main() needs Console {
     print(to_text(self.sum_to(n: 1000000, acc: 0)))
-    print(if self.is_even(n: 100001) { "even" } else { "odd" })
+    print(if self.is_even(n: 100001) {
+      "even"
+    } else {
+      "odd"
+    })
     print(to_text(self.pick(n: 7)))
   }
 
   fn pick(n: integer) -> integer {
     match n {
       0 => 0,
-      _ => if n > 3 { self.pick(n: n - 1) } else { n },
+      _ => if n > 3 {
+        self.pick(n: n - 1)
+      } else {
+        n
+      },
     }
   }
 
   fn sum_to(n: integer, acc: integer) -> integer {
-    if n == 0 { acc } else { self.sum_to(n: n - 1, acc: acc + n) }
+    if n == 0 {
+      acc
+    } else {
+      self.sum_to(n: n - 1, acc: acc + n)
+    }
   }
+
 }

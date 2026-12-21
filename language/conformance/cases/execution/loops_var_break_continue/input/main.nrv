@@ -1,4 +1,5 @@
 class Main {
+
   fn main() needs Console {
     var total = 0
     for n in range(10) {
@@ -12,4 +13,5 @@ class Main {
     }
     print(to_text(total))
   }
+
 }

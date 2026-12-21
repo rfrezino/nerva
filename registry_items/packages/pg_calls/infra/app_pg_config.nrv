@@ -1,6 +1,7 @@
 import domain.pg_config
 
 infra AppPgConfig satisfies PgConfig {
+
   fn dbname() -> PgDbname needs Config { PgDbname(config_text("PG_DBNAME")) }
 
   fn host() -> PgHost needs Config { PgHost(config_text("PG_HOST")) }
@@ -14,4 +15,5 @@ infra AppPgConfig satisfies PgConfig {
   fn schema() -> PgSchema needs Config { PgSchema(config_text("PG_SCHEMA")) }
 
   fn user() -> PgUser needs Config { PgUser(config_text("PG_USER")) }
+
 }

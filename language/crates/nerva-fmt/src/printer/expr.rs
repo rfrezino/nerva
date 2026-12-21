@@ -39,21 +39,11 @@ impl Printer {
             ExprKind::Not { operand } => format!("!{}", self.inline(operand, 7)?),
             ExprKind::Field { operand, name, .. } => format!("{}.{name}", self.inline(operand, 8)?),
             ExprKind::Try { operand } => format!("{}?", self.inline(operand, 8)?),
-            ExprKind::If { cond, then, els } => {
-                if self.comments_within(then) || self.comments_within(els) {
-                    return None;
-                }
-                let one = |b: &Block| if b.stmts.is_empty() { b.tail.as_ref().and_then(|t| self.inline(t, 0)) } else { None };
-                match else_if(els) {
-                    Some(next) => format!("if {} {{ {} }} else {}", self.inline(cond, 0)?, one(then)?, self.inline(next, 0)?),
-                    None => format!("if {} {{ {} }} else {{ {} }}", self.inline(cond, 0)?, one(then)?, one(els)?),
-                }
-            }
             ExprKind::Spawn { callee, args, names, .. } => {
                 let a: Option<Vec<String>> = args.iter().enumerate().map(|(k, a)| self.inline(a, 0).map(|v| named(names, k, v))).collect();
                 format!("spawn {}({})", self.callee_text(callee, args), a?.join(", "))
             }
-            ExprKind::Match { .. } | ExprKind::Scope { .. } | ExprKind::With { .. } | ExprKind::Block { .. } => return None,
+            ExprKind::If { .. } | ExprKind::Match { .. } | ExprKind::Scope { .. } | ExprKind::With { .. } | ExprKind::Block { .. } => return None,
         };
         Some(if prec(e) < min { format!("({s})") } else { s })
     }

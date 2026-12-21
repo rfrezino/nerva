@@ -1,3 +1,5 @@
 host B "Host B" {
+
   fn run() needs Console { print("B") }
+
 }

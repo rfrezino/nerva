@@ -24,9 +24,13 @@ There is no implicit conversion: `to_text(n)` for integer to text (an integer on
 ```nrv price.nrv
 type CustomerId = integer
 
-type Price { cents: integer, currency: text }
+type Price {
+  cents: integer,
+  currency: text,
+}
 
 class Prices {
+
   fn add(a: Price, b: Price) -> Result<Price, text> {
     if a.currency == b.currency {
       Ok(Price(cents: a.cents + b.cents, currency: a.currency))
@@ -38,6 +42,7 @@ class Prices {
   fn in_currency(p: Price, currency: text) -> Price { Price(..p, currency: currency) }
 
   fn owner_label(id: CustomerId) -> text { "customer " + to_text(raw(id)) }
+
 }
 ```
 
@@ -92,14 +97,19 @@ A function and a record type may take type parameters: `fn first<T>(xs: List<T>)
 `[]`, `[a]` and `[a, b, c]` (a trailing comma is allowed) build a `List`. The element type is that of the first item and every other item must match it (E0201); `[]` fits any `List<T>` (a parameter, a return type, a `let` with a type). There is no indexing: `xs[0]` is E0001, use `get(xs, i)`.
 
 ```nrv list_literals.nrv
-type Line { sku: text, qty: integer }
+type Line {
+  sku: text,
+  qty: integer,
+}
 
 class Lines {
+
   fn add(lines: List<Line>, line: Line) -> List<Line> { append(items: lines, item: line) }
 
   fn none() -> List<Line> { [] }
 
   fn two() -> List<Line> { [Line(sku: "a", qty: 1), Line(sku: "b", qty: 2)] }
+
 }
 ```
 
@@ -123,14 +133,19 @@ test for Lines {
 ```nrv dict_literals.nrv
 import std.json
 
-type Limit { name: text, max: integer }
+type Limit {
+  name: text,
+  max: integer,
+}
 
 class Limits {
+
   fn counts() -> Map<text, integer> { {"a": 1, "b": 2} }
 
   fn document(l: Limit) -> text {
     Json.encode({"name": l.name, "max": l.max, "tags": ["x"], "nested": {"k": 1}})
   }
+
 }
 ```
 
@@ -171,6 +186,7 @@ Text and integer literals are patterns (`"cat" => ...`, `0 => ...`) but cover no
 
 ```nrv picks.nrv
 class Picks {
+
   fn first_or(xs: List<text>, other: text) -> text {
     match get(items: xs, index: 0) {
       Some(v) => v,
@@ -187,7 +203,14 @@ class Picks {
 
   fn rest(xs: List<text>) -> List<text> { slice(items: xs, start: 1, len: count(xs) - 1) }
 
-  fn yes_no(b: bool) -> text { if b { "true" } else { "false" } }
+  fn yes_no(b: bool) -> text {
+    if b {
+      "true"
+    } else {
+      "false"
+    }
+  }
+
 }
 ```
 

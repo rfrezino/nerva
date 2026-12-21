@@ -1,3 +1,5 @@
 usecase SitePages "Renders the pages" fills site.site_pages {
+
   fn run(page: text, extra: text) -> Result<text, text> { Ok(page + extra) }
+
 }

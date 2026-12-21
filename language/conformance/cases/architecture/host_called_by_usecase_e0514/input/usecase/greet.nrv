@@ -1,5 +1,7 @@
 import host.http
 
 usecase Greet "Greets" {
+
   fn run(n: integer) needs Console { Http.run() }
+
 }

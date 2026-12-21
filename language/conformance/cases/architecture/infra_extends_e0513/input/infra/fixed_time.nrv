@@ -2,5 +2,7 @@ import domain.time_source
 import infra.base
 
 infra FixedTime extends Base satisfies TimeSource {
+
   fn now() -> integer { 100 }
+
 }

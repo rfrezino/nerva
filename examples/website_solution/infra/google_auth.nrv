@@ -1,6 +1,7 @@
 import domain.auth_provider
 
 class GoogleAuth {
+
   fn provider() -> ProviderName { ProviderName("google") }
 
   fn verify(token: Token) -> Option<Subject> {
@@ -9,4 +10,5 @@ class GoogleAuth {
     }
     None
   }
+
 }

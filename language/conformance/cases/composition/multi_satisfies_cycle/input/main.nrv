@@ -1,9 +1,11 @@
 import contracts
 
 class Both satisfies A, B {
+
   fn a() -> integer needs B { B.b() }
 
   fn b() -> integer needs A { A.a() }
+
 }
 
 composition App {

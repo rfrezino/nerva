@@ -1,7 +1,9 @@
 class Main {
+
   fn f(o: Option<integer>) -> integer {
     match o {
       Some(x) => x,
     }
   }
+
 }

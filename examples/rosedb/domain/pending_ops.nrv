@@ -5,6 +5,7 @@ import domain.record_kind
 import std.text
 
 class PendingOps {
+
   fn begin() -> Pending {
     Pending(keys: TextOps.words(""), values: TextOps.words(""), kinds: range(0))
   }
@@ -85,4 +86,5 @@ class PendingOps {
       None => "",
     }
   }
+
 }

@@ -1,4 +1,5 @@
 class Counter {
+
   field step: integer
   field total: integer = 0
 
@@ -8,4 +9,5 @@ class Counter {
   }
 
   fn value(self) -> integer { self.total }
+
 }

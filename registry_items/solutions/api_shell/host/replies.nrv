@@ -3,6 +3,7 @@ import std.text
 import domain.failure
 
 class Replies {
+
   // How a failure becomes an HTTP answer: pure text work the host reuses for every route.
 
   fn failure(reason: Failure) -> HttpResponse {
@@ -43,4 +44,5 @@ class Replies {
       separator: "\\n",
     )
   }
+
 }

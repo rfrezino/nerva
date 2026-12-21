@@ -1,3 +1,5 @@
 class Main {
+
   fn f() -> decimal { 1.5 + 1 }
+
 }

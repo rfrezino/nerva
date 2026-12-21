@@ -4,6 +4,7 @@ import domain.registry_store
 import domain.pg_connection
 
 infra PostgresRegistryStore satisfies RegistryStore needs PgConnection {
+
   fn archive(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, Failure> {
     self.run(
       function: "api_archive",
@@ -148,4 +149,5 @@ infra PostgresRegistryStore satisfies RegistryStore needs PgConnection {
       Err(e) => Err(Failures.from_text(e)),
     }
   }
+
 }

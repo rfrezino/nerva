@@ -1,3 +1,5 @@
 class Db {
+
   fn host() -> text needs Env { env_or(name: "DB_HOST", default: "localhost") }
+
 }

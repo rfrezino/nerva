@@ -1,1 +1,1 @@
-[{"code": "E0402", "file": "tests/main.nrvt", "line": 5, "col": 5}, {"code": "W0707", "file": "main.nrv", "line": 7, "col": 7}, {"code": "W0712", "file": "contracts.nrv", "line": 2, "col": 16}, {"code": "W0712", "file": "contracts.nrv", "line": 6, "col": 16}]
+[{"code": "E0402", "file": "tests/main.nrvt", "line": 5, "col": 5}, {"code": "W0707", "file": "main.nrv", "line": 9, "col": 7}, {"code": "W0712", "file": "contracts.nrv", "line": 2, "col": 16}, {"code": "W0712", "file": "contracts.nrv", "line": 6, "col": 16}]

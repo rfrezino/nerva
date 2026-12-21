@@ -45,8 +45,8 @@ fn texts(dir: &Path) -> BTreeMap<String, String> {
     tree(dir).into_iter().map(|(k, v)| (k, v.0)).collect()
 }
 
-const GREET: &str = "usecase Greet \"Greets\" {\n  fn run(n: integer) -> integer { n + 1 }\n}\n";
-const MAIN: &str = "import misc.greet\n\nclass Main {\n  fn main() needs Console { print(to_text(Greet.run(1))) }\n}\n";
+const GREET: &str = "usecase Greet \"Greets\" {\n\n  fn run(n: integer) -> integer { n + 1 }\n\n}\n";
+const MAIN: &str = "import misc.greet\n\nclass Main {\n\n  fn main() needs Console { print(to_text(Greet.run(1))) }\n\n}\n";
 const TEST: &str = "import misc.greet\n\ntest for Greet {\n  test \"adds one\" {\n    assert Greet.run(1) == 2\n  }\n}\n";
 
 fn project(name: &str) -> PathBuf {
@@ -88,19 +88,19 @@ fn a_second_check_writes_nothing() {
 fn a_refusal_writes_nothing_and_the_diagnostic_says_why() {
     // the target exists
     let d = project("exists");
-    put(&d, &[("usecase/misc/greet.nrv", "class Other {\n  fn f() -> integer { 1 }\n}\n")]);
+    put(&d, &[("usecase/misc/greet.nrv", "class Other {\n\n  fn f() -> integer { 1 }\n\n}\n")]);
     let before = tree(&d);
     let out = nerva(&["check", d.to_str().unwrap()]);
     assert!(stderr(&out).contains("not moved: `usecase/misc/greet.nrv` already exists"), "{}", stderr(&out));
     assert_eq!(tree(&d), before);
     // a composition file
     let d = tmp("composition");
-    put(&d, &[("composition/main.nrv", "usecase Main \"Runs\" {\n  fn run() -> integer { 1 }\n}\n")]);
+    put(&d, &[("composition/main.nrv", "usecase Main \"Runs\" {\n\n  fn run() -> integer { 1 }\n\n}\n")]);
     let out = nerva(&["check", d.to_str().unwrap()]);
     assert!(stderr(&out).contains("not moved: a declaration in `composition/`"), "{}", stderr(&out));
     // another error in the project
     let d = project("other");
-    put(&d, &[("misc/bad.nrv", "class Bad {\n  fn f() -> integer { \"x\" }\n}\n")]);
+    put(&d, &[("misc/bad.nrv", "class Bad {\n\n  fn f() -> integer { \"x\" }\n\n}\n")]);
     let before = tree(&d);
     let out = nerva(&["check", d.to_str().unwrap()]);
     assert!(stderr(&out).contains("not moved: the project has other errors"), "{}", stderr(&out));
@@ -112,9 +112,9 @@ fn a_move_that_would_break_the_project_is_not_made() {
     // after the move the usecase layer would import an outer layer (E0501)
     let d = tmp("breaks");
     put(&d, &[
-        ("infra/store.nrv", "class Store {\n  fn get() -> integer { 1 }\n}\n"),
-        ("infra/greet.nrv", "import infra.store\n\nusecase Greet \"Greets\" {\n  fn run() -> integer { Store.get() }\n}\n"),
-        ("composition/main.nrv", "import infra.greet\n\nclass Main {\n  fn main() needs Console { print(to_text(Greet.run())) }\n}\n"),
+        ("infra/store.nrv", "class Store {\n\n  fn get() -> integer { 1 }\n\n}\n"),
+        ("infra/greet.nrv", "import infra.store\n\nusecase Greet \"Greets\" {\n\n  fn run() -> integer { Store.get() }\n\n}\n"),
+        ("composition/main.nrv", "import infra.greet\n\nclass Main {\n\n  fn main() needs Console { print(to_text(Greet.run())) }\n\n}\n"),
     ]);
     let before = tree(&d);
     let out = nerva(&["check", d.to_str().unwrap()]);
@@ -182,8 +182,8 @@ fn a_moved_project_runs_the_same_in_the_interpreter_and_a_binary() {
 fn a_misplaced_infra_moves_even_though_it_is_an_implementation() {
     let d = tmp("infra");
     let contract = "contract Store {\n  fn get() -> integer\n}\n";
-    let infra = "import usecase.store\n\ninfra Db satisfies Store {\n  fn get() -> integer { 1 }\n}\n";
-    let main = "import usecase.store\nimport misc.db\n\nclass Main {\n  fn main() needs Console, Store { print(to_text(Store.get())) }\n}\n\ncomposition App {\n  bind Store to Db\n  start Main.main\n}\n";
+    let infra = "import usecase.store\n\ninfra Db satisfies Store {\n\n  fn get() -> integer { 1 }\n\n}\n";
+    let main = "import usecase.store\nimport misc.db\n\nclass Main {\n\n  fn main() needs Console, Store { print(to_text(Store.get())) }\n\n}\n\ncomposition App {\n  bind Store to Db\n  start Main.main\n}\n";
     put(&d, &[("usecase/store.nrv", contract), ("misc/db.nrv", infra), ("composition/main.nrv", main)]);
     let out = nerva(&["check", d.to_str().unwrap()]);
     assert!(out.status.success(), "{}", stderr(&out));
@@ -199,7 +199,7 @@ fn a_misplaced_infra_moves_even_though_it_is_an_implementation() {
 #[test]
 fn a_misplaced_host_moves_with_its_importer_and_test() {
     let d = tmp("host");
-    let host = "host Http \"Serves\" {\n  fn run() needs Console { print(\"up\") }\n}\n";
+    let host = "host Http \"Serves\" {\n\n  fn run() needs Console { print(\"up\") }\n\n}\n";
     let main = "import web.http\n\ncomposition App {\n  start Http\n}\n";
     let test = "import web.http\n\ntest for Http {\n  test \"runs\" {\n    bind Console to MemConsole\n    Http.run()\n    assert 1 == 1\n  }\n}\n";
     put(&d, &[("web/http.nrv", host), ("composition/main.nrv", main), ("tests/web/http.nrvt", test)]);

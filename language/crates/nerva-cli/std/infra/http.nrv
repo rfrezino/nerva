@@ -1,10 +1,15 @@
 import std.http
 
 infra StdHttpReply satisfies HttpReply {
-  // The default implementation of `HttpReply`: the toolchain binds it unless the composition binds another.
 
+  // The default implementation of `HttpReply`: the toolchain binds it unless the composition binds another.
   // Binary reply: `http_serve` sends the octets of `data` with these headers (disposition may be empty).
+
   fn bytes(status: integer, content_type: text, disposition: text, data: bytes) -> HttpResponse {
-    HttpResponse(status, "@bytes\n" + content_type + "\n" + disposition + "\n" + std_bytes_hex(data))
+    HttpResponse(
+      status: status,
+      body: "@bytes\n" + content_type + "\n" + disposition + "\n" + std_bytes_hex(data),
+    )
   }
+
 }

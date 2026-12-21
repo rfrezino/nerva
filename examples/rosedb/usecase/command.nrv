@@ -6,6 +6,7 @@ import domain.wal
 import std.text
 
 usecase Command "Answers one protocol line (GET, SET or DEL) with one reply line; a failure never escapes, it becomes ERR and the reason" {
+
   fn run(path: text, line: text) -> text needs Keydir, Wal, Clock {
     match TextOps.find(text: line, part: " ") {
       Some(i) => self.dispatch(
@@ -70,4 +71,5 @@ usecase Command "Answers one protocol line (GET, SET or DEL) with one reply line
       None => self.put(path: path, key: rest, value: ""),
     }
   }
+
 }

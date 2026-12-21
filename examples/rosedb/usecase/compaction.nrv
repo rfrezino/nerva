@@ -11,6 +11,7 @@ usecase Compaction """
   Rewrites the log with only the live, unexpired keys and writes the hint file; it
   recovers first, so an empty keydir can never wipe the log
 """ needs Keydir {
+
   // The keydir and the batch counter are not touched. Returns the live key count.
 
   fn run(path: text) -> Result<integer, text> needs Wal, Clock {
@@ -46,4 +47,5 @@ usecase Compaction """
       None => Ok(""),
     }
   }
+
 }

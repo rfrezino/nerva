@@ -1,5 +1,7 @@
 import price
 
 class Main {
+
   fn run() -> integer { Price.total(net: 1) }
+
 }

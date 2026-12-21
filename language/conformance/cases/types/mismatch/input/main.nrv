@@ -1,3 +1,5 @@
 class Main {
+
   fn f() -> integer { "a" }
+
 }

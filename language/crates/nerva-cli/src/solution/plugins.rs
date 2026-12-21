@@ -169,5 +169,6 @@ pub fn render(pt: &Point, classes: &[(String, String)]) -> Result<String, String
     }
     o += &fns.join("\n\n");
     o += "\n}\n";
-    Ok(o)
+    // the generated file is kept canonical by the formatter, so `check --read-only` accepts it
+    Ok(nerva_fmt::format(&pt.file, &o).unwrap_or(o))
 }

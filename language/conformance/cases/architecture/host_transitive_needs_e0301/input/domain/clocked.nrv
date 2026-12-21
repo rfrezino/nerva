@@ -1,3 +1,5 @@
 class Clocked {
+
   fn stamp() -> text needs Clock { to_text(now()) }
+
 }

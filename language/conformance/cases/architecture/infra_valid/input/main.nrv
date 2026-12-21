@@ -3,7 +3,9 @@ import usecase.stamp
 import infra.fixed_time
 
 class Main {
+
   fn main() needs Console, TimeSource { print(to_text(Stamp.run(5))) }
+
 }
 
 composition Stamping {

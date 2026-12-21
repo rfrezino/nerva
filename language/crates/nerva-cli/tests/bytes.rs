@@ -127,7 +127,7 @@ fn check(tag: &str, body: &str) -> String {
     let dir = std::env::temp_dir().join(format!("nerva-bytes-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("main.nrv"), format!("import std.bytes\nimport std.json\n\nclass Lab {{\n{body}\n}}\n")).unwrap();
+    std::fs::write(dir.join("main.nrv"), format!("import std.bytes\nimport std.json\n\nclass Lab {{\n\n{body}\n\n}}\n")).unwrap();
     let o = Command::new(BIN).args(["check", dir.to_str().unwrap(), "--read-only", "--format=json"]).output().unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     String::from_utf8_lossy(&o.stdout).into_owned()

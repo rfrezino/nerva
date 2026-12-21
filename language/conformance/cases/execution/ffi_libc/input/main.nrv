@@ -1,8 +1,10 @@
 import contracts
 
 class Main {
+
   fn main() needs Console, Libc, Native {
     print(to_text(Libc.strlen(s: "hello")))
     print(to_text(Libc.abs(n: -7)))
   }
+
 }

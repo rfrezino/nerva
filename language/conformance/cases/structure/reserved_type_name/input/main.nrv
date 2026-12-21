@@ -1,3 +1,7 @@
-type Handle { name: text }
+type Handle {
+  name: text,
+}
 
-type Job { work: Handle }
+type Job {
+  work: Handle,
+}

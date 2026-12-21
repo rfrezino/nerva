@@ -2,6 +2,7 @@ import std.bytes
 import std.http
 
 class Reply {
+
   fn run(status: integer) -> HttpResponse needs HttpReply {
     HttpReply.bytes(
       status: status,
@@ -10,4 +11,5 @@ class Reply {
       data: BytesOps.from_text("hi"),
     )
   }
+
 }

@@ -1,6 +1,7 @@
 import domain.mysql_client
 
 infra LibMysqlClient satisfies MysqlClient from "libmysqlclient.dylib|/opt/homebrew/opt/mysql-client/lib/libmysqlclient.dylib|/opt/homebrew/opt/mysql/lib/libmysqlclient.dylib|libmysqlclient.so.24|libmysqlclient.so.21|libmysqlclient.so" {
+
   unsafe extern "C" fn mysql_affected_rows(handle: integer) -> integer needs Database, Native
 
   unsafe extern "C" fn mysql_close(handle: integer) -> unit needs Database, Native
@@ -28,4 +29,5 @@ infra LibMysqlClient satisfies MysqlClient from "libmysqlclient.dylib|/opt/homeb
   unsafe extern "C" fn mysql_real_connect(handle: integer, host: text, user: text, password: text, database: text, port: integer, socket: integer, flags: integer) -> integer needs Database, Native
 
   unsafe extern "C" fn mysql_store_result(handle: integer) -> integer needs Database, Native
+
 }

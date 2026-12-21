@@ -15,11 +15,11 @@ fn check_makes_a_file_canonical() {
     assert!(!nerva(&["check", "--read-only", path]).status.success(), "unformatted source must fail check");
     assert!(nerva(&["check", path]).status.success());
     assert!(nerva(&["check", path]).status.success(), "formatted source must pass check");
-    assert_eq!(std::fs::read_to_string(&file).unwrap(), "class Calc {\n  fn add(a: integer, b: integer) -> integer { a + b }\n}\n");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "class Calc {\n\n  fn add(a: integer, b: integer) -> integer { a + b }\n\n}\n");
 }
 
 const MESSY: &str = "class Calc{fn   add(a:integer,b:integer)->integer{a+b}}";
-const CANON: &str = "class Calc {\n  fn add(a: integer, b: integer) -> integer { a + b }\n}\n";
+const CANON: &str = "class Calc {\n\n  fn add(a: integer, b: integer) -> integer { a + b }\n\n}\n";
 
 fn tmp(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("nerva-autofmt-{name}"));

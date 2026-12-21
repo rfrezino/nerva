@@ -3,5 +3,7 @@ import domain.pg_calls.pg_connection
 import domain.registry_store
 
 usecase ListTokens "Asks the store: list tokens" needs RegistryStore {
+
   fn run(token: Token) -> Result<Payload, Failure> { RegistryStore.list_tokens(token) }
+
 }

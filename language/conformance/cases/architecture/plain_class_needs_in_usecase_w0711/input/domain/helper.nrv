@@ -1,3 +1,5 @@
 class Helper {
+
   fn say() needs Console { print("hi") }
+
 }

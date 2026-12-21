@@ -5,9 +5,11 @@ import domain.log_record
 import domain.wal
 
 usecase DurableAppend "Appends a record's frame to the log first, then applies it to the keydir" needs Keydir, Wal {
+
   fn run(path: text, rec: LogRecord) -> Result<unit, text> {
     let frame = EncodeRecord.run(rec)?
     Wal.append(path: path, frames: frame)?
     ApplyRecord.run(rec)
   }
+
 }

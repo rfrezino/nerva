@@ -3,9 +3,11 @@ import usecase.checksum
 import domain.log_record
 
 usecase EncodeRecord "Encodes a log record as a CRC-32 checksummed text frame with length prefixes, so keys and values need no escaping" {
+
   fn run(rec: LogRecord) -> Result<text, text> {
     let body = Frames.body(rec)
     let crc = Checksum.run(body)?
     Ok(to_text(crc) + " " + body + "\n")
   }
+
 }

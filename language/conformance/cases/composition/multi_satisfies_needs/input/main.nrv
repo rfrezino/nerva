@@ -1,13 +1,17 @@
 import contracts
 
 class Both satisfies A, B {
+
   fn a() -> integer needs B { B.b() + 1 }
 
   fn b() -> integer { 2 }
+
 }
 
 class Main {
+
   fn run() -> integer needs A { A.a() }
+
 }
 
 composition App {

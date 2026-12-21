@@ -1,3 +1,5 @@
 class Native {
+
   unsafe extern "C" fn strlen(s: text) -> integer needs Native
+
 }

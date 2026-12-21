@@ -1,5 +1,7 @@
 import host.plain
 
 host Srv "Serves lines" {
+
   fn run() needs Net { tcp_serve(port: 7000, handler: Plain.reply, limit: 0) }
+
 }

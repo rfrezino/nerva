@@ -1,6 +1,7 @@
 import std.bytes
 
 class Main {
+
   fn main() -> Result<unit, text> needs Console, Filesystem, Random {
     let dir = temp_path("nerva_host_io")
     create_dir_all(dir)?
@@ -21,4 +22,5 @@ class Main {
     print("")
     Ok(())
   }
+
 }

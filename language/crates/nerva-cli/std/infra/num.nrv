@@ -1,30 +1,75 @@
 import std.num
 
 infra StdNumOps satisfies NumOps {
+
   // The default implementation of `Num`: the toolchain binds it unless the composition or a test binds another.
 
-  fn parse_int(text: text, low: integer, high: integer) -> Result<integer, text> { std_parse_int(text, low, high) }
-  fn parse_decimal(text: text) -> Result<decimal, text> { std_parse_decimal(text) }
+  fn checked_add(first: integer, second: integer) -> Result<integer, text> {
+    std_checked_add(first, second)
+  }
+
+  fn checked_div(first: integer, second: integer) -> Result<integer, text> {
+    std_checked_div(first, second)
+  }
+
+  fn checked_mul(first: integer, second: integer) -> Result<integer, text> {
+    std_checked_mul(first, second)
+  }
+
+  fn checked_rem(first: integer, second: integer) -> Result<integer, text> {
+    std_checked_rem(first, second)
+  }
+
+  fn checked_sub(first: integer, second: integer) -> Result<integer, text> {
+    std_checked_sub(first, second)
+  }
+
   fn clamp(value: integer, low: integer, high: integer) -> integer { std_clamp(value, low, high) }
-  fn checked_add(first: integer, second: integer) -> Result<integer, text> { std_checked_add(first, second) }
-  fn checked_sub(first: integer, second: integer) -> Result<integer, text> { std_checked_sub(first, second) }
-  fn checked_mul(first: integer, second: integer) -> Result<integer, text> { std_checked_mul(first, second) }
-  fn checked_div(first: integer, second: integer) -> Result<integer, text> { std_checked_div(first, second) }
-  fn checked_rem(first: integer, second: integer) -> Result<integer, text> { std_checked_rem(first, second) }
-  fn div_euclid(first: integer, second: integer) -> Result<integer, text> { std_div_euclid(first, second) }
-  fn rem_euclid(first: integer, second: integer) -> Result<integer, text> { std_rem_euclid(first, second) }
+
+  fn div_euclid(first: integer, second: integer) -> Result<integer, text> {
+    std_div_euclid(first, second)
+  }
+
   fn gcd(first: integer, second: integer) -> Result<integer, text> { std_gcd(first, second) }
-  fn sum(items: List<integer>) -> Result<integer, text> { std_sum(items) }
-  fn sum_decimal(items: List<decimal>) -> Result<decimal, text> { std_sum_decimal(items) }
-  fn min_decimal(items: List<decimal>) -> Option<decimal> { std_min_decimal(items) }
-  fn max_decimal(items: List<decimal>) -> Option<decimal> { std_max_decimal(items) }
-  fn min_of(items: List<integer>) -> Option<integer> { std_min_of(items) }
-  fn max_of(items: List<integer>) -> Option<integer> { std_max_of(items) }
-  fn sign(value: integer) -> integer { std_sign(value) }
+
   fn isqrt(value: integer) -> Result<integer, text> { std_isqrt(value) }
+
   fn lcm(first: integer, second: integer) -> Result<integer, text> { std_lcm(first, second) }
-  fn sort(items: List<integer>) -> List<integer> { std_sort_integer(items) }
+
+  fn max_decimal(items: List<decimal>) -> Option<decimal> { std_max_decimal(items) }
+
+  fn max_of(items: List<integer>) -> Option<integer> { std_max_of(items) }
+
+  fn min_decimal(items: List<decimal>) -> Option<decimal> { std_min_decimal(items) }
+
+  fn min_of(items: List<integer>) -> Option<integer> { std_min_of(items) }
+
+  fn parse_decimal(text: text) -> Result<decimal, text> { std_parse_decimal(text) }
+
+  fn parse_int(text: text, low: integer, high: integer) -> Result<integer, text> {
+    std_parse_int(text, low, high)
+  }
+
   fn pow(base: integer, exponent: integer) -> Result<integer, text> { std_pow(base, exponent) }
-  fn saturating_add(first: integer, second: integer) -> integer { std_saturating_add(first, second) }
-  fn saturating_sub(first: integer, second: integer) -> integer { std_saturating_sub(first, second) }
+
+  fn rem_euclid(first: integer, second: integer) -> Result<integer, text> {
+    std_rem_euclid(first, second)
+  }
+
+  fn saturating_add(first: integer, second: integer) -> integer {
+    std_saturating_add(first, second)
+  }
+
+  fn saturating_sub(first: integer, second: integer) -> integer {
+    std_saturating_sub(first, second)
+  }
+
+  fn sign(value: integer) -> integer { std_sign(value) }
+
+  fn sort(items: List<integer>) -> List<integer> { std_sort_integer(items) }
+
+  fn sum(items: List<integer>) -> Result<integer, text> { std_sum(items) }
+
+  fn sum_decimal(items: List<decimal>) -> Result<decimal, text> { std_sum_decimal(items) }
+
 }

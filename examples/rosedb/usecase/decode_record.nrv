@@ -9,11 +9,16 @@ usecase DecodeRecord """
   Decodes the frame at an offset of a log; a bad header, a truncated frame, a wrong
   terminator or a checksum mismatch is refused with a typed CodecError
 """ {
+
   // Frame: "<crc> <kind> <batch> <expire> <klen> <vlen>\n<key><value>\n". Lengths are characters, so no escaping.
   // Ok(None) at the end of the log; Err(CodecError(kind, pos)) for anything malformed.
 
   fn run(t: text, pos: integer) -> Result<Option<Decoded>, CodecError> {
-    if pos >= length(t) { Ok(None) } else { self.header(t: t, pos: pos) }
+    if pos >= length(t) {
+      Ok(None)
+    } else {
+      self.header(t: t, pos: pos)
+    }
   }
 
   private fn at(f: List<text>, i: integer) -> integer {
@@ -102,4 +107,5 @@ usecase DecodeRecord """
       Err(_) => self.corrupt(pos: pos, kind: ChecksumMismatch),
     }
   }
+
 }

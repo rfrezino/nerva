@@ -2,7 +2,9 @@ import domain.clock_port
 import usecase.stamp
 
 class App {
+
   fn main() -> integer { 1 }
+
 }
 
 composition Demo {

@@ -3,7 +3,9 @@ import domain.pg_calls.pg_connection
 import domain.registry_store
 
 usecase Restore "Asks the store: restore" needs RegistryStore {
+
   fn run(token: Token, kind: Kind, handle: AccountHandle, name: ItemName, version: VersionNo) -> Result<Payload, Failure> {
     RegistryStore.restore(token: token, kind: kind, handle: handle, name: name, version: version)
   }
+
 }

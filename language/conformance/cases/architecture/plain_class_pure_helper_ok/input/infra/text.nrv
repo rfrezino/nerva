@@ -1,3 +1,5 @@
 class Text {
+
   fn one() -> integer { 1 }
+
 }

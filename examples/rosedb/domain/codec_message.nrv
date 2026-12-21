@@ -1,6 +1,7 @@
 import domain.codec_error
 
 class CodecMessage {
+
   fn message(e: CodecError) -> text {
     // "corrupt record at <at>: <reason>"; the reason is chosen by an exhaustive match, so a new kind is E0203 here.
     let reason = match e.kind {
@@ -11,4 +12,5 @@ class CodecMessage {
     }
     "corrupt record at " + to_text(e.at) + ": " + reason
   }
+
 }

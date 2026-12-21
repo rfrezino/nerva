@@ -1,5 +1,7 @@
 import usecase.total
 
 class App {
+
   fn main() -> integer { Total.add(a: 1, b: 2) }
+
 }

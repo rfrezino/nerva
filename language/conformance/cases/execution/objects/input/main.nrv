@@ -3,6 +3,7 @@ import doubler
 import pair
 
 class Main {
+
   fn bump(c: Counter) -> integer { c.add(1) }
 
   fn main() needs Console {
@@ -14,4 +15,5 @@ class Main {
     let p = Pair(first: 4, second: "x")
     print(to_text(p.first) + p.second)
   }
+
 }

@@ -1,5 +1,13 @@
 class Main {
-  fn fib(n: integer) -> integer { if n < 2 { n } else { self.fib(n - 1) + self.fib(n - 2) } }
+
+  fn fib(n: integer) -> integer {
+    if n < 2 {
+      n
+    } else {
+      self.fib(n - 1) + self.fib(n - 2)
+    }
+  }
 
   fn main() needs Console { print(to_text(self.fib(27))) }
+
 }

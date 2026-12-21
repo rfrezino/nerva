@@ -1,3 +1,5 @@
 usecase Stamp "Stamps" {
+
   fn run() -> integer { 1 }
+
 }

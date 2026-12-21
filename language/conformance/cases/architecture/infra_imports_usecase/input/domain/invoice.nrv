@@ -1,3 +1,5 @@
 class Invoice {
+
   fn total() -> integer { 1 }
+
 }

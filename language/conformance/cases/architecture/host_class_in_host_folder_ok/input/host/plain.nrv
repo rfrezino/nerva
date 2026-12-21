@@ -1,3 +1,5 @@
 class Plain {
+
   fn f() -> integer { 1 }
+
 }

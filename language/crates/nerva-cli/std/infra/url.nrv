@@ -1,17 +1,31 @@
 import std.url
 
 infra StdUrl satisfies Url {
+
   // The default implementation of `Url`: the toolchain binds it unless the composition or a test binds another.
 
-  fn percent_encode(text: text) -> text { std_percent_encode(text) }
-  fn percent_decode(text: text) -> Result<text, text> { std_percent_decode(text) }
-  fn query_get(query: text, key: text) -> Result<Option<text>, text> { std_query_get(query, key) }
-  fn query_keys(query: text) -> Result<List<text>, text> { std_query_keys(query) }
-  fn query_encode(keys: List<text>, values: List<text>) -> Result<text, text> { std_query_encode(keys, values) }
-  fn scheme(url: text) -> Result<text, text> { std_url_scheme(url) }
-  fn host(url: text) -> Result<text, text> { std_url_host(url) }
-  fn port(url: text) -> Result<Option<integer>, text> { std_url_port(url) }
-  fn path(url: text) -> Result<text, text> { std_url_path(url) }
-  fn query(url: text) -> Result<text, text> { std_url_query(url) }
   fn fragment(url: text) -> Result<text, text> { std_url_fragment(url) }
+
+  fn host(url: text) -> Result<text, text> { std_url_host(url) }
+
+  fn path(url: text) -> Result<text, text> { std_url_path(url) }
+
+  fn percent_decode(text: text) -> Result<text, text> { std_percent_decode(text) }
+
+  fn percent_encode(text: text) -> text { std_percent_encode(text) }
+
+  fn port(url: text) -> Result<Option<integer>, text> { std_url_port(url) }
+
+  fn query(url: text) -> Result<text, text> { std_url_query(url) }
+
+  fn query_encode(keys: List<text>, values: List<text>) -> Result<text, text> {
+    std_query_encode(keys, values)
+  }
+
+  fn query_get(query: text, key: text) -> Result<Option<text>, text> { std_query_get(query, key) }
+
+  fn query_keys(query: text) -> Result<List<text>, text> { std_query_keys(query) }
+
+  fn scheme(url: text) -> Result<text, text> { std_url_scheme(url) }
+
 }

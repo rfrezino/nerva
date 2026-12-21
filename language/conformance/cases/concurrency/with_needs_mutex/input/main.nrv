@@ -1,7 +1,9 @@
 class Bad {
+
   fn run() -> integer {
     with 1 {
       2
     }
   }
+
 }

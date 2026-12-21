@@ -51,9 +51,11 @@ Each test starts with nothing bound: bindings and state never leak between tests
 
 ```nrv registry.nrv
 class Registry {
+
   fn forget(k: text) needs State { state_delete(k) }
 
   fn names() -> List<text> needs State { state_keys() }
+
 }
 ```
 
@@ -91,11 +93,13 @@ contract HitStore {
 import domain.hit_store
 
 usecase RecordHit "Counts one more hit" needs HitStore {
+
   fn run() -> Hits {
     let hits = Hits(raw(HitStore.load()) + 1)
     HitStore.save(hits)
     hits
   }
+
 }
 ```
 
@@ -103,7 +107,9 @@ usecase RecordHit "Counts one more hit" needs HitStore {
 import domain.hit_store
 
 usecase CountHits "Reports the hits so far" needs HitStore {
+
   fn run() -> Hits { HitStore.load() }
+
 }
 ```
 
@@ -111,6 +117,7 @@ usecase CountHits "Reports the hits so far" needs HitStore {
 import domain.hit_store
 
 infra StateHitStore "Keeps the count in State, as text" satisfies HitStore {
+
   fn load() -> Hits needs State {
     match to_integer(state_get(key: "hits", default: "0")) {
       Some(n) => Hits(n),
@@ -119,6 +126,7 @@ infra StateHitStore "Keeps the count in State, as text" satisfies HitStore {
   }
 
   fn save(hits: Hits) needs State { state_set(key: "hits", value: to_text(raw(hits))) }
+
 }
 ```
 
@@ -129,6 +137,7 @@ import usecase.count_hits
 import domain.hit_store
 
 host Server "Serves the hit counter on 127.0.0.1, on the port in PORT (8080 when unset)" needs HitStore {
+
   fn run() needs Http, Env { http_serve(port: self.port(), handler: self.handle, limit: 0) }
 
   private fn handle(method: text, path: text, _body: text) -> HttpResponse {
@@ -147,6 +156,7 @@ host Server "Serves the hit counter on 127.0.0.1, on the port in PORT (8080 when
       None => 8080,
     }
   }
+
 }
 ```
 
@@ -229,7 +239,9 @@ test for StateHitStore {
 
 ```nrv line.nrv
 class Echo {
+
   fn reply(line: text) -> text { "got " + line }
+
 }
 ```
 
@@ -237,7 +249,9 @@ class Echo {
 import line
 
 class LineMain {
+
   fn serve(port: integer) needs Net { tcp_serve(port: port, handler: Echo.reply, limit: 0) }
+
 }
 ```
 
@@ -258,6 +272,7 @@ test for LineMain {
 
 ```nrv main.nrv
 class Stamp {
+
   fn announce(who: text) needs Console { print("hi " + who) }
 
   fn label(base: integer) -> integer needs Clock { base + now() }
@@ -265,6 +280,7 @@ class Stamp {
   fn save(path: text, body: text) -> Result<unit, text> needs Filesystem {
     write_file(path: path, text: body)
   }
+
 }
 ```
 

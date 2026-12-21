@@ -1,6 +1,14 @@
 import std.http
 
-type RouteEntry { method: text, path: text, handler: text, description: text, status: integer, failure: text, raw: bool }
+type RouteEntry {
+  method: text,
+  path: text,
+  handler: text,
+  description: text,
+  status: integer,
+  failure: text,
+  raw: bool,
+}
 
 contract RouteOps {
   // A route table is data: `RouteOps.get(path: "/items/:id", handler: GetItem.run, description: "Reads one item", status: 200, raw: false)` names the handler as a function (a usecase's `run`).

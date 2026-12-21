@@ -15,7 +15,7 @@ fn tmp(name: &str) -> PathBuf {
 }
 
 const SCRAMBLED: &str = "class Main {\n  private fn z() -> integer { 1 }\n\n  fn run() -> integer { self.mid() + self.z() }\n\n  protected fn mid() -> integer { 2 }\n\n  fn alpha() -> integer { 0 }\n}\n";
-const CANON: &str = "class Main {\n  fn alpha() -> integer { 0 }\n\n  fn run() -> integer { self.mid() + self.z() }\n\n  protected fn mid() -> integer { 2 }\n\n  private fn z() -> integer { 1 }\n}\n";
+const CANON: &str = "class Main {\n\n  fn alpha() -> integer { 0 }\n\n  fn run() -> integer { self.mid() + self.z() }\n\n  protected fn mid() -> integer { 2 }\n\n  private fn z() -> integer { 1 }\n\n}\n";
 
 fn scrambled(name: &str) -> (PathBuf, PathBuf) {
     let d = tmp(name);

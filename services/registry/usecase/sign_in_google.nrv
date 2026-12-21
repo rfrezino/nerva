@@ -4,6 +4,7 @@ import domain.identity
 import domain.registry_store
 
 usecase SignInGoogle "Checks the Google token, then makes the session" needs RegistryStore, IdentityVerifier {
+
   fn run(body: SignIn) -> Result<Payload, Failure> {
     // The verifier checks the signed token Google gave the browser; the store turns the identity into a session.
     if body.credential == "" {
@@ -19,4 +20,5 @@ usecase SignInGoogle "Checks the Google token, then makes the session" needs Reg
       }
     }
   }
+
 }

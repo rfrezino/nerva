@@ -2,6 +2,7 @@ import domain.entry
 import std.text
 
 class KeydirText {
+
   // Pure text helpers for a keydir that stores everything as text; a class that satisfies a contract cannot hold extras.
 
   fn entry_key(stored_key: text) -> text {
@@ -31,4 +32,5 @@ class KeydirText {
   }
 
   fn render(entry: Entry) -> text { to_text(entry.expire) + "|" + entry.value }
+
 }

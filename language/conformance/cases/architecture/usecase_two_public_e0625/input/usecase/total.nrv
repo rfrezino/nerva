@@ -1,5 +1,7 @@
 usecase Total "Adds two numbers" {
+
   fn run(a: integer, b: integer) -> integer { a + b }
 
   fn twice(n: integer) -> integer { n * 2 }
+
 }

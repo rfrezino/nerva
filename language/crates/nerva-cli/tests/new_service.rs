@@ -43,7 +43,7 @@ fn a_record_id_field_does_not_ask_for_a_domain_type() {
     let dir = std::env::temp_dir().join("nerva-new-service-id");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("main.nrv"), "type Item { id: integer, order_id: integer }\n\nclass Lab {\n  fn f(id: integer) -> integer { id }\n}\n").unwrap();
+    std::fs::write(dir.join("main.nrv"), "type Item {\n  id: integer,\n  order_id: integer,\n}\n\nclass Lab {\n\n  fn f(id: integer) -> integer { id }\n\n}\n").unwrap();
     let out = nerva(&["check", dir.to_str().unwrap(), "--read-only", "--format=json"]);
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     let _ = std::fs::remove_dir_all(&dir);

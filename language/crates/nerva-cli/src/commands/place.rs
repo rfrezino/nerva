@@ -238,8 +238,8 @@ mod tests {
     use super::*;
     use crate::load::parse_inputs;
 
-    const UC: &str = "usecase Greet \"Greets\" {\n  fn run() -> integer { 1 }\n}\n";
-    const TWO: &str = "usecase Greet \"Greets\" {\n  fn run() -> integer { 1 }\n}\n\nclass Plain {\n  fn f() -> integer { 1 }\n}\n";
+    const UC: &str = "usecase Greet \"Greets\" {\n\n  fn run() -> integer { 1 }\n\n}\n";
+    const TWO: &str = "usecase Greet \"Greets\" {\n\n  fn run() -> integer { 1 }\n\n}\n\nclass Plain {\n\n  fn f() -> integer { 1 }\n\n}\n";
 
     type Files = Vec<(String, String)>;
 
@@ -261,7 +261,7 @@ mod tests {
             assert_eq!(planned(&[(from, UC)], &uc).0, [(from.to_string(), to.to_string())]);
         }
         assert!(planned(&[("usecase/ok.nrv", UC)], &uc).0.is_empty());
-        assert!(planned(&[("misc/plain.nrv", "class Plain {\n  fn f() -> integer { 1 }\n}\n")], &uc).0.is_empty());
+        assert!(planned(&[("misc/plain.nrv", "class Plain {\n\n  fn f() -> integer { 1 }\n\n}\n")], &uc).0.is_empty());
         // a file in a removed folder is E0614's, never moved
         assert!(planned(&[("application/a.nrv", UC)], &uc).0.is_empty());
     }
@@ -293,7 +293,7 @@ mod tests {
 
     #[test]
     fn imports_are_edited_where_the_table_says_even_when_the_path_gets_longer() {
-        let importer = "import misc.a\n\nclass Main {\n  fn main() -> integer { Greet.run() }\n}\n";
+        let importer = "import misc.a\n\nclass Main {\n\n  fn main() -> integer { Greet.run() }\n\n}\n";
         let inputs: Vec<Input> = [("misc/a.nrv", UC), ("main.nrv", importer)].iter().map(|(n, t)| (n.to_string(), t.to_string(), false)).collect();
         let (raw, _, _) = parse_inputs(&inputs);
         let (_, refs) = nerva_check::check_refs(&nerva_parser::lower(&raw));

@@ -1,5 +1,7 @@
 import domain.time_source
 
 class FixedTime satisfies TimeSource {
+
   fn now() -> integer { 100 }
+
 }

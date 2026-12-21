@@ -1,5 +1,10 @@
-type Point { x: integer, y: integer }
+type Point {
+  x: integer,
+  y: integer,
+}
 
 class Main {
+
   fn origin() -> Point { Point(0) }
+
 }

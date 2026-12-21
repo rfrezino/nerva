@@ -2,5 +2,7 @@ import domain.other
 import domain.pages
 
 host Serve "Serves the pages" needs Pages, Other {
+
   fn run() needs Console { print(Pages.home() + Other.ping()) }
+
 }

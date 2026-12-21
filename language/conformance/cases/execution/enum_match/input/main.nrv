@@ -1,6 +1,7 @@
 type Color = Red | Green | Blue
 
 class Main {
+
   fn code(c: Color) -> integer {
     match c {
       Red => 1,
@@ -12,4 +13,5 @@ class Main {
   fn main() needs Console {
     print(to_text(self.code(Red) + self.code(Green) * 10 + self.code(Blue) * 100))
   }
+
 }

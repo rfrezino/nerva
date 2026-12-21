@@ -3,6 +3,7 @@ type Span = Range(integer, integer) | Point(integer)
 type ParseError = Truncated(integer) | BadHeader(text) | Empty
 
 class Main {
+
   fn at(e: ParseError) -> integer {
     match e {
       Truncated(n) => n,
@@ -29,7 +30,13 @@ class Main {
     print(to_text(self.width(Point(4))))
   }
 
-  fn parse(raw: text) -> ParseError { if raw == "" { Empty } else { BadHeader(raw) } }
+  fn parse(raw: text) -> ParseError {
+    if raw == "" {
+      Empty
+    } else {
+      BadHeader(raw)
+    }
+  }
 
   fn width(s: Span) -> integer {
     match s {
@@ -37,4 +44,5 @@ class Main {
       Point(_) => 0,
     }
   }
+
 }

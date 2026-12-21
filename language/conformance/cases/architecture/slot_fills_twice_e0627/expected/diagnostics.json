@@ -1,1 +1,1 @@
-[{"code": "W0712", "file": "domain/pages.nrv", "line": 2, "col": 16}, {"code": "W0707", "file": "infra/site_pages.nrv", "line": 7, "col": 7}, {"code": "E0627", "file": "infra/site_pages.nrv", "line": 7, "col": 40}]
+[{"code": "E0627", "file": "infra/site_pages.nrv", "line": 9, "col": 40}, {"code": "W0707", "file": "infra/site_pages.nrv", "line": 9, "col": 7}, {"code": "W0712", "file": "domain/pages.nrv", "line": 2, "col": 16}]

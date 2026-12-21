@@ -1,28 +1,61 @@
 import std.json
 
 infra StdJson satisfies Json {
+
   // The default implementation of `Json`: the toolchain binds it unless the composition or a test binds another.
 
-  fn encode(value: Any) -> text { std_to_json(value) }
-  fn decode(raw: text, ty: text) -> Result<Any, text> { std_from_json(raw, ty) }
-  fn decode_list(raw: text, ty: text) -> Result<Any, text> { std_from_json_list(raw, ty) }
-  fn get(doc: text, key: text) -> Option<text> { std_json_get(doc, key) }
-  fn kind(doc: text, key: text) -> Option<text> { std_json_kind(doc, key) }
-  fn items(doc: text) -> List<text> { std_json_items(doc) }
-  fn kinds(doc: text) -> List<text> { std_json_kinds(doc) }
   fn array(items: List<text>) -> text { std_json_array(items) }
-  fn valid(doc: text) -> bool { std_json_valid(doc) }
+
   fn at(doc: text, path: text) -> Result<Option<text>, text> { std_json_at(doc, path) }
-  fn text_at(doc: text, path: text) -> Result<Option<text>, text> { std_json_text_at(doc, path) }
-  fn integer_at(doc: text, path: text) -> Result<Option<integer>, text> { std_json_integer_at(doc, path) }
-  fn decimal_at(doc: text, path: text) -> Result<Option<decimal>, text> { std_json_decimal_at(doc, path) }
+
   fn bool_at(doc: text, path: text) -> Result<Option<bool>, text> { std_json_bool_at(doc, path) }
-  fn length_at(doc: text, path: text) -> Result<Option<integer>, text> { std_json_length_at(doc, path) }
-  fn keys_at(doc: text, path: text) -> Result<Option<List<text>>, text> { std_json_keys_at(doc, path) }
-  fn set_at(doc: text, path: text, value: text) -> Result<text, text> { std_json_set_at(doc, path, value) }
-  fn remove_at(doc: text, path: text) -> Result<text, text> { std_json_remove_at(doc, path) }
-  fn merge(doc: text, patch: text) -> Result<text, text> { std_json_merge(doc, patch) }
+
   fn compact(doc: text) -> Result<text, text> { std_json_compact(doc) }
+
+  fn decimal_at(doc: text, path: text) -> Result<Option<decimal>, text> {
+    std_json_decimal_at(doc, path)
+  }
+
+  fn decode(raw: text, ty: text) -> Result<Any, text> { std_from_json(raw, ty) }
+
+  fn decode_list(raw: text, ty: text) -> Result<Any, text> { std_from_json_list(raw, ty) }
+
+  fn encode(value: Any) -> text { std_to_json(value) }
+
+  fn get(doc: text, key: text) -> Option<text> { std_json_get(doc, key) }
+
+  fn integer_at(doc: text, path: text) -> Result<Option<integer>, text> {
+    std_json_integer_at(doc, path)
+  }
+
+  fn items(doc: text) -> List<text> { std_json_items(doc) }
+
+  fn keys_at(doc: text, path: text) -> Result<Option<List<text>>, text> {
+    std_json_keys_at(doc, path)
+  }
+
+  fn kind(doc: text, key: text) -> Option<text> { std_json_kind(doc, key) }
+
+  fn kinds(doc: text) -> List<text> { std_json_kinds(doc) }
+
+  fn length_at(doc: text, path: text) -> Result<Option<integer>, text> {
+    std_json_length_at(doc, path)
+  }
+
+  fn merge(doc: text, patch: text) -> Result<text, text> { std_json_merge(doc, patch) }
+
   fn pretty(doc: text) -> Result<text, text> { std_json_pretty(doc) }
+
+  fn remove_at(doc: text, path: text) -> Result<text, text> { std_json_remove_at(doc, path) }
+
   fn set(doc: text, key: text, value: text) -> text { std_json_set(doc, key, value) }
+
+  fn set_at(doc: text, path: text, value: text) -> Result<text, text> {
+    std_json_set_at(doc, path, value)
+  }
+
+  fn text_at(doc: text, path: text) -> Result<Option<text>, text> { std_json_text_at(doc, path) }
+
+  fn valid(doc: text) -> bool { std_json_valid(doc) }
+
 }

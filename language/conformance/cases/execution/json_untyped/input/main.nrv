@@ -2,9 +2,14 @@ import std.json
 
 type Color = Red | Green
 
-type Card { id: integer, color: Color, note: Option<text> }
+type Card {
+  id: integer,
+  color: Color,
+  note: Option<text>,
+}
 
 class Main {
+
   fn main() needs Console {
     print(Json.encode(Card(id: 7, color: Green, note: Some("hi"))))
     print(Json.encode(Card(id: 8, color: Red, note: None)))
@@ -15,6 +20,11 @@ class Main {
     print(to_text(count(Json.items("[1, 2, 3]"))))
     print(Json.array(["p", "q\"r"]))
     print(Json.set(doc: doc, key: "z", value: "9"))
-    print(if Json.valid("{") { "valid" } else { "invalid" })
+    print(if Json.valid("{") {
+      "valid"
+    } else {
+      "invalid"
+    })
   }
+
 }

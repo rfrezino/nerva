@@ -2,7 +2,9 @@ import domain.db_config
 import infra.app_db_config
 
 class Main {
+
   fn main() -> text needs DbConfig { DbConfig.host() }
+
 }
 
 composition App {

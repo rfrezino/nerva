@@ -1,5 +1,7 @@
 import domain.fmt
 
 host Http "Serves" {
+
   fn run() needs Console, Clock { print(Fmt.line()) }
+
 }

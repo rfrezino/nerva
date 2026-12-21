@@ -1,6 +1,7 @@
 import usecase.decode_text
 
 usecase VerifyLog "Counts the records of a log, or reports the first corruption with its character offset" {
+
   fn run(t: text) -> Result<integer, text> { self.from(t: t, pos: 0, n: 0) }
 
   private fn from(t: text, pos: integer, n: integer) -> Result<integer, text> {
@@ -9,4 +10,5 @@ usecase VerifyLog "Counts the records of a log, or reports the first corruption 
       None => Ok(n),
     }
   }
+
 }

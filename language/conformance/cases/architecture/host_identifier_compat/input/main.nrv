@@ -1,5 +1,7 @@
 class Main {
+
   fn host(host: text) -> text { host }
 
   fn main() needs Console { print(self.host("ok")) }
+
 }

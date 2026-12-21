@@ -1,5 +1,7 @@
 import counter
 
 class Doubler extends Counter {
+
   override fn nope(self) -> integer { 1 }
+
 }

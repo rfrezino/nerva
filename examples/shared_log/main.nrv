@@ -2,6 +2,7 @@ import log_file
 import workers
 
 class Main {
+
   fn main() -> Result<unit, text> needs Console, Filesystem {
     let path = temp_path("nerva_shared.log")
     let lock = rwlock()
@@ -16,4 +17,5 @@ class Main {
     print("lines written: " + to_text(count(lines)))
     Ok(())
   }
+
 }

@@ -5,10 +5,12 @@ usecase ReadKey """
   Reads a key's value; an entry whose expire time has passed (expire above 0 and not after
   now) reads as absent, and keys, exists and ttl follow the same rule
 """ needs Keydir {
+
   fn run(key: text) -> Option<text> needs Clock {
     match LiveEntry.run(key) {
       Some(e) => Some(e.value),
       None => None,
     }
   }
+
 }

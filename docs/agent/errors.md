@@ -22,11 +22,19 @@ Use `text` when the caller only shows the error. When the caller must branch on 
 ```nrv codec.nrv
 type Kind = Truncated | BadHeader | Mismatch
 
-type CodecError { kind: Kind, at: integer }
+type CodecError {
+  kind: Kind,
+  at: integer,
+}
 
 class Codec {
+
   fn decode(line: text) -> Result<integer, CodecError> {
-    if line == "" { Err(CodecError(kind: Truncated, at: 0)) } else { Ok(length(line)) }
+    if line == "" {
+      Err(CodecError(kind: Truncated, at: 0))
+    } else {
+      Ok(length(line))
+    }
   }
 
   fn torn(e: CodecError) -> bool {
@@ -36,6 +44,7 @@ class Codec {
       Mismatch => false,
     }
   }
+
 }
 ```
 
@@ -59,9 +68,14 @@ A typed error keeps what caused it in an `Option` field of its own type, the way
 ```nrv chain.nrv
 type Layer = Io | Parse
 
-type AppError { kind: Layer, detail: text, cause: Option<AppError> }
+type AppError {
+  kind: Layer,
+  detail: text,
+  cause: Option<AppError>,
+}
 
 class Chain {
+
   fn depth(e: AppError) -> integer {
     match e.cause {
       Some(c) => 1 + self.depth(c),
@@ -75,6 +89,7 @@ class Chain {
       None => e,
     }
   }
+
 }
 ```
 

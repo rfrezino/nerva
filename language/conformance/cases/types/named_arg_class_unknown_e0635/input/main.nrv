@@ -2,5 +2,7 @@ import base
 import order
 
 class Main {
+
   fn run() -> Order { Order(id: 1, client: "ann", total: 5) }
+
 }

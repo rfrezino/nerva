@@ -5,7 +5,9 @@ import infra.other_impl
 import infra.site_pages
 
 class App needs Pages, Other {
+
   fn main() -> unit needs Console { Serve.run() }
+
 }
 
 composition Site {

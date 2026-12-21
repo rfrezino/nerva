@@ -1,8 +1,10 @@
 class Bad {
+
   fn run() -> integer {
     let lock = mutex()
     with write lock {
       1
     }
   }
+
 }

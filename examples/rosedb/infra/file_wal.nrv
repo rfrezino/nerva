@@ -1,12 +1,17 @@
 import domain.wal
 
 infra FileWal satisfies Wal {
+
   fn append(path: text, frames: text) -> Result<unit, text> needs Filesystem {
     append_file(path, frames)
   }
 
   fn read(path: text) -> Result<text, text> needs Filesystem {
-    if path_kind(path) == "none" { Ok("") } else { read_file(path) }
+    if path_kind(path) == "none" {
+      Ok("")
+    } else {
+      read_file(path)
+    }
   }
 
   fn replace(path: text, frames: text) -> Result<unit, text> needs Filesystem {
@@ -14,4 +19,5 @@ infra FileWal satisfies Wal {
     write_file(path: path + ".tmp", text: frames)?
     rename(path + ".tmp", path)
   }
+
 }

@@ -1,5 +1,7 @@
 import usecase.total
 
 class Main {
+
   fn main() needs Console { print(to_text(Total.run(a: 1, b: 2))) }
+
 }

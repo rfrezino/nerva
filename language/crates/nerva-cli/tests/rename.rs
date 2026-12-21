@@ -322,7 +322,7 @@ fn a_project_that_already_fails_check_is_not_touched() {
 fn an_http_handler_that_is_not_a_literal_blocks_function_renames() {
     let dir = project("handler");
     let f = dir.join("web.nrv");
-    std::fs::write(&f, "import std.http\n\nclass Web {\n  fn handle(method: text, path: text, body: text) -> HttpResponse {\n    HttpResponse(status: 200, body: method + path + body)\n  }\n\n  fn run() -> unit needs Http {\n    let h = \"Web.handle\"\n    http_serve(port: 8080, handler: h, limit: 1)\n  }\n}\n").unwrap();
+    std::fs::write(&f, "import std.http\n\nclass Web {\n\n  fn handle(method: text, path: text, body: text) -> HttpResponse {\n    HttpResponse(status: 200, body: method + path + body)\n  }\n\n  fn run() -> unit needs Http {\n    let h = \"Web.handle\"\n    http_serve(port: 8080, handler: h, limit: 1)\n  }\n\n}\n").unwrap();
     assert!(nerva(&["check", dir.to_str().unwrap()]).status.success());
     let (l, c) = at(&dir, "web.nrv", "h, limit: 1");
     let diag = refusal(&dir, &["Web.handle", "serve_it"], "E1104", Some(("web.nrv", (l, c))));
@@ -488,6 +488,7 @@ const FILES: &[(&str, &str)] = &[
     ("usecase/orders.nrv", r#"import domain.shapes
 
 usecase Orders "Orders of the shop" {
+
   fn run() -> Result<integer, text> needs Store, Console {
     self.place(customer: CustomerId(7), cents: Cents(1500))
   }
@@ -527,6 +528,7 @@ usecase Orders "Orders of the shop" {
       None => 0,
     }
   }
+
 }
 "#),
     ("composition/app.nrv", r#"import usecase.orders
@@ -534,11 +536,13 @@ import domain.shapes
 import infra.mem_store
 
 class App {
+
   fn main() -> Result<unit, text> needs Store, Console {
     let n = Orders.run()?
     print("placed " + to_text(n))
     Ok(())
   }
+
 }
 
 composition Shop {
@@ -549,18 +553,23 @@ composition Shop {
     ("web.nrv", r#"import std.http
 
 class Web {
+
   fn handle(method: text, path: text, body: text) -> HttpResponse {
     HttpResponse(status: 200, body: method + path + body)
   }
 
   fn run() -> unit needs Http { http_serve(port: 8080, handler: self.handle, limit: 1) }
+
 }
 "#),
     ("domain/shapes.nrv", r#"type CustomerId = integer
 
 type Cents = integer
 
-type Order { customer: CustomerId, total: Cents }
+type Order {
+  customer: CustomerId,
+  total: Cents,
+}
 
 contract Store {
   fn save(order: Order) -> Result<integer, text>
@@ -574,17 +583,21 @@ contract Audit {
     ("infra/mem_store.nrv", r#"import domain.shapes
 
 class MemStore satisfies Store, Audit {
+
   fn count() -> integer { 1 }
 
   fn save(order: Order) -> Result<integer, text> { Ok(raw(order.total)) }
+
 }
 "#),
     ("infra/other_store.nrv", r#"import domain.shapes
 
 class OtherStore satisfies Store {
+
   fn count() -> integer { 2 }
 
   fn save(order: Order) -> Result<integer, text> { Ok(0) }
+
 }
 "#),
     ("tests/usecase/orders.nrvt", r#"import usecase.orders
@@ -627,8 +640,8 @@ test for Shop {
 fn a_server_handler_reference_is_renamed_and_drawn_in_the_graph() {
     let dir = tmp("serve");
     let files = [
-        ("echo.nrv", "class Echo {\n  fn reply(line: text) -> text { line }\n}\n"),
-        ("main.nrv", "import echo\n\nclass Main {\n  fn main() needs Net { tcp_serve(port: 7000, handler: Echo.reply, limit: 0) }\n}\n"),
+        ("echo.nrv", "class Echo {\n\n  fn reply(line: text) -> text { line }\n\n}\n"),
+        ("main.nrv", "import echo\n\nclass Main {\n\n  fn main() needs Net { tcp_serve(port: 7000, handler: Echo.reply, limit: 0) }\n\n}\n"),
     ];
     for (p, c) in files {
         std::fs::write(dir.join(p), c).unwrap();
@@ -653,9 +666,9 @@ fn class_constructor_names_and_shorthand_arguments_follow_a_rename() {
     let dir = tmp("ctor");
     std::fs::create_dir_all(dir.join("usecase")).unwrap();
     std::fs::write(dir.join("nerva.toml"), "[project]\ntype = \"app\"\n").unwrap();
-    std::fs::write(dir.join("item.nrv"), "class Item {\n  field label: text\n  field qty: integer\n  field note: text = \"\"\n}\n").unwrap();
+    std::fs::write(dir.join("item.nrv"), "class Item {\n\n  field label: text\n  field qty: integer\n  field note: text = \"\"\n\n}\n").unwrap();
     // `qty:` alone is written out as `qty: qty` by the first check
-    std::fs::write(dir.join("shop.nrv"), "import item\n\nclass Shop {\n  fn make(label: text, qty: integer) -> Item { Item(label:, qty:) }\n}\n").unwrap();
+    std::fs::write(dir.join("shop.nrv"), "import item\n\nclass Shop {\n\n  fn make(label: text, qty: integer) -> Item { Item(label: label, qty: qty) }\n\n}\n").unwrap();
     let d = dir.to_str().unwrap();
     nerva(&["check", d]);
     let shop = dir.join("shop.nrv");

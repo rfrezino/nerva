@@ -1,15 +1,21 @@
 import contracts
 
 class IA satisfies A {
+
   fn a() -> integer needs B { B.b() }
+
 }
 
 class IB satisfies B {
+
   fn b() -> integer needs A { A.a() }
+
 }
 
 class Main {
+
   fn run() -> integer needs A { A.a() }
+
 }
 
 composition App {

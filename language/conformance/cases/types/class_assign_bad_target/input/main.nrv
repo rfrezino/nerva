@@ -1,6 +1,8 @@
 class Main {
+
   fn f(n: integer) -> integer {
     n = 2
     n
   }
+
 }

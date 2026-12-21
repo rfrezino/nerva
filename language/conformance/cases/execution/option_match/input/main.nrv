@@ -1,5 +1,12 @@
 class Main {
-  fn find(n: integer) -> Option<integer> { if n > 2 { Some(n * 2) } else { None } }
+
+  fn find(n: integer) -> Option<integer> {
+    if n > 2 {
+      Some(n * 2)
+    } else {
+      None
+    }
+  }
 
   fn main() needs Console { print(self.show(self.find(1)) + " " + self.show(self.find(5))) }
 
@@ -9,4 +16,5 @@ class Main {
       None => "none",
     }
   }
+
 }

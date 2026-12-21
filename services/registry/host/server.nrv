@@ -15,6 +15,7 @@ import domain.identity
 import domain.registry_store
 
 host Server "Loads the configuration, guards local mode, then serves the API over HTTP on the configured port" needs HttpConfig, PgConfig, LocalUser, ConfigSources, HttpReply, IdentityVerifier, RegistryStore {
+
   // The HTTP entry of the registry API; the one place that knows about requests and statuses. `handle` gives the route table
   // (`Routes.table`, host/routes.nrv) and the request to the router: the path and each handler's parameters pick the route
   // (404 no such path, 405 another method, 422 a path value or body that does not fit), a handler's Ok gets the route's status
@@ -107,7 +108,11 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
   private fn kind(plural: text) -> text {
     if plural == "contracts" {
       "contract"
-    } else if plural == "packages" { "package" } else { "solution" }
+    } else if plural == "packages" {
+      "package"
+    } else {
+      "solution"
+    }
   }
 
   private fn load() -> Result<unit, text> needs Env, Filesystem, Config {
@@ -147,4 +152,5 @@ host Server "Loads the configuration, guards local mode, then serves the API ove
       "PORT:integer=8080\nPG_HOST:text=127.0.0.1\nPG_PORT:integer=5433\nPG_USER:text=postgres\nPG_PASSWORD:secret=registry\nPG_DBNAME:text=registry\nGOOGLE_CLIENT_ID:text\nGOOGLE_ALLOWED_DOMAIN:text=\nPG_SCHEMA:text=registry\nLOCAL_MODE:bool=false",
     )
   }
+
 }

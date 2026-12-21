@@ -5,10 +5,16 @@ import domain.pg_connection
 import std.text
 
 infra LibPgConnection satisfies PgConnection {
+
   // `select <schema>.<function>(<args>)::text`, every argument already a SQL literal.
 
   fn call(function: SqlFunction, args: List<SqlLiteral>) -> Result<Payload, text> needs PostgresClient, PgConfig, PostgresRows {
-    self.query("select " + raw(PgConfig.schema()) + "." + raw(function) + "(" + TextOps.join(items: args, separator: ", ") + ")::text")
+    self.query(
+      "select " + raw(PgConfig.schema()) + "." + raw(function) + "(" + TextOps.join(
+        items: args,
+        separator: ", ",
+      ) + ")::text",
+    )
   }
 
   fn json_arg(value: SqlValue) -> SqlLiteral needs PostgresRows {
@@ -21,7 +27,10 @@ infra LibPgConnection satisfies PgConnection {
 
   private fn conninfo() -> text needs PgConfig {
     // Connection settings come from the PgConfig contract (PG_HOST, PG_PORT, PG_USER, PG_PASSWORD, PG_DBNAME).
-    "host=" + raw(PgConfig.host()) + " port=" + to_text(raw(PgConfig.port())) + " user=" + raw(PgConfig.user()) + " password=" + reveal(PgConfig.password()) + " dbname=" + raw(PgConfig.dbname()) + " connect_timeout=5" + self.local_option()
+    "host=" + raw(PgConfig.host()) + " port=" + to_text(raw(PgConfig.port())) + " user=" + raw(
+      PgConfig.user(),
+    ) + " password=" + reveal(PgConfig.password()) + " dbname=" + raw(PgConfig.dbname()) + " connect_timeout=5" + self.local_option(
+    )
   }
 
   private fn local_option() -> text needs PgConfig {
@@ -51,4 +60,5 @@ infra LibPgConnection satisfies PgConnection {
       }
     }
   }
+
 }

@@ -1,5 +1,7 @@
 import domain.pages
 
 infra SitePages satisfies Pages fills nothing {
+
   fn home() -> text { "hello" }
+
 }

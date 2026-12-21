@@ -1,1 +1,4 @@
-type Entry { value: text, expire: integer }  // expire is Unix seconds; 0 means the entry never expires.
+type Entry {  // expire is Unix seconds; 0 means the entry never expires.
+  value: text,
+  expire: integer,
+}

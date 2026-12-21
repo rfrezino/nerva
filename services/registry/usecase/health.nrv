@@ -1,5 +1,7 @@
 import domain.health
 
 usecase Health "Answers that the service is up" {
+
   fn run() -> Result<HealthStatus, text> { Ok(HealthStatus("ok")) }
+
 }

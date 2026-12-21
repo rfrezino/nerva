@@ -1,3 +1,5 @@
 host Metrics "Metrics" {
+
   fn run() -> integer { 1 }
+
 }

@@ -1,7 +1,9 @@
 import usecase.greet
 
 host Http "Serves the greeting" {
+
   fn run() needs Console { print(to_text(self.value())) }
 
   private fn value() -> integer { Greet.run(1) }
+
 }

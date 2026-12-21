@@ -1,3 +1,5 @@
 class Main {
+
   fn t() -> integer { now() }
+
 }

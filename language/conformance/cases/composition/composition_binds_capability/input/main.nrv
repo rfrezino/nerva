@@ -1,7 +1,9 @@
 import contracts
 
 class Quiet satisfies Logger {
+
   fn log(t: text) -> unit { () }
+
 }
 
 composition App {

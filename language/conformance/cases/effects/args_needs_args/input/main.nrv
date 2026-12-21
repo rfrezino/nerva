@@ -1,7 +1,9 @@
 class Main {
+
   fn none() -> integer { count(args()) }
 
   fn with_args() -> integer needs Args { count(args()) }
 
   fn with_env() -> integer needs Env { count(args()) }
+
 }

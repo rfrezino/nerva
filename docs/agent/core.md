@@ -25,7 +25,7 @@ nerva test <path> --coverage[=N]  # run the tests; stderr ends with what no test
 nerva run <path>                   # run the program (the `start` function, or the one `main`)
 ```
 
-`<path>` is a project directory (or one file). `check` and `build` rewrite every own file into the canonical format before analysing (it prints `formatted: <files>`; `--format=json` has `result.formatted`), so write code in any layout (lines break at 100 columns: a call or list that does not fit takes one argument per line). A call with two or more arguments names each one, `Price.total(net: 100, tax: 13)`: write them in any order or positionally and `check` writes the names in parameter order (`net:` alone is `net: net`; E0634 to E0637 for a mix, an unknown, a repeated or a missing name). They also add the `import` a name needs (when one module defines it) and remove an import that is never used, and print `imports: <file>: +std.text -std.list`, so leave imports to the toolchain. `check` also moves a file holding a `usecase` or `infra` into `usecase/` or `infra/` and fixes its importers (`nerva docs commands`). CI uses `nerva check <path> --read-only`: no writes, E0901 for a file not canonical. A diagnostic has a `code`, `file`, `line`, `col`, `message` and often a `suggested_fix`. Explain any symbol with `nerva explain <path> Class.fn`.
+`<path>` is a project directory (or one file). `check` and `build` rewrite every own file into the canonical format before analysing (it prints `formatted: <files>`; `--format=json` has `result.formatted`), so write code in any layout (lines break at 100 columns: a call or list that does not fit takes one argument per line; a record type has one field per line; a class, usecase, infra or host has a blank line after `{`, between functions and before `}`; an `if`/`else` always takes several lines). A call with two or more arguments names each one, `Price.total(net: 100, tax: 13)`: write them in any order or positionally and `check` writes the names in parameter order (`net:` alone is `net: net`; E0634 to E0637 for a mix, an unknown, a repeated or a missing name). They also add the `import` a name needs (when one module defines it) and remove an import that is never used, and print `imports: <file>: +std.text -std.list`, so leave imports to the toolchain. `check` also moves a file holding a `usecase` or `infra` into `usecase/` or `infra/` and fixes its importers (`nerva docs commands`). CI uses `nerva check <path> --read-only`: no writes, E0901 for a file not canonical. A diagnostic has a `code`, `file`, `line`, `col`, `message` and often a `suggested_fix`. Explain any symbol with `nerva explain <path> Class.fn`.
 
 ## Starting a service
 
@@ -36,9 +36,13 @@ A program that serves HTTP is layered from its first file, not restructured late
 A module is a file; its name is its path (`main.nrv` is module `main`, `usecase/invoice.nrv` is `usecase.invoice`). Every `fn` lives in a `class`. Calls are always qualified: `Main.greet("x")`. Tests live in the mirrored path under `tests/`.
 
 ```nrv main.nrv
-type Point { x: integer, y: integer }
+type Point {
+  x: integer,
+  y: integer,
+}
 
 class Main {
+
   fn double_age(s: text) -> Result<integer, text> {
     let n = self.parse_age(s)?
     Ok(n * 2)
@@ -56,6 +60,7 @@ class Main {
   }
 
   fn shift(p: Point, dx: integer) -> Point { Point(x: p.x + dx, y: p.y) }
+
 }
 ```
 
@@ -91,7 +96,9 @@ A project is every `.nrv` and `.nrvt` (test file) in the folder. A file lists `i
 type NoteId = integer
 
 class Notes {
+
   fn title(id: NoteId) -> text { "note " + to_text(raw(id)) }
+
 }
 ```
 
@@ -100,7 +107,9 @@ import std.http
 import notes
 
 class Reply {
+
   fn show(id: NoteId) -> HttpResponse { HttpResponse(status: 200, body: Notes.title(id)) }
+
 }
 ```
 

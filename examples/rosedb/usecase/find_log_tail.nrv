@@ -7,6 +7,7 @@ import domain.tail
 import std.text
 
 usecase FindLogTail "Finds the safe end of a log: a truncated last frame is a torn tail to cut, any other corruption is damage and is refused" {
+
   // Ok(Tail) for a clean or torn-tail log, Err(CodecMessage.message(e)) for damage.
 
   fn run(t: text) -> Result<Tail, text> { self.from(t: t, pos: 0, safe: 0, batch: 0) }
@@ -39,12 +40,15 @@ usecase FindLogTail "Finds the safe end of a log: a truncated last frame is a to
 
   private fn next(t: text, d: Decoded, safe: integer, batch: integer) -> Result<Tail, text> {
     let boundary = d.record.batch == 0 || d.record.kind == RecordKind.batch_finished()
-    self.from(
-      t: t,
-      pos: d.next,
-      safe: if boundary { d.next } else { safe },
-      batch: if d.record.batch > batch { d.record.batch } else { batch },
-    )
+    self.from(t: t, pos: d.next, safe: if boundary {
+      d.next
+    } else {
+      safe
+    }, batch: if d.record.batch > batch {
+      d.record.batch
+    } else {
+      batch
+    })
   }
 
   private fn no_newline(rest: text) -> bool {
@@ -53,4 +57,5 @@ usecase FindLogTail "Finds the safe end of a log: a truncated last frame is a to
       None => true,
     }
   }
+
 }

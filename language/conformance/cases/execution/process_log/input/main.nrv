@@ -2,6 +2,7 @@ import std.log
 import std.process
 
 class Main {
+
   fn main() needs Console, LogOps, ProcessOps {
     LogOps.info("start")
     print(match ProcessOps.run(program: "echo", args: ["hello", "world"]) {
@@ -14,4 +15,5 @@ class Main {
     })
     print(to_text(count(LogOps.lines())))
   }
+
 }

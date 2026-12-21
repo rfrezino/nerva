@@ -38,6 +38,7 @@ A class may declare fields. A class with fields is also a type: `Tally("a")` bui
 
 ```nrv tally.nrv
 class Tally {
+
   readonly field label: text
   private field total: integer = 0
 
@@ -45,6 +46,7 @@ class Tally {
     self.total = self.total + n
     self.total
   }
+
 }
 ```
 
@@ -76,11 +78,13 @@ test for Tally {
 
 ```nrv shape.nrv
 class Shape {
+
   field sides: integer
 
   fn describe(self) -> text { "shape" }
 
   fn sides_of(s: Shape) -> integer { s.sides }
+
 }
 ```
 
@@ -88,7 +92,9 @@ class Shape {
 import shape
 
 class Square extends Shape {
+
   override fn describe(self) -> text { "square" }
+
 }
 ```
 
@@ -136,6 +142,7 @@ Recursion replaces a counting loop; `for` is for side effects over a list.
 import std.text
 
 class Words {
+
   fn is_long(w: text) -> bool { length(w) > 3 }
 
   fn long_words(input: text) -> List<text> { filter(items: TextOps.words(input), f: self.is_long) }
@@ -156,6 +163,7 @@ class Words {
       print(TextOps.upper(w))
     }
   }
+
 }
 ```
 

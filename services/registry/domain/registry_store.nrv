@@ -14,7 +14,9 @@ type VersionNo = text
 
 type Body = text
 
-type SignIn { credential: text }
+type SignIn {
+  credential: text,
+}
 
 type TokenId = text
 

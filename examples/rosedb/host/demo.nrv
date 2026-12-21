@@ -3,10 +3,12 @@ import domain.keydir
 import domain.wal
 
 host Demo "Prints the rosedb demo script; ROSEDB_LOG names the log and ROSEDB_KEEP=1 recovers it instead of resetting" needs Keydir, Wal {
+
   fn run() -> Result<unit, text> needs Clock, Console, Env, Filesystem {
     RunDemo.run(
       path: env_or(name: "ROSEDB_LOG", default: temp_path("rosedb.log")),
       keep: env_or(name: "ROSEDB_KEEP", default: "") == "1",
     )
   }
+
 }

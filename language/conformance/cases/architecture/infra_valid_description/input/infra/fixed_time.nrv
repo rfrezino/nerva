@@ -1,5 +1,7 @@
 import domain.time_source
 
 infra FixedTime "A clock that never moves" satisfies TimeSource {
+
   fn now() -> integer { 100 }
+
 }

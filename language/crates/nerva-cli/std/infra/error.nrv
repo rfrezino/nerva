@@ -1,11 +1,17 @@
 import std.error
 
 infra StdErrorOps satisfies ErrorOps {
+
   // The default implementation of `ErrorOps`: the toolchain binds it unless the composition or a test binds another.
 
-  fn wrap(context: text, cause: text) -> text { std_error_wrap(context, cause) }
   fn chain(error: text) -> List<text> { std_error_chain(error) }
+
   fn outer(error: text) -> text { std_error_outer(error) }
+
   fn root(error: text) -> text { std_error_root(error) }
+
   fn unwrap(error: text) -> Option<text> { std_error_unwrap(error) }
+
+  fn wrap(context: text, cause: text) -> text { std_error_wrap(context, cause) }
+
 }

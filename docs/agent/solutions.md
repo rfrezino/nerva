@@ -57,7 +57,9 @@ A service that loads configuration and serves HTTP puts both in its `host`: priv
 
 ```nrv usecase/site_pages.nrv
 usecase SitePages "Renders the pages" fills site.site_pages {
+
   fn run(page: text) -> Result<text, text> { Ok("page " + page) }
+
 }
 ```
 
@@ -99,6 +101,7 @@ contract AuthProviders {
 import domain.auth_provider
 
 class GithubAuth {
+
   fn provider() -> ProviderName { ProviderName("github") }
 
   fn verify(token: Token) -> Option<Subject> {
@@ -107,6 +110,7 @@ class GithubAuth {
     }
     None
   }
+
 }
 ```
 

@@ -1,12 +1,19 @@
 import std.result
 
 infra StdResultOps satisfies ResultOps {
+
   // The default implementation of `ResultOps`: the toolchain binds it unless the composition or a test binds another.
 
-  fn unwrap_or(value: Any, fallback: Any) -> Any { std_result_unwrap_or(value, fallback) }
-  fn is_ok(value: Any) -> bool { std_result_is_ok(value) }
-  fn is_err(value: Any) -> bool { std_result_is_err(value) }
-  fn ok(value: Any) -> Any { std_result_ok(value) }
   fn error(value: Any) -> Any { std_result_error(value) }
+
+  fn is_err(value: Any) -> bool { std_result_is_err(value) }
+
+  fn is_ok(value: Any) -> bool { std_result_is_ok(value) }
+
   fn map_err(value: Any, convert: text) -> Any { std_result_map_err(value, convert) }
+
+  fn ok(value: Any) -> Any { std_result_ok(value) }
+
+  fn unwrap_or(value: Any, fallback: Any) -> Any { std_result_unwrap_or(value, fallback) }
+
 }

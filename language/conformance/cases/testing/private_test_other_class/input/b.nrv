@@ -1,3 +1,5 @@
 class B {
+
   fn go(n: integer) -> integer { n }
+
 }

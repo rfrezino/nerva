@@ -41,7 +41,7 @@ fn comments_are_kept() {
 fn classes_with_tests_and_comments() {
     let src = "class   Calc satisfies Math{\n// add\nfn add(a:integer)->integer{a}\ntest \"t\"{assert Calc.add(1)==1}\n}";
     let out = fmt(src);
-    assert_eq!(out, "class Calc satisfies Math {\n  // add\n\n  fn add(a: integer) -> integer { a }\n\n  test \"t\" {\n    assert Calc.add(1) == 1\n  }\n}\n");
+    assert_eq!(out, "class Calc satisfies Math {\n\n  // add\n\n  fn add(a: integer) -> integer { a }\n\n  test \"t\" {\n    assert Calc.add(1) == 1\n  }\n\n}\n");
     assert_eq!(fmt(&out), out);
     assert_eq!(shape(&items(src)), shape(&items(&out)));
 }
@@ -94,7 +94,7 @@ fn a_contract_list_prints_back_unchanged() {
 
 #[test]
 fn private_modifier_round_trips_with_comment() {
-    let src = "class C {\n  private unsafe extern \"C\" fn g() -> integer needs X\n\n  // helper\n  private fn h() -> integer { 1 }\n}\n";
+    let src = "class C {\n\n  private unsafe extern \"C\" fn g() -> integer needs X\n\n  // helper\n  private fn h() -> integer { 1 }\n\n}\n";
     assert_eq!(fmt(src), src);
 }
 
@@ -115,23 +115,23 @@ fn class_functions_are_ordered_and_comments_travel() {
     assert!(at("protected fn a()") < at("protected fn b()") && at("protected fn b()") < at("private fn z()"));
     assert!(at("private fn z()") < at("test \"t\""));
     assert!(out.contains("  // about b\n  protected fn b() -> integer {\n    // inside\n    2\n  }  // after b\n"));
-    assert!(out.ends_with("  // last\n}\n"), "{out}");
+    assert!(out.ends_with("  // last\n\n}\n"), "{out}");
     assert_eq!(fmt(&out), out);
     assert_eq!(shape(&items(SCRAMBLED)), shape(&items(&out)));
 }
 
 #[test]
 fn ordering_leaves_other_text_alone() {
-    let src = "class C {\n  fn a() -> integer { 1 }\n}\n\n// next\nfn f() -> integer { 1 }\n";
+    let src = "class C {\n\n  fn a() -> integer { 1 }\n\n}\n\n// next\nfn f() -> integer { 1 }\n";
     assert_eq!(fmt(src), src);
-    assert_eq!(fmt("class C {\n  fn b_c() -> integer { 1 }\n\n  fn bC() -> integer { 1 }\n\n  fn b() -> integer { 1 }\n}\n"), "class C {\n  fn b() -> integer { 1 }\n\n  fn bC() -> integer { 1 }\n\n  fn b_c() -> integer { 1 }\n}\n");
+    assert_eq!(fmt("class C {\n  fn b_c() -> integer { 1 }\n\n  fn bC() -> integer { 1 }\n\n  fn b() -> integer { 1 }\n}\n"), "class C {\n\n  fn b() -> integer { 1 }\n\n  fn bC() -> integer { 1 }\n\n  fn b_c() -> integer { 1 }\n\n}\n");
 }
 
 #[test]
 fn fields_come_first_in_declaration_order() {
     let src = "class C {\n  fn b(self) -> integer { self.y }\n\n  // the label\n  readonly field label: text\n\n  private field y: integer = 0\n  protected readonly field z: integer\n\n  fn a(self, k: integer) -> integer {\n    self.y = k\n    k\n  }\n}\n";
     let out = fmt(src);
-    let want = "class C {\n  // the label\n\n  readonly field label: text\n  private field y: integer = 0\n  protected readonly field z: integer\n\n  fn a(self, k: integer) -> integer {\n    self.y = k\n    k\n  }\n\n  fn b(self) -> integer { self.y }\n}\n";
+    let want = "class C {\n\n  // the label\n\n  readonly field label: text\n  private field y: integer = 0\n  protected readonly field z: integer\n\n  fn a(self, k: integer) -> integer {\n    self.y = k\n    k\n  }\n\n  fn b(self) -> integer { self.y }\n\n}\n";
     assert_eq!(out, want);
     assert_eq!(fmt(&out), out);
     assert_eq!(shape(&items(src)), shape(&items(&out)));
@@ -167,24 +167,24 @@ fn a_payload_variant_prints_canonically() {
 #[test]
 fn usecase_prints_canonically_with_run_first() {
     let out = fmt("usecase   Greet   \"Say hi\"{ private fn z()->unit{}\nfn b()->unit{}\nfn run()->unit{}\nfn a()->unit{} }");
-    assert_eq!(out, "usecase Greet \"Say hi\" {\n  fn run() -> unit {}\n\n  fn a() -> unit {}\n\n  fn b() -> unit {}\n\n  private fn z() -> unit {}\n}\n");
+    assert_eq!(out, "usecase Greet \"Say hi\" {\n\n  fn run() -> unit {}\n\n  fn a() -> unit {}\n\n  fn b() -> unit {}\n\n  private fn z() -> unit {}\n\n}\n");
     assert_eq!(fmt(&out), out);
 }
 
 #[test]
 fn usecase_descriptions_print_canonically() {
-    let one = "usecase U \"one line\" {\n  fn run() -> unit {}\n}\n";
+    let one = "usecase U \"one line\" {\n\n  fn run() -> unit {}\n\n}\n";
     // by value, not by source form: a one-line `"""` description prints as a quoted string
     assert_eq!(fmt("usecase U \"\"\"one line\"\"\" {\n  fn run() -> unit {}\n}\n"), one);
     assert_eq!(fmt(one), one);
-    let multi = "usecase U \"\"\"\n  Line one\n  Line two\n\"\"\" {\n  fn run() -> unit {}\n}\n";
+    let multi = "usecase U \"\"\"\n  Line one\n  Line two\n\"\"\" {\n\n  fn run() -> unit {}\n\n}\n";
     assert_eq!(fmt(multi), multi);
     // a value with a newline escape prints as the block
     let escaped = fmt("usecase U \"a\\nb\" {\n  fn run() -> unit {}\n}\n");
-    assert_eq!(escaped, "usecase U \"\"\"\n  a\n  b\n\"\"\" {\n  fn run() -> unit {}\n}\n");
+    assert_eq!(escaped, "usecase U \"\"\"\n  a\n  b\n\"\"\" {\n\n  fn run() -> unit {}\n\n}\n");
     // a block is re-indented one level under the declaration, keeping relative indentation
     let deep = "usecase U \"\"\"\n      deep\n        more\n      \"\"\" {\n  fn run() -> unit {}\n}\n";
-    assert_eq!(fmt(deep), "usecase U \"\"\"\n  deep\n    more\n\"\"\" {\n  fn run() -> unit {}\n}\n");
+    assert_eq!(fmt(deep), "usecase U \"\"\"\n  deep\n    more\n\"\"\" {\n\n  fn run() -> unit {}\n\n}\n");
     for src in [one, multi, escaped.as_str()] {
         assert_eq!(fmt(&fmt(src)), fmt(src), "idempotent: {src}");
     }
@@ -192,7 +192,7 @@ fn usecase_descriptions_print_canonically() {
 
 #[test]
 fn usecase_comments_around_the_declaration_stay() {
-    let src = "// above\nusecase U \"d\" {\n  fn run() -> unit {}\n}\n\n// below\nfn f() -> unit {}\n";
+    let src = "// above\nusecase U \"d\" {\n\n  fn run() -> unit {}\n\n}\n\n// below\nfn f() -> unit {}\n";
     assert_eq!(fmt(src), src);
 }
 
@@ -208,17 +208,17 @@ fn usecase_shape_sees_kind_and_description_not_member_order() {
 #[test]
 fn infra_prints_canonically_with_and_without_a_description() {
     let out = fmt("infra   Db  satisfies   Store{ private fn z()->unit{}\nfn get()->unit{} }");
-    assert_eq!(out, "infra Db satisfies Store {\n  fn get() -> unit {}\n\n  private fn z() -> unit {}\n}\n");
+    assert_eq!(out, "infra Db satisfies Store {\n\n  fn get() -> unit {}\n\n  private fn z() -> unit {}\n\n}\n");
     assert_eq!(fmt(&out), out);
     let d = fmt("infra Db \"Postgres store\" satisfies Store { fn get()->unit{} }");
-    assert_eq!(d, "infra Db \"Postgres store\" satisfies Store {\n  fn get() -> unit {}\n}\n");
+    assert_eq!(d, "infra Db \"Postgres store\" satisfies Store {\n\n  fn get() -> unit {}\n\n}\n");
     assert_eq!(fmt(&d), d);
 }
 
 #[test]
 fn host_prints_canonically_and_start_keeps_its_form() {
     let out = fmt("host   Http \"d\" { private fn z()->unit{}\nfn run()->unit{} }");
-    assert_eq!(out, "host Http \"d\" {\n  fn run() -> unit {}\n\n  private fn z() -> unit {}\n}\n");
+    assert_eq!(out, "host Http \"d\" {\n\n  fn run() -> unit {}\n\n  private fn z() -> unit {}\n\n}\n");
     assert_eq!(fmt(&out), out);
     let app = fmt("composition   App { start Http }");
     assert_eq!(app, "composition App {\n  start Http\n}\n");
@@ -233,7 +233,7 @@ fn a_contract_operation_keeps_its_needs() {
 
 #[test]
 fn a_class_level_needs_prints_back() {
-    let src = "usecase Copy \"Copies\" needs Reader, Writer {\n  fn run() -> integer { 1 }\n}\n";
+    let src = "usecase Copy \"Copies\" needs Reader, Writer {\n\n  fn run() -> integer { 1 }\n\n}\n";
     assert_eq!(fmt(src), src);
 }
 
@@ -260,4 +260,16 @@ fn a_call_that_does_not_fit_breaks_one_argument_per_line() {
 fn a_bare_argument_name_is_written_out() {
     let out = fmt("class A {\n  fn f(x: integer, y: integer) -> integer {\n    g(x:, y: 2)\n  }\n}\n");
     assert!(out.contains("g(x: x, y: 2)"), "{out}");
+}
+
+#[test]
+fn a_record_prints_one_field_per_line() {
+    assert_eq!(fmt("type P { x: integer, y: integer }"), "type P {\n  x: integer,\n  y: integer,\n}\n");
+}
+
+#[test]
+fn an_if_else_prints_on_several_lines() {
+    let out = fmt("fn f(t: integer) -> text { if t > 0 { \"a\" } else { \"b\" } }");
+    assert_eq!(out, "fn f(t: integer) -> text {\n  if t > 0 {\n    \"a\"\n  } else {\n    \"b\"\n  }\n}\n");
+    assert_eq!(fmt(&out), out);
 }

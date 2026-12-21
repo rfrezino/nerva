@@ -1,3 +1,5 @@
 class Plain {
+
   fn reply(line: text) -> text { line }
+
 }

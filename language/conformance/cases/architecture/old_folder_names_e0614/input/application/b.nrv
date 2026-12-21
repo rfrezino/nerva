@@ -1,3 +1,5 @@
 class B {
+
   fn f() -> integer { 1 }
+
 }

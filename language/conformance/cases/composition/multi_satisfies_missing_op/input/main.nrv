@@ -1,7 +1,9 @@
 import contracts
 
 class Both satisfies A, B {
+
   fn a() -> integer { 1 }
 
   fn b() -> integer { 2 }
+
 }

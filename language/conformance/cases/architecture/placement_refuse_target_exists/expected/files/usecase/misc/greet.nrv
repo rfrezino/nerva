@@ -1,3 +1,5 @@
 usecase Other "Occupies the target" {
+
   fn run() -> integer { 1 }
+
 }

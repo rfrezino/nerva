@@ -3,5 +3,7 @@ contract Store {
 }
 
 class MemStore satisfies Store {
+
   fn count() -> integer { 3 }
+
 }
