@@ -329,15 +329,15 @@ confidence: complete  business: 2  plumbing: 1  needs a human: 0  tests changed:
   </section>
 
   <section class="bpband" id="distribution" aria-labelledby="dist-h">
-    <h2 id="dist-h">Do you have to pick between a fast edit loop and a binary you can ship?</h2>
+    <h2 id="dist-h">How do you run and ship a Nerva program today?</h2>
     <div class="bpcols">
       <div>
-        <p class="cost"><b>The cost.</b> A compiled language makes every edit wait for a build; an interpreted one ships your sources and a runtime to every server. Teams and agents end up with two programs: the one they edit and the one they deploy.</p>
-        <p><b>With Nerva.</b> One program, three ways to run it, and all three print the same thing (the conformance suite checks it).</p>
-        <p><b><code>nerva run</code>: interpreter.</b> No build step, so an edit takes effect at once. It is the development mode, and it is not going away: live reload, <code>nerva test</code> and agents all use it.</p>
-        <p><b><code>nerva build</code>: one executable.</b> The runtime plus the checked sources, with the interpreter inside. One file to copy to a server, nothing to install there.</p>
-        <p><b><code>nerva build --transpile</code>: native.</b> For now Nerva is a transpiler: it generates Rust and compiles it with cargo. Nerva does not have a machine-code backend of its own, so it rides on Rust's. It is experimental and covers a subset: anything outside it stops with the construct and its position, and you can still use plain <code>build</code>. It needs <code>cargo</code> (it asks before downloading Rust), and <code>nerva test</code> still runs on the interpreter.</p>
-        <p class="more"><a class="btn solid" href="stations.html#r014">The decision behind it (RFC-014)</a></p>
+        <p class="cost"><b>The cost.</b> Nerva does not have a compiler that produces its own machine code yet, so a program cannot simply be compiled and shipped the way it can in Rust or Go. We say so up front, so you know what you are getting.</p>
+        <p><b>With Nerva.</b> There are three ways to run a program today. They are stopgaps until a proper native backend exists, not a selling point, and all three print the same thing (the conformance suite checks it).</p>
+        <p><b><code>nerva run</code>: interpreter.</b> The main way to use Nerva. No build step, so an edit takes effect at once. Live reload, <code>nerva test</code> and agents all use it, and it stays.</p>
+        <p><b><code>nerva build</code>: one executable.</b> Because there is no native backend yet, this packs the runtime and the checked sources, with the interpreter inside, into one file you can copy to a server. It is the interpreter, not compiled code.</p>
+        <p><b><code>nerva build --transpile</code>: native, as an experiment.</b> This exists only because we do not have our own binary generation yet. It translates the program to Rust and lets cargo compile it, so it rides on Rust's compiler and platforms. It covers a subset: anything outside it stops with the construct and its position, and plain <code>build</code> still works. It needs <code>cargo</code> (it asks before downloading Rust), and <code>nerva test</code> still runs on the interpreter.</p>
+        <p class="more"><a class="btn solid" href="stations.html#r014">The decision (RFC-014)</a></p>
       </div>
 <pre><code><span class="cmd">$ nerva run app</span>
 lines written: 100

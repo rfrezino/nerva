@@ -385,7 +385,7 @@ st("r023", "RFC-023", "Three levels", "tool", 4, "Error, warning, recommendation
 st("r013", "RFC-013", "Compilation", "tool", 16, "Phases that exchange versioned forms",
    "Compilation is a pipeline of phases that pass serialized, versioned forms, with modules compiled against their dependencies' signatures. The conformance suite (ADR 0001) is language-neutral data, so a future Nerva-written compiler can be held to the same cases.")
 st("r014", "RFC-014 · ADR 0001", "Run and build", "tool", 19, "Two ways to run, one behaviour",
-   "<code>nerva run</code> interprets with no build step, so edits take effect at once. <code>nerva build</code> makes one self-contained executable to deploy. <code>nerva build --transpile</code> is the native path: it generates Rust, compiles it with cargo and ships the binary (experimental; tail calls, <code>unsafe extern</code>, servers, JSON and tasks included), and the conformance suite checks that it prints what <code>nerva run</code> prints. The seed compiler is written in Rust.",
+   "<code>nerva run</code> interprets with no build step, so edits take effect at once. <code>nerva build</code> makes one self-contained executable to deploy. <code>nerva build --transpile</code> exists only because Nerva has no binary generation of its own yet: it generates Rust, compiles it with cargo and ships the binary (experimental, not a selling point; tail calls, <code>unsafe extern</code>, servers, JSON and tasks included), and the conformance suite checks that it prints what <code>nerva run</code> prints. The seed compiler is written in Rust.",
    """nerva run .
 nerva build . --out=app
 nerva build . --out=app --transpile""")
