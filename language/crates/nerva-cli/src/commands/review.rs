@@ -4,7 +4,7 @@ use super::{analyse_parsed, Ctx};
 use crate::load::{parse_inputs, read_inputs, user_files, Input, TABLE};
 use crate::output::emit;
 use nerva_check::graph::{build, impact};
-use report::{Business, NeedsHuman, Plumbing, Report, Summary};
+use report::{Business, NeedsReview, Plumbing, Product, Report, Summary};
 use std::collections::{BTreeMap, BTreeSet};
 use units::{diff, units, Change, Diff, Unit};
 
@@ -14,6 +14,33 @@ mod units;
 
 /// Diagnostics of the layer rules (`docs/agent/layers.md`); one in the head is always worth a human.
 const LAYER_CODES: &[&str] = &["E0501", "E0502", "E0505", "E0506", "E0510", "E0520", "E0511", "E0512", "E0513", "E0514", "E0515", "E0516", "E0517", "E0518", "E0519", "E0614", "W0711"];
+
+/// One entry per usecase whose class or functions differ; a file move alone changes nothing a user can do.
+fn product(diffs: &[Diff], base: &[Unit], head: &[Unit]) -> Vec<Product> {
+    let names: BTreeSet<&str> = diffs
+        .iter()
+        .filter(|d| d.change != Change::Moved)
+        .map(Diff::unit)
+        .filter(|u| u.kind == "usecase" || u.owner == "usecase")
+        .map(|u| u.name.split('.').next().unwrap_or(""))
+        .collect();
+    let find = |v: &[Unit], n: &str| v.iter().find(|u| u.kind == "usecase" && u.name == n).map(|u| (u.file.clone(), u.description.clone().unwrap_or_default()));
+    names
+        .into_iter()
+        .filter_map(|n| {
+            let (b, h) = (find(base, n), find(head, n));
+            let change = match (&b, &h) {
+                (None, _) => "new",
+                (_, None) => "removed",
+                (Some(b), Some(h)) if b.1 != h.1 => "description changed",
+                _ => "behaviour changed",
+            };
+            let was = (change == "description changed").then(|| b.as_ref().map(|b| b.1.clone())).flatten();
+            let (file, description) = h.or(b)?;
+            Some(Product { name: n.to_string(), file, change, description, was })
+        })
+        .collect()
+}
 
 fn all_units(raw: &nerva_parser::Program, text_of: impl Fn(&str) -> Option<String>) -> Vec<Unit> {
     raw.files.iter().filter(|f| !f.external).flat_map(|f| units(f, &text_of(&f.name).unwrap_or_default())).collect()
@@ -92,9 +119,9 @@ pub(super) fn run(c: Ctx) -> i32 {
         i.tests
     };
 
-    let mut needs: BTreeSet<NeedsHuman> = BTreeSet::new();
+    let mut needs: BTreeSet<NeedsReview> = BTreeSet::new();
     let mut flag = |u: &Unit, reason: String| {
-        needs.insert(NeedsHuman { file: u.file.clone(), name: u.name.clone(), reason });
+        needs.insert(NeedsReview { file: u.file.clone(), name: u.name.clone(), reason });
     };
     let (mut business, mut plumbing) = (vec![], vec![]);
     for d in &diffs {
@@ -183,14 +210,14 @@ pub(super) fn run(c: Ctx) -> i32 {
             let moved = from.as_ref().map(|f| format!("moved: {f} -> {}; ", u.file)).unwrap_or_default();
             // without a checked base nothing about a plumbing change is known to be safe
             let sentence = if !base_checks {
-                flag(u, "base does not check, treated as needs a human".into());
-                "base does not check, treated as needs a human".to_string()
+                flag(u, "base does not check, treated as needs review".into());
+                "base does not check, treated as needs review".to_string()
             } else {
                 match d.change {
                     Change::Added => "added".to_string(),
                     Change::Removed => "removed".to_string(),
                     Change::Moved => format!("moved: {} -> {}", from.as_deref().unwrap_or(""), u.file),
-                    Change::Body | Change::MovedChanged if flagged => format!("{moved}changed, see NEEDS A HUMAN"),
+                    Change::Body | Change::MovedChanged if flagged => format!("{moved}changed, see NEEDS REVIEW"),
                     Change::Body | Change::MovedChanged => format!("{moved}body changed, contract signature unchanged"),
                 }
             };
@@ -198,17 +225,18 @@ pub(super) fn run(c: Ctx) -> i32 {
         }
     }
     for d in diags.iter().filter(|d| LAYER_CODES.contains(&d.code.as_str())) {
-        needs.insert(NeedsHuman { file: d.file.clone(), name: d.symbol.clone().unwrap_or_else(|| d.code.clone()), reason: format!("{}: {}", d.code, d.message) });
+        needs.insert(NeedsReview { file: d.file.clone(), name: d.symbol.clone().unwrap_or_else(|| d.code.clone()), reason: format!("{}: {}", d.code, d.message) });
     }
     let test_texts = |v: &[(String, String)]| v.iter().filter(|(n, _)| n.starts_with("tests/")).cloned().collect::<BTreeMap<_, _>>();
     let (bt, ht) = (test_texts(&base_files), test_texts(&sources));
     let tests_changed = bt.keys().chain(ht.keys()).collect::<BTreeSet<_>>().into_iter().filter(|k| bt.get(*k) != ht.get(*k)).count();
-    let needs_human: Vec<NeedsHuman> = needs.into_iter().collect();
+    let needs_review: Vec<NeedsReview> = needs.into_iter().collect();
     let report = Report {
-        summary: Summary { confidence: if incomplete { "incomplete" } else { "complete" }, business: business.len(), plumbing: plumbing.len(), needs_human: needs_human.len(), tests_changed, base_checks },
+        product: product(&diffs, &base_units, &head_units),
+        summary: Summary { confidence: if incomplete { "incomplete" } else { "complete" }, business: business.len(), plumbing: plumbing.len(), needs_review: needs_review.len(), tests_changed, base_checks },
         business,
         plumbing,
-        needs_human,
+        needs_review,
     };
     if json {
         emit(true, diags, Some(serde_json::to_value(&report).unwrap()));

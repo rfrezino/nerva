@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#14263f">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Nerva: Code with intent">
-<meta property="og:description" content="An experimental backend language built for AI agents: the design lives in the compiler, so even small models write well-structured code, and agents ask the toolchain instead of reading the repository.">
-<meta name="description" content="Nerva is an experimental backend language built for AI agents to develop in. The design lives in the compiler, so even small models write well-structured code. Every RFC and decision, as the problem it answers.">
+<meta property="og:description" content="An experimental backend language built for AI agents: the compiler knows your architecture, so agents ask the toolchain instead of reading the repository.">
+<meta name="description" content="Nerva is an experimental backend language built for AI agents to develop in. The compiler knows your architecture, so agents ask it and reviewers see business changes first. Every RFC and decision, as the problem it answers.">
 <style>
 :root{
   --ground:#edf0f2; --paper:#f8fafb; --ink:#14263f; --mute:#47566b; --rule:#cbd3da;
@@ -75,7 +75,7 @@ pre code{background:none;padding:0;font-size:inherit}
 .pain pre{grid-column:auto;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;align-self:start}
 .pain .cmd{color:var(--arch);font-weight:700}
 .why .cta{margin:28px 0 24px}
-.pain>pre{position:sticky;top:24px}
+.pain>.ex{min-width:0;align-self:start;position:sticky;top:96px}
 .ttnav{position:sticky;top:var(--bar-h,68px);z-index:2;display:flex;flex-wrap:wrap;gap:6px 22px;padding:12px 0;margin:0 0 40px;background:var(--ground);border-bottom:1px solid var(--rule);font-weight:700;font-size:15px}
 .ttnav a{text-decoration:none;display:flex;align-items:center;gap:8px}
 .ttnav a[aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:var(--c)}
@@ -266,6 +266,34 @@ table.caps.cmp th,table.caps.cmp td{padding-right:20px}
 .bp ol.flow li{margin:0 0 8px}
 .bp table.caps td:first-child,.bp table.caps th:first-child{width:34%}
 @media (max-width:800px){.bpcols,.bp .cols2{grid-template-columns:1fr}}
+.herocode{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+.herocode pre{grid-column:auto!important;grid-row:auto!important;margin:0!important;min-width:0}
+@media (max-width:900px){.herocode{grid-template-columns:1fr}}
+.ex p.file{margin:0 0 4px;font:13px/1.4 var(--mono);color:var(--mute)}
+.ex p.file b{color:var(--ink);margin-right:8px}
+.ex pre{grid-column:auto!important;margin:0 0 16px!important;white-space:pre-wrap;overflow-wrap:anywhere}
+.ex pre:last-child{margin-bottom:0!important}
+.ex .kw{color:var(--arch);font-weight:700}
+.ex .str{color:#8a4b00}
+.ex .cm{color:var(--mute)}
+.ex pre.term{background:#0c1829;border-color:#0c1829;color:#edf0f2}
+.ex pre.term .cmd{color:#8fd0ff;font-weight:700}
+.player{display:grid;grid-template-columns:4fr 7fr;gap:16px 48px;align-items:start;margin-top:32px}
+.player>*{min-width:0}
+.player ol{list-style:none;margin:0;padding:0}
+.player li{border-left:4px solid var(--rule);padding:8px 0 10px 16px}
+.player li.on{border-left-color:var(--ink);background:var(--paper)}
+.player h3{font-size:18px;line-height:1.3;margin:0 0 4px}
+.player li button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.player p{margin:0;font-size:16px;line-height:1.5}
+.player .ctl{text-align:right;min-height:28px}
+.player .ctl button{font:inherit;font-size:15px;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.player pre.term{margin:0;height:520px;overflow:auto;background:#0c1829;border-color:#0c1829;color:#edf0f2}
+.player .l{display:block;width:max-content;min-width:100%}
+.player .l.cmd{color:#8fd0ff;font-weight:700;margin-top:10px}
+.player .l.wait{display:none}
+.player .typing>span::after{content:"\2588"}
+@media (max-width:900px){.player{grid-template-columns:1fr}.player pre.term{height:380px}}
 </style>
 </head>
 <body>
@@ -274,7 +302,7 @@ table.caps.cmp th,table.caps.cmp td{padding-right:20px}
 <div class="wrap">
   <div class="top">
     <a class="mark" href="index.html"><img src="favicon.svg" width="34" height="34" alt="">Nerva</a>
-    <span class="flag">Experimental Programming Language · built also for AI agents</span>
+    <span class="flag">Experimental Programming Language · built for AI agents</span>
     <nav aria-label="Pages"><a href="index.html">Overview</a><a href="registry.html">Registry</a><a href="standard-library.html">Standard library</a><a href="stations.html" aria-current="page">Every station</a><a href="index.html#try">Try it</a><a href="https://github.com/rfrezino/nerva">GitHub</a></nav>
   </div>
 </div>
@@ -285,115 +313,185 @@ table.caps.cmp th,table.caps.cmp td{padding-right:20px}
     <p class="k">Each station is one RFC or decision, shown as the problem it answers. Open one to see what that problem costs and what Nerva does about it, with real code or real command output.</p>
     <nav class="ttnav" aria-label="Lines"><a href="#line-arch" style="--c:#1d4a9a"><i></i>Architecture</a><a href="#line-test" style="--c:#17897f"><i></i>Tests</a><a href="#line-lang" style="--c:#d4402a"><i></i>Language</a><a href="#line-agent" style="--c:#1f8f3f"><i></i>Agents</a><a href="#line-tool" style="--c:#c98a00"><i></i>Toolchain</a><a href="#line-pkg" style="--c:#7b4bb7"><i></i>Packages</a></nav>
     <div class="ttctl"><button type="button" data-open="1">Open all stations</button><button type="button" data-open="0">Close all</button></div>
+<section class="tt" id="start-here" style="--c:#1d4a9a"><header><span class="bar"></span><div><h3>Start here</h3><p>Eight stations that show the idea quickly.</p></div></header><ul class="stops"><li><a href="#r004">Has a customer id ever been passed where a quantity was expected?</a></li><li><a href="#r036">When you add a new way for something to fail, do you know every place that has to handle it?</a></li><li><a href="#r054">Do two integers in a call survive the day someone reorders the parameters?</a></li><li><a href="#r029">Have you ever renamed something with find-and-replace and hoped?</a></li><li><a href="#r060">Have you added one parameter and then fixed callers one error at a time?</a></li><li><a href="#r008">Do you run every test after every change?</a></li><li><a href="#r057">Does a failed assert leave the test database dirty for the next run?</a></li><li><a href="#r037d">Which lines of a large diff does a reviewer really need to read?</a></li></ul></section>
 <section class="tt" id="line-arch" style="--c:#1d4a9a"><header><span class="bar"></span><div><h3>Architecture: use cases first</h3><p>Business logic gets a name and a description and lives in <code>usecase/</code>. Plumbing sits behind contracts, and one composition decides what runs.</p></div></header>
-<div class="stops"><details class="stop" id="r005" data-line="arch" style="--c:#1d4a9a"><summary><span class="no">RFC-005</span><h4>Where does business logic end and plumbing begin in your service?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Without a direction, the database leaks into the rules, and every change touches both.</p><p><b>With Nerva: Layers and their direction.</b> Inner to outer: <code>usecase</code>, <code>infra</code>, <code>host</code>, then <code>composition</code> outside them. A file's folder is its layer, and an import that points outward is reported (E0501) with the fix.</p><pre><code>usecase/bad.nrv:1:8: error[E0501]: usecase module `usecase.bad` cannot depend on infra module `infra.memory_todos`
+<div class="stops"><details class="stop" id="r005" data-line="arch" style="--c:#1d4a9a"><summary><span class="no">RFC-005</span><h4>Where does business logic end and plumbing begin in your service?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Without a direction, the database leaks into the rules, and every change touches both.</p><p><b>With Nerva: Layers and their direction.</b> Inner to outer: <code>domain</code>, <code>usecase</code>, <code>infra</code>, <code>host</code>, then <code>composition</code> outside them. A file's folder is its layer, and an import that points outward is reported (E0501) with the fix.</p><pre><code>$ nerva check .
+usecase/bad.nrv:1:8: error[E0501]: usecase module `usecase.bad` cannot depend on infra module `infra.memory_todos`
+  1 | import infra.memory_todos
+    |        ^
   fix: declare a contract in the inner layer and bind the implementation in the composition root</code></pre><div class="why2"><p><b>For people</b>A newcomer learns the layers from one rule and an error that says what to do.</p><p><b>For agents</b>The fix is in the diagnostic, so an agent routes the dependency itself instead of asking.</p></div></div></details>
 <details class="stop" id="r038" data-line="arch" style="--c:#1d4a9a"><summary><span class="no">RFC-038</span><h4>Can you tell what a class is for from its name and its folder?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> When anything can live anywhere, the structure lives in people&#x27;s heads, and review is the only thing that catches drift.</p><p><b>With Nerva: Use cases that say what they do.</b> <code>usecase</code>, <code>infra</code> and <code>host</code> state intent in the declaration. A usecase has a name and a mandatory description, and <code>run</code> is its only public function (E0625): one functionality. It takes and returns domain values, never <code>HttpResponse</code> (E0624): the <code>host</code> is the one place that speaks HTTP and starts a server (E0623). <code>nerva review</code> reads usecases in full and collapses plumbing to one line. <code>nerva usecases</code> lists them for a product manager: what each does, who uses it, what tests it.</p><p class="also">Interchange with <a href="#line-agent">Agents</a></p><pre><code>usecase AddTodo &quot;A person writes down something they need to do&quot; {
-  fn run(title: Title) -&gt; TodoId needs TodoStore {
-    TodoStore.add(title)
-  }
+
+  fn run(title: Title) -&gt; TodoId needs TodoStore { TodoStore.add(title) }
+
 }</code></pre><div class="why2"><p><b>For people</b>A usecase's description reads like a table of contents of what the system does.</p><p><b>For agents</b>The description shows in <code>explain</code>, <code>graph</code> and <code>review</code>, so an agent learns what a usecase is for without reading its body. A product manager runs <code>nerva usecases .</code> and reads the business cases, with no code.</p></div></div></details>
-<details class="stop" id="r037" data-line="arch" style="--c:#1d4a9a"><summary><span class="no">RFC-037</span><h4>How often does a business rule call the database client directly?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Each shortcut ties a rule to one implementation, and replacing it means rewriting the rule.</p><p><b>With Nerva: Business logic and plumbing stay apart.</b> A usecase calls other usecases and contracts. An infra is reached only through its contract, and a host only calls a usecase's <code>run</code>. Reaching across is reported with the way back.</p><pre><code>usecase/bad.nrv:5:24: error[E0505]: `MemoryTodos.add` calls infra `MemoryTodos` directly: an infra is reached through its contract
+<details class="stop" id="r037" data-line="arch" style="--c:#1d4a9a"><summary><span class="no">RFC-037</span><h4>How often does a business rule call the database client directly?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Each shortcut ties a rule to one implementation, and replacing it means rewriting the rule.</p><p><b>With Nerva: Business logic and plumbing stay apart.</b> A usecase calls other usecases and contracts. An infra is reached only through its contract, and a host only calls a usecase's <code>run</code>. Reaching across is reported with the way back.</p><pre><code>$ nerva check .
+usecase/bad.nrv:6:24: error[E0505]: `MemoryTodos.add` calls infra `MemoryTodos` directly: an infra is reached through its contract
+  6 |   fn run() -&gt; TodoId { MemoryTodos.add(Title(&quot;x&quot;)) }
+    |                        ^
   fix: bind the contract and call `Contract.op(...)`; an infra is reached through `needs` and `bind`</code></pre><div class="why2"><p><b>For people</b>Business rules sit in usecases and plumbing sits behind contracts, so you know where to look.</p><p><b>For agents</b>An agent that reaches across a boundary is told exactly how to route through a contract.</p></div></div></details>
-<details class="stop" id="r040" data-line="arch" style="--c:#1d4a9a"><summary><span class="no">RFC-040</span><h4>How many interfaces have you written only so a test could swap something?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Concrete classes called directly can only be replaced with patches, so tests reach into internals.</p><p><b>With Nerva: Reach concrete code through a contract.</b> Code in a layer never calls a plain class of a package, of <code>std</code> or of an unlayered module. It declares <code>needs Contract</code> and calls <code>Contract.op(...)</code>. Every standard class is a contract with a default infra, replaced by a <code>bind</code>.</p><pre><code>contract TodoStore {
+<details class="stop" id="r040" data-line="arch" style="--c:#1d4a9a"><summary><span class="no">RFC-040</span><h4>How many interfaces have you written only so a test could swap something?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Concrete classes called directly can only be replaced with patches, so tests reach into internals.</p><p><b>With Nerva: Reach concrete code through a contract.</b> Code in a layer never calls a plain class of a package, of <code>std</code> or of an unlayered module. It declares <code>needs Contract</code> and calls <code>Contract.op(...)</code>. Every standard library class is a contract with a default implementation, replaced by a <code>bind</code>.</p><pre><code>contract TodoStore {
   fn add(title: Title) -&gt; TodoId
   fn complete(id: TodoId) -&gt; bool
 }
 
 infra MemoryTodos satisfies TodoStore {
+
   fn add(title: Title) -&gt; TodoId { TodoId(length(raw(title))) }
+
   fn complete(id: TodoId) -&gt; bool { true }
-}</code></pre><div class="why2"><p><b>For people</b>Swapping a database or a clock is one <code>bind</code>; nothing else changes.</p><p><b>For agents</b>Code depends on a contract, so an agent can change an implementation without touching its callers.</p></div></div></details>
+
+}</code></pre><div class="why2"><p><b>For people</b>Swapping a database or a reply format is one <code>bind</code>; callers stay as they are.</p><p><b>For agents</b>Code depends on a contract, so an agent can change an implementation without touching its callers.</p></div></div></details>
 <details class="stop" id="r006" data-line="arch" style="--c:#1d4a9a"><summary><span class="no">RFC-006</span><h4>How often has your dependency injection setup failed only when the app started?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Container configuration is code nobody reads until it breaks, and the error appears far from its cause.</p><p><b>With Nerva: No DI framework: needs and bind.</b> A function declares what it needs; one <code>composition</code> binds an implementation to each contract and names where the program starts. The compiler checks the whole assembly, so a contract nobody bound is found before the program runs.</p><pre><code>composition Todos {
   bind TodoStore to MemoryTodos
   start App.main
 }</code></pre><div class="why2"><p><b>For people</b>One place says what runs in production and what runs in a test.</p><p><b>For agents</b>A missing bind is reported before the program runs, so the agent is told what to wire.</p></div></div></details>
-<details class="stop" id="r032" data-line="arch" style="--c:#1d4a9a"><summary><span class="no">RFC-032</span><h4>Have you ever patched the clock, the file system or an HTTP client just to test a class?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Patches break when the code moves, and the wrappers you write to avoid them are layers nobody else needs.</p><p><b>With Nerva: Standard capabilities are contracts too.</b> HTTP replies and configuration sources follow the same rule as your own contracts: a contract plus a default infra, bound for you. Calling the infra directly is E0505.</p><pre><code>import std.http
+<details class="stop" id="r032" data-line="arch" style="--c:#1d4a9a"><summary><span class="no">RFC-032</span><h4>Have you ever written your own wrapper around a library call just so a test could replace it?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Each wrapper is a layer you maintain for the test alone, and the next caller may skip it and call the library directly.</p><p><b>With Nerva: Standard libraries are contracts too.</b> The standard libraries are contracts, like your own: you call <code>HttpReply.bytes</code> through <code>needs HttpReply</code>, the default is bound for you, and a test or a composition can <code>bind</code> another. Capabilities such as <code>Clock</code> or <code>Filesystem</code> are different: they are built in, and a test picks one of the built-in doubles.</p><pre><code>import std.bytes
+import std.http
 
 class Reply {
-  fn run(status: integer) -&gt; HttpResponse needs HttpReply {
-    HttpReply.bytes(status, &quot;text/plain&quot;, &quot;&quot;, &quot;6869&quot;)
+
+  fn hello() -&gt; HttpResponse needs HttpReply, BytesOps {
+    HttpReply.bytes(
+      status: 200,
+      content_type: &quot;text/plain&quot;,
+      disposition: &quot;&quot;,
+      data: BytesOps.from_text(&quot;hi&quot;),
+    )
   }
-}</code></pre><div class="why2"><p><b>For people</b>HTTP and configuration follow the same rule as your own contracts.</p><p><b>For agents</b>One pattern everywhere (<code>needs</code>, <code>bind</code>); nothing special to learn for the standard library.</p></div></div></details>
-<details class="stop" id="r025" data-line="arch" style="--c:#1d4a9a"><summary><span class="no">RFC-025</span><h4>Where in your code is the environment read, and how many times?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Config read anywhere, at any time, makes a missing value a crash deep inside a request.</p><p><b>With Nerva: Configuration read once, through narrow contracts.</b> An app has one configuration, loaded and validated at startup and held read-only. Each consumer sees a small contract, and raw environment access stays in the host and composition (E0606). <code>Secret</code> prints as <code>&lt;secret&gt;</code>.</p><pre><code>contract DbConfig {
+
+}
+
+// infra/teapot.nrv
+import std.http
+
+infra Teapot satisfies HttpReply {
+
+  fn bytes(status: integer, content_type: text, disposition: text, data: bytes) -&gt; HttpResponse {
+    HttpResponse(status: 418, body: content_type)
+  }
+
+}
+
+// tests/main.nrvt
+import main
+import infra.teapot
+import std.http
+
+test for Reply {
+  test &quot;A test binds its own HttpReply&quot; {
+    bind HttpReply to Teapot
+    assert Reply.hello() == HttpResponse(status: 418, body: &quot;text/plain&quot;)
+  }
+}</code></pre><div class="why2"><p><b>For people</b>HTTP replies and configuration files are replaced the same way as your own contracts.</p><p><b>For agents</b>One pattern (<code>needs</code>, <code>bind</code>) covers your code and the standard library.</p></div></div></details>
+<details class="stop" id="r025" data-line="arch" style="--c:#1d4a9a"><summary><span class="no">RFC-025</span><h4>Where in your code is the environment read, and how many times?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Config read anywhere, at any time, makes a missing value a crash deep inside a request.</p><p><b>With Nerva: Configuration read once, through narrow contracts.</b> An app has one configuration, loaded and validated at startup and held read-only. Each consumer sees a small contract, and raw environment access stays in the host and composition (E0606). A <code>Secret</code> is not text: it cannot be compared, and <code>reveal</code> is the one explicit way out.</p><pre><code>contract DbConfig {
   fn host() -&gt; text
   fn port() -&gt; integer
   fn user() -&gt; text
   fn password() -&gt; Secret
   fn name() -&gt; text
-}</code></pre><div class="why2"><p><b>For people</b>Settings are read once and handed in through small contracts, and a secret prints as <code>&lt;secret&gt;</code>.</p><p><b>For agents</b>Business logic cannot read the environment (E0606), so an agent cannot leak configuration into it.</p></div></div></details></div></section>
+}</code></pre><div class="why2"><p><b>For people</b>Settings are read once and handed in through small contracts, and a secret cannot be mixed into text by accident.</p><p><b>For agents</b>Business logic cannot read the environment (E0606), so an agent cannot leak configuration into it.</p></div></div></details></div></section>
 <section class="tt" id="line-test" style="--c:#17897f"><header><span class="bar"></span><div><h3>Tests: a first-class citizen</h3><p>Tests are declarations in the language, placed where the code is, selected by what a change can reach, and checked for coverage. They are not an add-on.</p></div></header>
 <div class="stops"><details class="stop" id="r007" data-line="test" style="--c:#17897f"><summary><span class="no">RFC-007 · ADR 0004</span><h4>How much of your test suite is setup, mocks and patching?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Every project wires tests its own way, so a newcomer learns a framework before writing one test.</p><p><b>With Nerva: Tests are part of the language.</b> A test is a declaration with one assertion form. Every test lives in a <code>test for Class</code> block, found by the compiler, isolated by construction and reported as JSON. Doubles come from rebinding a contract in the test, not from a mocking library.</p><pre><code>test for AddTodo {
-  test &quot;A written down todo gets an id&quot; {
+  test &quot;A written down todo gets the id the store gives&quot; {
     bind TodoStore to MemoryTodos
     assert AddTodo.run(Title(&quot;buy milk&quot;)) == TodoId(8)
   }
 }</code></pre><div class="why2"><p><b>For people</b>Tests look like the rest of the code and sit where you would look.</p><p><b>For agents</b>A test double is a <code>bind</code>, the same mechanism as the app, so there is no mocking library to learn.</p></div></div></details>
-<details class="stop" id="a5" data-line="test" style="--c:#17897f"><summary><span class="no">ADR 0005</span><h4>Where is the test for this file?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Tests placed by habit get lost, and an agent writes a new test next to one that already exists.</p><p><b>With Nerva: The test sits where the code sits.</b> <code>usecase/add_todo.nrv</code> is tested by <code>tests/usecase/add_todo.nrvt</code>; anywhere else is E0703. <code>nerva test</code> calls a test <em>pure</em> or <em>unpure</em> from what it binds, so the fast ones can run first.</p><pre><code>tests/stray.nrvt:3:1: error[E0703]: tests for `Tally` belong in `tests/usecase/tally.nrvt`</code></pre><div class="why2"><p><b>For people</b>Finding the test for a file never takes a search.</p><p><b>For agents</b>The test path follows from the code path, so an agent knows where to write or find it.</p></div></div></details>
-<details class="stop" id="a10" data-line="test" style="--c:#17897f"><summary><span class="no">ADR 0010</span><h4>Can you tell a test file from code by its name?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Test helpers mixed with production code end up shipped, or imported by code that should not see them.</p><p><b>With Nerva: A suffix that says what the file is.</b> Test files end in <code>.nrvt</code>, and a <code>.nrv</code> under <code>tests/</code> is E0713. Tables of cases are part of the syntax:</p><pre><code>test fn inc &quot;Adds one to base plus n&quot; each (n, want) {
-  0, 11;
-  5, 16;
-} {
-  assert Main.inc(base + n) == want
+<details class="stop" id="a5" data-line="test" style="--c:#17897f"><summary><span class="no">ADR 0005</span><h4>Where is the test for this file?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Tests placed by habit get lost, and an agent writes a new test next to one that already exists.</p><p><b>With Nerva: The test sits where the code sits.</b> <code>usecase/add_todo.nrv</code> is tested by <code>tests/usecase/add_todo.nrvt</code>; anywhere else is E0703. <code>nerva test</code> calls a test <em>pure</em> or <em>unpure</em> from what it binds, so you can run one group on its own.</p><pre><code>$ nerva check .
+tests/stray.nrvt:5:1: error[E0703]: tests for `AddTodo` belong in `tests/usecase/add_todo.nrvt`
+  5 | test for AddTodo {
+    | ^
+  fix: move this file to `tests/usecase/add_todo.nrvt`</code></pre><div class="why2"><p><b>For people</b>Finding the test for a file never takes a search.</p><p><b>For agents</b>The test path follows from the code path, so an agent knows where to write or find it.</p></div></div></details>
+<details class="stop" id="a10" data-line="test" style="--c:#17897f"><summary><span class="no">ADR 0010</span><h4>Can you tell a test file from code by its name?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Test helpers mixed with production code end up shipped, or imported by code that should not see them.</p><p><b>With Nerva: A suffix that says what the file is.</b> Test files end in <code>.nrvt</code>, and a <code>.nrv</code> under <code>tests/</code> is E0713. A table of cases is part of the syntax:</p><pre><code>test for Main {
+  test fn inc &quot;Adds one to n&quot; each (n, want) {
+    0, 1;
+    5, 6;
+  } {
+    assert Main.inc(n) == want
+  }
 }</code></pre><div class="why2"><p><b>For people</b>A file's role is in its name.</p><p><b>For agents</b>A table of cases is data, so an agent adds a row rather than a whole test.</p></div></div></details>
-<details class="stop" id="a7" data-line="test" style="--c:#17897f"><summary><span class="no">ADR 0007</span><h4>Is the test labelled unit really a unit test?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Labels nobody updates make the fast suite slow, and the slow suite skipped.</p><p><b>With Nerva: Unit, integration or acceptance, derived.</b> A test reports its scope from what it reaches, instead of a label someone has to remember to keep true. <code>nerva test --scope=unit|integration|acceptance</code> selects by it.</p><pre><code>$ nerva test . --scope=unit
-PASS tests/usecase/say.nrvt::Greets by name
-1 passed, 0 failed</code></pre><div class="why2"><p><b>For people</b>Fast tests and slow ones are separated without anyone maintaining a label.</p><p><b>For agents</b><code>--scope</code> and <code>--category</code> let an agent run only what it needs.</p></div></div></details>
+<details class="stop" id="a7" data-line="test" style="--c:#17897f"><summary><span class="no">ADR 0007</span><h4>Is the test labelled unit really a unit test?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Labels nobody updates make the fast suite slow, and the slow suite skipped.</p><p><b>With Nerva: Unit, integration or acceptance, derived.</b> A test's scope comes from what its block targets and binds, not from a label: a composition target is <em>acceptance</em>, binding a real provider is <em>integration</em>, anything else is <em>unit</em>. <code>nerva test --scope=</code> selects by it.</p><pre><code>$ nerva test . --scope=unit
+PASS tests/usecase/add_todo.nrvt::A written down todo gets the id the store gives
+1 passed, 0 failed</code></pre><div class="why2"><p><b>For people</b>Unit, integration and acceptance follow from the test itself, so no label goes stale.</p><p><b>For agents</b><code>--scope</code> and <code>--category</code> let an agent run only what it needs.</p></div></div></details>
 <details class="stop" id="r031" data-line="test" style="--c:#17897f"><summary><span class="no">RFC-031</span><h4>Which parts of your own code did the tests never reach?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Coverage that counts libraries, or is never checked, hides exactly the code that was never run.</p><p><b>With Nerva: Coverage of your own code.</b> <code>nerva test --coverage=80</code> reports functions, branches and statements reached by the tests that ran, with each uncovered site, and fails when any of the three is under the threshold. A plain <code>nerva test</code> ends with the same totals and the first uncovered sites on stderr, so nobody has to remember the flag.</p><pre><code>$ nerva test . --coverage=80
-coverage: functions 66.7% is under 80%
-  uncovered: composition/app.nrv:6 fn App.main, composition/app.nrv:7:9 statement, infra/memory_todos.nrv:6 fn complete, usecase/finish_todo.nrv:4 fn FinishTodo.run, usecase/plan_day.nrv:5 fn PlanDay.run</code></pre><div class="why2"><p><b>For people</b>Coverage shows which functions, branches and statements no test reached.</p><p><b>For agents</b>Uncovered sites are listed by position, so the agent knows exactly what to test next.</p></div></div></details>
-<details class="stop" id="r057" data-line="test" style="--c:#17897f"><summary><span class="no">RFC-057</span><h4>Does a failed assert leave the test database dirty for the next run?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Cleanup written as the last line of a test is skipped when an assert above it fails, so one failure poisons the next run.</p><p><b>With Nerva: Cleanup that still runs when the test fails.</b> A <code>teardown</code> block in a <code>test for</code> runs after every test of the block, also after a failed assert, and sees the names <code>setup</code> made. Doubles need none (every test starts with fresh ones); it is for tests that bind a real provider and leave something behind.</p><pre><code>test for Main {
+coverage: functions 33.3% is under 80%
+coverage: statements 0.0% is under 80%
+...
+  uncovered: composition/app.nrv:8 fn App.main, ..., usecase/finish_todo.nrv:5 fn FinishTodo.run, usecase/plan_day.nrv:6 fn PlanDay.run</code></pre><div class="why2"><p><b>For people</b>Coverage shows which functions, branches and statements no test reached.</p><p><b>For agents</b>Uncovered sites are listed by position, so the agent knows exactly what to test next.</p></div></div></details>
+<details class="stop" id="r057" data-line="test" style="--c:#17897f"><summary><span class="no">RFC-057</span><h4>Does a failed assert leave the test database dirty for the next run?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Cleanup written as the last line of a test is skipped when an assert above it fails, so one failure poisons the next run.</p><p><b>With Nerva: Cleanup that still runs when the test fails.</b> A <code>teardown</code> block runs after every test of its <code>test for</code>, also after a failed assert, and sees the names <code>setup</code> made. Doubles need none; it is for tests that bind a real provider and leave something behind. Here <code>Folder</code> is a contract over the C <code>mkdir</code> and <code>rmdir</code>, so the folder must be gone for the next run to pass.</p><pre><code>import domain.folder
+import infra.libc_folder
+
+test for LibcFolder {
   setup {
-    bind Console to MemConsole
-    let base = 10
+    bind Native to RealNative
+    bind Folder to LibcFolder
   }
 
   teardown {
-    print(&quot;done &quot; + to_text(base))
+    let removed = Folder.rmdir(&quot;scratch&quot;)
   }
 
-  test &quot;Adds one&quot; {
-    assert Main.inc(base) == 11
+  test &quot;A new folder can be made&quot; {
+    assert Folder.mkdir(path: &quot;scratch&quot;, mode: 448) == 0
   }
 }</code></pre><div class="why2"><p><b>For people</b>A teardown block runs after each test, passed or failed.</p><p><b>For agents</b>Cleanup lives in one place and cannot be skipped by a failing assert.</p></div></div></details></div></section>
 <section class="tt" id="line-lang" style="--c:#d4402a"><header><span class="bar"></span><div><h3>Language: small, typed, explicit</h3><p>What the code is, what it can fail with and what it can touch are all visible in the source.</p></div></header>
 <div class="stops"><details class="stop" id="r021" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-021</span><h4>Do two people on your team write the same feature the same way?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Every construct has three spellings, so reviews argue about style and an agent picks whichever it saw last.</p><p><b>With Nerva: A small, canonical syntax.</b> Modules, types, functions with declared effects, `Result` matching and `test` blocks. One canonical way per construct, so two people (or two agents) write the same program the same way.</p><pre><code>class Main {
+
   fn greet(name: text) -&gt; text { &quot;hello, &quot; + name }
 
-  fn main() needs Console { print(Main.greet(&quot;world&quot;)) }
+  fn main() needs Console { print(self.greet(&quot;world&quot;)) }
+
 }</code></pre><div class="why2"><p><b>For people</b>One canonical way means reviews skip style and read intent, and a newcomer's code looks like a maintainer's.</p><p><b>For agents</b>Each construct has a single spelling, so an agent has one pattern to produce and nothing to choose between.</p></div></div></details>
 <details class="stop" id="r004" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-004</span><h4>Has a customer id ever been passed where a quantity was expected?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Bare integers and strings swap silently, and the bug shows up in production data instead of at the call.</p><p><b>With Nerva: Static, nominal types.</b> Every public signature is fully annotated and there is no cross-module inference. A named type such as <code>type TodoId = integer</code> is a different type from a bare integer, so a todo id and a count cannot be swapped by accident.</p><pre><code>type TodoId = integer
 
-class Lookup { fn run(id: TodoId) -&gt; text { &quot;todo&quot; } }
+class Todos {
 
-class Caller { fn go() -&gt; text { Lookup.run(7) } }
+  fn find(id: TodoId) -&gt; text { &quot;todo&quot; }
 
-usecase/bad_type.nrv:8:32: error[E0201]: expected TodoId, found integer
-  8 |   fn go() -&gt; text { Lookup.run(7) }</code></pre><div class="why2"><p><b>For people</b>A todo id and a plain number stop being interchangeable, and the mistake is reported where it is made.</p><p><b>For agents</b>The error names both types and the position, so an agent fixes the call instead of debugging behaviour.</p></div></div></details>
+  fn oops() -&gt; text { self.find(7) }
+
+}
+
+$ nerva check .
+main.nrv:7:33: error[E0201]: expected TodoId, found integer
+  7 |   fn oops() -&gt; text { self.find(7) }
+    |                                 ^</code></pre><div class="why2"><p><b>For people</b>A todo id and a plain number stop being interchangeable, and the mistake is reported where it is made.</p><p><b>For agents</b>The error names both types and the position, so the fix is at the call, not in a debugging session.</p></div></div></details>
 <details class="stop" id="r036" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-036</span><h4>When you add a new way for something to fail, do you know every place that has to handle it?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A new error case slips past the code that never heard of it, and you find out from a stack trace.</p><p><b>With Nerva: Errors with a kind the compiler can check.</b> An enum names the ways something can fail, and a match over it is proven exhaustive. Add a kind and every match that forgot it is pointed out. A variant can carry one value (<code>Truncated(7)</code>, matched as <code>Truncated(n)</code>).</p><pre><code>type Kind = Truncated | BadHeader
 
-type CodecError { kind: Kind, at: integer }
+type CodecError {
+  kind: Kind,
+  at: integer,
+}
 
 class Main {
+
   fn describe(e: CodecError) -&gt; text {
     match e.kind {
       Truncated =&gt; &quot;truncated at &quot; + to_text(e.at),
       BadHeader =&gt; &quot;bad header&quot;,
     }
   }
-}</code></pre><div class="why2"><p><b>For people</b>Adding a failure kind points at every place that has to handle it.</p><p><b>For agents</b>An exhaustive match turns "did I handle every case?" into a compiler answer, not a guess.</p></div></div></details>
-<details class="stop" id="r010" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-010</span><h4>Can you tell how a function fails by reading its signature?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Exceptions travel through code that never mentions them, so a caller learns the failure modes at run time.</p><p><b>With Nerva: One error mechanism: Result.</b> <code>Result&lt;T, E&gt;</code> handled by exhaustive matching, with <code>?</code> to pass an error up. No exceptions, no panics in library code, no hidden control flow.</p><pre><code>fn double_age(s: text) -&gt; Result&lt;integer, text&gt; {
-  let n = Main.parse_age(s)?
-  Ok(n * 2)
-}
 
-fn parse_age(s: text) -&gt; Result&lt;integer, text&gt; {
-  match to_integer(s) {
-    Some(n) =&gt; Ok(n),
-    None =&gt; Err(&quot;not a number: &quot; + s),
+}</code></pre><div class="why2"><p><b>For people</b>Adding a failure kind points at every place that has to handle it.</p><p><b>For agents</b>An exhaustive match turns "did I handle every case?" into a compiler answer, not a guess.</p></div></div></details>
+<details class="stop" id="r010" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-010</span><h4>Can you tell how a function fails by reading its signature?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Exceptions travel through code that never mentions them, so a caller learns the failure modes at run time.</p><p><b>With Nerva: One error mechanism: Result.</b> <code>Result&lt;T, E&gt;</code> handled by exhaustive matching, with <code>?</code> to pass an error up. There are no exceptions. A bug such as integer overflow is not a <code>Result</code>: it stops the program with <code>runtime error[overflow]</code>.</p><pre><code>class Ages {
+
+  fn double(s: text) -&gt; Result&lt;integer, text&gt; {
+    let n = self.parse(s)?
+    Ok(n * 2)
   }
-}</code></pre><div class="why2"><p><b>For people</b>Every way a call can fail is in its signature; nothing is thrown from somewhere you did not look.</p><p><b>For agents</b>An agent reads the failures from the type and has no hidden exceptions to discover at run time.</p></div></div></details>
-<details class="stop" id="r035" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-035</span><h4>Where does a function live, and where does its state change?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Free functions and implicit receivers make every call a search, for people and for agents editing the call site.</p><p><b>With Nerva: Classes, fields and single inheritance.</b> Every function lives in a class (ADR 0003) and calls are always qualified, <code>Class.fn</code>. Classes can have fields, <code>readonly</code> ones included, and a single <code>extends</code> (ADR 0009). The formatter keeps a fixed order: public, protected, private.</p><pre><code>class Tally {
+
+  fn parse(s: text) -&gt; Result&lt;integer, text&gt; {
+    match to_integer(s) {
+      Some(n) =&gt; Ok(n),
+      None =&gt; Err(&quot;not a number: &quot; + s),
+    }
+  }
+
+}</code></pre><div class="why2"><p><b>For people</b>Every way a call can fail is in its signature; nothing is thrown from somewhere you did not look.</p><p><b>For agents</b>The failures a caller must handle are read from the return type, not discovered at run time.</p></div></div></details>
+<details class="stop" id="r035" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-035</span><h4>Where does a function live, and where does its state change?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Free functions and implicit receivers make every call a search, for people and for agents editing the call site.</p><p><b>With Nerva: Classes, fields and single inheritance.</b> Every function lives in a class (ADR 0003), and a call names where it goes: <code>Class.fn</code>, <code>self.fn</code> inside the class, or <code>obj.fn</code> on an instance. Classes can have fields, <code>readonly</code> ones included, and a single <code>extends</code> (ADR 0009). The formatter keeps a fixed order: public, protected, private.</p><pre><code>class Tally {
+
   readonly field label: text
   private field total: integer = 0
 
@@ -401,26 +499,62 @@ fn parse_age(s: text) -&gt; Result&lt;integer, text&gt; {
     self.total = self.total + n
     self.total
   }
-}</code></pre><div class="why2"><p><b>For people</b>State is declared in one place, and <code>readonly</code> and <code>private</code> say who may change it.</p><p><b>For agents</b>A fixed member order and qualified calls keep diffs small and predictable.</p></div></div></details>
+
+}</code></pre><div class="why2"><p><b>For people</b>State is declared in one place, and <code>readonly</code> and <code>private</code> say who may change it.</p><p><b>For agents</b>A call says which class it goes to, so there is no search for the receiver.</p></div></div></details>
 <details class="stop" id="r028" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-028</span><h4>Can you change a helper without wondering who else calls it?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Anything reachable gets used, so a small refactor turns into a hunt across the codebase.</p><p><b>With Nerva: Public by default, private when you say so.</b> A <code>private fn</code> is reachable from its own class and from that class's tests, nowhere else. There is no <code>public</code> keyword to write.</p><pre><code>class Main {
+
   fn square(n: integer) -&gt; integer { n * n }
 
   private fn helper() -&gt; integer { 1 }
-}</code></pre><div class="why2"><p><b>For people</b>Helpers stay out of other code's reach, so changing one is a local decision.</p><p><b>For agents</b>A private function cannot be called from elsewhere, so editing it cannot break code the agent did not read.</p></div></div></details>
-<details class="stop" id="r033" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-033 · 034</span><h4>How much of your code is loops that only map, filter or sum?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Hand-written loops hide the intent and each one is a new chance for an off-by-one.</p><p><b>With Nerva: map, filter, all, any and fold.</b> Higher-order functions take a function <em>name</em>, not a closure. No lambdas, no function type, nothing new to learn about what a value can be.</p><pre><code>fn squares(xs: List&lt;integer&gt;) -&gt; List&lt;integer&gt; { map(xs, Main.square) }
 
-fn sum(xs: List&lt;integer&gt;) -&gt; integer { fold(xs, 0, Main.add) }</code></pre><div class="why2"><p><b>For people</b>No closures to trace: the function a <code>map</code> calls is a name you can jump to.</p><p><b>For agents</b>Named functions show up in <code>explain --refs</code>, so every use is found by the toolchain.</p></div></div></details>
-<details class="stop" id="r001" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-001</span><h4>Which of your functions touch the disk, the network or the clock?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Side effects hide inside helpers, so a test that looked pure is flaky and a refactor changes behaviour.</p><p><b>With Nerva: Effects and capabilities.</b> A function is pure or it declares what it <code>needs</code>: <code>Console</code>, <code>Filesystem</code>, <code>Env</code>. There is no ambient authority. What a function can touch is visible in its signature, to a reader and to a tool (ADR 0002 makes capabilities and application contracts one mechanism).</p><p class="also">Interchange with <a href="#line-arch">Architecture</a></p><pre><code>fn main() needs Console { print(&quot;hello&quot;) }</code></pre><div class="why2"><p><b>For people</b>A signature says what a function can touch, so you know before opening it.</p><p><b>For agents</b>An agent sees the needed capabilities in the signature and cannot reach the outside world by accident.</p></div></div></details>
-<details class="stop" id="r012" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-012</span><h4>Has one async call spread through half of your signatures?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Async colours every caller, and a background task nobody joined is a bug you find late.</p><p><b>With Nerva: Structured concurrency, no async/await.</b> <code>scope</code>, <code>spawn</code> and <code>join</code>: tasks cannot outlive the scope that started them. A scoped <code>Mutex</code> and a read/write lock (<code>with</code>) guard shared state (ADR 0006). No function colouring.</p><pre><code>fn total() -&gt; integer {
-  scope {
-    let a = spawn Main.square(3)
-    let b = spawn Main.square(4)
-    join(a) + join(b)
+}</code></pre><div class="why2"><p><b>For people</b>Helpers stay out of other code's reach, so changing one is a local decision.</p><p><b>For agents</b>A private function cannot be called from elsewhere, so editing it cannot break code the agent did not read.</p></div></div></details>
+<details class="stop" id="r033" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-033 · 034</span><h4>How much of your code is loops that only map, filter or sum?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Hand-written loops hide the intent and each one is a new chance for an off-by-one.</p><p><b>With Nerva: map, filter, all, any and fold.</b> Higher-order functions take a function <em>name</em>, not a closure. No lambdas, no function type, nothing new to learn about what a value can be.</p><pre><code>class Numbers {
+
+  fn add(a: integer, b: integer) -&gt; integer { a + b }
+
+  fn square(n: integer) -&gt; integer { n * n }
+
+  fn squares(xs: List&lt;integer&gt;) -&gt; List&lt;integer&gt; { map(items: xs, f: self.square) }
+
+  fn sum(xs: List&lt;integer&gt;) -&gt; integer { fold(items: xs, init: 0, f: self.add) }
+
+}</code></pre><div class="why2"><p><b>For people</b>No closures to trace: the function a <code>map</code> calls is a name you can jump to.</p><p><b>For agents</b><code>explain --refs</code> finds every function passed by name, so none is changed by accident.</p></div></div></details>
+<details class="stop" id="r001" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-001</span><h4>Which of your functions touch the disk, the network or the clock?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Side effects hide inside helpers, so a test that looked pure is flaky and a refactor changes behaviour.</p><p><b>With Nerva: Effects and capabilities.</b> A function is pure or it declares what it <code>needs</code>: <code>Console</code>, <code>Filesystem</code>, <code>Env</code>. There is no ambient authority. What a function can touch is visible in its signature, to a reader and to a tool (ADR 0002 makes capabilities and application contracts one mechanism).</p><p class="also">Interchange with <a href="#line-arch">Architecture</a></p><pre><code>class Main {
+
+  fn main() needs Console { print(&quot;hello&quot;) }
+
+}</code></pre><div class="why2"><p><b>For people</b>A signature says what a function can touch, so you know before opening it.</p><p><b>For agents</b>An agent sees the needed capabilities in the signature and cannot reach the outside world by accident.</p></div></div></details>
+<details class="stop" id="r012" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-012</span><h4>Has one async call spread through half of your signatures?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Async colours every caller, and a background task nobody joined is a bug you find late.</p><p><b>With Nerva: Structured concurrency, no async/await.</b> <code>scope</code>, <code>spawn</code> and <code>join</code>: tasks cannot outlive the scope that started them. A scoped <code>Mutex</code> and a read/write lock (<code>with</code>) guard shared state (ADR 0006). No function colouring.</p><pre><code>class Squares {
+
+  fn square(n: integer) -&gt; integer { n * n }
+
+  fn total() -&gt; integer {
+    scope {
+      let a = spawn self.square(3)
+      let b = spawn self.square(4)
+      join(a) + join(b)
+    }
   }
-}</code></pre><div class="why2"><p><b>For people</b>Tasks cannot outlive their scope, so there are no stray background tasks to hunt for.</p><p><b>For agents</b>One concurrency shape instead of a choice between threads, async and callbacks.</p></div></div></details>
-<details class="stop" id="r011" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-011</span><h4>Has a list ever changed under you after you passed it to a function? <span class="note">Outline</span></h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Shared mutable data means every call site has to be read to know what a value is now.</p><p><b>With Nerva: Ownership, no garbage collector.</b> Ownership with inferred lifetimes and value semantics, decided before any native backend. Outline only today: the interpreter does not need it yet.</p><pre><code>class Lists {
-  fn grow(xs: List&lt;integer&gt;) -&gt; List&lt;integer&gt; { append(xs, 4) }
+
+}</code></pre><div class="why2"><p><b>For people</b>Tasks cannot outlive their scope, so there are no stray background tasks to hunt for.</p><p><b>For agents</b>A task that was spawned is joined inside its <code>scope</code>, so none is left running unseen.</p></div></div></details>
+<details class="stop" id="r011" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-011</span><h4>Has a list ever changed under you after you passed it to a function? <span class="note">Outline</span></h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Shared mutable data means every call site has to be read to know what a value is now.</p><p><b>With Nerva: Values do not change under you, instances can.</b> Lists, records and the other values are immutable: appending returns a new list. A class instance with fields is the exception: it is shared, and a change is seen through every name that holds it. The ownership model for a future native backend is not written yet (RFC-011).</p><pre><code>class Tally {
+
+  field total: integer = 0
+
+  fn bump(self) {
+    self.total = self.total + 1
+  }
+
 }
+
+class Lists {
+
+  fn grow(xs: List&lt;integer&gt;) -&gt; List&lt;integer&gt; { append(items: xs, item: 4) }
+
+}
+
+// tests/main.nrvt
+import main
 
 test for Lists {
   test &quot;Growing a list leaves the original alone&quot; {
@@ -428,31 +562,46 @@ test for Lists {
     assert count(Lists.grow(xs)) == 4
     assert count(xs) == 3
   }
-}</code></pre><div class="why2"><p><b>For people</b>A list passed to a function is not changed behind your back.</p><p><b>For agents</b>No aliasing for an agent to reason about when it edits a call site.</p></div></div></details>
+
+  test &quot;Two names for one instance see the same change&quot; {
+    let a = Tally()
+    let b = a
+    Tally.bump(a)
+    assert b.total == 1
+  }
+}</code></pre><div class="why2"><p><b>For people</b>A list you pass to a function is the same list when it returns.</p><p><b>For agents</b>Only a class instance can change behind a call, and its type says it has fields.</p></div></div></details>
 <details class="stop" id="r041" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-041</span><h4>How many comments in your codebase still describe what the code does?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A comment above a declaration goes stale the first time the code below it changes, and an agent believes it anyway.</p><p><b>With Nerva: Comments live inside scopes.</b> A comment on its own line goes inside a function, test or the first lines of a block. A comment above a declaration is E0621: the name, description and types say what the declaration is.</p><pre><code>// what this does
 class Cm { fn one() -&gt; integer { 1 } }
 
-usecase/cm.nrv:1:1: error[E0621]: comment outside a scope: a comment lives inside the function it describes, or right after the `{` of its class
+$ nerva check .
+domain/cm.nrv:1:1: error[E0621]: comment outside a scope: a comment lives inside the function it describes, or right after the `{` of its class
   fix: move it inside the function body, or to the first lines after the `{` of the class (or delete it: the name, the description and the types should say it)</code></pre><div class="why2"><p><b>For people</b>The name, the description and the types carry the meaning; comments are for the why, inside the code.</p><p><b>For agents</b>No stale comment above a declaration to contradict it, and the compiler says where a comment belongs.</p></div></div></details>
 <details class="stop" id="r042" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-042</span><h4>Does your reviewer still find the dead function and the copied body that the compiler could have flagged?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Dead code, copy-pasted bodies and a flat service layout reach review, where a person spends attention on what a tool can name.</p><p><b>With Nerva: Warnings for what a review would say.</b> <code>nerva check</code> warns when an HTTP service keeps every file at the top level (W0713), when two functions have the same body (W0714), and when a function is never called or only its tests call it (W0715). List literals <code>[a, b]</code> and an atomic <code>write_file</code> close two smaller gaps.</p><pre><code>$ nerva check .
-api.nrv:4:6: warning[W0715]: `Api.archive_old` is never called
-main.nrv:4:26: warning[W0713]: the project serves HTTP but has no layer folders: every file is at the top level</code></pre><div class="why2"><p><b>For people</b>The checker says it while you write: delete the unused function, share the copied body, put files in layers.</p><p><b>For agents</b>Review time goes to design, and the same mistake is not made again by the next author or model.</p></div></div></details>
-<details class="stop" id="r022" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-022</span><h4>How many decisions does a new joiner make before their first feature lands?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Every open choice is a review comment, a style debate, or an agent guessing which convention wins.</p><p><b>With Nerva: Fewer decisions to make.</b> It removes decisions: one canonical way, explicit behaviour, and a stated list of what the language refuses to include. RFC-000 holds the 38 decisions behind every station, each with its rationale.</p><pre><code>$ nerva check .
+api.nrv:5:6: warning[W0715]: `Api.archive_old` is never called
+  ...
+main.nrv:5:26: warning[W0713]: the project serves HTTP but has no layer folders: every file is at the top level
+  ...</code></pre><div class="why2"><p><b>For people</b>The checker says it while you write: delete the unused function, share the copied body, put files in layers.</p><p><b>For agents</b>The same warning reaches whoever writes the next change, before review.</p></div></div></details>
+<details class="stop" id="r022" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-022</span><h4>How many decisions does a new joiner make before their first feature lands?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Every open choice is a review comment, a style debate, or an agent guessing which convention wins.</p><p><b>With Nerva: Fewer decisions to make.</b> One canonical way per construct, explicit behaviour, and a written list of what the language refuses to include (RFC-022). <code>nerva check</code> writes the one layout.</p><pre><code>// before
+class Fm {  fn   one()-&gt;integer{1}
+  fn two() -&gt; integer {2} }
+
+$ nerva check .
 formatted: fm.nrv
 
-before   class Fm {  fn   one()-&gt;integer{1}
-          fn two() -&gt; integer {2} }
+// after
+class Fm {
 
-after    class Fm {
-           fn one() -&gt; integer { 1 }
+  fn one() -&gt; integer { 1 }
 
-           fn two() -&gt; integer { 2 }
-         }</code></pre><div class="why2"><p><b>For people</b>Fewer decisions means fewer style debates and a smaller gap between juniors and seniors.</p><p><b>For agents</b>The rules are written down, including what the language refuses, so an agent does not infer them from the codebase.</p></div></div></details>
-<details class="stop" id="r043" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-043</span><h4>Do you rewrite the same JSON codec, date parser and URL decoder in every program? <span class="note">Draft</span></h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Each copy costs tokens and can be wrong, and none of them can be replaced in a test.</p><p><b>With Nerva: A standard library of contracts.</b> JSON, dates, URLs and encodings are standard contracts (<code>Json</code>, <code>DateTime</code>, <code>Url</code>, <code>Encoding</code>), each with a default implementation over Rust host primitives, so a test can bind its own, and a built binary behaves like <code>nerva run</code>. Typed JSON is the first slice: <code>Json.encode</code>, <code>Json.decode</code> and <code>Json.decode_list</code> take a record, enum or alias by name and are strict about duplicate keys, unknown fields and wrong types. The first batch also adds keyed list helpers (<code>ListOps.find_by(tasks, Task.id_of, 7)</code>), calendar dates as checked ISO text, strict URL and query decoding, text, number and path helpers, hex and base64, secure tokens (<code>TokenOps.random</code>), number formatting, CSV, <code>Json.pretty</code> immutable ordered <code>Map</code> and <code>Set</code>, checked integer arithmetic, character classes, JSON lines, <code>OptionOps</code> and <code>ResultOps</code> helpers, reading a large JSON-lines file in chunks (<code>read_lines</code>), named time zones, running a program without a shell (<code>ProcessOps</code>), a monotonic clock for elapsed time, logging (<code>LogOps</code>, with a <code>MemLog</code> double for tests), error chains, regular expressions, durations, URL parts, byte sizes, SHA-256 and HMAC, every one a contract with a default implementation. <code>nerva docs std</code> is a one-line-per-library index and <code>nerva docs std json</code> prints one library in full, so an agent reads only what it needs.</p><pre><code>$ nerva run .
-{&quot;id&quot;:1,&quot;title&quot;:&quot;a \&quot;q\&quot;&quot;,&quot;kind&quot;:&quot;Open&quot;,&quot;due&quot;:null,&quot;tags&quot;:[&quot;x&quot;],&quot;price&quot;:1.5}
+  fn two() -&gt; integer { 2 }
+
+}</code></pre><div class="why2"><p><b>For people</b>Fewer open choices means fewer style debates.</p><p><b>For agents</b>The rules, including what the language refuses, are written down instead of inferred from the codebase.</p></div></div></details>
+<details class="stop" id="r043" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-043</span><h4>Do you rewrite the same JSON codec, date parser and URL decoder in every program? <span class="note">Draft</span></h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Each copy is more code to review and can be wrong, and none of them can be replaced in a test.</p><p><b>With Nerva: A standard library of contracts.</b> JSON, dates, URLs, encodings, CSV, regular expressions, hashing and more are standard libraries, each a contract with a default implementation, so a test can bind its own. A few things are built-in functions instead, such as <code>read_lines</code> and <code>monotonic_ms</code>. Typed JSON is strict: <code>Json.decode</code> refuses duplicate keys, unknown fields and wrong types, and names the path. <code>nerva docs std</code> is a one-line-per-library index and <code>nerva docs std json</code> prints one library in full.</p><pre><code>$ nerva run .
+{&quot;id&quot;:1,&quot;title&quot;:&quot;a \&quot;q\&quot;&quot;,&quot;kind&quot;:&quot;Open&quot;,&quot;due&quot;:null,&quot;tags&quot;:[&quot;x&quot;],&quot;price&quot;:1}
 ERR $.id: expected integer, found text
 ERR duplicate key `id` at line 1 column 15</code></pre><div class="why2"><p><b>For people</b>Standard modules are contracts with a base implementation, so a test swaps them like any other dependency.</p><p><b>For agents</b>An agent imports a module and calls it instead of writing a codec, and the toolchain explains the contract.</p></div></div></details>
-<details class="stop" id="r044" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-044</span><h4>Is the happy path of your function buried four else-blocks deep?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Every error check pushes the rest one level in, so the logic that matters sits at the bottom of a pyramid and a review has to climb it.</p><p><b>With Nerva: Guards instead of a pyramid of else.</b> <code>if cond { return value }</code> stops the function early and the rest of the block is its <code>else</code>. An <code>if</code> without <code>else</code> runs for its effect. Both are rewritten into the plain <code>if</code>/<code>else</code> expression before checking, so a built binary behaves like <code>nerva run</code>.</p><pre><code>class Grade {
+<details class="stop" id="r044" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-044</span><h4>Is the happy path of your function buried four else-blocks deep?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Every error check pushes the rest one level in, so the logic that matters sits at the bottom of a pyramid and a review has to climb it.</p><p><b>With Nerva: Guards instead of a pyramid of else.</b> <code>return value</code> leaves a function from anywhere in it: a guard at the top, a <code>for</code> body, a <code>match</code> arm. An <code>if</code> without <code>else</code> runs for its effect, so the error cases go first and the rest reads straight down.</p><pre><code>class Grade {
+
   fn of(n: integer) -&gt; text {
     if n &lt; 0 {
       return &quot;negative&quot;
@@ -462,32 +611,42 @@ ERR duplicate key `id` at line 1 column 15</code></pre><div class="why2"><p><b>F
     }
     &quot;positive&quot;
   }
+
 }</code></pre><div class="why2"><p><b>For people</b>Check and leave at the top; the rest of the function reads straight down.</p><p><b>For agents</b>The error paths come first and the code that does the work stays flat, which is also easier for a model to extend without breaking the nesting.</p></div></div></details>
-<details class="stop" id="r045" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-045</span><h4>Do you skip typed errors because wrapping every builtin failure takes four lines?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Programs stay on text errors and branch on message wording, so rewording a message changes behaviour.</p><p><b>With Nerva: One visible conversion from text to a typed error.</b> Typed errors already exist (an enum kind in a record). <code>ResultOps.map_err</code> turns a builtin's text error into one in a single call before <code>?</code>, and <code>?</code> itself still never converts, so the change is on the line you read.</p><pre><code>type IoKind = NotFound | Other
+<details class="stop" id="r045" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-045</span><h4>Do you skip typed errors because wrapping every builtin failure takes four lines?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Programs stay on text errors and branch on message wording, so rewording a message changes behaviour.</p><p><b>With Nerva: One visible conversion from text to a typed error.</b> Typed errors already exist (an enum kind in a record). <code>ResultOps.map_err</code> turns a builtin's text error into one in a single call before <code>?</code>, and <code>?</code> itself still never converts, so the change is on the line you read.</p><pre><code>import std.result
 
-type AppError { kind: IoKind, detail: text }
+type IoKind = NotFound | Other
 
-class AppErrors {
-  fn from_io(m: text) -&gt; AppError { AppError(Other, m) }
+type AppError {
+  kind: IoKind,
+  detail: text,
 }
 
 class Loader {
-  fn load(path: text) -&gt; Result&lt;text, AppError&gt; needs Filesystem {
-    let body = ResultOps.map_err(read_file(path), AppErrors.from_io)?
+
+  fn from_io(m: text) -&gt; AppError { AppError(kind: Other, detail: m) }
+
+  fn load(path: text) -&gt; Result&lt;text, AppError&gt; needs Filesystem, ResultOps {
+    let body = ResultOps.map_err(value: read_file(path), convert: self.from_io)?
     Ok(body)
   }
+
 }</code></pre><div class="why2"><p><b>For people</b>Convert the error where it happens, in one call you can read.</p><p><b>For agents</b>The kind is chosen on the line that can fail, so the caller matches on a name and the toolchain tells it when a case is missing.</p></div></div></details>
-<details class="stop" id="r039" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-039 · ADR 0008</span><h4>Can you find what handles a request by searching for one name?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Routes hidden in decorators and closures make a handler invisible to search, to callers and to coverage.</p><p><b>With Nerva: Servers take a function reference.</b> <code>http_serve(port, Class.fn, limit)</code> and <code>tcp_serve</code> take the handler by name. It is not a value: no closure, no passing it around, which keeps what handles a request easy to find.</p><pre><code>host Api &quot;Loads the configuration, then serves the items API over HTTP on the configured port, one request at a time&quot; {
-  fn run() -&gt; Result&lt;unit, text&gt; needs ItemStore, HttpConfig, Http, ConfigSources, Config {
-    Api.load()?
-    MigrateItems.run()?
-    http_serve(HttpConfig.port(), RouteItemRequest.run, 0)
-    Ok(())
+<details class="stop" id="r039" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-039 · ADR 0008</span><h4>Can you find what handles a request by searching for one name?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Routes hidden in decorators and closures make a handler invisible to search, to callers and to coverage.</p><p><b>With Nerva: Servers take a function reference.</b> <code>http_serve(port, Class.fn, limit)</code> and <code>tcp_serve</code> take the handler by name. It is not a value: no closure, no passing it around, which keeps what handles a request easy to find.</p><pre><code>host Server &quot;Serves the hit counter on 127.0.0.1, on the port in PORT (8080 when unset)&quot; needs HitStore {
+
+  fn run() needs Http, Env { http_serve(port: self.port(), handler: self.handle, limit: 0) }
+
+  private fn handle(method: text, path: text, _body: text) -&gt; HttpResponse {
+    ...
   }
+
+  ...
+
 }</code></pre><div class="why2"><p><b>For people</b>Search for one name to find what handles a request.</p><p><b>For agents</b>The handler is a plain <code>Class.fn</code>, so <code>explain</code> shows its callers and tests.</p></div></div></details>
-<details class="stop" id="r046" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-046</span><h4>Do you hand-write a recursive function every time a loop must stop at the first bad row?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> The error type and the stop condition are buried in recursion that a reviewer, or a model, has to read line by line.</p><p><b>With Nerva: A loop that stops at the first bad row.</b> <code>let</code> is immutable and a callback cannot capture, so a loop that must stop at the first error used to be a hand-written recursion. <code>ListOps.try_fold</code> is that loop (the first <code>Err</code> is the result), <code>ListOps.map_with</code> passes the one value a callback needs, and <code>let xs: List&lt;integer&gt; = []</code> says what an empty value holds.</p><pre><code>import std.list
+<details class="stop" id="r046" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-046</span><h4>Do you hand-write a recursive function every time a loop must stop at the first bad row?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> The error type and the stop condition are buried in recursion that a reviewer, or a model, has to read line by line.</p><p><b>With Nerva: A loop that stops at the first bad row.</b> Add up rows and stop at the first bad one: <code>ListOps.try_fold</code> calls your step for each item and the first <code>Err</code> is the result. <code>ListOps.map_with</code> passes a callback the one extra value it needs, and <code>let xs: List&lt;integer&gt; = []</code> says what an empty list holds.</p><pre><code>import std.list
 
 class Rows {
+
   fn step(sum: integer, n: integer) -&gt; Result&lt;integer, text&gt; {
     if n &lt; 0 {
       return Err(&quot;negative: &quot; + to_text(n))
@@ -495,43 +654,88 @@ class Rows {
     Ok(sum + n)
   }
 
-  fn total(xs: List&lt;integer&gt;) -&gt; Result&lt;integer, text&gt; { ListOps.try_fold(xs, 0, self.step) }
+  fn total(xs: List&lt;integer&gt;) -&gt; Result&lt;integer, text&gt; needs ListOps {
+    ListOps.try_fold(items: xs, init: 0, step: self.step)
+  }
+
 }</code></pre><div class="why2"><p><b>For people</b>The step says what it can fail with; the fold stops at the first Err.</p><p><b>For agents</b>A validation loop is one call over a typed step, so an agent writes it the same way every time.</p></div></div></details>
-<details class="stop" id="r047" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-047</span><h4>Have you rebuilt a ten-field record by hand just to change one field?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Each rebuild repeats nine fields that did not change, so adding a field means editing every site, and a reader cannot see which field a function really changes.</p><p><b>With Nerva: Changing one field of a ten-field record.</b> Records are immutable and built positionally, so changing one field meant writing all of them again, in order, at every site. <code>Order(..o, paid: true)</code> is a copy of <code>o</code> with only the named fields replaced; the compiler checks the names and types.</p><pre><code>type Order { id: integer, total: integer, note: text, paid: bool }
+<details class="stop" id="r047" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-047</span><h4>Have you rebuilt a ten-field record by hand just to change one field?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Each rebuild repeats nine fields that did not change, so adding a field means editing every site, and a reader cannot see which field a function really changes.</p><p><b>With Nerva: Changing one field of a ten-field record.</b> Records are immutable, so changing a field means making a new record. <code>Order(..o, paid: true)</code> is a copy of <code>o</code> with only the named fields replaced, and the compiler checks the names and types.</p><pre><code>type Order {
+  id: integer,
+  total: integer,
+  note: text,
+  paid: bool,
+}
 
 class Orders {
+
   fn pay(o: Order) -&gt; Order { Order(..o, paid: true, note: &quot;paid&quot;) }
+
 }</code></pre><div class="why2"><p><b>For people</b>Name the fields you change; the rest is copied.</p><p><b>For agents</b>A function states exactly what it changes, and adding a field to the record touches no update.</p></div></div></details>
-<details class="stop" id="r024" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-024</span><h4>How do you test a command-line tool without starting a process?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Arguments and streams read straight from the OS mean tests that spawn processes, or no tests at all.</p><p><b>With Nerva: argv, stdin, stdout and exit status.</b> Programs get arguments, standard streams and an exit status through capabilities (<code>Args</code> has its own). The set of built-ins was found by rewriting a subset of the coreutils in Nerva (<code>examples/coreutils</code>).</p><pre><code>host Cli &quot;Greets the first argument&quot; {
-  fn run() needs Console, Args {
-    match get(args(), 0) {
-      Some(name) =&gt; print(raw(Say.run(name))),
-      None =&gt; print(&quot;usage: cli &lt;name&gt;&quot;),
+<details class="stop" id="r024" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-024</span><h4>How do you test a command-line tool without starting a process?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Arguments and streams read straight from the OS mean tests that spawn processes, or no tests at all.</p><p><b>With Nerva: argv, stdin, stdout and exit status.</b> Arguments, standard streams and the environment are capabilities (<code>Args</code> has its own test double, <code>FixedArgs</code>), and an <code>Err</code> returned from <code>main</code> exits 1.</p><pre><code>import domain.name
+import usecase.say
+
+host Cli &quot;Greets the first argument&quot; {
+
+  fn run() needs Console, Args { print(self.greeting()) }
+
+  private fn greeting() -&gt; text needs Args {
+    match get(items: args(), index: 0) {
+      Some(name) =&gt; raw(Say.run(Name(name))),
+      None =&gt; &quot;usage: cli &lt;name&gt;&quot;,
     }
   }
-}</code></pre><div class="why2"><p><b>For people</b>A command-line program reads its arguments through a capability and calls a usecase.</p><p><b>For agents</b><code>Args</code> has a test double (<code>FixedArgs</code>), so a CLI is tested without starting a process.</p></div></div></details>
-<details class="stop" id="r050" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-050</span><h4>Does your program need to call another service, or check a signed token, and find the language has no way to?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Without a client and a signature check, sign-in with an outside provider needs a proxy in front of the program, or a library that bypasses the language&#x27;s own effect tracking.</p><p><b>With Nerva: Calling another service, and checking a signature.</b> A program could serve HTTP but not make a request, and could not verify an RSA signature. <code>HttpClientOps</code> makes one HTTP or HTTPS request over the new <code>HttpClient</code> capability, and <code>HashOps.rsa_verify_sha256</code> checks an RS256 signature, the one a JWT carries. A test binds <code>FixedHttpClient</code> and never touches the network.</p><pre><code>import std.webclient
+
+}
+
+// tests/host/cli.nrvt
+import host.cli
+
+test for Cli {
+  test &quot;Greets the first argument&quot; {
+    bind Args to FixedArgs(&quot;ada&quot;)
+    assert Cli.greeting() == &quot;hello ada&quot;
+  }
+
+  test &quot;Without an argument it says how to call it&quot; {
+    bind Args to FixedArgs(&quot;&quot;)
+    assert Cli.greeting() == &quot;usage: cli &lt;name&gt;&quot;
+  }
+}</code></pre><div class="why2"><p><b>For people</b>A command-line program reads its arguments through a capability.</p><p><b>For agents</b><code>Args</code> has a test double (<code>FixedArgs</code>), so a CLI is tested without starting a process.</p></div></div></details>
+<details class="stop" id="r050" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-050</span><h4>Does your program need to call another service, or check a signed token, and find the language has no way to?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Without a client and a signature check, sign-in with an outside provider needs a proxy in front of the program, or a library that bypasses the language&#x27;s own effect tracking.</p><p><b>With Nerva: Calling another service, and checking a signature.</b> <code>HttpClientOps</code> makes one HTTP or HTTPS request over the <code>HttpClient</code> capability, and <code>HashOps.rsa_verify_sha256</code> checks an RS256 signature, the one a JWT carries. A test binds <code>FixedHttpClient</code> and never touches the network.</p><pre><code>import std.webclient
 
 class Keys {
+
   fn fetch(url: text) -&gt; Result&lt;text, text&gt; needs HttpClientOps, HttpClient {
     HttpClientOps.get(url)
   }
-}</code></pre><div class="why2"><p><b>For people</b>A request out of the program is a capability in the signature, with a double for tests.</p><p><b>For agents</b><code>needs HttpClient</code> shows which functions reach a server, and a test binds canned answers instead of the network.</p></div></div></details>
-<details class="stop" id="r051" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-051</span><h4>Do you build a dictionary one call at a time, or write JSON as a string full of backslashes?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A chain of set calls hides the shape, and an escaped string is not checked: a missing quote is found when something parses it.</p><p><b>With Nerva: Writing a dictionary, or a JSON document, the way you would in Python.</b> A dictionary was a chain of <code>MapOps.set</code> calls, and JSON was a string full of escaped quotes the compiler could not check. <code>{"name": "publish", "max": 20}</code> builds a <code>Map</code>, and with text keys and mixed values it is a document <code>Json.encode</code> writes out, nested lists, dictionaries and options included.</p><pre><code>import std.json
 
-type Limit { name: text, max: integer }
+}</code></pre><div class="why2"><p><b>For people</b>A request out of the program is a capability in the signature, with a double for tests.</p><p><b>For agents</b><code>needs HttpClient</code> shows which functions reach a server, and a test binds canned answers instead of the network.</p></div></div></details>
+<details class="stop" id="r051" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-051</span><h4>Do you build a dictionary one call at a time, or write JSON as a string full of backslashes?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A chain of set calls hides the shape, and an escaped string is not checked: a missing quote is found when something parses it.</p><p><b>With Nerva: Writing a dictionary, or a JSON document, the way you would in Python.</b> <code>{"name": "publish", "max": 20}</code> builds a <code>Map</code>. With text keys and mixed values it is a document that <code>Json.encode</code> writes out, nested lists, dictionaries and options included.</p><pre><code>import std.json
+
+type Limit {
+  name: text,
+  max: integer,
+}
 
 class Limits {
-  fn document(l: Limit) -&gt; text {
+
+  fn document(l: Limit) -&gt; text needs Json {
     Json.encode({&quot;name&quot;: l.name, &quot;max&quot;: l.max, &quot;tags&quot;: [&quot;x&quot;], &quot;nested&quot;: {&quot;k&quot;: 1}})
   }
-}</code></pre><div class="why2"><p><b>For people</b>A dictionary looks like the JSON it becomes.</p><p><b>For agents</b><code>{"a": 1}</code> is a map you can read at a glance and a document you can encode, with keys and values checked.</p></div></div></details>
-<details class="stop" id="r054" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-054</span><h4>Do two integers in a call survive the day someone reorders the parameters?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Both still type-check, so the program compiles and quietly does the wrong thing; nothing in the call says which value is which.</p><p><b>With Nerva: Do two integers in a call survive the day someone reorders the parameters.</b> A call with two or more arguments writes each parameter's name, and <code>nerva check</code> writes them for you. Reordering or inserting a parameter then cannot silently swap two values of the same type; a wrong name is a check error that lists the parameters.</p><pre><code>$ nerva check --read-only .
-use.nrv:3:5: error[E0635]: `Price.total` has no parameter `extra`
-  3 |     Price.total(tax: 13, net: 100, extra: 1)
-    |     ^
+
+  fn main() needs Console, Json { print(self.document(Limit(name: &quot;publish&quot;, max: 20))) }
+
+}
+
+$ nerva run .
+{&quot;max&quot;:20,&quot;name&quot;:&quot;publish&quot;,&quot;nested&quot;:{&quot;k&quot;:1},&quot;tags&quot;:[&quot;x&quot;]}</code></pre><div class="why2"><p><b>For people</b>A dictionary looks like the JSON it becomes.</p><p><b>For agents</b><code>{"a": 1}</code> is a map you can read at a glance and a document you can encode, with keys and values checked.</p></div></div></details>
+<details class="stop" id="r054" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-054</span><h4>Do two integers in a call survive the day someone reorders the parameters?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Both still type-check, so the program compiles and quietly does the wrong thing; nothing in the call says which value is which.</p><p><b>With Nerva: Do two integers in a call survive the day someone reorders the parameters.</b> A call with two or more arguments writes each parameter's name, and <code>nerva check</code> writes them for you. Reordering or inserting a parameter then cannot silently swap two values of the same type; a wrong name is a check error that lists the parameters.</p><pre><code>$ nerva check .
+use.nrv:5:25: error[E0635]: `Price.total` has no parameter `extra`
+  5 |   fn run() -&gt; integer { Price.total(tax: 13, net: 100, extra: 1) }
+    |                         ^
   fix: `Price.total` takes (net, tax)</code></pre><div class="why2"><p><b>For people</b>The name is the part of a call that survives a refactor.</p><p><b>For agents</b>The toolchain writes the names, keeps them in parameter order and rejects a name that is not a parameter; rename edits them with the parameter.</p></div></div></details>
 <details class="stop" id="r056" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-056</span><h4>Do you write a recursive helper just to count the matches in a loop?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A counter, a first hit and an early exit become a function with an index and an accumulator, so the reader follows a signature instead of reading a loop.</p><p><b>With Nerva: A loop you can read as a loop.</b> <code>let</code> is fixed and <code>var</code> is not: <code>var total = 0</code> and <code>total = total + n</code> inside a <code>for</code>. <code>continue</code> skips to the next item and <code>break</code> leaves the loop. A <code>var</code> lives in one function body (there are no closures to capture it), and assigning a <code>let</code> is an error whose fix names <code>var</code>.</p><pre><code>class Rows {
+
   fn sum_odd_until(xs: List&lt;integer&gt;, stop: integer) -&gt; integer {
     var total = 0
     for n in xs {
@@ -545,96 +749,159 @@ use.nrv:3:5: error[E0635]: `Price.total` has no parameter `extra`
     }
     total
   }
+
 }</code></pre><div class="why2"><p><b>For people</b>A var in a for loop, and continue or break to skip or stop.</p><p><b>For agents</b>The loop an agent or a reviewer reads is the loop that runs, and a var can never be seen by another function.</p></div></div></details>
 <details class="stop" id="r058" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-058</span><h4>Do you Base64 a file just to hold it in a string?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Text must be valid UTF-8, so binary data is pushed through encodings and back, and a length or a checksum is computed on the wrong thing.</p><p><b>With Nerva: Binary data that is not text.</b> <code>bytes</code> is a type for octets: <code>BytesOps</code> converts to and from text, lists of integers, hex and base64, and <code>read_bytes</code> and <code>write_bytes</code> read and write whole files. An invalid UTF-8 file is an <code>Err</code> when read as text, not a corrupted string. Hashes, the HTTP client and HTTP replies take and give <code>bytes</code> too.</p><pre><code>import std.bytes
 
 class Blobs {
-  fn first_two_hex(s: text) -&gt; text {
+
+  fn first_two_hex(s: text) -&gt; text needs BytesOps {
     let data = BytesOps.from_text(s)
     BytesOps.hex(BytesOps.slice(data: data, first: 0, count: 2))
   }
+
 }</code></pre><div class="why2"><p><b>For people</b>bytes is its own type, with its own operations and file IO.</p><p><b>For agents</b>Binary data stays data: it is never mistaken for text, and a bad decode is an Err.</p></div></div></details>
-<details class="stop" id="r059" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-059</span><h4>Do you copy a helper for each element type, or give up types with Any?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A first, a swap or a Page of anything is written once per type, or typed Any so the checker stops looking at it.</p><p><b>With Nerva: One helper for every element type.</b> A function or a record type can take type parameters: <code>fn first&lt;T&gt;(xs: List&lt;T&gt;)</code>, <code>type Pair&lt;A, B&gt;</code>. Nothing is written at the call: the types are inferred, <code>Pair(left: 1, right: "one")</code> is a <code>Pair&lt;integer, text&gt;</code>, and a mismatch is reported where it happens. Inside the function a <code>T</code> is opaque, so it can be passed and returned but not added.</p><pre><code>type Pair&lt;A, B&gt; { left: A, right: B }
+<details class="stop" id="r059" data-line="lang" style="--c:#d4402a"><summary><span class="no">RFC-059</span><h4>Do you copy a helper for each element type, or give up types with Any?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A first, a swap or a Page of anything is written once per type, or typed Any so the checker stops looking at it.</p><p><b>With Nerva: One helper for every element type.</b> A function or a record type can take type parameters: <code>fn first&lt;T&gt;(xs: List&lt;T&gt;)</code>, <code>type Pair&lt;A, B&gt;</code>. Nothing is written at the call: the types are inferred, <code>Pair(left: 1, right: "one")</code> is a <code>Pair&lt;integer, text&gt;</code>, and a mismatch is reported where it happens. Inside the function a <code>T</code> is opaque, so it can be passed and returned but not added.</p><pre><code>type Pair&lt;A, B&gt; {
+  left: A,
+  right: B,
+}
 
 class Pairs {
+
   fn first&lt;T&gt;(xs: List&lt;T&gt;) -&gt; Option&lt;T&gt; { get(items: xs, index: 0) }
 
   fn swap&lt;A, B&gt;(p: Pair&lt;A, B&gt;) -&gt; Pair&lt;B, A&gt; { Pair(left: p.right, right: p.left) }
+
 }</code></pre><div class="why2"><p><b>For people</b>Type parameters, inferred at every call and checked inside the function.</p><p><b>For agents</b>One definition serves every element type, and a mix-up is reported at the argument, not at run time.</p></div></div></details></div></section>
 <section class="tt" id="line-agent" style="--c:#1f8f3f"><header><span class="bar"></span><div><h3>Agents: ask the toolchain</h3><p>Anything with a definite answer comes from the compiler's own tables, not from reading files. The model spends tokens on the work only a model can do.</p></div></header>
 <div class="stops"><details class="stop" id="r017" data-line="agent" style="--c:#1f8f3f"><summary><span class="no">RFC-017</span><h4>Does your agent read documentation for the version of the language you are using?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Docs on the web drift from the compiler you run, and an agent writes code for a version you do not have.</p><p><b>With Nerva: The manual ships in the binary.</b> <code>nerva docs</code> prints a short description of the language, compiled into the toolchain, so it always matches the compiler in use. An agent reads it once instead of the RFCs.</p><pre><code>$ nerva docs --list
 core     the language in one page (default)
 syntax   every declaration, statement, expression and built-in function
-std      the standard library: text, lists, dates, URLs, JSON, regex, hashing and more
+std      the standard library: an index; `nerva docs std &lt;name&gt;` (json, list, text, ...) for one library, `std all` for all
+types    types, records, aliases, Option, Result, matching
+effects  needs, capabilities and their test doubles
 layers   layers, contracts, satisfies and composition
 tests    test files, blocks, selection and failures
-commands every command and the check, test, run loop</code></pre><div class="why2"><p><b>For people</b>The docs ship with the compiler you run, so they match it.</p><p><b>For agents</b>An agent reads a small, versioned manual first instead of guessing the language from memory.</p></div></div></details>
-<details class="stop" id="r026" data-line="agent" style="--c:#1f8f3f"><summary><span class="no">RFC-026</span><h4>How many files does someone open to learn who calls one function?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Each structure question costs reading time, and for an agent, tokens spent on files it did not need.</p><p><b>With Nerva: Ask what a thing is, who uses it, what covers it.</b> Every test has a stable id, assertions can carry a message, every runtime error has a kind. <code>nerva explain</code> answers a structure question from the compiler's own tables, the same answer every time, with no tokens spent on reading files.</p><pre><code>$ nerva explain . AddTodo.run
-AddTodo.run (function) usecase/add_todo.nrv:4:6  module usecase.add_todo
+errors   the Result idiom, reading diagnostics, every error code
+commands every command and the check, test, run loop
+solutions solutions: SOLUTION.json, slots (E0622), explain and prompt
+all      every page above, in one output</code></pre><div class="why2"><p><b>For people</b>The docs ship with the compiler you run, so they match it.</p><p><b>For agents</b>An agent reads a small, versioned manual first instead of guessing the language from memory.</p></div></div></details>
+<details class="stop" id="r026" data-line="agent" style="--c:#1f8f3f"><summary><span class="no">RFC-026</span><h4>How many files does someone open to learn who calls one function?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Each structure question costs reading time, and for an agent, tokens spent on files it did not need.</p><p><b>With Nerva: Ask what a thing is, who uses it, what covers it.</b> Every test has a stable id, assertions can carry a message, every runtime error has a kind. <code>nerva explain</code> answers a structure question from the compiler's own tables, the same answer every time.</p><pre><code>$ nerva explain . AddTodo.run
+AddTodo.run (function) usecase/add_todo.nrv:5:6  module usecase.add_todo
   signature: (title: Title) -&gt; TodoId needs TodoStore
   callers: App.main, PlanDay.run
+  ...
   tests declared (1):
-    tests/usecase/add_todo.nrvt::A written down todo gets an id
-  run: nerva test &lt;path&gt; --affected --changed=AddTodo.run</code></pre><div class="why2"><p><b>For people</b>Ask who uses a thing and what covers it, and get an answer.</p><p><b>For agents</b>Structure questions are answered by the toolchain, so tokens go to the change, not to reading the repository.</p></div></div></details>
+    tests/usecase/add_todo.nrvt::A written down todo gets the id the store gives (tests/usecase/add_todo.nrvt:6)
+  ...
+  run: nerva test &lt;path&gt; --affected --changed=AddTodo.run</code></pre><div class="why2"><p><b>For people</b>Ask who uses a thing and what covers it, and get an answer.</p><p><b>For agents</b>One command returns callers and tests, instead of a search through files.</p></div></div></details>
 <details class="stop" id="r029" data-line="agent" style="--c:#1f8f3f"><summary><span class="no">RFC-029</span><h4>Have you ever renamed something with find-and-replace and hoped?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Grep finds text, not symbols: it misses uses and catches comments, and the fix is another round of edits.</p><p><b>With Nerva: Every use of a symbol, and rename without grep.</b> The checker records each name it resolves with its exact position. <code>explain --refs</code> lists every use; <code>rename</code> edits exactly those places, re-checks in memory and writes nothing if the result would not pass.</p><p class="also">Interchange with <a href="#line-tool">Toolchain</a></p><pre><code>$ nerva rename . AddTodo CreateTodo --dry-run
-composition/app.nrv:7:14: AddTodo -&gt; CreateTodo (call)
+composition/app.nrv:9:17: AddTodo -&gt; CreateTodo (call)
 tests/usecase/add_todo.nrvt:5:10: AddTodo -&gt; CreateTodo (test_target)
 tests/usecase/add_todo.nrvt:8:12: AddTodo -&gt; CreateTodo (call)
 usecase/add_todo.nrv:3:9: AddTodo -&gt; CreateTodo (declaration)
-usecase/plan_day.nrv:5:52: AddTodo -&gt; CreateTodo (call)
-dry run, nothing written</code></pre><div class="why2"><p><b>For people</b>A rename changes every use or none.</p><p><b>For agents</b>No grep and manual edits: the command refuses rather than leave a half rename.</p></div></div></details>
+usecase/plan_day.nrv:6:40: AddTodo -&gt; CreateTodo (call)
+dry run, nothing written
+run: nerva check &lt;path&gt;</code></pre><div class="why2"><p><b>For people</b>A rename changes every use or none.</p><p><b>For agents</b>No grep and manual edits: the command refuses rather than leave a half rename.</p></div></div></details>
 <details class="stop" id="r060" data-line="agent" style="--c:#1f8f3f"><summary><span class="no">RFC-060</span><h4>Have you added one parameter and then fixed callers one error at a time?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Every round is another check, another file read and another edit, and stopping halfway leaves a project that does not build.</p><p><b>With Nerva: Add a parameter or field once, not once per caller.</b> <code>add-param</code>, <code>add-field</code> and their <code>remove</code> forms edit every call and construction, re-check in memory and write all or nothing. <code>remove</code> deletes an unused function with its tests.</p><p class="also">Interchange with <a href="#line-tool">Toolchain</a></p><pre><code>$ nerva add-field . Order &quot;total: integer&quot; --value=0 --dry-run
 edited: domain/shop.nrv
-edited: domain/types.nrv
 dry run, nothing written
 run: nerva check &lt;path&gt;
 
 $ nerva remove-field . Order id --dry-run
-domain/shop.nrv:7:49: error[E1104]: cannot remove-field Order id: `Order.id` is still read here; nothing was written
-  7 |   fn run() -&gt; integer { self.twice(self.make(1).id) }
+domain/shop.nrv:9:49: error[E1104]: cannot remove-field Order id: `Order.id` is still read here; nothing was written
+  9 |   fn run() -&gt; integer { self.twice(self.make(1).id) }
     |                                                 ^
   fix: remove the reads first</code></pre><div class="why2"><p><b>For people</b>One command changes every caller, or none.</p><p><b>For agents</b>The compiler already knows the sites, so it edits them and refuses what it cannot do safely.</p></div></div></details>
-<details class="stop" id="r009" data-line="agent" style="--c:#1f8f3f"><summary><span class="no">RFC-009</span><h4>Does your tool tell you what to do next, or just that something is wrong?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Free-text errors are read by people and parsed by scripts, and both break when the wording changes.</p><p><b>With Nerva: Problems as structured, versioned data.</b> Every diagnostic has a stable code, a position and usually a suggested fix. <code>--format=json</code> gives the same data to a script or an agent, with exit codes 0, 1 and 2. The message text is not part of the contract; the code is.</p><p class="also">Interchange with <a href="#line-tool">Toolchain</a></p><pre><code>{ &quot;code&quot;: &quot;E0501&quot;, &quot;severity&quot;: &quot;error&quot;, &quot;file&quot;: &quot;usecase/bad.nrv&quot;, &quot;line&quot;: 1,
-  &quot;message&quot;: &quot;usecase module `usecase.bad` cannot depend on infra module `infra.memory_todos`&quot;,
-  &quot;suggested_fix&quot;: &quot;declare a contract in the inner layer and bind the implementation in the composition root&quot; }</code></pre><div class="why2"><p><b>For people</b>The same codes appear in CI and in the terminal.</p><p><b>For agents</b>Stable codes and fixes in JSON let an agent branch on a code instead of parsing prose.</p></div></div></details>
+<details class="stop" id="r009" data-line="agent" style="--c:#1f8f3f"><summary><span class="no">RFC-009</span><h4>Does your tool tell you what to do next, or just that something is wrong?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Free-text errors are read by people and parsed by scripts, and both break when the wording changes.</p><p><b>With Nerva: Problems as structured, versioned data.</b> Every diagnostic has a stable code, a position and usually a suggested fix. <code>--format=json</code> gives the same data to a script or an agent, with exit codes 0, 1 and 2. The message text is not part of the contract; the code is.</p><p class="also">Interchange with <a href="#line-tool">Toolchain</a></p><pre><code>$ nerva check . --format=json
+{
+  &quot;schema_version&quot;: 1,
+  &quot;diagnostics&quot;: [
+    {
+      &quot;code&quot;: &quot;E0501&quot;,
+      &quot;severity&quot;: &quot;error&quot;,
+      &quot;file&quot;: &quot;usecase/bad.nrv&quot;,
+      &quot;line&quot;: 1,
+      &quot;col&quot;: 8,
+      &quot;message&quot;: &quot;usecase module `usecase.bad` cannot depend on infra module `infra.memory_todos`&quot;,
+      &quot;symbol&quot;: &quot;infra.memory_todos&quot;,
+      &quot;suggested_fix&quot;: &quot;declare a contract in the inner layer and bind the implementation in the composition root&quot;,
+      &quot;source&quot;: &quot;import infra.memory_todos&quot;
+    },
+    ...</code></pre><div class="why2"><p><b>For people</b>The same codes appear in CI and in the terminal.</p><p><b>For agents</b>Stable codes and fixes in JSON let an agent branch on a code instead of parsing prose.</p></div></div></details>
+<details class="stop" id="r037d" data-line="agent" style="--c:#1f8f3f"><summary><span class="no">RFC-037 D6</span><h4>Which lines of a large diff does a reviewer really need to read?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Rules and plumbing arrive mixed in one diff, so the reviewer reads all of it, and a rule hidden in a storage class is the one that gets through.</p><p><b>With Nerva: Read the business changes first.</b> <code>nerva review . &lt;base-commit&gt;</code> sorts what changed since a git commit: first the use cases that behave differently, then business code with before and after and the tests that cover it, plumbing one line each, and what needs review, such as a new binding or a function that reaches something new. It reads only, it never writes.</p><p class="also">Interchange with <a href="#line-tool">Toolchain</a></p><pre><code>$ nerva review . main
+PRODUCT (what users can do)
+  description changed  AddTodo
+    from: A person writes down something to do
+    to:   A person writes down something to do; an empty title is not saved
+BUSINESS (read in full)
+  ...
+PLUMBING (one line each)
+  ...
+  infra ConsoleAnalytics  infra/console_analytics.nrv: added
+NEEDS REVIEW
+  Main.run  composition/main.nrv: gained needs Analytics, Console
+  Todos  composition/main.nrv: bind added: Analytics to ConsoleAnalytics
+  ConsoleAnalytics.track  infra/console_analytics.nrv: gained needs Console
+  AddTodo  usecase/add_todo.nrv: usecase description changed
+  AddTodo.run  usecase/add_todo.nrv: gained needs Console
+confidence: complete  business: 3  plumbing: 4  needs review: 5  tests changed: 1</code></pre><div class="why2"><p><b>For people</b>Review starts with what the system does differently, and the changes that need a decision are listed apart.</p><p><b>For agents</b>The same command lets an agent see what a person will be asked to read, before asking.</p></div></div></details>
 <details class="stop" id="r008" data-line="agent" style="--c:#1f8f3f"><summary><span class="no">RFC-008</span><h4>Do you run every test after every change?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Without an answer you run the whole suite, or you guess, and an agent does the same on every edit.</p><p><b>With Nerva: Which tests can this change break.</b> The compiler keeps a graph of symbols, contracts, bindings and tests, selects the tests a change can reach, and states how complete that analysis is.</p><p class="also">Interchange with <a href="#line-test">Tests</a></p><pre><code>$ nerva impact . --changed=AddTodo.run
-{ &quot;confidence&quot;: &quot;complete&quot;, &quot;recommended&quot;: 1,
-  &quot;tests&quot;: [&quot;tests/usecase/add_todo.nrvt::A written down todo gets an id&quot;] }</code></pre><div class="why2"><p><b>For people</b>Run the tests a change can affect first.</p><p><b>For agents</b>An agent runs the tests that matter, and is told how complete that selection is.</p></div></div></details></div></section>
+{
+  &quot;confidence&quot;: &quot;complete&quot;,
+  ...
+  &quot;recommended&quot;: 1,
+  ...
+  &quot;tests&quot;: [
+    &quot;tests/usecase/add_todo.nrvt::A written down todo gets the id the store gives&quot;
+  ]
+}</code></pre><div class="why2"><p><b>For people</b>Run the tests a change can affect first.</p><p><b>For agents</b>An agent runs the tests that matter, and is told how complete that selection is.</p></div></div></details></div></section>
 <section class="tt" id="line-tool" style="--c:#c98a00"><header><span class="bar"></span><div><h3>Toolchain: one way to do each thing</h3><p>Formatting, placement, running and delivery are the toolchain's job, so reviews are about decisions.</p></div></header>
 <div class="stops"><details class="stop" id="r030" data-line="tool" style="--c:#c98a00"><summary><span class="no">RFC-030</span><h4>How many meetings has your team spent on line length and linter rules?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Every project has its own configuration, every new one reopens the debate, and agents copy whatever style they find.</p><p><b>With Nerva: One format, written for you.</b> <code>nerva check</code> rewrites every file into the canonical format and moves a usecase or infra into the right layer folder, fixing its importers. <code>--read-only</code> is the CI mode: it writes nothing and reports E0901. The layout is fixed, not a choice: a record has one field per line, a class has a blank line after <code>{</code>, between functions and before <code>}</code>, and an <code>if</code>/<code>else</code> always takes several lines.</p><pre><code>$ nerva check .
-moved: infra/greet2.nrv -&gt; usecase/greet2.nrv</code></pre><div class="why2"><p><b>For people</b>No formatting debates and no moving files by hand.</p><p><b>For agents</b>The agent writes in any layout; <code>check</code> puts it in the canonical form and the right folder.</p></div></div></details>
-<details class="stop" id="r023" data-line="tool" style="--c:#c98a00"><summary><span class="no">RFC-023</span><h4>Does your linter fail the build for things that are a matter of taste?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> When everything is an error, people learn to silence the tool, and the important rules go with it.</p><p><b>With Nerva: Error, warning, recommendation.</b> Only objective, hard-to-game rules are errors. Complexity is advisory, and naming a bare integer in a usecase signature is a recommendation (W0712) that suggests the type.</p><pre><code>usecase/bare.nrv:2:10: warning[W0712]: `title: text` in usecase `Bare.run` does not say what it means
+formatted: usecase/greet.nrv
+moved: infra/greet.nrv -&gt; usecase/greet.nrv</code></pre><div class="why2"><p><b>For people</b>No formatting debates and no moving files by hand.</p><p><b>For agents</b>The agent writes in any layout; <code>check</code> puts it in the canonical form and the right folder.</p></div></div></details>
+<details class="stop" id="r023" data-line="tool" style="--c:#c98a00"><summary><span class="no">RFC-023</span><h4>Does your linter fail the build for things that are a matter of taste?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> When everything is an error, people learn to silence the tool, and the important rules go with it.</p><p><b>With Nerva: Error, warning, recommendation.</b> Only objective, hard-to-game rules are errors. Complexity is advisory, and naming a bare integer in a usecase signature is a recommendation (W0712) that suggests the type.</p><pre><code>$ nerva check .
+usecase/bare.nrv:3:10: warning[W0712]: `title: text` in usecase `Bare.run` does not say what it means
+  3 |   fn run(title: text) -&gt; unit { () }
+    |          ^
   fix: declare a type for it (`type Title = text`) and use `Title`; build one with `Title(x)`, unwrap it with `raw(x)`</code></pre><div class="why2"><p><b>For people</b>Hard errors only where a rule cannot be gamed; the rest is advice.</p><p><b>For agents</b>A recommendation carries a suggested fix an agent can apply.</p></div></div></details>
-<details class="stop" id="r013" data-line="tool" style="--c:#c98a00"><summary><span class="no">RFC-013</span><h4>Could a second compiler be checked against the first one?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A compiler that only exists as one implementation has no way to prove a rewrite behaves the same.</p><p><b>With Nerva: Phases that exchange versioned forms.</b> Compilation is a pipeline of phases that pass serialized, versioned forms, with modules compiled against their dependencies' signatures. The conformance suite (ADR 0001) is language-neutral data, so a future Nerva-written compiler can be held to the same cases.</p><pre><code>$ nerva check . --dump=ir
+<details class="stop" id="r013" data-line="tool" style="--c:#c98a00"><summary><span class="no">RFC-013</span><h4>Could a second compiler be checked against the first one?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A compiler that only exists as one implementation has no way to prove a rewrite behaves the same.</p><p><b>With Nerva: Look at what the compiler sees.</b> Compilation is a sequence of phases, and two of their outputs can be printed as versioned JSON: <code>--dump=ast</code> and <code>--dump=ir</code>. Separate compilation of modules is not built yet. The conformance suite (ADR 0001) is language-neutral data, so another compiler could be held to the same cases.</p><pre><code>$ nerva check . --dump=ir
 {
   &quot;bodies&quot;: &quot;omitted&quot;,
   &quot;ir_version&quot;: 1,
   &quot;modules&quot;: [
     {
       &quot;classes&quot;: [
-        {
-          &quot;decl_kind&quot;: &quot;host&quot;,</code></pre><div class="why2"><p><b>For people</b>Compilation is a sequence of named phases whose output you can print.</p><p><b>For agents</b><code>--dump=ir</code> shows the program as JSON a tool or an agent can read.</p></div></div></details>
+        ...</code></pre><div class="why2"><p><b>For people</b>Two compiler outputs can be printed and compared.</p><p><b>For agents</b><code>--dump=ir</code> shows the program as JSON a tool can read.</p></div></div></details>
 <details class="stop" id="r014" data-line="tool" style="--c:#c98a00"><summary><span class="no">RFC-014 · ADR 0001</span><h4>Do you wait for a build every time you change a line?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Slow edit loops push people and agents to batch changes, and a big batch is harder to get right.</p><p><b>With Nerva: Two ways to run, one behaviour.</b> <code>nerva run</code> interprets with no build step, so edits take effect at once. <code>nerva build</code> makes one self-contained executable to deploy. <code>nerva build --transpile</code> exists only because Nerva has no binary generation of its own yet: it generates Rust, compiles it with cargo and ships the binary (experimental, not a selling point; tail calls, <code>unsafe extern</code>, servers, JSON and tasks included), and the conformance suite checks that it prints what <code>nerva run</code> prints. The seed compiler is written in Rust.</p><pre><code>nerva run .
 nerva build . --out=app
 nerva build . --out=app --transpile</code></pre><div class="why2"><p><b>For people</b>Develop with an instant reload and ship one file.</p><p><b>For agents</b>No build step in the edit loop, and the interpreted and built program behave the same.</p></div></div></details>
-<details class="stop" id="r019" data-line="tool" style="--c:#c98a00"><summary><span class="no">RFC-019</span><h4>How many projects on your machine need a different version of the same toolchain?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Switching versions by hand breaks builds in ways that look like code bugs.</p><p><b>With Nerva: The project pins its toolchain.</b> <code>nerva</code> on the PATH is a small launcher. A project pins its version in <code>nerva.toml</code>; the launcher runs it from a cache and downloads it when missing. Two projects needing different versions work side by side.</p><pre><code>[project]
-nerva = &quot;0.1.0&quot;</code></pre><div class="why2"><p><b>For people</b>Two projects that need different versions work side by side on one machine, with nothing to switch by hand.</p><p><b>For agents</b>The version is pinned in <code>nerva.toml</code>, so an agent runs the toolchain the project expects.</p></div></div></details>
-<details class="stop" id="r027" data-line="tool" style="--c:#c98a00"><summary><span class="no">RFC-027</span><h4>Does your language say plainly what it cannot do yet?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Gaps found by surprise cost more than gaps that are listed with their blocker.</p><p><b>With Nerva: One class, several contracts.</b> <code>class X satisfies A, B</code>, a <code>random_int</code> built-in and an honest coverage table for the 108 reference coreutils, with the blocker named for each one that is missing.</p><pre><code>infra Both satisfies Reader, Writer {
+<details class="stop" id="r019" data-line="tool" style="--c:#c98a00"><summary><span class="no">RFC-019</span><h4>How many projects on your machine need a different version of the same toolchain?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Switching versions by hand breaks builds in ways that look like code bugs.</p><p><b>With Nerva: The project pins its toolchain.</b> <code>nerva</code> on the PATH is a launcher. A project pins its version in <code>nerva.toml</code> and the launcher runs it from a local cache; a directory named in <code>NERVA_TOOLCHAIN_REGISTRY</code> can supply missing versions. Downloading versions from a registry is not built yet.</p><pre><code>[project]
+nerva = &quot;0.9.9&quot;
+
+$ nerva run .
+nerva: no toolchain source is configured (set NERVA_TOOLCHAIN_REGISTRY to a directory; registry-hosted toolchains are not available yet)</code></pre><div class="why2"><p><b>For people</b>Two projects that need different versions work side by side on one machine, with nothing to switch by hand.</p><p><b>For agents</b>The version is pinned in <code>nerva.toml</code>, so an agent runs the toolchain the project expects.</p></div></div></details>
+<details class="stop" id="r027" data-line="tool" style="--c:#c98a00"><summary><span class="no">RFC-027</span><h4>Do you split one class in two only because it has to satisfy two interfaces?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Either the logic is duplicated, or one class forwards to the other and both need wiring.</p><p><b>With Nerva: One class, several contracts.</b> <code>class X satisfies A, B</code>: one class implements several contracts, and the composition binds each one by name. The same RFC closed a few other gaps, such as the <code>random_int</code> built-in.</p><pre><code>import domain.io
+
+infra Both satisfies Reader, Writer {
+
   fn read() -&gt; text { &quot;x&quot; }
 
   fn write(s: text) -&gt; unit { () }
+
 }
 
-composition App {
+// composition/app.nrv
+composition Demo {
   bind Reader to Both
   bind Writer to Both
-  start Cli
-}</code></pre><div class="why2"><p><b>For people</b>One class can implement several contracts, and each is still bound explicitly.</p><p><b>For agents</b>Explicit binds leave no hidden auto-wiring for an agent to discover.</p></div></div></details>
-<details class="stop" id="r048" data-line="tool" style="--c:#c98a00"><summary><span class="no">RFC-048</span><h4>How many review turns has your team spent on an unused or missing import?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> The tool knows the exact line to add or remove and still hands it back, so every change pays a round trip for something with one right answer.</p><p><b>With Nerva: Spending a turn on an import line the compiler already knows.</b> The compiler knows which module defines a name and which import is never used, and used to print the line for you to apply. <code>nerva check</code> and <code>nerva build</code> now write those imports themselves and say what they did; <code>--read-only</code> only reports.</p><pre><code>$ nerva check .
-imports: usecase/shout.nrv: -std.list +std.text
-formatted: usecase/shout.nrv</code></pre><div class="why2"><p><b>For people</b>The toolchain writes what it can prove; you write the program.</p><p><b>For agents</b>Imports follow from the names used, so an agent never edits them and a reviewer never reads them as a decision.</p></div></div></details>
-<details class="stop" id="r049" data-line="tool" style="--c:#c98a00"><summary><span class="no">RFC-049</span><h4>Do you open the use case folder to learn what a service does, and wade through data shapes and ports first?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A folder that mixes the rules, the data and the ports makes a reader sort them by eye, and a reviewer cannot tell a rule from a shape by where it lives.</p><p><b>With Nerva: Opening the usecase folder to see what a service does, and finding types and ports too.</b> <code>usecase/</code> held the usecases, the types they pass around and the contracts they need, side by side. The innermost layer is now <code>domain/</code>: types, records, contracts and pure helpers, importing only <code>domain</code>. <code>usecase/</code> holds usecases and nothing else, and may use everything inward of it. <code>nerva check</code> moves a file that holds no usecase to <code>domain/</code> and fixes its importers, so an agent never files things by hand.</p><pre><code>$ nerva check .
-moved: usecase/shapes.nrv -&gt; domain/shapes.nrv</code></pre><div class="why2"><p><b>For people</b>Usecases in one folder, what they talk about in another.</p><p><b>For agents</b>Opening <code>usecase/</code> lists what the service does and <code>domain/</code> lists what it talks about; the toolchain moves a misfiled file for you.</p></div></div></details></div></section>
+  start App.main
+}</code></pre><div class="why2"><p><b>For people</b>One class can implement several contracts, and each is still bound explicitly.</p><p><b>For agents</b>Every contract still has an explicit <code>bind</code>, so there is no hidden wiring to discover.</p></div></div></details>
+<details class="stop" id="r048" data-line="tool" style="--c:#c98a00"><summary><span class="no">RFC-048</span><h4>How many review turns has your team spent on an unused or missing import?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> The tool knows the exact line to add or remove and still hands it back, so every change pays a round trip for something with one right answer.</p><p><b>With Nerva: Spending a turn on an import line the compiler already knows.</b> A missing or unused import has one right answer, so <code>nerva check</code> and <code>nerva build</code> write it and say what they did; <code>--read-only</code> only reports. They never add an <code>infra</code>, <code>host</code> or <code>composition</code> import to a usecase: that stays an error for you to fix.</p><pre><code>$ nerva check .
+imports: usecase/shout.nrv: -std.list +domain.name +std.text
+formatted: usecase/shout.nrv</code></pre><div class="why2"><p><b>For people</b>The toolchain writes what it can prove; you write the program.</p><p><b>For agents</b>A missing import costs no extra round: <code>check</code> writes it.</p></div></div></details>
+<details class="stop" id="r049" data-line="tool" style="--c:#c98a00"><summary><span class="no">RFC-049</span><h4>Do you open the use case folder to learn what a service does, and wade through data shapes and ports first?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A folder that mixes the rules, the data and the ports makes a reader sort them by eye, and a reviewer cannot tell a rule from a shape by where it lives.</p><p><b>With Nerva: Opening the usecase folder to see what a service does, and finding types and ports too.</b> Types, records, contracts and pure helpers live in <code>domain/</code>, the innermost layer; <code>usecase/</code> holds only what the service does. <code>nerva check</code> moves a usecase-folder file that holds no usecase to <code>domain/</code> and fixes its importers. A file that mixes both is reported (E0520) for you to split.</p><pre><code>$ nerva check .
+moved: usecase/shapes.nrv -&gt; domain/shapes.nrv</code></pre><div class="why2"><p><b>For people</b>Usecases in one folder, what they talk about in another.</p><p><b>For agents</b>Opening <code>usecase/</code> lists what the service does; a file in the wrong place is moved or reported.</p></div></div></details></div></section>
 <section class="tt" id="line-pkg" style="--c:#7b4bb7"><header><span class="bar"></span><div><h3>Packages: interfaces are publishable</h3><p>Most ecosystems publish code. Nerva also publishes the interface, so implementations compete behind it.</p></div></header>
 <div class="stops"><details class="stop" id="r002" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-002</span><h4>When you pick a library, are you choosing an interface or a vendor?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Depending on one implementation means a rewrite when you need a different one.</p><p><b>With Nerva: Interfaces and implementations are separate packages.</b> A package can be a contract on its own (<code>type = "contract"</code>) or ready-made implementations of one (<code>type = "package"</code>). Teams can agree on an interface first and implement it separately; consumers depend on the interface, not on a vendor. Packages export <code>infra</code>, <code>contract</code> and <code>type</code>, never a <code>usecase</code> or a <code>host</code> (E0519).</p><p class="also">Interchange with <a href="#line-arch">Architecture</a></p><pre><code>[project]
 type = &quot;package&quot;
@@ -647,15 +914,27 @@ license = &quot;MIT&quot;</code></pre><div class="why2"><p><b>For people</b>Agre
 <details class="stop" id="r015" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-015</span><h4>Can you read exactly the code your dependency manager installed?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Prebuilt artifacts can differ from their source, and you trust a binary you cannot inspect.</p><p><b>With Nerva: Published as source, checked by hash.</b> Libraries ship as source with a registry-computed checksum, so what you fetch is what you can read. Applications leave as one binary from <code>nerva build</code>. <code>nerva fetch</code> pins everything in <code>nerva.lock</code>.</p><pre><code>nerva package .     # check, then write mysql-0.1.0.nrvpkg
 nerva publish .     # upload to the registry
 nerva fetch .       # install into .nerva/deps, write nerva.lock</code></pre><div class="why2"><p><b>For people</b>What you fetch is what you can read.</p><p><b>For agents</b>Source plus a checksum means an agent can read a dependency's code, not only its docs.</p></div></div></details>
-<details class="stop" id="r003" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-003</span><h4>How do you call a C library without spreading unsafe code through your app?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Foreign calls scattered across the codebase make every caller a place memory can go wrong.</p><p><b>With Nerva: C libraries, behind a contract.</b> A foreign function is written <code>unsafe extern "C"</code>, only inside an implementation package, behind a contract, and it declares its <code>needs</code>. The unsafety stays out of application code. The mysql and postgres packages work this way.</p><pre><code>infra SystemLibc satisfies Libc {
+<details class="stop" id="r003" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-003</span><h4>How do you call a C library without spreading unsafe code through your app?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Foreign calls scattered across the codebase make every caller a place memory can go wrong.</p><p><b>With Nerva: C libraries, behind a contract.</b> A foreign function is written <code>unsafe extern "C"</code>, only in a class that satisfies a contract (E1001), and it declares its <code>needs</code>. Callers depend on the contract, not on the foreign code. The mysql and postgres packages work this way.</p><pre><code>import domain.libc
+
+infra SystemLibc satisfies Libc {
+
   unsafe extern &quot;C&quot; fn labs(n: integer) -&gt; integer needs Native
 
   unsafe extern &quot;C&quot; fn strlen(s: text) -&gt; integer needs Native
-}</code></pre><div class="why2"><p><b>For people</b>Unsafe code lives in one marked place, behind a contract.</p><p><b>For agents</b>The unsafe surface is small and labelled, so an agent knows what needs a human's attention.</p></div></div></details>
-<details class="stop" id="d31" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">Decision 31</span><h4>Stuck on version 1 of a library because one dependency has not moved to version 2?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> The whole app waits for its slowest dependency, and the upgrade turns into one large, risky change.</p><p><b>With Nerva: Two versions of a package, side by side.</b> Each version is its own instance with private dependencies, chosen in the import. Types of different versions are distinct, with no adapters.</p><pre><code>import usecase.x from owner.name version &quot;^1.0&quot; as v1</code></pre><div class="why2"><p><b>For people</b>Upgrade one part of an application at a time.</p><p><b>For agents</b>The version is explicit in the import, so there is no guessing which version a call uses.</p></div></div></details>
+
+}</code></pre><div class="why2"><p><b>For people</b>Unsafe code lives in one marked place, behind a contract.</p><p><b>For agents</b>The unsafe surface is small and labelled, so an agent knows what to review.</p></div></div></details>
+<details class="stop" id="d31" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">Decision 31</span><h4>Stuck on version 1 of a library because one dependency has not moved to version 2?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> The whole app waits for its slowest dependency, and the upgrade turns into one large, risky change.</p><p><b>With Nerva: Two versions of a package, side by side.</b> Each version is its own instance with private dependencies, chosen in the import. Types of different versions are distinct: passing one where the other is expected is E0201.</p><pre><code>import domain.rows from acme.x version &quot;^0.1&quot; as v1
+import domain.rows from acme.x version &quot;^0.2&quot; as v2
+
+...
+    let a = v1.Row(1)
+    let b: v2.Row = a
+
+$ nerva check .
+composition/app.nrv:8:25: error[E0201]: expected Row_v0_2_0, found Row_v0_1_0</code></pre><div class="why2"><p><b>For people</b>Upgrade one part of an application at a time.</p><p><b>For agents</b>The version is explicit in the import, so there is no guessing which version a call uses.</p></div></div></details>
 <details class="stop" id="d29" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">Decision 29</span><h4>What happens to every build when a bad package version is pulled?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Deleting a release breaks builds that depended on it; keeping it means new projects keep picking it.</p><p><b>With Nerva: Exact dependencies, withdraw without deleting.</b> Dependencies are <code>owner.name@requirement</code> in <code>[dependencies]</code>. A lock that satisfies the manifest is authoritative, and withdrawing hides a version without deleting it.</p><pre><code>[dependencies]
 mysql = &quot;owner.mysql@^0.1&quot;</code></pre><div class="why2"><p><b>For people</b>A lock file makes builds repeatable, and a withdrawn version leaves new installs without breaking old ones.</p><p><b>For agents</b>Exact, locked dependencies mean the agent works against what the build will use.</p></div></div></details>
-<details class="stop" id="r052" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-052</span><h4>Do you keep a registry token in an environment variable, and have no way to say which package comes from which registry?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> One address and one token for everything means a private package and a public one cannot live in the same project, and the token ends up in shell history and CI logs.</p><p><b>With Nerva: Keeping a private registry and a public one apart, and a key out of your shell.</b> A single registry address and one token in the environment cannot say which package comes from where. Registries have names, in a global file or in the app's <code>nerva.toml</code>, <code>nerva login</code> stores a key per registry, and a dependency can name its registry.</p><pre><code>nerva registry add acme https://registry.acme.example
+<details class="stop" id="r052" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-052</span><h4>Do you keep a registry token in an environment variable, and have no way to say which package comes from which registry?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> One address and one token for everything means a private package and a public one cannot live in the same project, and the token ends up in shell history and CI logs.</p><p><b>With Nerva: Keeping a private registry and a public one apart, and a key out of your shell.</b> Registries have names, in a global file or in the app's <code>nerva.toml</code>. <code>nerva login</code> stores a key per registry, and a dependency can name the registry it comes from.</p><pre><code>nerva registry add acme https://registry.acme.example
 nerva registry default acme
 echo &quot;$KEY&quot; | nerva login acme
 nerva publish registry_items/packages/mysql
@@ -664,30 +943,36 @@ nerva publish registry_items/packages/mysql
 [dependencies]
 mysql = &quot;owner.mysql@^0.1&quot;
 redis = { ref = &quot;owner.redis@^2&quot;, registry = &quot;other&quot; }</code></pre><div class="why2"><p><b>For people</b>Registries have names, keys are stored per registry, and a dependency says where it comes from.</p><p><b>For agents</b><code>nerva login</code> reads the key from stdin, <code>publish</code> sends the right one, and <code>nerva.lock</code> remembers each package's registry.</p></div></div></details>
-<details class="stop" id="r053" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-053</span><h4>Does every new service start by copying the composition of the last one, and drift from it the same week?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> The choice of parts and the order they are bound in is the architecture, and a copied file has no owner, no version and no way to say what changed.</p><p><b>With Nerva: Starting from an architecture, not from an empty folder.</b> A package is one part, but the value of an architecture is which parts and how they are bound. A solution is a published project that carries the host, the infra and the composition, and leaves slots for your <code>domain/</code> and <code>usecase/</code> code. <code>nerva new --from</code> writes it as plain source you then own; <code>SOLUTION.json</code> tells an agent the exact parts, the slots and what to read first. Features are chosen when the project is made, and a plugin point takes more implementations of a contract.</p><pre><code>$ nerva new my-site --from local.site
+<details class="stop" id="r053" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-053</span><h4>Does every new service start by copying the composition of the last one, and drift from it the same week?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> The choice of parts and the order they are bound in is the architecture, and a copied file has no owner, no version and no way to say what changed.</p><p><b>With Nerva: Solutions.</b> A solution is a published project for one capability: it carries its host, infra and composition and leaves slots for your classes. <code>nerva new --from</code> writes it as source you then own, and <code>SOLUTION.json</code> lists the parts, the slots and what to read first. Features are chosen when the project is made, and a plugin point such as <code>site.auth</code> takes more implementations of a contract.</p><pre><code>$ nerva new my-site --from ./examples/website_solution
 created my-site from local.site@0.2.1
-features: audit_log (off), google_auth (on)
-plugin point auth (AuthProvider): GoogleAuth; add more with `nerva solution plugin add auth &lt;Class&gt; my-site`
-slots to write (nerva check reports E0622 until they exist):
-  usecase SitePages in usecase/site_pages.nrv
-    run(page: text, provider: ProviderName, token: Token) -&gt; Result&lt;text, text&gt;
+...
+site:
+  features: audit_log (off), google_auth (on)
+  plugin point site.auth (AuthProvider): GoogleAuth; add more with `nerva solution plugin add site.auth &lt;Class&gt; my-site`
+  ...
+  slots to write (nerva check reports E0622 until they exist; `nerva solution fill &lt;id&gt; &lt;path&gt;` writes a skeleton):
+    site.site_pages (usecase SitePages) in usecase/site_pages.nrv
+      run(page: text, provider: ProviderName, token: Token) -&gt; Result&lt;text, text&gt;
+  ...
 
-$ nerva check my-site
-nerva.toml:1:1: error[E0622]: slot `site.site_pages` is not written: add `usecase SitePages &quot;&lt;what it does&gt;&quot; fills site.site_pages` in `usecase/` with these functions: run(page: text, provider: ProviderName, token: Token) -&gt; Result&lt;text, text&gt;
-
-$ nerva solution plugin add auth GithubAuth my-site
+# after writing infra/github_auth.nrv
+$ nerva solution plugin add site.auth GithubAuth my-site
 added GithubAuth to auth: infra/auth_provider_dispatch.nrv now routes to GoogleAuth, GithubAuth; the conformance test is tests/infra/github_auth.nrvt; run `nerva test my-site`</code></pre><div class="why2"><p><b>For people</b>A solution is the architecture as source you can read and change.</p><p><b>For agents</b>The wiring is in your own <code>composition/</code>, so replacing one part is editing one <code>bind</code> line; a slot you have not written is a check error that names it.</p></div></div></details>
-<details class="stop" id="r055" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-055</span><h4>Does your storage layer have to be rewritten because the solution you started from was built for a different system?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A solution for a whole system fits one shape of system, so the parts that are the same everywhere (a Postgres layer, an HTTP shell, a sign-in) are copied by hand again.</p><p><b>With Nerva: One capability per solution, several per app.</b> A storage layer, an HTTP shell and a sign-in differ from one system to the next, so a solution for a whole system is rarely reusable. A solution is now one capability, and <code>nerva new --from a --from b</code> adopts several: each brings its files, its <code>bind</code> lines (merged into your <code>composition/</code>) and its guidance, and leaves slots named <code>solution.slot</code>. Two solutions providing one contract is an error until you pick one.</p><pre><code>$ nerva new my-api --from local.api_shell --from local.postgres_storage
+<details class="stop" id="r055" data-line="pkg" style="--c:#7b4bb7"><summary><span class="no">RFC-055</span><h4>Does your storage layer have to be rewritten because the solution you started from was built for a different system?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> A solution for a whole system fits one shape of system, so the parts that are the same everywhere (a Postgres layer, an HTTP shell, a sign-in) are copied by hand again.</p><p><b>With Nerva: One capability per solution, several per app.</b> A storage layer, an HTTP shell and a sign-in differ from one system to the next, so a solution for a whole system is rarely reusable. A solution is now one capability, and <code>nerva new --from a --from b</code> adopts several: each brings its files, its <code>bind</code> lines (merged into your <code>composition/</code>) and its guidance, and leaves slots named <code>solution.slot</code>. Two solutions providing one contract is an error until you pick one.</p><pre><code>$ nerva new my-api --from ./registry_items/solutions/api_shell --from ./registry_items/solutions/postgres_storage
 created my-api from local.api_shell@0.1.0, local.postgres_storage@0.1.0
+...
 api_shell:
-  slots to write (nerva check reports E0622 until they exist):
+  ...
+  slots to write (nerva check reports E0622 until they exist; `nerva solution fill &lt;id&gt; &lt;path&gt;` writes a skeleton):
     api_shell.app_local_user (contract AppLocalUser) in infra/app_local_user.nrv
       ensure() -&gt; Result&lt;unit, text&gt;
     api_shell.routes (class Routes) in host/routes.nrv
       table() -&gt; List&lt;RouteEntry&gt;
+...
 
 $ nerva check my-api
-domain/local_user.nrv:1:10: error[E0622]: slot `api_shell.app_local_user` has no declaration that fills it: write `infra AppLocalUser satisfies LocalUser fills api_shell.app_local_user` in `infra/` (signatures: ensure() -&gt; Result&lt;unit, text&gt;)</code></pre><div class="why2"><p><b>For people</b>Take the capability you need, not the whole system.</p><p><b>For agents</b>Each solution is small enough to read, owns its own files, and merges only its <code>bind</code> lines into your composition; your guidance file lists what each one does.</p></div></div></details></div></section>
+domain/local_user.nrv:1:10: error[E0622]: slot `api_shell.app_local_user` has no declaration that fills it: write `infra AppLocalUser satisfies LocalUser fills api_shell.app_local_user` in `infra/` (signatures: ensure() -&gt; Result&lt;unit, text&gt;)
+  ...</code></pre><div class="why2"><p><b>For people</b>Take the capability you need, not the whole system.</p><p><b>For agents</b>Each solution is small enough to read, owns its own files, and merges only its <code>bind</code> lines into your composition; your guidance file lists what each one does.</p></div></div></details></div></section>
   </section>
 
 </div>
@@ -696,7 +981,7 @@ domain/local_user.nrv:1:10: error[E0622]: slot `api_shell.app_local_user` has no
   <div class="wrap cols">
     <div>
       <h2>Try it</h2>
-      <p>Release builds of the <code>nerva</code> CLI are on the <a href="https://github.com/rfrezino/nerva/releases">releases page</a> for Linux (x64, arm64) and macOS (arm64). Or build it from source with Rust.</p>
+      <p>There are no published releases yet, so build it from source with Rust.</p>
       <p>Then tell me what is wrong with it. A rough idea, a missing piece or a disagreement with one of the stations is the most useful feedback right now: <a href="https://github.com/rfrezino/nerva">open an issue on GitHub</a>, or write to me at <a href="mailto:rodrigofrezino@gmail.com">rodrigofrezino@gmail.com</a>.</p>
     </div>
     <div>
@@ -738,5 +1023,29 @@ nerva build my_service --out=app --transpile <span class="dim"># native, via gen
     var o=b.dataset.open==='1'; [].slice.call(document.querySelectorAll('details.stop')).forEach(function(d){d.open=o;});});});
 })();
 </script>
+<script>(function(){
+var root=document.querySelector('.player');if(!root||!window.IntersectionObserver)return;
+var pre=root.querySelector('pre'),lines=[].slice.call(pre.querySelectorAll('.l')),items=[].slice.call(root.querySelectorAll('li')),ctl=root.querySelector('.ctl button');
+var still=matchMedia('(prefers-reduced-motion:reduce)').matches,i=0,c=0,timer=0;
+function mark(n){items.forEach(function(li){li.classList.toggle('on',li.dataset.s==n)})}
+function label(t){ctl.textContent=t;ctl.hidden=still}
+function first(n){return lines.findIndex(function(l){return l.dataset.s==n})}
+function reset(from){clearTimeout(timer);timer=0;i=from;c=0;lines.forEach(function(l,k){l.classList.toggle('wait',k>=from);l.classList.remove('typing');var t=l.querySelector('span');if(t){if(!t.dataset.t)t.dataset.t=t.textContent;t.textContent=t.dataset.t}})}
+function step(){
+  var l=lines[i];if(!l){timer=0;label('Replay');return}
+  var t=l.querySelector('span'),ms=90;mark(l.dataset.s);l.classList.remove('wait');
+  if(t){if(!c)t.textContent='';l.classList.add('typing');t.textContent=t.dataset.t.slice(0,++c);ms=45;
+    if(c>=t.dataset.t.length){l.classList.remove('typing');c=0;i++;ms=600}}
+  else{i++;if(lines[i]&&lines[i].dataset.s!=l.dataset.s)ms=2200}
+  pre.scrollTop=pre.scrollHeight;timer=setTimeout(step,ms)}
+function play(){label('Pause');step()}
+ctl.onclick=function(){if(timer){clearTimeout(timer);timer=0;label('Play')}else{if(i>=lines.length)reset(0);play()}};
+items.forEach(function(li){li.querySelector('button').onclick=function(){
+  var n=li.dataset.s,k=first(n),end=k;while(lines[end]&&lines[end].dataset.s==n)end++;
+  reset(end);mark(n);pre.scrollTop+=lines[k].getBoundingClientRect().top-pre.getBoundingClientRect().top-16;label(end<lines.length?'Play':'Replay')}});
+if(still){mark(1);return}
+reset(0);
+new IntersectionObserver(function(e,o){if(e[0].isIntersecting){o.disconnect();play()}},{threshold:.4}).observe(pre);
+})();</script>
 </body>
 </html>

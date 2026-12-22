@@ -1,5 +1,17 @@
-//! The four sections of `nerva review`, as data (serialised for `--format=json`) and as text.
+//! The five sections of `nerva review`, as data (serialised for `--format=json`) and as text.
 use serde::Serialize;
+
+/// What a person using the product can now do differently: one entry per usecase, no code.
+#[derive(Serialize)]
+pub(super) struct Product {
+    pub name: String,
+    pub file: String,
+    /// `new`, `removed`, `description changed` or `behaviour changed`.
+    pub change: &'static str,
+    pub description: String,
+    /// The description it had before, when the description changed.
+    pub was: Option<String>,
+}
 
 #[derive(Serialize)]
 pub(super) struct Business {
@@ -29,7 +41,7 @@ pub(super) struct Plumbing {
 }
 
 #[derive(Serialize, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) struct NeedsHuman {
+pub(super) struct NeedsReview {
     pub file: String,
     pub name: String,
     pub reason: String,
@@ -40,16 +52,17 @@ pub(super) struct Summary {
     pub confidence: &'static str,
     pub business: usize,
     pub plumbing: usize,
-    pub needs_human: usize,
+    pub needs_review: usize,
     pub tests_changed: usize,
     pub base_checks: bool,
 }
 
 #[derive(Serialize)]
 pub(super) struct Report {
+    pub product: Vec<Product>,
     pub business: Vec<Business>,
     pub plumbing: Vec<Plumbing>,
-    pub needs_human: Vec<NeedsHuman>,
+    pub needs_review: Vec<NeedsReview>,
     pub summary: Summary,
 }
 
@@ -60,6 +73,16 @@ fn block(label: &str, text: &str) {
 
 impl Report {
     pub fn print(&self) {
+        println!("PRODUCT (what users can do)");
+        if self.product.is_empty() {
+            println!("  no change to any usecase");
+        }
+        for p in &self.product {
+            match &p.was {
+                Some(was) => println!("  {}  {}\n    from: {was}\n    to:   {}", p.change, p.name, p.description),
+                None => println!("  {}  {}: {}", p.change, p.name, p.description),
+            }
+        }
         println!("BUSINESS (read in full)");
         if self.business.is_empty() {
             println!("  none");
@@ -67,9 +90,6 @@ impl Report {
         for b in &self.business {
             let pure = if b.pure { ", pure" } else { "" };
             println!("  {} {}  {}  [{}{pure}]  {}", b.kind, b.name, b.change, b.layer, b.file);
-            if let Some(d) = &b.description {
-                block("description", d);
-            }
             if let Some(f) = &b.from {
                 println!("    from: {f}");
             }
@@ -90,17 +110,17 @@ impl Report {
         for p in &self.plumbing {
             println!("  {} {}  {}: {}", p.kind, p.name, p.file, p.sentence);
         }
-        println!("NEEDS A HUMAN");
-        if self.needs_human.is_empty() {
+        println!("NEEDS REVIEW");
+        if self.needs_review.is_empty() {
             println!("  none");
         }
-        for n in &self.needs_human {
+        for n in &self.needs_review {
             println!("  {}  {}: {}", n.name, n.file, n.reason);
         }
         let s = &self.summary;
-        println!("confidence: {}  business: {}  plumbing: {}  needs a human: {}  tests changed: {}", s.confidence, s.business, s.plumbing, s.needs_human, s.tests_changed);
+        println!("confidence: {}  business: {}  plumbing: {}  needs review: {}  tests changed: {}", s.confidence, s.business, s.plumbing, s.needs_review, s.tests_changed);
         if !s.base_checks {
-            println!("base does not check: plumbing changes are treated as needs a human");
+            println!("base does not check: plumbing changes are treated as needs review");
         }
     }
 }

@@ -32,15 +32,28 @@ A structure question has a definite answer from the toolchain: ask it instead of
 
 ```text
 $ nerva explain . AddTodo.run
-AddTodo.run (function) usecase/add_todo.nrv:4:6  module usecase.add_todo
+AddTodo.run (function) usecase/add_todo.nrv:5:6  module usecase.add_todo
   signature: (title: Title) -> TodoId needs TodoStore
   callers: App.main, PlanDay.run
+  callees:
   tests declared (1):
     tests/usecase/add_todo.nrvt::A written down todo gets an id (tests/usecase/add_todo.nrvt:6)
+  tests reaching (1):
+    ...
+  tests covering (1):
+    ...
   run: nerva test <path> --affected --changed=AddTodo.run
 
 $ nerva impact . --changed=AddTodo.run
-{ "confidence": "complete", "recommended": 1, "tests": ["tests/usecase/add_todo.nrvt::A written down todo gets an id"] }
+{
+  "confidence": "complete",
+  "full": 1,
+  "recommended": 1,
+  "scope": { ... },
+  "tests": [
+    "tests/usecase/add_todo.nrvt::A written down todo gets an id"
+  ]
+}
 
 $ nerva usecases .
 AddTodo  (usecase/add_todo.nrv)
@@ -118,7 +131,7 @@ mysql = "../../registry_items/packages/mysql"
 | `inspect <path> <symbol>` | the declaration as JSON (parameters, `needs`, return type) |
 | `graph <path>` | the call and test graph as JSON (`kinds` and `descriptions` map `class:Name` for usecases and hosts and `impl:Name` for infras) |
 | `impact <path> --changed=<symbol,...>` | which tests a change reaches, as JSON |
-| `review <path> <base-commit>` | what changed since a git commit, as business (in full), plumbing (one line each) and needs a human; see Review a diff |
+| `review <path> <base-commit>` | what changed since a git commit, as product (one line per usecase), business (in full), plumbing (one line each) and needs review; see Review a diff |
 | `build <path> --out=<file> [--transpile]` | one self-contained executable: the runtime plus the checked sources (an interpreter inside); `--transpile` is the native path (generate Rust, compile it): it first finds `cargo` (`NERVA_CARGO`, PATH, or `~/.nerva/rust/`), and with none asks before downloading Rust into `~/.nerva/rust/` (no terminal: exits 2, downloads nothing); then it generates Rust for a subset (functions, `let`/`var`, `if`, `for`, `match`, `Option`/`Result` and `?`, fieldless enums, integers, text, records, lists, `map`/`filter`/`fold`, contracts with `bind` and `start`, newtypes, generics, classes with fields, `scope`/`spawn`/`with`, `env_*`, `state_*`, `config_*`, files, stdin/stdout, random, processes, logging, the HTTP client, JSON (typed and not), the typed router, `http_serve`/`tcp_serve`, `unsafe extern`, tail calls without stack growth, `assert`; no test-only statements) and builds it with cargo; anything else exits 2 naming the construct (experimental); formats own files first like `check` (`--read-only` skips it); behaves exactly like `nerva run`; it has no CLI of its own |
 | `new <path> [--service]` | create a project with the layer folders and `composition/main.nrv`; `--service` instead writes a working layered HTTP service (a hit counter) with tests and an executable `run.sh`; for a small project do not use it: make a directory with `main.nrv` at the root |
 | `new <path> --from <owner.name>[@req]\|<web-url>\|<folder>` (repeatable) `[--registry=<name\|url>] [--with=<f,...>] [--without=<f,...>] [--bind=<Contract>]` | start from one or more solutions (each a capability: `--from a --from b`; a folder works without publishing, a registry web URL sets the registry); flags belong to the `--from` before them. Copies each one's files (not starters, `README.md` or a feature that is off), merges its `composition/` (`import`, `bind`, `start` only) and its `GUIDANCE.md` into `ARCHITECTURE.md`, records `[solutions]` and `[features]`, runs `fetch`, prints the slots to write; `nerva check` fails with E0622 until they are (`nerva docs solutions`) |
@@ -137,7 +150,7 @@ mysql = "../../registry_items/packages/mysql"
 
 ## Review a diff
 
-`nerva review <path> <base-commit> [--format=json]` compares the working tree of a project inside a git repository with a commit and prints four sections: BUSINESS (changed usecases, and types, records, contracts and plain classes of `usecase/` or an unknown folder, with before and after source and the tests `impact` selects), PLUMBING (`infra`, `host`, composition and their folders, one line each: `body changed, contract signature unchanged`, `added`, `removed`, `moved`), NEEDS A HUMAN (a contract signature or operation changed, a read of env, args or config added to plumbing, a new `needs` on an existing function or on a new public usecase function, a `bind` or `start` changed, a usecase description or `run` signature changed, a layer-rule diagnostic) and a counts line with the `impact` confidence. A file moved by `check` is `moved`, not removed plus added. Exit 0 when head and base check, 1 when either does not (a base that does not check still prints; every plumbing change then needs a human), 2 for usage (no base, unknown revision, not a git repository, a single file). It never writes. The base text is compared as written, not formatted.
+`nerva review <path> <base-commit> [--format=json]` compares the working tree of a project inside a git repository with a commit and prints five sections: PRODUCT (one line per usecase that is `new`, `removed`, `description changed` with the old and new text, or `behaviour changed`: what a user can do, no code), BUSINESS (changed usecases, and types, records, contracts and plain classes of `usecase/` or an unknown folder, with before and after source and the tests `impact` selects), PLUMBING (`infra`, `host`, composition and their folders, one line each: `body changed, contract signature unchanged`, `added`, `removed`, `moved`), NEEDS REVIEW (a contract signature or operation changed, a read of env, args or config added to plumbing, a new `needs` on an existing function or on a new public function of an existing usecase, a `bind` or `start` changed, a usecase description or `run` signature changed, a layer-rule diagnostic) and a counts line with the `impact` confidence. A file moved by `check` is `moved`, not removed plus added. Exit 0 when head and base check, 1 when either does not (a base that does not check still prints; every plumbing change then needs review), 2 for usage (no base, unknown revision, not a git repository, a single file). It never writes. The base text is compared as written, not formatted.
 
 ## Renaming
 

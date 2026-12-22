@@ -277,7 +277,8 @@ FinishTodo  (usecase/finish_todo.nrv)
 
 - **Business**: changed usecases, types and contracts, shown in full.
 - **Plumbing**: infra, host and composition changes, one line each (for example `body changed, contract signature unchanged`).
-- **Needs a human**: a contract changed, a new `needs`, a new read of env, args or config, a `bind` changed.
+- **Product**: one line per usecase that is new, removed, or whose description or behaviour changed.
+- **Needs review**: a contract changed, a new `needs`, a new read of env, args or config, a `bind` changed.
 
 This is the answer to review fatigue: the reviewer reads the few lines that carry a decision, not the whole diff.
 

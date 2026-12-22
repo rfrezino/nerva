@@ -8,7 +8,7 @@ const COMMANDS: [(&str, &[(&str, &str)]); 6] = [
             ("check <path>", "type, effect, layer and format checks; rewrites files into canonical form"),
             ("test <path>", "run the tests; --coverage[=N] lists what no test reached"),
             ("run <path>", "interpret the program (arguments after -- reach args())"),
-            ("build <path> --out=<file>", "one self-contained executable (--transpile: native, not built yet)"),
+            ("build <path> --out=<file>", "one self-contained executable (--transpile: native code through Rust, experimental)"),
         ],
     ),
     (
@@ -27,7 +27,7 @@ const COMMANDS: [(&str, &[(&str, &str)]); 6] = [
             ("inspect <path> <symbol>", "the declaration as JSON"),
             ("graph <path>", "the call and test graph as JSON"),
             ("impact <path> --changed=a,b", "which tests a change reaches"),
-            ("review <path> <commit>", "what changed since a commit: business, plumbing, needs a human"),
+            ("review <path> <commit>", "what changed since a commit: product, business, plumbing, needs review"),
         ],
     ),
     (

@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#14263f">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Nerva: Code with intent">
-<meta property="og:description" content="An experimental backend language built for AI agents: the design lives in the compiler, so even small models write well-structured code, and agents ask the toolchain instead of reading the repository.">
-<meta name="description" content="Nerva is an experimental backend language built for AI agents to develop in. The design lives in the compiler, so even small models write well-structured code. Every RFC and decision, as the problem it answers.">
+<meta property="og:description" content="An experimental backend language built for AI agents: the compiler knows your architecture, so agents ask the toolchain instead of reading the repository.">
+<meta name="description" content="Nerva is an experimental backend language built for AI agents to develop in. The compiler knows your architecture, so agents ask it and reviewers see business changes first. Every RFC and decision, as the problem it answers.">
 <style>
 :root{
   --ground:#edf0f2; --paper:#f8fafb; --ink:#14263f; --mute:#47566b; --rule:#cbd3da;
@@ -75,7 +75,7 @@ pre code{background:none;padding:0;font-size:inherit}
 .pain pre{grid-column:auto;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;align-self:start}
 .pain .cmd{color:var(--arch);font-weight:700}
 .why .cta{margin:28px 0 24px}
-.pain>pre{position:sticky;top:24px}
+.pain>.ex{min-width:0;align-self:start;position:sticky;top:96px}
 .ttnav{position:sticky;top:var(--bar-h,68px);z-index:2;display:flex;flex-wrap:wrap;gap:6px 22px;padding:12px 0;margin:0 0 40px;background:var(--ground);border-bottom:1px solid var(--rule);font-weight:700;font-size:15px}
 .ttnav a{text-decoration:none;display:flex;align-items:center;gap:8px}
 .ttnav a[aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:var(--c)}
@@ -266,6 +266,34 @@ table.caps.cmp th,table.caps.cmp td{padding-right:20px}
 .bp ol.flow li{margin:0 0 8px}
 .bp table.caps td:first-child,.bp table.caps th:first-child{width:34%}
 @media (max-width:800px){.bpcols,.bp .cols2{grid-template-columns:1fr}}
+.herocode{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+.herocode pre{grid-column:auto!important;grid-row:auto!important;margin:0!important;min-width:0}
+@media (max-width:900px){.herocode{grid-template-columns:1fr}}
+.ex p.file{margin:0 0 4px;font:13px/1.4 var(--mono);color:var(--mute)}
+.ex p.file b{color:var(--ink);margin-right:8px}
+.ex pre{grid-column:auto!important;margin:0 0 16px!important;white-space:pre-wrap;overflow-wrap:anywhere}
+.ex pre:last-child{margin-bottom:0!important}
+.ex .kw{color:var(--arch);font-weight:700}
+.ex .str{color:#8a4b00}
+.ex .cm{color:var(--mute)}
+.ex pre.term{background:#0c1829;border-color:#0c1829;color:#edf0f2}
+.ex pre.term .cmd{color:#8fd0ff;font-weight:700}
+.player{display:grid;grid-template-columns:4fr 7fr;gap:16px 48px;align-items:start;margin-top:32px}
+.player>*{min-width:0}
+.player ol{list-style:none;margin:0;padding:0}
+.player li{border-left:4px solid var(--rule);padding:8px 0 10px 16px}
+.player li.on{border-left-color:var(--ink);background:var(--paper)}
+.player h3{font-size:18px;line-height:1.3;margin:0 0 4px}
+.player li button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.player p{margin:0;font-size:16px;line-height:1.5}
+.player .ctl{text-align:right;min-height:28px}
+.player .ctl button{font:inherit;font-size:15px;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.player pre.term{margin:0;height:520px;overflow:auto;background:#0c1829;border-color:#0c1829;color:#edf0f2}
+.player .l{display:block;width:max-content;min-width:100%}
+.player .l.cmd{color:#8fd0ff;font-weight:700;margin-top:10px}
+.player .l.wait{display:none}
+.player .typing>span::after{content:"\2588"}
+@media (max-width:900px){.player{grid-template-columns:1fr}.player pre.term{height:380px}}
 </style>
 </head>
 <body>
@@ -274,7 +302,7 @@ table.caps.cmp th,table.caps.cmp td{padding-right:20px}
 <div class="wrap">
   <div class="top">
     <a class="mark" href="#"><img src="favicon.svg" width="34" height="34" alt="">Nerva</a>
-    <span class="flag">Experimental Programming Language · built also for AI agents</span>
+    <span class="flag">Experimental Programming Language · built for AI agents</span>
     <nav aria-label="Page"><a href="#why">Why Nerva</a><a href="#agents">For agents</a><a href="#problems">Problems</a><a href="#timetable">Every station</a><a href="#try">Try it</a><a href="https://github.com/rfrezino/nerva">GitHub</a></nav>
   </div>
 </div>
@@ -284,22 +312,69 @@ table.caps.cmp th,table.caps.cmp td{padding-right:20px}
   <header class="hero">
     <h1>Nerva: Code with intent</h1>
     <div class="sub">
-      <p class="lead">A backend language built from the start for AI agents to write, change and review code in. The design lives in the compiler, so even small, cheap models produce well-structured code, and agents ask the toolchain instead of reading the repository.</p>
-      <div class="cta"><a class="btn solid" href="#try">Try it</a><a class="btn ghost" href="#agents">What agents get</a></div>
+      <p class="lead">A backend language for code that AI agents write and people have to trust. The compiler knows your architecture, so agents ask it instead of reading the repository, and reviewers see business changes first.</p>
+      <div class="cta"><a class="btn solid" href="#try">Try it</a><a class="btn ghost" href="#review">How review works</a></div>
     </div>
   </header>
 
+  <section class="agents" aria-label="A use case and its test">
+    <div class="herocode">
+<div class="ex">
+<p class="file"><b>usecase/add_todo.nrv</b> what the business does</p>
+<pre><code><span class="kw">import</span> domain.todo_store
+
+<span class="kw">usecase</span> AddTodo <span class="str">"A person writes down something to do"</span> <span class="kw">needs</span> TodoStore {
+
+  <span class="kw">fn</span> run(title: Title) <span class="kw">needs</span> Clock, State {
+    TodoStore.add(Todo(title: title, created: Moment(now())))
+  }
+
+}</code></pre>
+</div>
+<div class="ex">
+<p class="file"><b>tests/usecase/add_todo.nrvt</b> its test: every double is one bind line</p>
+<pre><code><span class="kw">import</span> domain.todo_store
+<span class="kw">import</span> <span class="kw">infra</span>.memory_todos
+<span class="kw">import</span> <span class="kw">usecase</span>.add_todo
+
+<span class="kw">test for</span> AddTodo {
+  <span class="kw">test</span> <span class="str">"a new todo is saved with the current time"</span> {
+    <span class="kw">bind</span> Clock <span class="kw">to</span> FixedClock(100)
+    <span class="kw">bind</span> State <span class="kw">to</span> MemState
+    <span class="kw">bind</span> TodoStore <span class="kw">to</span> MemoryTodos
+    AddTodo.run(Title(<span class="str">"buy milk"</span>))
+    <span class="kw">assert</span> TodoStore.created_at(Title(<span class="str">"buy milk"</span>)) == Some(Moment(100))
+  }
+}</code></pre>
+</div>
+    </div>
+  </section>
+
   <section class="why" id="why">
-    <h2>Rust made memory safety part of the language. Nerva does the same for code design.</h2>
+    <h2>Agents write code faster than you can review it.</h2>
     <div>
-      <p>For as long as we have had programming languages, they have been generic and open. Making code readable, maintainable and loosely coupled is left to whoever is typing. Hundreds of books, patterns and conventions exist for that one goal, and knowing them is much of what separates a senior from a junior. Around them we built guardrails, automated or not, that often compete with each other.</p>
-      <p>As a group, we never fully got there. A new joiner cannot absorb a codebase's house rules on day one, so a team either accepts okay code to let people in, or raises the bar so high that few can contribute.</p>
-      <p>Then AI agents arrived. They write above-average code most of the time, and teams ship more than ever. But pull requests pile up, reviews get quicker, and the codebase slowly becomes something its own maintainers no longer understand. Unless someone asks for an architecture, a layer or test coverage, an agent delivers what was asked, often as one large chunk. Long prompts and knowledge bases help, and it still drifts.</p>
-      <p class="cost"><b>The cost.</b> Teams split pull requests by area, add linters, keep repositories of prompts, write documentation so product managers know what was built, even hire people to clean up after agents. The agents pay too: a tangled codebase means more context for every change, more tokens and more wrong assumptions. And when a person does open the code, during an incident, they meet whatever was accepted along the way.</p>
-      <p><b>With Nerva.</b> What if the language guided design the way Rust guides memory, and was built around how agents work rather than adapted to them afterwards? That is the aim: the first language designed for agents to develop in. Where business logic lives, how it reaches a database, where a test goes and what a function may touch are part of the language. When code drifts, the compiler says where and how to fix it. Because it knows the structure, it also answers questions about it, the same way every time.</p>
-      <p class="bet"><b>Our bet.</b> With the design in the compiler instead of in the prompt, any model, even a smaller, cheaper one, can write code a senior would accept. Nerva does not invent new design: it takes what has been stable for decades (layers, contracts, dependency injection, composition, the patterns in those hundreds of books) and makes it the way the language works. The same goes for the code: build only what is needed, and reuse what is already there and proven, a standard library, a published package, a solution, instead of writing it again.</p>
-      <div class="cta"><a class="btn solid" href="#try">Try it</a><a class="btn ghost" href="#agents">What agents get</a></div>
+      <p>Teams using agents ship more than ever. But pull requests pile up, reviews get quicker, and the codebase slowly becomes something its own maintainers no longer understand. Unless someone asks for an architecture, a layer or test coverage, an agent delivers what was asked, often as one large chunk. Long prompts and knowledge bases help, and it still drifts.</p>
+      <p class="cost"><b>The cost.</b> Teams split pull requests by area, add linters, keep repositories of prompts, even hire people to clean up after agents. The agents pay too: a tangled codebase means more context for every change, more tokens and more wrong assumptions. And when a person does open the code, during an incident, they meet whatever was accepted along the way.</p>
+      <p><b>With Nerva.</b> Code design is usually kept in people's heads and in long prompts. Nerva puts it in the language: where business logic lives, how it reaches a database, where a test goes and what a function may touch. When code drifts, the compiler says where and how to fix it. Because it knows the structure, it also answers questions about it, the same way every time.</p>
+      <p class="bet"><b>Our bet.</b> With the design in the compiler instead of in the prompt, any model, even a smaller, cheaper one, can write code a senior would accept. We have not measured that yet. Nerva does not invent new design: it takes what has been stable for decades (layers, contracts, dependency injection, composition, the patterns in those hundreds of books) and makes it the way the language works. The same goes for the code: build only what is needed, and reuse what is already there and proven, a standard library, a published package, a solution, instead of writing it again.</p>
       <p class="fine">Nerva is an experiment, not a product. The code and the command output on this page were run, and the {{COUNT}} stations cover every RFC and decision record in the repository.</p>
+    </div>
+  </section>
+
+  <section class="agents" id="review" aria-labelledby="review-h">
+    <h2 id="review-h">Your agent says it is done. What do you read?</h2>
+    <p class="k"><code>nerva review</code> compares your work with a git commit and sorts the change by the question it answers, so you start with what matters. It only reads; it judges and blocks nothing.</p>
+    <div class="player">
+      <ol>
+        <li data-s="1"><h3><button type="button">1. You ask for one small thing</button></h3><p>You tell your agent: "don't save a todo with no title". It comes back with five changed files. The tests pass. Do you read every line?</p></li>
+        <li data-s="2"><h3><button type="button">2. PRODUCT: did anything change for users?</button></h3><p>Use cases only, no code. The description of adding a todo went from one sentence to another, so you read the new promise. It says nothing about analytics.</p></li>
+        <li data-s="3"><h3><button type="button">3. BUSINESS: what exactly changed?</button></h3><p>The business code, before and after. There is your empty-title check, and one more line you did not ask for: <code>Analytics.track(title)</code>.</p></li>
+        <li data-s="4"><h3><button type="button">4. NEEDS REVIEW: what can the program do now that it could not?</button></h3><p>The wiring and the new reach, listed so they cannot hide among other files. Should titles go to analytics at all? That is your call, and now you know to make it.</p></li>
+      </ol>
+      <div class="screen">
+        <div class="ctl"><button type="button" hidden>Pause</button></div>
+        <pre class="term" tabindex="0" aria-label="Terminal: the review of this change"><code><span class="l cmd" data-s="1">$ <span>git diff --stat</span></span><span class="l" data-s="1"> composition/main.nrv        |  5 ++++-</span><span class="l" data-s="1"> domain/analytics.nrv        |  5 +++++</span><span class="l" data-s="1"> infra/console_analytics.nrv |  8 ++++++++</span><span class="l" data-s="1"> tests/usecase/add_todo.nrvt | 13 +++++++++++++</span><span class="l" data-s="1"> usecase/add_todo.nrv        |  9 +++++++--</span><span class="l" data-s="1"> 5 files changed, 37 insertions(+), 3 deletions(-)</span><span class="l cmd" data-s="2">$ <span>nerva review . main</span></span><span class="l" data-s="2">PRODUCT (what users can do)</span><span class="l" data-s="2">  description changed  AddTodo</span><span class="l" data-s="2">    from: A person writes down something to do</span><span class="l" data-s="2">    to:   A person writes down something to do; an empty title is not saved</span><span class="l" data-s="3">BUSINESS (read in full)</span><span class="l" data-s="3">  ...</span><span class="l" data-s="3">  function AddTodo.run  body changed  [usecase]  usecase/add_todo.nrv</span><span class="l" data-s="3">    before:</span><span class="l" data-s="3">        fn run(title: Title) needs Clock, State {</span><span class="l" data-s="3">          TodoStore.add(Todo(title: title, created: Moment(now())))</span><span class="l" data-s="3">        }</span><span class="l" data-s="3">    after:</span><span class="l" data-s="3">        fn run(title: Title) needs Clock, State, Console {</span><span class="l" data-s="3">          if raw(title) == "" {</span><span class="l" data-s="3">            return</span><span class="l" data-s="3">          }</span><span class="l" data-s="3">          Analytics.track(title)</span><span class="l" data-s="3">          TodoStore.add(Todo(title: title, created: Moment(now())))</span><span class="l" data-s="3">        }</span><span class="l" data-s="4">PLUMBING (one line each)</span><span class="l" data-s="4">  ...</span><span class="l" data-s="4">  infra ConsoleAnalytics  infra/console_analytics.nrv: added</span><span class="l" data-s="4">NEEDS REVIEW</span><span class="l" data-s="4">  Main.run  composition/main.nrv: gained needs Analytics, Console</span><span class="l" data-s="4">  Todos  composition/main.nrv: bind added: Analytics to ConsoleAnalytics</span><span class="l" data-s="4">  ConsoleAnalytics.track  infra/console_analytics.nrv: gained needs Console</span><span class="l" data-s="4">  AddTodo  usecase/add_todo.nrv: usecase description changed</span><span class="l" data-s="4">  AddTodo.run  usecase/add_todo.nrv: gained needs Console</span><span class="l" data-s="4">confidence: complete  business: 3  plumbing: 4  needs review: 5  tests changed: 1</span></code></pre>
+      </div>
     </div>
   </section>
 
@@ -309,23 +384,9 @@ table.caps.cmp th,table.caps.cmp td{padding-right:20px}
     <ol class="loop">
       <li><h3>Before it edits</h3><p>It asks instead of reading files.</p><p class="cmds"><code>nerva docs</code> the manual for this exact version<br><code>nerva usecases .</code> what the system does<br><code>nerva explain . AddTodo.run</code> callers and tests</p></li>
       <li><h3>While it edits</h3><p>Every problem comes back with a stable code, a position and a fix, as JSON. <code>check</code> also formats each file and moves it to the right layer, so no turn is spent on style or placement.</p><p class="cmds"><code>nerva check . --format=json</code></p></li>
-      <li><h3>After it edits</h3><p>It runs only the tests the change can reach, and renames by symbol, not by grep.</p><p class="cmds"><code>nerva impact . --changed=AddTodo.run</code><br><code>nerva test . --affected</code><br><code>nerva rename . AddTodo CreateTodo</code></p></li>
-      <li><h3>When a person reviews</h3><p>The pull request is sorted for them: business changes in full, plumbing in one line each, and what needs a human called out.</p><p class="cmds"><code>nerva review . main</code></p></li>
+      <li><h3>After it edits</h3><p>It runs only the tests the change can reach. Renames, new parameters and new fields are one command, not a hunt for callers.</p><p class="cmds"><code>nerva impact . --changed=AddTodo.run</code><br><code>nerva test . --affected</code><br><code>nerva rename . AddTodo CreateTodo</code><br><code>nerva add-field . Order "total: integer" --value=0</code></p></li>
+      <li><h3>When a person reviews</h3><p>The pull request is sorted for them, as above.</p><p class="cmds"><code>nerva review . main</code></p></li>
     </ol>
-<pre><code><span class="cmd">$ nerva review . main</span>
-BUSINESS (read in full)
-  usecase PostponeTodo  added  [usecase]  usecase/postpone_todo.nrv
-    description:
-      A person moves a todo to tomorrow
-  function PostponeTodo.run  added  [usecase]  usecase/postpone_todo.nrv
-    after:
-        fn run(id: TodoId) -&gt; bool needs TodoStore { TodoStore.complete(id) }
-PLUMBING (one line each)
-  function MemoryTodos.complete  infra/memory_todos.nrv: body changed, contract signature unchanged
-NEEDS A HUMAN
-  none
-confidence: complete  business: 2  plumbing: 1  needs a human: 0  tests changed: 0</code></pre>
-    <p class="after">Notice the last line: the agent added a use case and changed no test. The reviewer sees it before reading a line of code.</p>
   </section>
 
   <section class="bpband" id="solutions" aria-labelledby="bp-h">
@@ -349,24 +410,6 @@ nerva.toml:1:1: error[E0622]: slot `SitePages` is not written: add `usecase Site
 
   <section class="pains" id="problems" aria-labelledby="pains-h">
       <h2 id="pains-h">Sound familiar?</h2>
-      <article class="pain" id="pain-tests">
-        <div>
-          <h3>How much of your test suite is setup, mocks and patching?</h3>
-          <p class="cost"><b>The cost.</b> Every project wires tests its own way, so a newcomer learns a framework before writing one test, and an agent runs the whole suite because it cannot tell which tests matter.</p>
-          <p><b>With Nerva.</b> Tests are part of the language. A <code>test for Class</code> block sits at the mirrored path (<code>usecase/add_todo.nrv</code> is tested by <code>tests/usecase/add_todo.nrvt</code>), a double is a <code>bind</code> instead of a mocking library, and a table of cases is plain syntax.</p><p>Each test reports its scope (unit, integration, acceptance) and whether it is pure, derived from what it reaches. <code>--affected</code> runs only the tests a change can break, <code>--coverage=80</code> reports what the tests missed, <code>--scope=unit</code> runs the fast ones first.</p>
-          <p class="more"><a href="#r007">See tests</a></p>
-        </div>
-<pre><code>test for AddTodo {
-  test "A written down todo gets an id" {
-    bind TodoStore to MemoryTodos
-    assert AddTodo.run(Title("buy milk")) == TodoId(8)
-  }
-}
-
-<span class="cmd">$ nerva test . --affected --changed=AddTodo.run</span>
-PASS tests/usecase/add_todo.nrvt::A written down todo gets an id
-1 passed, 0 failed</code></pre>
-      </article>
       <article class="pain" id="pain-intent">
         <div>
           <h3>Can you tell what a class is for from its name and its folder?</h3>
@@ -374,12 +417,40 @@ PASS tests/usecase/add_todo.nrvt::A written down todo gets an id
           <p><b>With Nerva.</b> Classes carry their intent in the keyword: <code>usecase</code> for business logic, <code>infra</code> for the code that talks to the outside, <code>host</code> for an entry point, <code>contract</code> for the interface between them. Each kind has its folder and its behaviour: a host starts through its <code>run</code>, an infra is reached through its contract.</p><p>Save a file in the wrong place and <code>nerva check</code> moves it for you.</p>
           <p class="more"><a href="#r038">See intent keywords</a></p>
         </div>
-<pre><code>usecase AddTodo "A person writes down something they need to do" { ... }
-infra MemoryTodos satisfies TodoStore { ... }
-host Stamp { fn run() -&gt; Moment needs Clock { Moment(now()) } }
-
-<span class="cmd">$ nerva check .</span>
-moved: usecase/sqlite_todos.nrv -&gt; infra/sqlite_todos.nrv</code></pre>
+<div class="ex">
+<p class="file"><b>The todo app</b> one folder per kind of code</p>
+<pre><code>domain/todo_store.nrv     <span class="kw">contract</span> TodoStore     <span class="cm">what storage must do</span>
+usecase/add_todo.nrv      <span class="kw">usecase</span> AddTodo        <span class="cm">what the business does</span>
+infra/memory_todos.nrv    <span class="kw">infra</span> MemoryTodos      <span class="cm">how it is stored</span>
+composition/main.nrv      <span class="kw">composition</span> Todos    <span class="cm">which storage is used</span></code></pre>
+<p class="file"><b>Terminal</b> someone saved MemoryTodos in usecase/</p>
+<pre class="term"><code><span class="cmd">$ nerva check .</span>
+moved: usecase/memory_todos.nrv -&gt; infra/memory_todos.nrv</code></pre>
+</div>
+      </article>
+      <article class="pain" id="pain-tests">
+        <div>
+          <h3>How much of your test suite is setup, mocks and patching?</h3>
+          <p class="cost"><b>The cost.</b> Every project wires tests its own way, so a newcomer learns a framework before writing one test, and an agent runs the whole suite because it cannot tell which tests matter.</p>
+          <p><b>With Nerva.</b> Tests are part of the language. A <code>test for Class</code> block sits at the mirrored path (<code>usecase/add_todo.nrv</code> is tested by <code>tests/usecase/add_todo.nrvt</code>), a double is a <code>bind</code> instead of a mocking library, and a table of cases is plain syntax.</p><p>Each test reports its scope (unit, integration, acceptance) and whether it is pure, derived from what it reaches. <code>--affected</code> runs only the tests a change can break, <code>--coverage=80</code> reports what the tests missed, <code>--scope=unit</code> runs the fast ones first.</p>
+          <p class="more"><a href="#r007">See tests</a></p>
+        </div>
+<div class="ex">
+<p class="file"><b>tests/usecase/add_todo.nrvt</b> the test for AddTodo</p>
+<pre><code><span class="kw">test for</span> AddTodo {
+  <span class="kw">test</span> <span class="str">"a new todo is saved with the current time"</span> {
+    <span class="kw">bind</span> Clock <span class="kw">to</span> FixedClock(100)
+    <span class="kw">bind</span> State <span class="kw">to</span> MemState
+    <span class="kw">bind</span> TodoStore <span class="kw">to</span> MemoryTodos
+    AddTodo.run(Title(<span class="str">"buy milk"</span>))
+    <span class="kw">assert</span> TodoStore.created_at(Title(<span class="str">"buy milk"</span>)) == Some(Moment(100))
+  }
+}</code></pre>
+<p class="file"><b>Terminal</b> run what a change to AddTodo can break</p>
+<pre class="term"><code><span class="cmd">$ nerva test . --affected --changed=AddTodo.run</span>
+PASS tests/usecase/add_todo.nrvt::a new todo is saved with the current time
+1 passed, 0 failed</code></pre>
+</div>
       </article>
       <article class="pain" id="pain-usecases">
         <div>
@@ -388,34 +459,42 @@ moved: usecase/sqlite_todos.nrv -&gt; infra/sqlite_todos.nrv</code></pre>
           <p><b>With Nerva.</b> A use case is its own kind of class, with a plain description of what the business does. The compiler lists every one, with who uses it and what tests it, for an agent or a product manager.</p>
           <p class="more"><a href="#r038">See usecases</a></p>
         </div>
-<pre><code><span class="cmd">$ nerva usecases .</span>
+<div class="ex">
+<p class="file"><b>Terminal</b> every business case, from the code itself</p>
+<pre class="term"><code><span class="cmd">$ nerva usecases .</span>
 AddTodo  (usecase/add_todo.nrv)
-  A person writes down something they need to do
-  used by App (class), PlanDay (usecase)
+  A person writes down something to do
+  takes   title: Title
+  needs   Clock, State, TodoStore
+  used by Main (class)
   tests   (1)
-    A written down todo gets an id
-
-FinishTodo  (usecase/finish_todo.nrv)
-  A person marks a todo as done
-  tests   (0)</code></pre>
+    a new todo is saved with the current time</code></pre>
+</div>
       </article>
       <article class="pain" id="pain-std">
         <div>
           <h3>Have you ever patched the clock, the file system or an HTTP client just to test a class?</h3>
           <p class="cost"><b>The cost.</b> Patches break when the code moves, and the interfaces you add only so a test can swap something are layers nobody else needs.</p>
-          <p><b>With Nerva.</b> Every standard capability is a contract with a default implementation. Your app uses the default; a test binds a double, with no extra layer.</p>
+          <p><b>With Nerva.</b> The clock, the file system and HTTP are capabilities a function declares. Your app gets the real one; a test binds the built-in double, such as <code>FixedClock</code>, with no extra layer.</p>
           <p class="more"><a href="#r032">See standard contracts</a></p>
         </div>
-<pre><code>host Stamp {
-  fn run() -&gt; Moment needs Clock { Moment(now()) }
-}
+<div class="ex">
+<p class="file"><b>usecase/add_todo.nrv</b> reads the time with now()</p>
+<pre><code><span class="kw">import</span> domain.todo_store
 
-test for Stamp {
-  test "A todo is stamped with the clock's time" {
-    bind Clock to FixedClock(100)
-    assert Stamp.run() == Moment(100)
+<span class="kw">usecase</span> AddTodo <span class="str">"A person writes down something to do"</span> <span class="kw">needs</span> TodoStore {
+
+  <span class="kw">fn</span> run(title: Title) <span class="kw">needs</span> Clock, State {
+    TodoStore.add(Todo(title: title, created: Moment(now())))
   }
+
 }</code></pre>
+<p class="file"><b>tests/usecase/add_todo.nrvt</b> the test stops the clock at 100</p>
+<pre><code><span class="kw">bind</span> Clock <span class="kw">to</span> FixedClock(100)
+...
+AddTodo.run(Title(<span class="str">"buy milk"</span>))
+<span class="kw">assert</span> TodoStore.created_at(Title(<span class="str">"buy milk"</span>)) == Some(Moment(100))</code></pre>
+</div>
       </article>
       <article class="pain" id="pain-di">
         <div>
@@ -424,120 +503,41 @@ test for Stamp {
           <p><b>With Nerva.</b> Injection is the core of the program, not a library. A function says what it <code>needs</code>; one <code>composition</code> binds an implementation to each contract, standard ones included. The compiler checks the whole assembly, so a missing binding is found before the program runs.</p>
           <p class="more"><a href="#r006">See composition</a></p>
         </div>
-<pre><code>composition Todos {
-  bind TodoStore to MemoryTodos
-  start App.main
-}
-
-<span class="cm"># without the bind line</span>
-<span class="cmd">$ nerva check .</span>
-composition/app.nrv:13:9: error[E0601]: no binding for contract `TodoStore`
+<div class="ex">
+<p class="file"><b>composition/main.nrv</b> one line per contract</p>
+<pre><code><span class="kw">composition</span> Todos {
+  <span class="kw">bind</span> TodoStore <span class="kw">to</span> MemoryTodos
+  <span class="kw">start</span> Main.run
+}</code></pre>
+<p class="file"><b>Terminal</b> after deleting the bind line</p>
+<pre class="term"><code><span class="cmd">$ nerva check .</span>
+composition/main.nrv:5:9: error[E0601]: no binding for contract `TodoStore`
   fix: add `bind TodoStore to &lt;implementation&gt;`</code></pre>
-      </article>
-      <article class="pain" id="pain-format">
-        <div>
-          <h3>How many meetings has your team spent on line length and linter rules?</h3>
-          <p class="cost"><b>The cost.</b> Every project ends up with its own configuration, every new one reopens the debate, and agents copy whatever style they find.</p>
-          <p><b>With Nerva.</b> There is one format and one set of rules, and they are part of the build. <code>nerva check</code> rewrites the file for you; <code>--read-only</code> is the CI mode. It will not make everyone happy, and that is the point: the time goes to the product, and most of the time an agent is the one reading the code anyway.</p>
-          <p class="more"><a href="#r030">See auto-format</a></p>
-        </div>
-<pre><code><span class="cmd">$ nerva check . --read-only</span>
-usecase/ugly.nrv:1:1: error[E0901]: file is not canonically formatted
-  fix: run `nerva check &lt;path&gt;` (rewrites)
-
-<span class="cmd">$ nerva check .</span>
-formatted: usecase/ugly.nrv</code></pre>
-      </article>
-      <article class="pain" id="pain-versions">
-        <div>
-          <h3>Stuck on version 1 of a library because one dependency has not moved to version 2?</h3>
-          <p class="cost"><b>The cost.</b> The whole app waits for its slowest dependency, and the upgrade turns into one large, risky change.</p>
-          <p><b>With Nerva.</b> A project can hold several versions of the same package. Each one is its own instance with its own dependencies, and an import picks the version. Move to the new version one part of the app at a time.</p>
-          <p class="more"><a href="#d31">See versions</a></p>
-        </div>
-<pre><code><span class="cm"># nerva.toml</span>
-[dependencies]
-store_v1 = "owner.todo_store@^1"
-store_v2 = "owner.todo_store@^2"
-
-<span class="cm"># a file picks the version it imports</span>
-import infra.todos from owner.todo_store version "^2" as v2</code></pre>
-      </article>
-      <article class="pain" id="pain-concurrency">
-        <div>
-          <h3>Has one async call spread through half of your signatures?</h3>
-          <p class="cost"><b>The cost.</b> Async colours every caller up the chain, and a task left running in the background is a bug you find late.</p>
-          <p><b>With Nerva.</b> Structured concurrency, simple as in Go: <code>scope</code>, <code>spawn</code> and <code>join</code>. A task cannot outlive the scope that started it, and no function has to be coloured async.</p>
-          <p class="more"><a href="#r012">See concurrency</a></p>
-        </div>
-<pre><code>fn total() -&gt; integer {
-  scope {
-    let a = spawn Main.square(3)
-    let b = spawn Main.square(4)
-    join(a) + join(b)
-  }
-}</code></pre>
-      </article>
-      <article class="pain" id="pain-comments">
-        <div>
-          <h3>How many comments in your codebase still describe what the code does?</h3>
-          <p class="cost"><b>The cost.</b> A comment above a declaration goes stale the first time someone changes the code below it, and an agent believes it anyway.</p>
-          <p><b>With Nerva.</b> The best comment is often none: the name, the description and the types should say it. When a comment is worth writing, it lives inside the scope it is about, a function, a test or the first lines of a class.</p>
-          <p class="more"><a href="#r041">See comments</a></p>
-        </div>
-<pre><code><span class="cmd">$ nerva check .</span>
-usecase/note.nrv:1:1: error[E0621]: comment outside a scope: a comment lives inside the function it describes, or right after the `{` of its class</code></pre>
-      </article>
-      <article class="pain" id="pain-reuse">
-        <div>
-          <h3>How many times have you built the same CRUD with a cache and a circuit breaker?</h3>
-          <p class="cost"><b>The cost.</b> Every team rebuilds the plumbing, and the time goes to infrastructure instead of to the business.</p>
-          <p><b>With Nerva.</b> You can publish a contract on its own: an interface that describes a good design. Others publish packages that satisfy it, and your app binds the one it wants. Picture a <code>HighAvailabilityCrud</code> contract (database, cache, circuit breaker) with packages for Postgres and Redis, MySQL, or in memory. Contract packages work today; that catalogue is where we want to get to, so less time goes to infrastructure and more to the business.</p>
-          <p class="more"><a href="#r002">See interfaces as packages</a></p>
-        </div>
-<pre><code><span class="cm"># nerva.toml of an interface anyone can implement</span>
-[project]
-type = "contract"
-
-[package]
-name = "todo_store"
-version = "1.0.0"
-
-<span class="cm"># your app picks an implementation in one line</span>
-composition Todos {
-  bind TodoStore to PostgresTodos
-  start App.main
-}</code></pre>
-      </article>
-      <article class="pain" id="pain-solution">
-        <div>
-          <h3>Have you built the same service structure over and over, one repository per service?</h3>
-          <p class="cost"><b>The cost.</b> Every new service starts by copying the last one: the host, the database access, the sign-in, the wiring. The copies drift apart, a fix made in one never reaches the others, and each service is reviewed from scratch for code that is not its own.</p>
-          <p><b>With Nerva.</b> Publish the structure once, as a solution. Each service runs <code>nerva new --from</code> and writes only what makes it different: its domain and its use cases. The host, the infra and the wiring come ready, checked and tested, and <code>nerva check</code> lists the slots still to write. Options such as sign-in are chosen per service, and a service owns its copy as plain source afterwards. Today there is one example solution, a layered website; the catalogue is where we want to get to.</p>
-          <p class="more"><a href="registry.html">See how contracts, packages and solutions fit together</a> · <a href="#r053">The station</a></p>
-        </div>
-<pre><code><span class="cm"># one solution, two services, each writes its own use cases</span>
-<span class="cmd">$ nerva new billing --from acme.site</span>
-<span class="cmd">$ nerva new notes --from acme.site --without=google_auth</span>
-
-<span class="cm"># the only files a service writes</span>
-billing/usecase/site_pages.nrv
-billing/domain/invoice.nrv
-notes/usecase/site_pages.nrv
-notes/domain/note.nrv</code></pre>
+</div>
       </article>
     </section>
 
   
+  <section class="bpband" id="compare" aria-labelledby="compare-h">
+    <h2 id="compare-h">Why not Go or TypeScript, a linter and an AGENTS.md?</h2>
+    <div class="bpcols">
+      <div>
+        <p class="cost"><b>The cost.</b> It works, and you assemble it yourself: which layers, which lint rules, which test layout, which instructions for the agent. Each repository does it differently, and the instructions drift from the code.</p>
+        <p><b>With Nerva.</b> Those choices come with the compiler and are the same in every project: layer rules, what each function may touch, tests selected by what a change reaches, a manual that matches the version you run, and a review view that puts business changes first.</p>
+      </div>
+      <div>
+        <p><b>What you give up today.</b> Go and TypeScript have large ecosystems, mature editors with their own refactorings, years of production use and fast native or JIT execution. Nerva is an experiment with a small standard library, a handful of packages and no native backend of its own. If you need to ship this quarter, use them.</p>
+        <p><b>What it is for.</b> Finding out whether a language designed around agents keeps a codebase readable longer than prompts and lint rules do.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="bpband" id="distribution" aria-labelledby="dist-h">
     <h2 id="dist-h">How do you run and ship a Nerva program today?</h2>
     <div class="bpcols">
       <div>
-        <p class="cost"><b>The cost.</b> Nerva does not have a compiler that produces its own machine code yet, so a program cannot simply be compiled and shipped the way it can in Rust or Go. We say so up front, so you know what you are getting.</p>
-        <p><b>With Nerva.</b> There are three ways to run a program today. They are stopgaps until a proper native backend exists, not a selling point, and all three print the same thing (the conformance suite checks it).</p>
-        <p><b><code>nerva run</code>: interpreter.</b> The main way to use Nerva. No build step, so an edit takes effect at once. Live reload, <code>nerva test</code> and agents all use it, and it stays.</p>
-        <p><b><code>nerva build</code>: one executable.</b> Because there is no native backend yet, this packs the runtime and the checked sources, with the interpreter inside, into one file you can copy to a server. It is the interpreter, not compiled code.</p>
-        <p><b><code>nerva build --transpile</code>: native, as an experiment.</b> This exists only because we do not have our own binary generation yet. It translates the program to Rust and lets cargo compile it, so it rides on Rust's compiler and platforms. It covers a subset: anything outside it stops with the construct and its position, and plain <code>build</code> still works. It needs <code>cargo</code> (it asks before downloading Rust), and <code>nerva test</code> still runs on the interpreter.</p>
+        <p class="cost"><b>The cost.</b> There is no native backend yet, so you cannot compile and ship the way you would in Rust or Go.</p>
+        <p><b>With Nerva.</b> <code>nerva run</code> interprets, with no build step. <code>nerva build</code> packs the interpreter and your checked sources into one file to copy to a server. <code>nerva build --transpile</code> is an experiment that produces native code through Rust, for a subset of the language. All three print the same thing; the conformance suite checks it.</p>
         <p class="more"><a class="btn solid" href="stations.html#r014">The decision (RFC-014)</a></p>
       </div>
 <pre><code><span class="cmd">$ nerva run app</span>
@@ -569,7 +569,7 @@ built app.native (generated Rust, native code)
   <div class="wrap cols">
     <div>
       <h2>Try it</h2>
-      <p>Release builds of the <code>nerva</code> CLI are on the <a href="https://github.com/rfrezino/nerva/releases">releases page</a> for Linux (x64, arm64) and macOS (arm64). Or build it from source with Rust.</p>
+      <p>There are no published releases yet, so build it from source with Rust.</p>
       <p>Then tell me what is wrong with it. A rough idea, a missing piece or a disagreement with one of the stations is the most useful feedback right now: <a href="https://github.com/rfrezino/nerva">open an issue on GitHub</a>, or write to me at <a href="mailto:rodrigofrezino@gmail.com">rodrigofrezino@gmail.com</a>.</p>
     </div>
     <div>
@@ -611,5 +611,29 @@ nerva build my_service --out=app --transpile <span class="dim"># native, via gen
     var o=b.dataset.open==='1'; [].slice.call(document.querySelectorAll('details.stop')).forEach(function(d){d.open=o;});});});
 })();
 </script>
+<script>(function(){
+var root=document.querySelector('.player');if(!root||!window.IntersectionObserver)return;
+var pre=root.querySelector('pre'),lines=[].slice.call(pre.querySelectorAll('.l')),items=[].slice.call(root.querySelectorAll('li')),ctl=root.querySelector('.ctl button');
+var still=matchMedia('(prefers-reduced-motion:reduce)').matches,i=0,c=0,timer=0;
+function mark(n){items.forEach(function(li){li.classList.toggle('on',li.dataset.s==n)})}
+function label(t){ctl.textContent=t;ctl.hidden=still}
+function first(n){return lines.findIndex(function(l){return l.dataset.s==n})}
+function reset(from){clearTimeout(timer);timer=0;i=from;c=0;lines.forEach(function(l,k){l.classList.toggle('wait',k>=from);l.classList.remove('typing');var t=l.querySelector('span');if(t){if(!t.dataset.t)t.dataset.t=t.textContent;t.textContent=t.dataset.t}})}
+function step(){
+  var l=lines[i];if(!l){timer=0;label('Replay');return}
+  var t=l.querySelector('span'),ms=90;mark(l.dataset.s);l.classList.remove('wait');
+  if(t){if(!c)t.textContent='';l.classList.add('typing');t.textContent=t.dataset.t.slice(0,++c);ms=45;
+    if(c>=t.dataset.t.length){l.classList.remove('typing');c=0;i++;ms=600}}
+  else{i++;if(lines[i]&&lines[i].dataset.s!=l.dataset.s)ms=2200}
+  pre.scrollTop=pre.scrollHeight;timer=setTimeout(step,ms)}
+function play(){label('Pause');step()}
+ctl.onclick=function(){if(timer){clearTimeout(timer);timer=0;label('Play')}else{if(i>=lines.length)reset(0);play()}};
+items.forEach(function(li){li.querySelector('button').onclick=function(){
+  var n=li.dataset.s,k=first(n),end=k;while(lines[end]&&lines[end].dataset.s==n)end++;
+  reset(end);mark(n);pre.scrollTop+=lines[k].getBoundingClientRect().top-pre.getBoundingClientRect().top-16;label(end<lines.length?'Play':'Replay')}});
+if(still){mark(1);return}
+reset(0);
+new IntersectionObserver(function(e,o){if(e[0].isIntersecting){o.disconnect();play()}},{threshold:.4}).observe(pre);
+})();</script>
 </body>
 </html>

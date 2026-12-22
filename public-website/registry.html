@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#14263f">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Nerva: Code with intent">
-<meta property="og:description" content="An experimental backend language built for AI agents: the design lives in the compiler, so even small models write well-structured code, and agents ask the toolchain instead of reading the repository.">
-<meta name="description" content="Nerva is an experimental backend language built for AI agents to develop in. The design lives in the compiler, so even small models write well-structured code. Every RFC and decision, as the problem it answers.">
+<meta property="og:description" content="An experimental backend language built for AI agents: the compiler knows your architecture, so agents ask the toolchain instead of reading the repository.">
+<meta name="description" content="Nerva is an experimental backend language built for AI agents to develop in. The compiler knows your architecture, so agents ask it and reviewers see business changes first. Every RFC and decision, as the problem it answers.">
 <style>
 :root{
   --ground:#edf0f2; --paper:#f8fafb; --ink:#14263f; --mute:#47566b; --rule:#cbd3da;
@@ -75,7 +75,7 @@ pre code{background:none;padding:0;font-size:inherit}
 .pain pre{grid-column:auto;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;align-self:start}
 .pain .cmd{color:var(--arch);font-weight:700}
 .why .cta{margin:28px 0 24px}
-.pain>pre{position:sticky;top:24px}
+.pain>.ex{min-width:0;align-self:start;position:sticky;top:96px}
 .ttnav{position:sticky;top:var(--bar-h,68px);z-index:2;display:flex;flex-wrap:wrap;gap:6px 22px;padding:12px 0;margin:0 0 40px;background:var(--ground);border-bottom:1px solid var(--rule);font-weight:700;font-size:15px}
 .ttnav a{text-decoration:none;display:flex;align-items:center;gap:8px}
 .ttnav a[aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:var(--c)}
@@ -266,6 +266,34 @@ table.caps.cmp th,table.caps.cmp td{padding-right:20px}
 .bp ol.flow li{margin:0 0 8px}
 .bp table.caps td:first-child,.bp table.caps th:first-child{width:34%}
 @media (max-width:800px){.bpcols,.bp .cols2{grid-template-columns:1fr}}
+.herocode{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+.herocode pre{grid-column:auto!important;grid-row:auto!important;margin:0!important;min-width:0}
+@media (max-width:900px){.herocode{grid-template-columns:1fr}}
+.ex p.file{margin:0 0 4px;font:13px/1.4 var(--mono);color:var(--mute)}
+.ex p.file b{color:var(--ink);margin-right:8px}
+.ex pre{grid-column:auto!important;margin:0 0 16px!important;white-space:pre-wrap;overflow-wrap:anywhere}
+.ex pre:last-child{margin-bottom:0!important}
+.ex .kw{color:var(--arch);font-weight:700}
+.ex .str{color:#8a4b00}
+.ex .cm{color:var(--mute)}
+.ex pre.term{background:#0c1829;border-color:#0c1829;color:#edf0f2}
+.ex pre.term .cmd{color:#8fd0ff;font-weight:700}
+.player{display:grid;grid-template-columns:4fr 7fr;gap:16px 48px;align-items:start;margin-top:32px}
+.player>*{min-width:0}
+.player ol{list-style:none;margin:0;padding:0}
+.player li{border-left:4px solid var(--rule);padding:8px 0 10px 16px}
+.player li.on{border-left-color:var(--ink);background:var(--paper)}
+.player h3{font-size:18px;line-height:1.3;margin:0 0 4px}
+.player li button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.player p{margin:0;font-size:16px;line-height:1.5}
+.player .ctl{text-align:right;min-height:28px}
+.player .ctl button{font:inherit;font-size:15px;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.player pre.term{margin:0;height:520px;overflow:auto;background:#0c1829;border-color:#0c1829;color:#edf0f2}
+.player .l{display:block;width:max-content;min-width:100%}
+.player .l.cmd{color:#8fd0ff;font-weight:700;margin-top:10px}
+.player .l.wait{display:none}
+.player .typing>span::after{content:"\2588"}
+@media (max-width:900px){.player{grid-template-columns:1fr}.player pre.term{height:380px}}
 </style>
 </head>
 <body>
@@ -274,7 +302,7 @@ table.caps.cmp th,table.caps.cmp td{padding-right:20px}
 <div class="wrap">
   <div class="top">
     <a class="mark" href="index.html"><img src="favicon.svg" width="34" height="34" alt="">Nerva</a>
-    <span class="flag">Experimental Programming Language · built also for AI agents</span>
+    <span class="flag">Experimental Programming Language · built for AI agents</span>
     <nav aria-label="Pages"><a href="index.html">Overview</a><a href="registry.html" aria-current="page">Registry</a><a href="standard-library.html">Standard library</a><a href="stations.html">Every station</a><a href="index.html#try">Try it</a><a href="https://github.com/rfrezino/nerva">GitHub</a></nav>
   </div>
 </div>
@@ -446,7 +474,7 @@ if(t&&!t.classList.contains('panel')&&t.closest('.panel')){show(t.closest('.pane
   <div class="wrap cols">
     <div>
       <h2>Try it</h2>
-      <p>Release builds of the <code>nerva</code> CLI are on the <a href="https://github.com/rfrezino/nerva/releases">releases page</a> for Linux (x64, arm64) and macOS (arm64). Or build it from source with Rust.</p>
+      <p>There are no published releases yet, so build it from source with Rust.</p>
       <p>Then tell me what is wrong with it. A rough idea, a missing piece or a disagreement with one of the stations is the most useful feedback right now: <a href="https://github.com/rfrezino/nerva">open an issue on GitHub</a>, or write to me at <a href="mailto:rodrigofrezino@gmail.com">rodrigofrezino@gmail.com</a>.</p>
     </div>
     <div>
@@ -488,5 +516,29 @@ nerva build my_service --out=app --transpile <span class="dim"># native, via gen
     var o=b.dataset.open==='1'; [].slice.call(document.querySelectorAll('details.stop')).forEach(function(d){d.open=o;});});});
 })();
 </script>
+<script>(function(){
+var root=document.querySelector('.player');if(!root||!window.IntersectionObserver)return;
+var pre=root.querySelector('pre'),lines=[].slice.call(pre.querySelectorAll('.l')),items=[].slice.call(root.querySelectorAll('li')),ctl=root.querySelector('.ctl button');
+var still=matchMedia('(prefers-reduced-motion:reduce)').matches,i=0,c=0,timer=0;
+function mark(n){items.forEach(function(li){li.classList.toggle('on',li.dataset.s==n)})}
+function label(t){ctl.textContent=t;ctl.hidden=still}
+function first(n){return lines.findIndex(function(l){return l.dataset.s==n})}
+function reset(from){clearTimeout(timer);timer=0;i=from;c=0;lines.forEach(function(l,k){l.classList.toggle('wait',k>=from);l.classList.remove('typing');var t=l.querySelector('span');if(t){if(!t.dataset.t)t.dataset.t=t.textContent;t.textContent=t.dataset.t}})}
+function step(){
+  var l=lines[i];if(!l){timer=0;label('Replay');return}
+  var t=l.querySelector('span'),ms=90;mark(l.dataset.s);l.classList.remove('wait');
+  if(t){if(!c)t.textContent='';l.classList.add('typing');t.textContent=t.dataset.t.slice(0,++c);ms=45;
+    if(c>=t.dataset.t.length){l.classList.remove('typing');c=0;i++;ms=600}}
+  else{i++;if(lines[i]&&lines[i].dataset.s!=l.dataset.s)ms=2200}
+  pre.scrollTop=pre.scrollHeight;timer=setTimeout(step,ms)}
+function play(){label('Pause');step()}
+ctl.onclick=function(){if(timer){clearTimeout(timer);timer=0;label('Play')}else{if(i>=lines.length)reset(0);play()}};
+items.forEach(function(li){li.querySelector('button').onclick=function(){
+  var n=li.dataset.s,k=first(n),end=k;while(lines[end]&&lines[end].dataset.s==n)end++;
+  reset(end);mark(n);pre.scrollTop+=lines[k].getBoundingClientRect().top-pre.getBoundingClientRect().top-16;label(end<lines.length?'Play':'Replay')}});
+if(still){mark(1);return}
+reset(0);
+new IntersectionObserver(function(e,o){if(e[0].isIntersecting){o.disconnect();play()}},{threshold:.4}).observe(pre);
+})();</script>
 </body>
 </html>

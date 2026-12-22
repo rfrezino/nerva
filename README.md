@@ -37,9 +37,8 @@ See [RFC-014](docs/rfcs/RFC-014-backends.md).
 
 ## Install
 
-Release builds of `nerva` are on the [releases page](https://github.com/rfrezino/nerva/releases) for
-Linux (x64, arm64) and macOS (arm64). `nerva` on the PATH is a small launcher: a project pins its
-version in `nerva.toml` and the launcher runs it from a cache. Or build from source (below).
+There are no published releases yet: build from source (see "Working here" below). `nerva` on the PATH
+is a small launcher: a project pins its version in `nerva.toml` and the launcher runs it from a cache.
 
 ## Repository layout
 

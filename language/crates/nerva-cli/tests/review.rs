@@ -56,10 +56,10 @@ fn review(d: &Path, extra: &[&str]) -> (String, String, i32) {
 }
 
 fn section<'a>(out: &'a str, head: &str) -> &'a str {
-    // a section starts a line; "NEEDS A HUMAN" is also written inside a plumbing line
+    // a section starts a line; "NEEDS REVIEW" is also written inside a plumbing line
     let at = if out.starts_with(head) { 0 } else { out.find(&format!("\n{head}")).unwrap_or_else(|| panic!("no {head} in {out}")) + 1 };
     let rest = &out[at..];
-    let end = ["\nBUSINESS", "\nPLUMBING", "\nNEEDS A HUMAN", "\nconfidence:"].iter().filter_map(|h| rest[1..].find(h).map(|i| i + 1)).min().unwrap_or(rest.len());
+    let end = ["\nPRODUCT", "\nBUSINESS", "\nPLUMBING", "\nNEEDS REVIEW", "\nconfidence:"].iter().filter_map(|h| rest[1..].find(h).map(|i| i + 1)).min().unwrap_or(rest.len());
     &rest[..end]
 }
 
@@ -72,8 +72,8 @@ fn a_usecase_body_change_is_shown_in_full_with_its_tests() {
     let b = section(&out, "BUSINESS");
     assert!(b.contains("function Greet.run  body changed") && b.contains("Store.get(n) + 1") && b.contains("Store.get(n) + 2"), "{out}");
     assert!(b.contains("tests: tests/usecase/greet.nrvt::adds"), "{out}");
-    assert!(section(&out, "NEEDS A HUMAN").contains("none"), "{out}");
-    assert!(out.contains("confidence: complete  business: 1  plumbing: 0  needs a human: 0  tests changed: 0"), "{out}");
+    assert!(section(&out, "NEEDS REVIEW").contains("none"), "{out}");
+    assert!(out.contains("confidence: complete  business: 1  plumbing: 0  needs review: 0  tests changed: 0"), "{out}");
 }
 
 #[test]
@@ -84,7 +84,7 @@ fn an_infra_body_change_collapses_to_one_sentence() {
     assert_eq!(code, 0);
     assert!(section(&out, "BUSINESS").contains("none"), "{out}");
     assert!(section(&out, "PLUMBING").contains("infra/db.nrv: body changed, contract signature unchanged"), "{out}");
-    assert!(section(&out, "NEEDS A HUMAN").contains("none"), "{out}");
+    assert!(section(&out, "NEEDS REVIEW").contains("none"), "{out}");
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn a_contract_signature_change_is_flagged() {
     ]);
     let (out, err, code) = review(&d, &[]);
     assert_eq!(code, 0, "{out}{err}");
-    let n = section(&out, "NEEDS A HUMAN");
+    let n = section(&out, "NEEDS REVIEW");
     assert!(n.contains("operation `get` signature changed") && n.contains("gained operation `put`"), "{out}");
     assert!(section(&out, "BUSINESS").contains("contract Store"), "{out}");
 }
@@ -108,7 +108,7 @@ fn a_new_needs_is_flagged_and_the_plumbing_line_stays() {
     let d = project("needs");
     put(&d, &[("infra/db.nrv", &DB.replace("{ Db.twice(n) + 1 }", "needs Console { Db.twice(n) + 1 }"))]);
     let (out, _, _) = review(&d, &[]);
-    assert!(section(&out, "NEEDS A HUMAN").contains("Db.get") && section(&out, "NEEDS A HUMAN").contains("gained needs Console"), "{out}");
+    assert!(section(&out, "NEEDS REVIEW").contains("Db.get") && section(&out, "NEEDS REVIEW").contains("gained needs Console"), "{out}");
     assert!(section(&out, "PLUMBING").contains("Db.get"), "{out}");
 }
 
@@ -117,12 +117,12 @@ fn a_new_bind_and_a_description_change_are_flagged() {
     let d = project("bind");
     put(&d, &[("usecase/greet.nrv", &GREET.replace("Greets a customer", "Greets everyone"))]);
     let (out, err, _) = review(&d, &[]);
-    assert!(section(&out, "NEEDS A HUMAN").contains("usecase description changed"), "{out}{err}");
+    assert!(section(&out, "NEEDS REVIEW").contains("usecase description changed"), "{out}{err}");
     // another implementation bound to the same contract is a changed bind
     put(&d, &[("infra/other.nrv", "import domain.store\n\ninfra Other satisfies Store {\n  fn get(n: integer) -> integer { n }\n}\n")]);
     put(&d, &[("composition/app.nrv", &APP.replace("bind Store to Db", "bind Store to Other").replace("import infra.db", "import infra.other"))]);
     let (out, err, _) = review(&d, &[]);
-    assert!(section(&out, "NEEDS A HUMAN").contains("bind changed: Store from Db to Other"), "{out}{err}");
+    assert!(section(&out, "NEEDS REVIEW").contains("bind changed: Store from Db to Other"), "{out}{err}");
 }
 
 #[test]
@@ -150,8 +150,8 @@ fn a_base_that_does_not_check_is_reported_not_a_panic() {
     let (out, err, code) = review(&d, &[]);
     assert_eq!(code, 1, "{out}{err}");
     assert!(out.contains("base does not check"), "{out}");
-    assert!(section(&out, "NEEDS A HUMAN").contains("Db.get  infra/db.nrv: base does not check, treated as needs a human"), "{out}");
-    assert!(section(&out, "PLUMBING").contains("Db.get  infra/db.nrv: base does not check, treated as needs a human") && !out.contains("contract signature unchanged"), "{out}");
+    assert!(section(&out, "NEEDS REVIEW").contains("Db.get  infra/db.nrv: base does not check, treated as needs review"), "{out}");
+    assert!(section(&out, "PLUMBING").contains("Db.get  infra/db.nrv: base does not check, treated as needs review") && !out.contains("contract signature unchanged"), "{out}");
 }
 
 #[test]
@@ -211,15 +211,15 @@ fn review_json_keys_are_stable() {
     let v: serde_json::Value = serde_json::from_str(&out).unwrap();
     let keys = |x: &serde_json::Value| x.as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(",");
     let r = &v["result"];
-    assert_eq!(keys(r), "business,needs_human,plumbing,summary");
+    assert_eq!(keys(r), "business,needs_review,plumbing,product,summary");
     assert_eq!(keys(&r["business"][0]), "after,before,change,description,file,from,kind,layer,name,pure,tests");
     assert_eq!(keys(&r["plumbing"][0]), "change,file,from,kind,layer,name,sentence,tests");
-    assert_eq!(keys(&r["summary"]), "base_checks,business,confidence,needs_human,plumbing,tests_changed");
+    assert_eq!(keys(&r["summary"]), "base_checks,business,confidence,needs_review,plumbing,tests_changed");
     assert_eq!(r["summary"]["tests_changed"], 1);
-    // a needs-a-human entry
+    // a needs-review entry
     put(&d, &[("usecase/greet.nrv", &GREET.replace("Greets a customer", "Greets everyone"))]);
     let v: serde_json::Value = serde_json::from_str(&review(&d, &["--format=json"]).0).unwrap();
-    assert_eq!(keys(&v["result"]["needs_human"][0]), "file,name,reason");
+    assert_eq!(keys(&v["result"]["needs_review"][0]), "file,name,reason");
 }
 
 fn host(body: &str, needs: &str) -> String {
@@ -241,9 +241,9 @@ fn a_second_env_read_in_a_host_is_flagged() {
     let d = host_project("reads2", "Console, Env", ONE_READ);
     put(&d, &[("host/cli.nrv", &host(&format!("{ONE_READ}\n    print(env_or(\"B\", \"\"))"), "Console, Env"))]);
     let (out, err, _) = review(&d, &[]);
-    let n = section(&out, "NEEDS A HUMAN");
+    let n = section(&out, "NEEDS REVIEW");
     assert!(n.contains("Cli.run") && n.contains("gained reads env_or(\"B\")") && !n.contains("env_or(\"A\")"), "{out}{err}");
-    assert!(section(&out, "PLUMBING").contains("changed, see NEEDS A HUMAN"), "{out}");
+    assert!(section(&out, "PLUMBING").contains("changed, see NEEDS REVIEW"), "{out}");
 }
 
 #[test]
@@ -251,7 +251,7 @@ fn a_config_load_in_a_host_is_flagged() {
     let d = host_project("reads-config", "Console, Env, Config", ONE_READ);
     put(&d, &[("host/cli.nrv", &host(&format!("{ONE_READ}\n    let c = config_load(TextOps.lines(\"\"), TextOps.lines(\"\"))"), "Console, Env, Config"))]);
     let (out, err, _) = review(&d, &[]);
-    assert!(section(&out, "NEEDS A HUMAN").contains("gained reads config_load(?)"), "{out}{err}");
+    assert!(section(&out, "NEEDS REVIEW").contains("gained reads config_load(?)"), "{out}{err}");
 }
 
 #[test]
@@ -259,7 +259,7 @@ fn a_new_env_need_is_reported_once() {
     let d = host_project("reads-once", "Console", "    print(\"x\")");
     put(&d, &[("host/cli.nrv", &host(ONE_READ, "Console, Env"))]);
     let (out, err, _) = review(&d, &[]);
-    let n = section(&out, "NEEDS A HUMAN");
+    let n = section(&out, "NEEDS REVIEW");
     assert!(n.contains("gained needs Env") && !n.contains("gained reads"), "{out}{err}");
 }
 
@@ -268,7 +268,7 @@ fn an_unchanged_or_removed_read_is_not_flagged() {
     let d = host_project("reads-same", "Console, Env", &format!("{ONE_READ}\n    print(env_or(\"B\", \"\"))"));
     put(&d, &[("host/cli.nrv", &host(ONE_READ, "Console, Env"))]);
     let (out, err, _) = review(&d, &[]);
-    assert!(section(&out, "NEEDS A HUMAN").contains("none"), "{out}{err}");
+    assert!(section(&out, "NEEDS REVIEW").contains("none"), "{out}{err}");
     assert!(section(&out, "PLUMBING").contains("body changed, contract signature unchanged"), "{out}");
 }
 
@@ -277,8 +277,24 @@ fn a_new_usecase_with_needs_is_not_flagged() {
     let d = project("new-usecase");
     put(&d, &[("usecase/other.nrv", "import domain.store\n\nusecase Other \"Another\" {\n  fn run(n: integer) -> integer needs Store { Store.get(n) }\n}\n")]);
     let (out, err, _) = review(&d, &[]);
-    assert!(section(&out, "NEEDS A HUMAN").contains("none"), "{out}{err}");
+    assert!(section(&out, "NEEDS REVIEW").contains("none"), "{out}{err}");
     assert!(section(&out, "BUSINESS").contains("Other.run") && section(&out, "BUSINESS").contains("added"), "{out}");
 }
 
 mod common;
+
+#[test]
+fn product_says_what_changed_for_a_user_one_line_per_usecase() {
+    let d = project("product");
+    let product = |d: &Path| section(&review(d, &[]).0, "PRODUCT").to_string();
+    assert!(product(&d).contains("no change to any usecase"));
+    put(&d, &[("usecase/greet.nrv", &GREET.replace("+ 1", "+ 2"))]);
+    assert!(product(&d).contains("behaviour changed  Greet: Greets a customer"), "{}", product(&d));
+    put(&d, &[("usecase/greet.nrv", &GREET.replace("Greets a customer", "Greets everyone"))]);
+    assert!(product(&d).contains("description changed  Greet\n    from: Greets a customer\n    to:   Greets everyone"), "{}", product(&d));
+    // plumbing alone is not a product change
+    put(&d, &[("usecase/greet.nrv", GREET), ("infra/db.nrv", &DB.replace("n * 2", "n * 3"))]);
+    assert!(product(&d).contains("no change to any usecase"), "{}", product(&d));
+    put(&d, &[("usecase/wave.nrv", "usecase Wave \"Waves\" {\n  fn run() -> integer { 1 }\n}\n")]);
+    assert!(product(&d).contains("new  Wave: Waves"), "{}", product(&d));
+}
