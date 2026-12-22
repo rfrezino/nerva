@@ -101,10 +101,10 @@ This is an experimental registry, so every write and read is bounded, and the se
 
 | Kind | Limits (defaults) |
 |---|---|
-| Writes, per user | 20 publishes, 30 withdrawals, 60 member changes, 10 new API tokens, 30 sign-ins per hour |
-| Reads | 120 archive downloads per hour per signed-in user; 1200 per hour for everyone not signed in, together; 6000 page reads and 600 searches per hour, together |
-| Sizes and counts | 2 MiB per version, 50 MiB stored per account, 100 items per account, 20 active API tokens and 5 organizations per user, 20 new users per hour |
-| Raw requests | 10 per second per address, burst 30 (`web/nginx.conf`) |
+| Writes, per user | 2 publishes, 3 withdrawals, 6 member changes, 1 new API token, 3 sign-ins per hour |
+| Reads | 12 archive downloads per hour per signed-in user; 120 per hour for everyone not signed in, together; 600 page reads and 60 searches per hour, together |
+| Sizes and counts | 200 KiB per version, 5 MiB stored per account, 10 items per account, 2 active API tokens and 1 organization per user, 10 new users per hour |
+| Raw requests | 1 per second per address, burst 3 (`web/nginx.conf`) |
 
 The API sees no client address, so a read with no token shares one counter with every other such read. A call that fails for another reason (404, 403, 401) is rolled back with its count: the limits bound the work that succeeds, and the per-address limit bounds raw volume. The limited functions are `registry.api_<name>`, which the API calls; the unprefixed ones are unlimited and are what the SQL tests call.
 

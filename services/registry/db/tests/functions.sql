@@ -134,6 +134,7 @@ begin
   begin perform registry.api_publish(ta, 'contract', 'alice', 'one-too-many', jsonb_build_object('version', '1', 'files', files)); assert false; exception when sqlstate 'NR403' then null; end;
   perform registry.api_publish(ta, 'contract', 'alice', 'limited', jsonb_build_object('version', '3', 'files', files)); -- a new version of an existing item is not a new item
   update registry.limit_rules set max = 100 where name = 'items_per_account';
+  update registry.limit_rules set max = 10 where name = 'create_token';
   perform registry.api_create_token(ta, '{"name":"first"}');
   update registry.limit_rules set max = 1 where name = 'active_tokens';
   begin perform registry.api_create_token(ta, '{"name":"one-more"}'); assert false; exception when sqlstate 'NR403' then null; end;

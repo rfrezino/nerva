@@ -42,6 +42,7 @@ tls-smoke:
 
 # Fresh database, API in the background, scripts/smoke.sh, then stop the API.
 smoke: db-reset
+	psql -X -q -v ON_ERROR_STOP=1 -c "update registry.limit_rules set max = max * 100"
 	cd $(ROOT) && cargo build -q -p nerva-cli
 	cd $(ROOT) && { PG_HOST=$(PGHOST) PG_PORT=$(PGPORT) PG_USER=$(PGUSER) PG_PASSWORD=$(PGPASSWORD) PG_DBNAME=$(PGDATABASE) PORT=8080 target/debug/nerva run services/registry > $(CURDIR)/.smoke-api.log 2>&1 & echo $$! > $(CURDIR)/.smoke-api.pid; }
 	@for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -sf http://127.0.0.1:8080/healthz >/dev/null && break; sleep 0.5; done
