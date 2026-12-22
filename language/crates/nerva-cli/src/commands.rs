@@ -19,6 +19,7 @@ mod package;
 mod place;
 mod publish;
 mod registries;
+mod change;
 mod rename;
 mod review;
 mod run;
@@ -270,6 +271,7 @@ pub(crate) fn run(args: Vec<String>) -> i32 {
         "definition" => definition::run(c),
         "impact" => impact::run(c),
         "rename" => rename::run(c),
+        "add-param" | "remove-param" | "add-field" | "remove-field" | "remove" => change::run(c),
         "graph" => graph::run(c),
         "test" => test::run(c),
         "run" => run::run(c),

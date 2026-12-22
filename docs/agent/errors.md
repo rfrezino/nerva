@@ -119,7 +119,7 @@ main.nrv:3:27: error[E0301]: `Main.stamp` needs Clock, but fn `Main.total` does 
 
 ## Codes
 
-Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05xx layers, E06xx contracts and composition, E07xx structure, E08xx concurrency, E09xx format, E10xx foreign calls, E11xx `nerva rename`.
+Ranges: E00xx syntax, E01xx names, E02xx types, E03xx effects, E04xx tests, E05xx layers, E06xx contracts and composition, E07xx structure, E08xx concurrency, E09xx format, E10xx foreign calls, E11xx `nerva rename` and the other code changes (`nerva docs commands`).
 
 | Code | Meaning | Fix |
 |---|---|---|

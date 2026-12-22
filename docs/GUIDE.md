@@ -225,6 +225,7 @@ nerva run .                     # run the program
 | which tests a change can break | `nerva impact . --changed=AddTodo.run` | running every test |
 | what the system does, in business words | `nerva usecases .` | reading the usecase files |
 | rename something everywhere | `nerva rename . AddTodo CreateTodo` | find and replace |
+| add a record field or a parameter everywhere | `nerva add-field . Todo "due: text" --value=""` | fixing one `check` error at a time |
 
 `explain` on the usecase above prints, with no model involved:
 

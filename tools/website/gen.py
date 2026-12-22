@@ -366,6 +366,19 @@ tests/usecase/add_todo.nrvt:8:12: AddTodo -> CreateTodo (call)
 usecase/add_todo.nrv:3:9: AddTodo -> CreateTodo (declaration)
 usecase/plan_day.nrv:5:52: AddTodo -> CreateTodo (call)
 dry run, nothing written""")
+st("r060", "RFC-060", "Signature changes", "agent tool", 9, "Add a parameter or field once, not once per caller",
+   "<code>add-param</code>, <code>add-field</code> and their <code>remove</code> forms edit every call and construction, re-check in memory and write all or nothing. <code>remove</code> deletes an unused function with its tests.",
+   """$ nerva add-field . Order "total: integer" --value=0 --dry-run
+edited: domain/shop.nrv
+edited: domain/types.nrv
+dry run, nothing written
+run: nerva check <path>
+
+$ nerva remove-field . Order id --dry-run
+domain/shop.nrv:7:49: error[E1104]: cannot remove-field Order id: `Order.id` is still read here; nothing was written
+  7 |   fn run() -> integer { self.twice(self.make(1).id) }
+    |                                                 ^
+  fix: remove the reads first""")
 st("r009", "RFC-009", "Diagnostics", "agent tool", 11, "Problems as structured, versioned data",
    "Every diagnostic has a stable code, a position and usually a suggested fix. <code>--format=json</code> gives the same data to a script or an agent, with exit codes 0, 1 and 2. The message text is not part of the contract; the code is.",
    """{ "code": "E0501", "severity": "error", "file": "usecase/bad.nrv", "line": 1,
@@ -597,6 +610,7 @@ SPIN = {
 "d29": ("What happens to every build when a bad package version is pulled?", "Deleting a release breaks builds that depended on it; keeping it means new projects keep picking it."),
 "r017": ("Does your agent read documentation for the version of the language you are using?", "Docs on the web drift from the compiler you run, and an agent writes code for a version you do not have."),
 "r026": ("How many files does someone open to learn who calls one function?", "Each structure question costs reading time, and for an agent, tokens spent on files it did not need."),
+"r060": ("Have you added one parameter and then fixed callers one error at a time?", "Every round is another check, another file read and another edit, and stopping halfway leaves a project that does not build."),
 "r029": ("Have you ever renamed something with find-and-replace and hoped?", "Grep finds text, not symbols: it misses uses and catches comments, and the fix is another round of edits."),
 "r009": ("Does your tool tell you what to do next, or just that something is wrong?", "Free-text errors are read by people and parsed by scripts, and both break when the wording changes."),
 "r008": ("Do you run every test after every change?", "Without an answer you run the whole suite, or you guess, and an agent does the same on every edit."),
@@ -666,6 +680,7 @@ WHY = {
 "d29": ("A lock file makes builds repeatable, and a withdrawn version leaves new installs without breaking old ones.", "Exact, locked dependencies mean the agent works against what the build will use."),
 "r017": ("The docs ship with the compiler you run, so they match it.", "An agent reads a small, versioned manual first instead of guessing the language from memory."),
 "r026": ("Ask who uses a thing and what covers it, and get an answer.", "Structure questions are answered by the toolchain, so tokens go to the change, not to reading the repository."),
+"r060": ("One command changes every caller, or none.", "The compiler already knows the sites, so it edits them and refuses what it cannot do safely."),
 "r029": ("A rename changes every use or none.", "No grep and manual edits: the command refuses rather than leave a half rename."),
 "r009": ("The same codes appear in CI and in the terminal.", "Stable codes and fixes in JSON let an agent branch on a code instead of parsing prose."),
 "r008": ("Run the tests a change can affect first.", "An agent runs the tests that matter, and is told how complete that selection is."),

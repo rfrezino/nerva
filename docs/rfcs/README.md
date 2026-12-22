@@ -42,5 +42,6 @@
 | [RFC-037](RFC-037-enforced-business-logic-boundary.md) | Enforced separation of business logic from plumbing, and `nerva review` | Accepted | D6 (`nerva review`) is built; D3 to D5 are built through RFC-038; raw capabilities in a usecase stay open |
 | [RFC-038](RFC-038-intent-keywords-for-declarations.md) | Intent keywords for declarations: `usecase`, `infra`, `host`; `domain` merged into the business layer | Accepted | Phases 1 to 6 are built and the transitional forms removed (old folders E0614, `application` a parse error); amends RFC-037 D1 and D5; `nerva review` (RFC-037 D6) uses the kinds; renames the `application` root keyword to `composition` |
 | [RFC-039](RFC-039-server-handler-function-references.md) | Function references for server handlers | Accepted | Built; a text handler is E0613 |
+| [RFC-060](RFC-060-signature-and-removal-changes.md) | `add-param`, `remove-param`, `add-field`, `remove-field`, `remove` | Draft | Built |
 
 New RFCs follow [TEMPLATE.md](TEMPLATE.md) (adds Security and performance, Acceptance criteria). RFC-001 to RFC-004, RFC-009 to RFC-011, RFC-013, RFC-014 and RFC-021 predate it and lack those two sections. See [COVERAGE.md](COVERAGE.md) for how the original proposal maps to these RFCs.

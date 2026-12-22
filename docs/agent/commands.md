@@ -27,6 +27,7 @@ A structure question has a definite answer from the toolchain: ask it instead of
 | the whole call and test graph | `nerva graph .` |
 | which tests a change can break | `nerva impact . --changed=AddTodo.run`, then `nerva test . --affected --changed=AddTodo.run` |
 | rename a symbol everywhere | `nerva rename . AddTodo CreateTodo` (`--dry-run` first) |
+| add or remove a parameter or record field; delete a function or type | `nerva add-field . Todo "due: text" --value=""`; see Changing signatures |
 | what a branch changed, for a reviewer | `nerva review . <base-commit>` |
 
 ```text
@@ -155,6 +156,20 @@ Refusals are diagnostics with a `fix:` and `also:` lines for the other locations
 | E1105 | the function overrides another | rename the root function it names |
 
 Not renamed: modules and files, test names, comments (counted in `not_edited`), import aliases and locals inside tests. `http_serve`/`tcp_serve` handlers (`Class.fn`) are edited, since the compiler records them.
+
+## Changing signatures
+
+Each edits every site, re-checks in memory and writes all or nothing (`--dry-run`, `--format=json`); refusals are E1101 to E1105 with a `fix:`. Do not edit callers by hand.
+
+| Command | What it does |
+|---|---|
+| `add-param <path> <Class.fn\|Contract.op> "name: Type" --value=<expr>` | adds the parameter; every caller passes `<expr>` (implementations and overrides follow) |
+| `remove-param <path> <fn> <name>` | refuses while a body reads it or a dropped argument makes a call |
+| `add-field <path> <Record> "name: Type" --value=<expr>` | every construction passes `<expr>`; `T(..r, ...)` copies it from `r` |
+| `remove-field <path> <Record> <name>` | refuses while the field is read |
+| `remove <path> <symbol>` | deletes an unused function with its `test fn` blocks, or an unused type |
+
+`--value` is needed only when there are callers. A function passed by name (`map`, a server handler) cannot change its signature. A record decoded from text starts requiring an added field.
 
 ## Versions
 

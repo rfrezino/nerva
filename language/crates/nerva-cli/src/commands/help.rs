@@ -30,7 +30,15 @@ const COMMANDS: [(&str, &[(&str, &str)]); 6] = [
             ("review <path> <commit>", "what changed since a commit: business, plumbing, needs a human"),
         ],
     ),
-    ("Change code", &[("rename <path> <symbol> <new>", "rename at every use, or refuse and write nothing")]),
+    (
+        "Change code",
+        &[
+            ("rename <path> <symbol> <new>", "rename at every use, or refuse and write nothing"),
+            ("add-param <path> <fn> <name: Type>", "new parameter, --value for every caller; also remove-param"),
+            ("add-field <path> <Record> <name: Type>", "new field, --value for every construction; also remove-field"),
+            ("remove <path> <symbol>", "delete an unused function (and its tests) or type"),
+        ],
+    ),
     (
         "Packages",
         &[
@@ -57,10 +65,11 @@ const COMMANDS: [(&str, &[(&str, &str)]); 6] = [
     ),
 ];
 
-const OPTIONS: [(&str, &str); 12] = [
+const OPTIONS: [(&str, &str); 13] = [
     ("--format=json", "machine-readable output (check, usecases, explain, review)"),
     ("--read-only", "check and build: write nothing, fail with E0901 on unformatted files"),
-    ("--dry-run", "check and rename: show what would change, change nothing"),
+    ("--dry-run", "check, rename and the other code changes: show what would change, change nothing"),
+    ("--value=<expr>", "add-param, add-field: what existing callers pass"),
     ("--coverage[=N]", "test: coverage report; exit 1 when a metric is under N%"),
     ("--test=<id,...>", "test: run only these tests (ids are <file>::<name>)"),
     ("--affected --changed=a,b", "test: only the tests a change to these symbols reaches"),

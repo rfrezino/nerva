@@ -583,6 +583,17 @@ tests/usecase/add_todo.nrvt:8:12: AddTodo -&gt; CreateTodo (call)
 usecase/add_todo.nrv:3:9: AddTodo -&gt; CreateTodo (declaration)
 usecase/plan_day.nrv:5:52: AddTodo -&gt; CreateTodo (call)
 dry run, nothing written</code></pre><div class="why2"><p><b>For people</b>A rename changes every use or none.</p><p><b>For agents</b>No grep and manual edits: the command refuses rather than leave a half rename.</p></div></div></details>
+<details class="stop" id="r060" data-line="agent" style="--c:#1f8f3f"><summary><span class="no">RFC-060</span><h4>Have you added one parameter and then fixed callers one error at a time?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Every round is another check, another file read and another edit, and stopping halfway leaves a project that does not build.</p><p><b>With Nerva: Add a parameter or field once, not once per caller.</b> <code>add-param</code>, <code>add-field</code> and their <code>remove</code> forms edit every call and construction, re-check in memory and write all or nothing. <code>remove</code> deletes an unused function with its tests.</p><p class="also">Interchange with <a href="#line-tool">Toolchain</a></p><pre><code>$ nerva add-field . Order &quot;total: integer&quot; --value=0 --dry-run
+edited: domain/shop.nrv
+edited: domain/types.nrv
+dry run, nothing written
+run: nerva check &lt;path&gt;
+
+$ nerva remove-field . Order id --dry-run
+domain/shop.nrv:7:49: error[E1104]: cannot remove-field Order id: `Order.id` is still read here; nothing was written
+  7 |   fn run() -&gt; integer { self.twice(self.make(1).id) }
+    |                                                 ^
+  fix: remove the reads first</code></pre><div class="why2"><p><b>For people</b>One command changes every caller, or none.</p><p><b>For agents</b>The compiler already knows the sites, so it edits them and refuses what it cannot do safely.</p></div></div></details>
 <details class="stop" id="r009" data-line="agent" style="--c:#1f8f3f"><summary><span class="no">RFC-009</span><h4>Does your tool tell you what to do next, or just that something is wrong?</h4><i class="chev" aria-hidden="true"></i></summary><div class="body"><p class="cost"><b>The cost.</b> Free-text errors are read by people and parsed by scripts, and both break when the wording changes.</p><p><b>With Nerva: Problems as structured, versioned data.</b> Every diagnostic has a stable code, a position and usually a suggested fix. <code>--format=json</code> gives the same data to a script or an agent, with exit codes 0, 1 and 2. The message text is not part of the contract; the code is.</p><p class="also">Interchange with <a href="#line-tool">Toolchain</a></p><pre><code>{ &quot;code&quot;: &quot;E0501&quot;, &quot;severity&quot;: &quot;error&quot;, &quot;file&quot;: &quot;usecase/bad.nrv&quot;, &quot;line&quot;: 1,
   &quot;message&quot;: &quot;usecase module `usecase.bad` cannot depend on infra module `infra.memory_todos`&quot;,
   &quot;suggested_fix&quot;: &quot;declare a contract in the inner layer and bind the implementation in the composition root&quot; }</code></pre><div class="why2"><p><b>For people</b>The same codes appear in CI and in the terminal.</p><p><b>For agents</b>Stable codes and fixes in JSON let an agent branch on a code instead of parsing prose.</p></div></div></details>
