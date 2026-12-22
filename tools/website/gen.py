@@ -474,23 +474,26 @@ domain/shop.nrv:9:49: error[E1104]: cannot remove-field Order id: `Order.id` is 
     |                                                 ^
   fix: remove the reads first""")
 st("r037d", "RFC-037 D6", "Review", "agent tool", 12, "Read the business changes first",
-   "<code>nerva review . &lt;base-commit&gt;</code> sorts what changed since a git commit: first the use cases that behave differently, then business code with before and after and the tests that cover it, plumbing one line each, and what needs review, such as a new binding or a function that reaches something new. It reads only, it never writes.",
+   "<code>nerva review . &lt;base-commit&gt;</code> sorts what changed since a git commit: in plain words: what users can now do, what needs review and why, then each changed piece in one line. The source stays in git diff. It reads only, it never writes.",
    """$ nerva review . main
 PRODUCT (what users can do)
   description changed  AddTodo
     from: A person writes down something to do
     to:   A person writes down something to do; an empty title is not saved
-BUSINESS (read in full)
+  test added: "a todo with no title is not saved"
+NEEDS REVIEW (2 to check)
+  1. AddTodo.run now calls Analytics.track, on a new contract
+       Analytics runs ConsoleAnalytics, which uses Console (connected in composition/main.nrv)
+       can now use Console: Main.run, ConsoleAnalytics.track, AddTodo.run
+       why: the program reaches something it did not reach before
+       domain/analytics.nrv
+  2. The description of AddTodo was changed
+       why: the description is what the use case promises to its users
+       usecase/add_todo.nrv
+BUSINESS (logic that changed)
   ...
 PLUMBING (one line each)
   ...
-  infra ConsoleAnalytics  infra/console_analytics.nrv: added
-NEEDS REVIEW
-  Main.run  composition/main.nrv: gained needs Analytics, Console
-  Todos  composition/main.nrv: bind added: Analytics to ConsoleAnalytics
-  ConsoleAnalytics.track  infra/console_analytics.nrv: gained needs Console
-  AddTodo  usecase/add_todo.nrv: usecase description changed
-  AddTodo.run  usecase/add_todo.nrv: gained needs Console
 confidence: complete  business: 3  plumbing: 4  needs review: 5  tests changed: 1""")
 st("r009", "RFC-009", "Diagnostics", "agent tool", 11, "Problems as structured, versioned data",
    "Every diagnostic has a stable code, a position and usually a suggested fix. <code>--format=json</code> gives the same data to a script or an agent, with exit codes 0, 1 and 2. The message text is not part of the contract; the code is.",

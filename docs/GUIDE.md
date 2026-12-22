@@ -275,7 +275,7 @@ FinishTodo  (usecase/finish_todo.nrv)
 
 `nerva review . <base-commit>` compares the working tree with a commit and sorts the change for a human reviewer:
 
-- **Business**: changed usecases, types and contracts, shown in full.
+- **Business**: changed usecases, types and contracts, one line each (`git diff` has the source).
 - **Plumbing**: infra, host and composition changes, one line each (for example `body changed, contract signature unchanged`).
 - **Product**: one line per usecase that is new, removed, or whose description or behaviour changed.
 - **Needs review**: a contract changed, a new `needs`, a new read of env, args or config, a `bind` changed.

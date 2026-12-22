@@ -70,8 +70,8 @@ fn a_usecase_body_change_is_shown_in_full_with_its_tests() {
     let (out, err, code) = review(&d, &[]);
     assert_eq!(code, 0, "{err}");
     let b = section(&out, "BUSINESS");
-    assert!(b.contains("function Greet.run  body changed") && b.contains("Store.get(n) + 1") && b.contains("Store.get(n) + 2"), "{out}");
-    assert!(b.contains("tests: tests/usecase/greet.nrvt::adds"), "{out}");
+    assert!(b.contains("function Greet.run  body changed") && !out.contains("Store.get(n)"), "no source in the text view: {out}");
+    assert!(b.contains("run by: \"adds\""), "{out}");
     assert!(section(&out, "NEEDS REVIEW").contains("none"), "{out}");
     assert!(out.contains("confidence: complete  business: 1  plumbing: 0  needs review: 0  tests changed: 0"), "{out}");
 }
@@ -108,7 +108,7 @@ fn a_new_needs_is_flagged_and_the_plumbing_line_stays() {
     let d = project("needs");
     put(&d, &[("infra/db.nrv", &DB.replace("{ Db.twice(n) + 1 }", "needs Console { Db.twice(n) + 1 }"))]);
     let (out, _, _) = review(&d, &[]);
-    assert!(section(&out, "NEEDS REVIEW").contains("Db.get") && section(&out, "NEEDS REVIEW").contains("gained needs Console"), "{out}");
+    assert!(section(&out, "NEEDS REVIEW").contains("Db.get") && section(&out, "NEEDS REVIEW").contains("Db.get can now use Console"), "{out}");
     assert!(section(&out, "PLUMBING").contains("Db.get"), "{out}");
 }
 
@@ -117,12 +117,12 @@ fn a_new_bind_and_a_description_change_are_flagged() {
     let d = project("bind");
     put(&d, &[("usecase/greet.nrv", &GREET.replace("Greets a customer", "Greets everyone"))]);
     let (out, err, _) = review(&d, &[]);
-    assert!(section(&out, "NEEDS REVIEW").contains("usecase description changed"), "{out}{err}");
+    assert!(section(&out, "NEEDS REVIEW").contains("The description of Greet was changed"), "{out}{err}");
     // another implementation bound to the same contract is a changed bind
     put(&d, &[("infra/other.nrv", "import domain.store\n\ninfra Other satisfies Store {\n  fn get(n: integer) -> integer { n }\n}\n")]);
     put(&d, &[("composition/app.nrv", &APP.replace("bind Store to Db", "bind Store to Other").replace("import infra.db", "import infra.other"))]);
     let (out, err, _) = review(&d, &[]);
-    assert!(section(&out, "NEEDS REVIEW").contains("bind changed: Store from Db to Other"), "{out}{err}");
+    assert!(section(&out, "NEEDS REVIEW").contains("App: bind changed: Store from Db to Other"), "{out}{err}");
 }
 
 #[test]
@@ -150,7 +150,7 @@ fn a_base_that_does_not_check_is_reported_not_a_panic() {
     let (out, err, code) = review(&d, &[]);
     assert_eq!(code, 1, "{out}{err}");
     assert!(out.contains("base does not check"), "{out}");
-    assert!(section(&out, "NEEDS REVIEW").contains("Db.get  infra/db.nrv: base does not check, treated as needs review"), "{out}");
+    assert!(section(&out, "NEEDS REVIEW").contains("Db.get: base does not check, treated as needs review"), "{out}");
     assert!(section(&out, "PLUMBING").contains("Db.get  infra/db.nrv: base does not check, treated as needs review") && !out.contains("contract signature unchanged"), "{out}");
 }
 
@@ -260,7 +260,7 @@ fn a_new_env_need_is_reported_once() {
     put(&d, &[("host/cli.nrv", &host(ONE_READ, "Console, Env"))]);
     let (out, err, _) = review(&d, &[]);
     let n = section(&out, "NEEDS REVIEW");
-    assert!(n.contains("gained needs Env") && !n.contains("gained reads"), "{out}{err}");
+    assert!(n.contains("can now use Env") && !n.contains("gained reads"), "{out}{err}");
 }
 
 #[test]
@@ -297,4 +297,23 @@ fn product_says_what_changed_for_a_user_one_line_per_usecase() {
     assert!(product(&d).contains("no change to any usecase"), "{}", product(&d));
     put(&d, &[("usecase/wave.nrv", "usecase Wave \"Waves\" {\n  fn run() -> integer { 1 }\n}\n")]);
     assert!(product(&d).contains("new  Wave: Waves"), "{}", product(&d));
+}
+
+#[test]
+fn a_new_contract_is_one_thing_to_check_with_its_wiring_and_callers() {
+    let d = project("group");
+    put(&d, &[
+        ("domain/log.nrv", "contract Log {\n  fn note(n: integer) needs Console\n}\n"),
+        ("infra/console_log.nrv", "import domain.log\n\ninfra ConsoleLog satisfies Log {\n  fn note(n: integer) needs Console { print(to_text(n)) }\n}\n"),
+        ("usecase/greet.nrv", "import domain.store\nimport domain.log\n\nusecase Greet \"Greets a customer\" {\n  fn run(n: integer) -> integer needs Store, Log, Console {\n    Log.note(n)\n    Store.get(n) + 1\n  }\n}\n"),
+        ("composition/app.nrv", &APP.replace("import infra.db\n", "import infra.db\nimport domain.log\nimport infra.console_log\n").replace("Console, Store {", "Console, Store, Log {").replace("bind Store to Db\n", "bind Store to Db\n  bind Log to ConsoleLog\n")),
+        ("tests/usecase/greet.nrvt", &TEST.replace("import infra.db\n", "import infra.db\nimport domain.log\nimport infra.console_log\n").replace("bind Store to Db\n", "bind Store to Db\n    bind Log to ConsoleLog\n").replace("test \"adds\" {\n", "test \"adds and notes\" {\n    bind Console to MemConsole\n")),
+    ]);
+    let (out, err, code) = review(&d, &[]);
+    assert_eq!(code, 0, "{out}{err}");
+    let n = section(&out, "NEEDS REVIEW");
+    assert!(n.contains("(1 to check)") && n.contains("1. Greet.run now calls Log.note, on a new contract"), "{out}");
+    assert!(n.contains("Log runs ConsoleLog, which uses Console") && n.contains("can now use Console: "), "{out}");
+    let p = section(&out, "PRODUCT");
+    assert!(p.contains("test added: \"adds and notes\"") && p.contains("test removed: \"adds\""), "{out}");
 }

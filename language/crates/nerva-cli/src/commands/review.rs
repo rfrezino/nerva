@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use units::{diff, units, Change, Diff, Unit};
 
 mod git;
+mod group;
 mod report;
 mod units;
 
@@ -227,11 +228,17 @@ pub(super) fn run(c: Ctx) -> i32 {
     for d in diags.iter().filter(|d| LAYER_CODES.contains(&d.code.as_str())) {
         needs.insert(NeedsReview { file: d.file.clone(), name: d.symbol.clone().unwrap_or_else(|| d.code.clone()), reason: format!("{}: {}", d.code, d.message) });
     }
-    let test_texts = |v: &[(String, String)]| v.iter().filter(|(n, _)| n.starts_with("tests/")).cloned().collect::<BTreeMap<_, _>>();
+    let test_texts = |v: &[(String, String)]| v.iter().filter(|(n, _)| n.starts_with("tests/")).cloned().collect::<BTreeMap<String, String>>();
     let (bt, ht) = (test_texts(&base_files), test_texts(&sources));
     let tests_changed = bt.keys().chain(ht.keys()).collect::<BTreeSet<_>>().into_iter().filter(|k| bt.get(*k) != ht.get(*k)).count();
     let needs_review: Vec<NeedsReview> = needs.into_iter().collect();
+    // a test is a line `test "name"`; names are compared across every test file, so moving one is not a change
+    let names = |t: &BTreeMap<String, String>| t.values().flat_map(|v| v.lines()).filter_map(|l| l.trim().strip_prefix("test \"")?.split('"').next().map(String::from)).collect::<BTreeSet<_>>();
+    let (before, after) = (names(&bt), names(&ht));
     let report = Report {
+        check: group::checks(&diffs, &needs_review),
+        tests_added: after.difference(&before).cloned().collect(),
+        tests_removed: before.difference(&after).cloned().collect(),
         product: product(&diffs, &base_units, &head_units),
         summary: Summary { confidence: if incomplete { "incomplete" } else { "complete" }, business: business.len(), plumbing: plumbing.len(), needs_review: needs_review.len(), tests_changed, base_checks },
         business,

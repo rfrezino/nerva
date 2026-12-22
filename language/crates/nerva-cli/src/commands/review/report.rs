@@ -1,5 +1,7 @@
 //! The five sections of `nerva review`, as data (serialised for `--format=json`) and as text.
+use super::group::Check;
 use serde::Serialize;
+use std::io::IsTerminal;
 
 /// What a person using the product can now do differently: one entry per usecase, no code.
 #[derive(Serialize)]
@@ -59,6 +61,13 @@ pub(super) struct Summary {
 
 #[derive(Serialize)]
 pub(super) struct Report {
+    /// The text view's grouping of `needs_review`; JSON keeps the flat list.
+    #[serde(skip)]
+    pub check: Vec<Check>,
+    #[serde(skip)]
+    pub tests_added: Vec<String>,
+    #[serde(skip)]
+    pub tests_removed: Vec<String>,
     pub product: Vec<Product>,
     pub business: Vec<Business>,
     pub plumbing: Vec<Plumbing>,
@@ -66,56 +75,74 @@ pub(super) struct Report {
     pub summary: Summary,
 }
 
-fn block(label: &str, text: &str) {
-    println!("    {label}:");
-    text.lines().for_each(|l| println!("      {l}"));
+/// ANSI colour, only for a person at a terminal (`NO_COLOR` turns it off).
+struct Paint(bool);
+
+impl Paint {
+    fn on(&self, code: &str, text: &str) -> String {
+        if self.0 { format!("\x1b[{code}m{text}\x1b[0m") } else { text.to_string() }
+    }
+    fn head(&self, text: &str) {
+        println!("{}", self.on("1", text));
+    }
 }
 
 impl Report {
     pub fn print(&self) {
-        println!("PRODUCT (what users can do)");
+        let paint = Paint(std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none());
+        paint.head("PRODUCT (what users can do)");
         if self.product.is_empty() {
             println!("  no change to any usecase");
         }
         for p in &self.product {
             match &p.was {
-                Some(was) => println!("  {}  {}\n    from: {was}\n    to:   {}", p.change, p.name, p.description),
+                Some(was) => println!("  {}  {}\n    from: {}\n    to:   {}", p.change, p.name, paint.on("31", was), paint.on("32", &p.description)),
                 None => println!("  {}  {}: {}", p.change, p.name, p.description),
             }
         }
-        println!("BUSINESS (read in full)");
+        self.tests_added.iter().for_each(|t| println!("  test added: \"{t}\""));
+        self.tests_removed.iter().for_each(|t| println!("  {}", paint.on("31", &format!("test removed: \"{t}\""))));
+
+        if self.check.is_empty() {
+            paint.head("NEEDS REVIEW");
+            println!("  none");
+        } else {
+            paint.head(&format!("NEEDS REVIEW ({} to check)", self.check.len()));
+        }
+        for (n, c) in self.check.iter().enumerate() {
+            println!("  {}. {}", n + 1, paint.on("33", &c.title));
+            c.facts.iter().for_each(|f| println!("       {f}"));
+            println!("       why: {}", c.why);
+            println!("       {}", paint.on("2", &c.file));
+        }
+
+        // no source here: git already shows it, and JSON carries it for tools
+        paint.head("BUSINESS (logic that changed)");
         if self.business.is_empty() {
             println!("  none");
         }
         for b in &self.business {
-            let pure = if b.pure { ", pure" } else { "" };
-            println!("  {} {}  {}  [{}{pure}]  {}", b.kind, b.name, b.change, b.layer, b.file);
+            let untested = b.tests.is_empty() && b.kind == "function" && b.change != "removed";
+            let note = if untested { paint.on("31", "  (no test runs it)") } else { String::new() };
+            println!("  {} {}  {}  {}{note}", b.kind, b.name, b.change, b.file);
             if let Some(f) = &b.from {
                 println!("    from: {f}");
             }
-            if let Some(t) = &b.before {
-                block("before", t);
-            }
-            if let Some(t) = &b.after {
-                block("after", t);
-            }
-            if !b.tests.is_empty() {
-                println!("    tests: {}", if self.summary.confidence == "incomplete" { format!("all {} (impact incomplete)", b.tests.len()) } else { b.tests.join(", ") });
-            }
         }
-        println!("PLUMBING (one line each)");
+        // said once for the section: the same tests usually run every changed piece
+        let tests: std::collections::BTreeSet<&str> = self.business.iter().flat_map(|b| &b.tests).map(|t| t.split("::").last().unwrap_or(t)).collect();
+        match (self.summary.confidence, tests.len()) {
+            (_, 0) => {}
+            ("incomplete", n) => println!("  run by: all {n} tests (impact incomplete)"),
+            (_, 1..=3) => println!("  run by: {}", tests.iter().map(|t| format!("\"{t}\"")).collect::<Vec<_>>().join(", ")),
+            (_, n) => println!("  run by: {n} tests"),
+        }
+        paint.head("PLUMBING (one line each)");
         if self.plumbing.is_empty() {
             println!("  none");
         }
         for p in &self.plumbing {
             println!("  {} {}  {}: {}", p.kind, p.name, p.file, p.sentence);
-        }
-        println!("NEEDS REVIEW");
-        if self.needs_review.is_empty() {
-            println!("  none");
-        }
-        for n in &self.needs_review {
-            println!("  {}  {}: {}", n.name, n.file, n.reason);
         }
         let s = &self.summary;
         println!("confidence: {}  business: {}  plumbing: {}  needs review: {}  tests changed: {}", s.confidence, s.business, s.plumbing, s.needs_review, s.tests_changed);

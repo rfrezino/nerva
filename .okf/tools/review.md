@@ -1,7 +1,7 @@
 ---
 type: Feature
 title: "nerva review"
-description: "Diff since a git commit: product (one line per usecase), business in full, plumbing one line each, needs review, counts."
+description: "Diff since a git commit: product (one line per usecase), needs review by cause, business and plumbing one line each, counts."
 tags: [cli, review, layers]
 status: stable
 generated: { by: claude-code/sonnet-5-5, at: '2026-12-11T23:00:00Z' }
@@ -22,7 +22,7 @@ sources:
 
 Every declaration is a unit keyed by name (`Class.fn`, `Class` header, `type`, `record`, contract, composition). Its extent is its line, with the `//` lines above, up to the next sibling; texts are compared per line with trailing whitespace trimmed. Equal text in another file is `moved`.[^units] Units route to BUSINESS (usecases, and types, records, contracts and plain classes of `usecase/` or an unknown folder) or PLUMBING (`infra`, `host`, composition and their folders). Tests per unit come from `graph::impact`; the confidence is `incomplete` when any changed name is not in the graph (types and records always are not).
 
-PRODUCT prints first: one line per usecase that is new, removed, or whose description or behaviour changed; BUSINESS text no longer repeats the description (JSON keeps it).
+PRODUCT prints first: one line per usecase that is new, removed, or whose description or behaviour changed; then NEEDS REVIEW grouped by cause (`review/group.rs`), then BUSINESS and PLUMBING one line per unit. Text shows no source; JSON keeps `before`/`after`.
 
 NEEDS REVIEW also lists a plumbing function that gained a read of `env_or`, `env_get`, `env_list`, `args` or `config_load` (counted per builtin and literal key), and a new `needs` only on an existing function or a new public usecase function beyond its usecase's needs.
 
